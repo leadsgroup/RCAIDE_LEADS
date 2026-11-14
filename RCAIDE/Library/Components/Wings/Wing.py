@@ -231,6 +231,7 @@ class Wing(Component):
         self.airfoil                                = None 
         
         self.segments                               = Container()
+        self.segments_from_planform                 = False
         self.control_surfaces                       = Container()
    
         self.structural                             = Data()  
