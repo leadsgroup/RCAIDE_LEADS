@@ -98,13 +98,17 @@ def _serialise(obj):
 
 
 def _serialise_config_entry(config):
+    # the values the configuration changes, nested by their path from the vehicle as import_data reads them
     config.store_diff()
-    diff = config._diff
     diff_raw = {}
-    for k in diff.keys():
-        if k in _SKIP_KEYS:
-            continue
-        diff_raw[k] = _build_dict_r(diff[k])
+    for path, value in config._diff.changed.items():
+        node = diff_raw
+        for key in path[:-1]:
+            node = node.setdefault(str(key), {})
+        if isinstance(value, (np.ndarray, np.generic)):
+            node[str(path[-1])] = value.tolist()
+        else:
+            node[str(path[-1])] = _build_dict_r(value)
     diff_serialised = _add_unit_arguments(_make_json_safe(diff_raw))
     tv = type(config)
     module   = getattr(tv, '__module__',  '') or ''
@@ -116,7 +120,7 @@ def _serialise_config_entry(config):
     }
 
 
-_SEGMENT_SKIP_KEYS = frozenset(_SKIP_KEYS | {'analyses', 'state', 'conditions', 'process'})
+_SEGMENT_SKIP_KEYS = frozenset(_SKIP_KEYS | {'analyses', 'state', 'conditions', 'process', 'configuration'})
 
 
 def _build_dict_r_segment(v):
@@ -229,14 +233,10 @@ def _build_mission_data(missions):
             for seg_tag, seg in mission.segments.items():
                 seg_dict = _build_dict_r_segment(seg) or {}
                 seg_dict['tag'] = str(seg_tag)
+                # every segment flies the one vehicle; the configuration it applies names its analyses
                 config_tag = ''
-                try:
-                    av  = seg.analyses
-                    veh = getattr(av, 'vehicle', None)
-                    config_tag = (getattr(veh, 'tag', '') or
-                                  getattr(av,  'tag', '') or '')
-                except Exception:
-                    pass
+                if seg.get('configuration') is not None:
+                    config_tag = seg.configuration.tag
                 if config_tag:
                     seg_dict['config_tag'] = config_tag
                 segs.append(seg_dict)

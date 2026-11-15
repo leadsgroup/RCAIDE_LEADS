@@ -282,7 +282,7 @@ def analyses_setup(analysis_data, configurations):
 
 
 def _apply_segment_settings(obj, data_dict):
-    _skip = frozenset({'__type__', 'tag', 'config_tag', 'analyses', 'vehicle', 'process'})
+    _skip = frozenset({'__type__', 'tag', 'config_tag', 'analyses', 'vehicle', 'process', 'configuration'})
     for key, value in data_dict.items():
         if key in _skip:
             continue
