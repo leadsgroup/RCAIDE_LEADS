@@ -445,33 +445,3 @@ def apply_turbojet_afterburner(result, design_constants, afterburner, working_fl
                          ('core_nozzle_exit_stagnation_pressure', Pt9_P9 * P0)]:
         result[field] = xp.where(active, value, result[field])
     return result
-
-    dc         = design_constants
-    gamma_c    = dc.gamma_c
-    Rc         = (gamma_c - 1) / gamma_c * dc.cpc
-    V0         = np.sqrt(gamma_c * Rc * T0) * np.sqrt(2 / (gamma_c - 1) * (result.tau_r - 1))
-    cp_AB      = float(np.ravel(working_fluid.compute_cp(Tt7, P0))[0])
-    gamma_AB   = float(np.ravel(working_fluid.compute_gamma(Tt7, P0))[0])
-    R_AB       = (gamma_AB - 1) / gamma_AB * cp_AB                                                   # (8-45r)
-    tau_lambda_AB = cp_AB * Tt7 / (dc.cpc * T0)                                                      # (8-45s)
-    f_AB = (tau_lambda_AB - result.tau_lambda * dc.tau_tH * result.tau_tL) / \
-           (afterburner.fuel_data.specific_energy * afterburner.efficiency / (dc.cpc * T0) - tau_lambda_AB)  # (8-45t)
-    Pt9_P9 = result.stagnation_to_ambient_core_nozzle_pressure_ratio * afterburner.pressure_ratio    # (8-45u), P9 = P0
-    M9     = np.sqrt(2 / (gamma_AB - 1) * (Pt9_P9 ** ((gamma_AB - 1) / gamma_AB) - 1))              # (8-45v)
-    T9     = Tt7 / (Pt9_P9 ** ((gamma_AB - 1) / gamma_AB))                                          # (8-45w)
-    V9     = M9 * np.sqrt(gamma_AB * R_AB * T9)                                                      # (8-45x)
-    f_0    = result.fuel_to_air_ratio + f_AB                                                         # (8-45y)
-    thrust = result.mass_flow_rate * ((1 + f_0) * V9 - V0)                                           # (8-45z), P9 = P0
-
-    result.stagnation_to_ambient_core_nozzle_pressure_ratio = Pt9_P9
-    result.M9                                    = M9
-    result.fuel_to_air_ratio                     = f_0
-    result.thrust                                = thrust
-    result.fuel_mass_flow_rate                   = f_0 * result.mass_flow_rate
-    result.specific_fuel_consumption             = result.fuel_mass_flow_rate / thrust if thrust > 0 else np.nan
-    result.core_nozzle_exit_velocity             = V9
-    result.core_nozzle_exit_static_temperature   = T9
-    result.core_nozzle_exit_static_pressure      = P0
-    result.core_nozzle_exit_stagnation_temperature = Tt7
-    result.core_nozzle_exit_stagnation_pressure  = Pt9_P9 * P0
-    return result
