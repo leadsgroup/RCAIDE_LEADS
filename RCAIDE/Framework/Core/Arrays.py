@@ -29,6 +29,15 @@ def set_at(A, index, value):
         return A
     import jax.numpy as jnp
     return jnp.asarray(A).at[index].set(value)
+
+def fori_loop(steps, body, carry, xp):
+    """carry after body(step, carry) for step = 0 .. steps-1: a Python loop on NumPy, jax.lax.fori_loop on JAX."""
+    if xp is np:
+        for step in range(steps):
+            carry = body(step, carry)
+        return carry
+    import jax
+    return jax.lax.fori_loop(0, steps, body, carry)
  
 def safe_sqrt(A):
     """Square root with a zero derivative at zero, where the exact one is infinite and makes JAX gradients NaN."""

@@ -8,7 +8,7 @@
 import numpy as np
 
 import RCAIDE
-from RCAIDE.Framework.Core import set_at, gradient, angles_to_dcms, orientation_product, orientation_transpose
+from RCAIDE.Framework.Core import set_at, fori_loop, array_namespace, gradient, angles_to_dcms, orientation_product, orientation_transpose
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
@@ -18,6 +18,7 @@ def main():
     # atmosphere with its gas model. NumPy results are unchanged (the 787 benchmark is bit-identical); these checks
     # cover the JAX path: values, compiled values and derivatives against finite differences of the NumPy path.
     check_set_at_numpy_in_place()
+    check_fori_loop_numpy()
     try:
         import jax
     except ImportError:
@@ -26,6 +27,7 @@ def main():
     jax.config.update("jax_enable_x64", True)
     from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
     check_set_at_jax()
+    check_fori_loop_jax(check_derivatives)
     check_gradient()
     check_rotations(check_derivatives)
     check_atmosphere(check_derivatives)
@@ -48,6 +50,27 @@ def check_set_at_jax():
     assert B is not A and np.all(np.asarray(B)[:, 1] == 2.0) and np.all(np.asarray(A) == 0.0)   # JAX arrays are immutable
     C = set_at(np.zeros((4, 3)), np.s_[:, 2], jnp.ones(4))                                        # NumPy array, JAX value
     assert type(C).__module__.startswith(('jax', 'jaxlib')) and np.all(np.asarray(C)[:, 2] == 1.0)
+    return
+
+
+def square_root_by_newton(a):
+    # 30 Newton steps x <- (x + a/x)/2 from x = a, which converge to the square root of a
+    xp = array_namespace(a)
+    return fori_loop(30, lambda step, x: 0.5 * (x + a / x), a, xp)
+
+
+def check_fori_loop_numpy():
+    a = np.array([0.3, 2.0, 49.0, 1.0e4])
+    assert np.allclose(square_root_by_newton(a), np.sqrt(a), rtol=1e-15, atol=0.)
+    return
+
+
+def check_fori_loop_jax(check_derivatives):
+    # the loop on JAX against NumPy, compiled, and its derivative 1/(2 sqrt(a)) against central differences
+    a      = np.array([0.3, 2.0, 49.0, 1.0e4])
+    report = check_derivatives(square_root_by_newton, (a,), n_directions=2)
+    print(f"  fori_loop: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+    assert report.passed, f"fori_loop: {report}"
     return
 
 
