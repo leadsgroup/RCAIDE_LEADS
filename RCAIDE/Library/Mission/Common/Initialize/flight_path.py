@@ -67,6 +67,25 @@ def velocity_components(speed, sideslip, climb_rate=None, climb_angle=None):
     return xp.cos(sideslip) * v_xy, xp.sin(sideslip) * v_xy, v_z
 
 
+def single_point_conditions(segment, acceleration_x):
+    """
+    The conditions of a single-point segment: its altitude (that of the segment before when not set), its speed split
+    by the sideslip, its linear acceleration (x given, y and z set) and its body rates.
+    """
+    xp        = array_namespace(segment.air_speed, segment.sideslip_angle, acceleration_x)
+    altitude  = start_altitude(segment, segment.altitude)
+    v_x, v_y, v_z = velocity_components(segment.air_speed, segment.sideslip_angle, climb_angle=0.)
+    write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None))
+    conditions = segment.state.conditions
+    acceleration_y = segment.linear_acceleration_y if 'linear_acceleration_y' in segment.keys() else 0.0
+    conditions.frames.inertial.acceleration_vector = xp.array([[acceleration_x, acceleration_y, segment.linear_acceleration_z]]) * 1.
+    stability = conditions.static_stability
+    stability.roll_rate  = set_at(stability.roll_rate,  (slice(None), 0), segment.roll_rate)
+    stability.pitch_rate = set_at(stability.pitch_rate, (slice(None), 0), segment.pitch_rate)
+    stability.yaw_rate   = set_at(stability.yaw_rate,   (slice(None), 0), segment.yaw_rate)
+    return
+
+
 def write_flight_path(segment, altitude=None, velocity=None, time=None):
     """
     Writes the flight path a segment prescribes into its conditions: the altitude (also the inertial z position, which

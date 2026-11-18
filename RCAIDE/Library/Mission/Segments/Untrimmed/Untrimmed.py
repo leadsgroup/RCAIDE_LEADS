@@ -8,6 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------  
 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import single_point_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Initialize Conditions
@@ -84,33 +85,8 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """      
-    
-    # unpack
-    alt                    = segment.altitude
-    air_speed              = segment.air_speed  
-    sideslip               = segment.sideslip_angle
-    linear_acceleration_x  = segment.linear_acceleration_x
-    linear_acceleration_y  = segment.linear_acceleration_y 
-    linear_acceleration_z  = segment.linear_acceleration_z
-    roll_rate              = segment.roll_rate
-    pitch_rate             = segment.pitch_rate
-    yaw_rate               = segment.yaw_rate
-    
-    
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-    
-    # pack
-    air_speed_x                                                   = np.cos(sideslip)*air_speed 
-    air_speed_y                                                   = np.sin(sideslip)*air_speed 
-    segment.state.conditions.freestream.altitude[:,0]             = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0] = air_speed_x
-    segment.state.conditions.frames.inertial.velocity_vector[:,1] = air_speed_y
-    segment.state.conditions.frames.inertial.acceleration_vector  = np.array([[linear_acceleration_x,linear_acceleration_y,linear_acceleration_z]])  
-    segment.state.conditions.static_stability.roll_rate[:,0]      = roll_rate         
-    segment.state.conditions.static_stability.pitch_rate[:,0]     = pitch_rate
-    segment.state.conditions.static_stability.yaw_rate[:,0]       = yaw_rate      
+    """
+    # a single point at the set altitude and speed, with the set linear acceleration and body rates
+    single_point_conditions(segment, segment.linear_acceleration_x)
+    return
+

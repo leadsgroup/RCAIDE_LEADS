@@ -95,11 +95,11 @@ def check_derivatives_of_other_setups():
             # segments with altitude unknowns get them from the mission pre-process, made here as it does
             if segment.assigned_control_variables.altitude.active:
                 segment.state.unknowns.mission.altitude = 0. * segment.state.ones_row(1)
+            # as does the set-throttle point its acceleration unknown
+            if make is Segments.Single_Point.Set_Speed_Set_Throttle:
+                segment.state.unknowns.mission.acceleration = np.array([[0.4]])
             run_setup_steps(segment)
-            conditions = segment.state.conditions
-            return (conditions.frames.inertial.velocity_vector, conditions.frames.inertial.position_vector[:, 2], conditions.freestream.altitude,
-                    conditions.frames.inertial.time, conditions.frames.body.inertial_rotations, conditions.frames.body.velocity_vector,
-                    conditions.frames.planet.true_heading)
+            return tuple(value_of(segment.state.conditions, path) for path in WRITTEN if has_path(segment.state.conditions, path))
 
         report = check_derivatives(written, tuple(np.array([settings[name]], dtype=float) for name in names), n_directions=2, compiled=True)
         print(f"  {make.__name__}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
@@ -136,6 +136,11 @@ def check_altitude_iteration():
     assert report.passed, f"altitude iteration steps: {report}"
     return
 
+# the conditions arrays a segment setup can write
+WRITTEN = ['frames.inertial.velocity_vector', 'frames.inertial.position_vector', 'freestream.altitude', 'frames.inertial.time',
+           'frames.body.inertial_rotations', 'frames.body.velocity_vector', 'frames.planet.true_heading', 'frames.inertial.acceleration_vector',
+           'static_stability.roll_rate', 'static_stability.pitch_rate', 'static_stability.yaw_rate', 'ground.incline', 'ground.friction_coefficient']
+
 # segment types and settings of check_derivatives_of_other_setups
 OTHER_CASES = [
     (Segments.Climb.Constant_Speed_Constant_Angle,  dict(altitude_start=500., altitude_end=3000., air_speed=120., climb_angle=4. * Units.deg, sideslip_angle=1. * Units.deg)),
@@ -171,6 +176,19 @@ OTHER_CASES = [
     (Segments.Cruise.Curved_Constant_Radius_Constant_Speed_Constant_Altitude,
                                                    dict(altitude=3000., air_speed=110., turn_radius=4000., turn_angle=90. * Units.deg, true_course=10. * Units.deg,
                                                         sideslip_angle=1. * Units.deg)),
+    (Segments.Single_Point.Set_Speed_Set_Altitude, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_x=0.2, linear_acceleration_y=0.1,
+                                                        linear_acceleration_z=-0.3, roll_rate=0.01, pitch_rate=0.02, yaw_rate=0.03)),
+    (Segments.Single_Point.Set_Speed_Set_Altitude_No_Propulsion, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_x=0.2,
+                                                        linear_acceleration_y=0.1, linear_acceleration_z=-0.3, roll_rate=0.01, pitch_rate=0.02, yaw_rate=0.03)),
+    (Segments.Single_Point.Set_Speed_Set_Throttle, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_z=-0.3, roll_rate=0.01,
+                                                        pitch_rate=0.02, yaw_rate=0.03)),
+    (Segments.Untrimmed.Untrimmed,                 dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_x=0.2, linear_acceleration_y=0.1,
+                                                        linear_acceleration_z=-0.3, roll_rate=0.01, pitch_rate=0.02, yaw_rate=0.03)),
+    (Segments.Ground.Taxi,                         dict(altitude=10., air_speed=12., distance=800., ground_incline=0.01, friction_coefficient=0.03)),
+    (Segments.Ground.Dormancy,                     dict(time=3600.)),
+    (Segments.Vertical_Flight.Climb,               dict(altitude_start=20., altitude_end=150., climb_rate=3.)),
+    (Segments.Vertical_Flight.Descent,             dict(altitude_start=300., altitude_end=20., descent_rate=2.)),
+    (Segments.Vertical_Flight.Hover,               dict(altitude=100., time=60.)),
 ]
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -266,6 +284,24 @@ def run_setup_steps(segment):
         if key in ('unknowns', 'conditions'):
             segment.process.initialize[key](segment)
     return
+
+
+def has_path(conditions, path):
+    """Whether a segment's conditions hold an array named like 'frames.inertial.time'."""
+    node = conditions
+    for key in path.split('.'):
+        if key not in node.keys():
+            return False
+        node = node[key]
+    return True
+
+
+def value_of(conditions, path):
+    """The conditions array named like 'frames.inertial.time'."""
+    node = conditions
+    for key in path.split('.'):
+        node = node[key]
+    return node
 
 
 def value_at(conditions, path):

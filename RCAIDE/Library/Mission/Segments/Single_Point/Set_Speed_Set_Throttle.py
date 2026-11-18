@@ -8,6 +8,8 @@
 # ----------------------------------------------------------------------------------------------------------------------  
 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import single_point_conditions
+from RCAIDE.Framework.Core import set_at
 
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Initialize Conditions
@@ -83,37 +85,11 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """      
-    
-    # unpack
-    alt                     = segment.altitude
-    air_speed               = segment.air_speed
-    beta                    = segment.sideslip_angle  
-    linear_acceleration_z   = segment.linear_acceleration_z
-    roll_rate               = segment.roll_rate
-    pitch_rate              = segment.pitch_rate
-    yaw_rate                = segment.yaw_rate
-    acceleration            = segment.state.unknowns.mission.acceleration[0][0]
-    
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-    
-    v_x  = np.cos(beta)*air_speed 
-    v_y  = np.sin(beta)*air_speed
-        
-    # pack
-    segment.state.conditions.freestream.altitude[:,0]             = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0] = v_x 
-    segment.state.conditions.frames.inertial.velocity_vector[:,1] = v_y 
-    segment.state.conditions.frames.inertial.acceleration_vector  = np.array([[acceleration,0.0,linear_acceleration_z]])  
-    segment.state.conditions.static_stability.roll_rate[:,0]      = roll_rate         
-    segment.state.conditions.static_stability.pitch_rate[:,0]     = pitch_rate
-    segment.state.conditions.static_stability.yaw_rate[:,0]       = yaw_rate      
+    """
+    # a single point at the set altitude and speed; its acceleration along x is an unknown
+    single_point_conditions(segment, segment.state.unknowns.mission.acceleration[0][0])
+    return
 
-    
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Unpack Unknowns 
 # ----------------------------------------------------------------------------------------------------------------------  
@@ -136,8 +112,9 @@ def unpack_unknowns(segment):
         Properties Used:
         N/A
                                 
-    """      
-    
-    # unpack unknowns
-    acceleration  = segment.state.unknowns.mission.acceleration
-    segment.state.conditions.frames.inertial.acceleration_vector[0,0] = acceleration[0,0]
+    """
+    acceleration = segment.state.unknowns.mission.acceleration
+    inertial     = segment.state.conditions.frames.inertial
+    inertial.acceleration_vector = set_at(inertial.acceleration_vector, (0, 0), acceleration[0,0])
+    return
+
