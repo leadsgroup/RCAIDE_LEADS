@@ -111,6 +111,7 @@ modules = [
     'Verification/powertrain/reformer_test.py',
     'Verification/powertrain/reformer_fuel_cell_test.py',
     'Verification/powertrain/battery_cell.py',
+    'Verification/powertrain/test_battery_recharge_segment.py',
     'Verification/powertrain/fuel_cell.py',
     'Verification/powertrain/fuel_tank_volume_test.py',
     'Verification/powertrain/test_fuel_load_rules.py',
