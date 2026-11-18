@@ -21,33 +21,15 @@ def compute_subsegment_layout(number_of_control_points, number_of_unknowns, max_
     an exact divisor keeps every sub-segment the same size -- no ragged
     last piece with fewer points than the rest.
 
-    Smallest, not largest: calibration on a real vehicle (A.4 in
-    RCAIDE_compute_acceleration_path.md) found control-point count itself,
-    not the points*unknowns product, is what drives solve difficulty --
-    tripling unknowns at fixed points (5->12, dim 20->48) cost ~30% wall-
-    clock; doubling points at fixed unknowns (4->8, dim 20->40, so a
-    *smaller* dimension) cost ~3x. So max_dimension is now mostly a safety
-    net against a genuinely pathological control-variable count, not the
-    primary lever -- min_control_points is. This trades fewer, larger sub-
-    segments for more, smaller ones whenever both are available, which is
-    the opposite of what an "avoid chaining overhead" instinct would pick,
-    but matches the evidence.
+    The smallest divisor is taken because the number of control points per
+    piece, more than the total dimension, sets how hard each solve is.
 
-    This is a pure function of static problem size (never of solver
-    behavior/convergence outcome), so it returns the same layout every time
-    for the same segment definition -- required for later JIT/AD reuse
-    (Track B), where changing array shapes at runtime based on how a solve
-    went would defeat trace reuse entirely.
+    The layout depends only on the problem size, so array shapes stay fixed
+    for compiled and differentiated solves.
 
     Assumptions:
-    min_control_points=4 is calibration-backed (see A.4's floor discussion:
-    cubic as the traditional minimum for real curvature, matches a pre-
-    existing hand-tuned precedent in this codebase, converged correctly in
-    testing). max_dimension=64 is NOT independently calibrated -- the sweep
-    never found a U-driven wall at fixed small n (dimension up to 48 at n=4
-    converged cleanly, barely slower than dimension 20), so 64 is set
-    generous enough to stay non-binding across the validated range and only
-    guard a genuinely pathological control-variable count.
+    min_control_points=4 is the cubic minimum and converged in testing.
+    max_dimension=64 is an uncalibrated safety limit, not binding in tests.
 
     Source:
     N/A
@@ -108,17 +90,10 @@ def compute_subsegment_layout(number_of_control_points, number_of_unknowns, max_
 #       state.initials the way position/velocity/time are, so each piece
 #       needs the cumulative effect of every prior piece added back in.
 #
-# Only segment types whose extent attributes were directly confirmed against
-# their own initialize_conditions code (this session's audit, spot-checked
-# again while registering) belong here. Excluded on purpose:
-#   - the remaining "needs-care" categories from the A.4 audit (altitude-as-
-#     unknown re-seeding, Takeoff/Landing's velocity-as-unknown structure,
-#     Battery_Recharge's solve-dependent charging duration) -- registering
-#     them here would silently apply the plain linear-interpolation path
-#     where it's known to be insufficient.
-#   - Single_Point (all 4) and Untrimmed -- not decomposition candidates at
-#     all (hardcoded to 1-2 control points, no extent to split).
-# See RCAIDE_compute_acceleration_path.md's A.4 section for the full audit.
+# Only segment types whose extent attributes were checked against their
+# initialize_conditions belong here. Not registered: segments with altitude
+# as an unknown, Takeoff and Landing (velocity as an unknown), Battery_Recharge
+# (duration set by the solve), Single_Point and Untrimmed (no extent to split).
 EXTENT_ATTRIBUTES = {}
 
 
@@ -217,23 +192,12 @@ def hp_decompose_segment(segment, number_of_unknowns, tolerance, step_size,
     more of what already chains different-typed segments in a mission
     together.
 
-    tolerance/step_size are required, not defaulted, on purpose: neither
-    the parent segment's own settings nor Numerics.py's library default
-    turned out to be a safe stand-in. Copying the parent segment's settings
-    unchanged (tuned for its original, larger/more expensive dimension --
-    e.g. departure_transition_1's 1E-2/1E-3) left real accuracy on the
-    table on a much smaller, now-cheap sub-problem (2.7% final-SOC
-    discrepancy vs. a monolithic reference). Numerics.py's own library
-    default (1E-6/1E-8) did better but still not well -- 1.9% discrepancy,
-    worse than a since-tuned 1E-4/1E-5 (0.3%) -- because the right FD step
-    size depends on this vehicle's own physics-model noise floor (rotor/
-    aero surrogates), not on problem size alone. Pick deliberately per
-    vehicle rather than trust either inherited value; see A.4 in
-    RCAIDE_compute_acceleration_path.md for the calibration data so far.
+    tolerance and step_size have no default: the right finite-difference
+    step depends on the noise floor of each vehicle's models, so neither the
+    parent segment's settings nor the Numerics defaults are a safe stand-in.
 
     Assumptions:
-    segment's class is registered in EXTENT_ATTRIBUTES (see A.4's per-
-    segment-type audit for which types are verified so far).
+    segment's class is registered in EXTENT_ATTRIBUTES.
 
     Source:
     N/A
@@ -270,9 +234,8 @@ def hp_decompose_segment(segment, number_of_unknowns, tolerance, step_size,
     specs = EXTENT_ATTRIBUTES.get(segment_class)
     if specs is None:
         raise ValueError(
-            f"hp_decompose_segment doesn't know {segment_class.__name__}'s extent attribute(s) -- "
-            f"not yet registered in EXTENT_ATTRIBUTES. See A.4's per-segment-type audit in "
-            f"RCAIDE_compute_acceleration_path.md."
+            f"hp_decompose_segment doesn't know {segment_class.__name__}'s extent attribute(s); "
+            f"register the class in EXTENT_ATTRIBUTES."
         )
 
     # Precompute each spec's per-piece values once, up front, from the

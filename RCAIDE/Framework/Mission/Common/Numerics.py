@@ -28,6 +28,9 @@ class Numerics(Conditions):
         - self.mission_solver.package can be set to "scipy" or "pyopt", 
         which package backs the "optimize" dispatch
 
+        - self.mission_solver.jacobian can be set to "finite_difference" or "compiled"
+        (root_finder only, needs JAX)
+
         - aerodynamics-propulsion coupling, used only by networks with 
         aero_propulsion_coupling enabled, i.e. wing-to-propeller coupling is enabled
 
@@ -68,7 +71,7 @@ class Numerics(Conditions):
         self.mission_solver.print_output                        = True
         self.mission_solver.max_evaluations                     = 200
         self.mission_solver.step_size                           = 1E-8
-        self.mission_solver.jacobian                            = "finite_difference"   # or "compiled" (root_finder, needs JAX)
+        self.mission_solver.jacobian                            = "finite_difference"
         self.mission_solver.verbose                             = False
            
         # network solver    

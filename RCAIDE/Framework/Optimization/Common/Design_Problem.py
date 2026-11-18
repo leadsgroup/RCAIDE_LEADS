@@ -60,9 +60,7 @@ class Design_Problem(Data):
     A variable must be a float that a component or a mission segment class declares, that the setup does not
     compute, and that changes the missions or the outputs. check_design_problem refuses any other path.
 
-    Derivatives are forward, one pass per variable: with the mission derivative each pass differences the setup at
-    two moved designs and solves the linear system of every segment, without solving the missions again; with finite
-    differences each pass solves the missions at the two moved designs.
+    'mission_derivative' and 'finite_difference' take one pass per variable; 'reverse' takes one pass per output.
     """
     def __defaults__(self):
         self.vehicle           = None
