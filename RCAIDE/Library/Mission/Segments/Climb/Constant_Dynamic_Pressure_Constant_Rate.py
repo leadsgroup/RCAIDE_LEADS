@@ -11,7 +11,7 @@ from RCAIDE.Library.Mission.Common.Update.atmosphere import atmosphere
 
 # Package imports  
 import numpy as np
-from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
 from RCAIDE.Framework.Core import array_namespace
  
 # ----------------------------------------------------------------------------------------------------------------------
@@ -82,19 +82,16 @@ def initialize_conditions(segment):
     RCAIDE.Framework.Mission.Segments
     RCAIDE.Library.Mission.Common.Update.atmosphere
     """
-    # the density is taken before the altitudes of this segment are written, at the altitudes the conditions held
-    # (kept as it was: logged to be fixed, since it changes this segment type's results)
-    atmosphere(segment)
-    rho = segment.state.conditions.freestream.density[:,0]
-
     # the start altitude is that of the segment before when not set
     alt0     = start_altitude(segment, segment.altitude_start)
     altitude = altitude_profile(segment, alt0, segment.altitude_end)
 
-    # the speed from the set dynamic pressure, or the end speed of the segment before
+    # the speed from the set dynamic pressure and the density at the segment's altitudes, or the end speed of the
+    # segment before
     if segment.dynamic_pressure is None:
         speed = start_speed(segment, None)
     else:
+        rho   = freestream_at(segment, altitude).density[:,0]
         speed = array_namespace(rho, segment.dynamic_pressure).sqrt(2*segment.dynamic_pressure/rho)
     velocity = velocity_components(speed, segment.sideslip_angle, climb_rate=segment.climb_rate)
     write_flight_path(segment, altitude=altitude, velocity=velocity)

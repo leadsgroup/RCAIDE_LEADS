@@ -81,27 +81,20 @@ def initialize_conditions(segment):
     RCAIDE.Framework.Mission.Segments
     RCAIDE.Library.Mission.Common.Update.atmosphere
     """
-    # the density is taken before the altitude of this segment is written, at the altitudes the conditions held
-    # (kept as it was: logged to be fixed, since it changes this segment type's results)
-    RCAIDE.Library.Mission.Common.Update.atmosphere(segment)
-    rho = segment.state.conditions.freestream.density[:,0]
-
     # the altitude is that of the segment before when not set
     altitude = start_altitude(segment, segment.altitude)
 
-    # the speed from the set dynamic pressure, or the end speed of the segment before
+    # the speed from the set dynamic pressure and the density at the segment's altitude, or the end speed of the
+    # segment before
     if segment.dynamic_pressure is None:
-        air_speed = start_speed(segment, None)
+        air_speed = start_speed(segment, None) * segment.state.ones_row(1)[:,0]
     else:
+        rho       = freestream_at(segment, altitude).density[:,0]
         air_speed = array_namespace(rho, segment.dynamic_pressure).sqrt(segment.dynamic_pressure/(rho*0.5))
 
-    # level flight
+    # level flight (the density, so the speed, is the same at every point)
     v_x, v_y, v_z = velocity_components(air_speed, segment.sideslip_angle, climb_angle=0.)
-    time          = time_profile(segment, segment.distance / air_speed)
-    # the speed holds one value per point, so the time profile is one per point too: its first column, as before,
-    # is the duration at the first point's speed (the same at every point once the density is at this altitude)
-    if len(time.shape) == 2 and time.shape[1] > 1:
-        time = time[:, 0]
+    time          = time_profile(segment, segment.distance / air_speed[0])
     write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None), time=time)
     return
 
