@@ -250,10 +250,6 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
         wing.taper                = defined_taper
         wing.sweeps.quarter_chord = defined_sweep
 
-        # estimate LEMAC
-        y_coord    = wing.spans.projected / 6. * (( 1. + 2. * wing.taper ) / (1. + wing.taper))
-        wing.LEMAC = wing.origin[0][0] + np.tan(wing.sweeps.leading_edge) * y_coord
-
     # control surfaces: span, end chords and area over the wing's piecewise-linear chord distribution (exact for
     # straight-tapered segments); span fractions are of the projected span, so a symmetric wing's surfaces count both sides
     span_locations = np.array([segment.percent_span_location for segment in wing.segments])
