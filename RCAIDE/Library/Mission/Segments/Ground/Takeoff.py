@@ -8,6 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE Imports  
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, velocity_components, write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -89,29 +90,18 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """  
+    """
 
-    # use the common initialization # unpack inputs
-    alt      = segment.altitude 
-    v0       = segment.velocity_start
-    vf       = segment.velocity_end 
-    
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]   
+    # the altitude and start speed are those of the segment before when not set
+    alt = start_altitude(segment, segment.altitude)
+    v0  = start_speed(segment, segment.velocity_start)
+    vf  = segment.velocity_end
 
-    if v0  is None: 
-        v0 = array_namespace(segment.state.initials.conditions.frames.inertial.velocity_vector).linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    # avoid having zero velocity since aero and propulsion models need non-zero Reynolds number
-    # a start or end at rest, or equal speeds, are moved off by 0.01 m/s; with where, not branches, so the speeds can be
-    # traced values
+    # avoid having zero velocity since aero and propulsion models need non-zero Reynolds number, and the initial and
+    # final speeds cannot be the same; with where, not branches, so that the speeds can be traced values
     xp = array_namespace(v0, vf, alt, segment.state.conditions.frames.inertial.velocity_vector)
     v0 = xp.where(v0 == 0.0, 0.01, v0)
     vf = xp.where(vf == 0.0, 0.01, vf)
-    
-    # intial and final speed cannot be the same
     vf = xp.where(v0 == vf, vf + 0.01, vf)
     # NumPy keeps plain floats (the type of a value is structure for the compiled residual)
     if xp is np:
@@ -120,22 +110,17 @@ def initialize_conditions(segment):
     # repack
     segment.air_speed_start = v0
     segment.air_speed_end   = vf
-    
-    initialized_velocity = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
-    
 
-    # pack conditions 
-    conditions = segment.state.conditions    
-    # set_at writes in place on NumPy and makes new arrays on JAX
-    inertial                               = conditions.frames.inertial
-    inertial.velocity_vector               = set_at(inertial.velocity_vector, (slice(None), 0), initialized_velocity[:,0])
+    # the speed linear over the ground roll, along the runway at the airport's altitude
+    speed      = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
+    write_flight_path(segment, altitude=alt, velocity=(speed, None, None))
+    conditions = segment.state.conditions
     conditions.ground.incline              = set_at(conditions.ground.incline, (slice(None), 0), segment.ground_incline)
     conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, (slice(None), 0), segment.friction_coefficient)
-    conditions.freestream.altitude         = set_at(conditions.freestream.altitude, (slice(None), 0), alt)
-    inertial.position_vector               = set_at(inertial.position_vector, (slice(None), 2), -alt)
     conditions.weights.vehicle.mass        = set_at(conditions.weights.vehicle.mass, (slice(None), 0), segment.analyses.vehicle.mass_properties.takeoff)
+    inertial                               = conditions.frames.inertial
     inertial.position_vector               = set_at(inertial.position_vector, (slice(None), slice(None)), inertial.position_vector[0,:][None,:])
-
+    return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Unknowns

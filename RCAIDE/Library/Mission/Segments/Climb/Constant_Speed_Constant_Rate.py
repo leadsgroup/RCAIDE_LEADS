@@ -9,7 +9,7 @@
 
 # Package imports  
 import numpy as np
-from RCAIDE.Framework.Core import array_namespace, set_at
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, velocity_components, write_flight_path
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -72,42 +72,15 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """            
-    
-    # unpack
-    climb_rate = segment.climb_rate
-    air_speed  = segment.air_speed   
-    alt0       = segment.altitude_start 
-    altf       = segment.altitude_end
-    beta       = segment.sideslip_angle
-    t_nondim   = segment.state.numerics.dimensionless.control_points
-    conditions = segment.state.conditions  
+    """
 
-    # check for initial velocity
-    if air_speed is None: 
-        if not segment.state.initials: raise AttributeError('airspeed not set')
-        air_speed = array_namespace(segment.state.initials.conditions.frames.inertial.velocity_vector).linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    # check for initial altitude
-    if alt0 is None:
-        if not segment.state.initials: raise AttributeError('initial altitude not set')
-        alt0 = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
+    # the start altitude and speed are those of the segment before when not set
+    air_speed = start_speed(segment, segment.air_speed)
+    alt0      = start_altitude(segment, segment.altitude_start)
 
-    # discretize on altitude
-    xp  = array_namespace(conditions.frames.inertial.velocity_vector, air_speed, alt0, altf, climb_rate, beta)
-    alt = t_nondim * (altf-alt0) + alt0
-    
-    # process velocity vector
-    v_mag = air_speed
-    v_z   = -climb_rate 
-    v_xy  = xp.sqrt( v_mag**2 - v_z**2 )
-    v_x   = xp.cos(beta)*v_xy
-    v_y   = xp.sin(beta)*v_xy
-    
-    # pack conditions (set_at writes in place on NumPy and makes new arrays on JAX)
-    inertial                 = conditions.frames.inertial
-    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 0), v_x)
-    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 1), v_y)
-    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 2), v_z)
-    inertial.position_vector = set_at(inertial.position_vector, (slice(None), 2), -alt[:,0]) # z points down
-    conditions.freestream.altitude = set_at(conditions.freestream.altitude, (slice(None), 0), alt[:,0]) # positive altitude in this context
+    # altitude linear over the segment, the speed constant along a path climbing at the set rate
+    altitude = altitude_profile(segment, alt0, segment.altitude_end)
+    velocity = velocity_components(air_speed, segment.sideslip_angle, climb_rate=segment.climb_rate)
+    write_flight_path(segment, altitude=altitude, velocity=velocity)
+    return
+

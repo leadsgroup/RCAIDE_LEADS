@@ -8,7 +8,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 # Package imports 
 import numpy as np
-from RCAIDE.Framework.Core import array_namespace, set_at
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, velocity_components, write_flight_path
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -71,39 +71,18 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """        
-    
-    # unpack
-    alt        = segment.altitude
-    xf         = segment.distance
-    air_speed  = segment.air_speed       
-    beta       = segment.sideslip_angle
-    conditions = segment.state.conditions 
+    """
 
-    # check for initial velocity
-    if air_speed is None: 
-        if not segment.state.initials: raise AttributeError('airspeed not set')
-        air_speed = array_namespace(segment.state.initials.conditions.frames.inertial.velocity_vector).linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-    
-    # dimensionalize time
-    xp          = array_namespace(conditions.frames.inertial.time, air_speed, alt, xf, beta)
-    v_x         = xp.cos(beta)*air_speed 
-    v_y         = xp.sin(beta)*air_speed 
-    t_initial   = conditions.frames.inertial.time[0,0]
-    t_final     = xf /air_speed + t_initial
-    t_nondim    = segment.state.numerics.dimensionless.control_points
-    time        = t_nondim * (t_final-t_initial) + t_initial
-    
-    # pack
-    # set_at writes in place on NumPy and makes new arrays on JAX
-    inertial                 = segment.state.conditions.frames.inertial
-    segment.state.conditions.freestream.altitude = set_at(segment.state.conditions.freestream.altitude, (slice(None), 0), alt)
-    inertial.position_vector = set_at(inertial.position_vector, (slice(None), 2), -alt) # z points down
-    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 0), v_x)
-    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 1), v_y)
-    inertial.time            = set_at(inertial.time, (slice(None), 0), time[:,0])
+    # the altitude and speed are those of the segment before when not set
+    air_speed = start_speed(segment, segment.air_speed)
+    altitude  = start_altitude(segment, segment.altitude)
+
+    # level flight at a constant speed: the time follows from the distance
+    v_x, v_y, v_z = velocity_components(air_speed, segment.sideslip_angle, climb_angle=0.)
+    t_initial     = segment.state.conditions.frames.inertial.time[0,0]
+    t_final       = segment.distance / air_speed + t_initial
+    t_nondim      = segment.state.numerics.dimensionless.control_points
+    time          = t_nondim * (t_final - t_initial) + t_initial
+    write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None), time=time)
+    return
+
