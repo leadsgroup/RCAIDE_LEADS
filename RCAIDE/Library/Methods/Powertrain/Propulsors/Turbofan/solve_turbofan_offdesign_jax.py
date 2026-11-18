@@ -21,12 +21,15 @@ INITIAL_STATE_FIELDS = ['tau_f', 'tau_tL', 'pi_tL', 'alpha', 'm0']
 
 def unpack(design, reference):
     """Packed design constants and reference point as named floats."""
-    d = dict(zip(['gamma_c', 'gamma_t', 'cpc', 'cpt', 'pi_dmax', 'fuel_heating_value', 'eta_b', 'pi_b', 'pi_tH', 'tau_tH',
-                  'pi_n', 'pi_fn', 'eta_cH', 'eta_f', 'eta_f_alone', 'fan_temperature_rise_fraction', 'eta_tL',
-                  'shaft_work_specific_design'], list(design)))
-    r = dict(zip(['M0', 'T0', 'P0', 'Tt4', 'tau_f', 'tau_tL', 'pi_tL', 'alpha', 'pi_cH', 'tau_cH', 'pi_f', 'M19', 'M9', 'm0'],
-                 list(reference)))
+    d = dict(zip(DESIGN_CONSTANT_FIELDS, list(design)))
+    r = dict(zip(REFERENCE_POINT_FIELDS, list(reference)))
     return d, r
+
+def turbofan_mass_flow_rate(alpha, P0, Tt4, s, r, xp):
+    """Total mass flow at a bypass ratio, scaled from the reference point by the compressor face pressure and Tt4."""
+    return (r['m0'] * ((1 + alpha) / (1 + r['alpha']))
+            * (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH'])
+            * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
 
 def compressor_and_nozzles(state, inputs, d, r, xp):
     """Compressor, fan and nozzle quantities at a state, shared by one matching step and the outputs."""
@@ -84,9 +87,7 @@ def turbofan_matching_step(state, inputs, design, reference, relaxation_factor=0
     alpha_new = (r['alpha'] * (r['pi_cH'] / s['pi_cH']) * xp.sqrt(xp.maximum(
                  (s['tau_lambda'] / (s['tau_r'] * tau_f)) / (s['tau_lambdaR'] / (s['tau_rR'] * r['tau_f'])), 1e-12))
                  * (mass_flow_parameter(s['M19'], gamma_c, R_c, xp) / mass_flow_parameter(r['M19'], gamma_c, R_c, xp)))
-    mass_flow_estimate_new = (r['m0'] * ((1 + alpha_new) / (1 + r['alpha']))
-                              * (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH'])
-                              * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
+    mass_flow_estimate_new = turbofan_mass_flow_rate(alpha_new, P0, Tt4, s, r, xp)
     tau_f_computed = (1 + ((1 - tau_tL) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR']))
                       * ((1 + r['alpha']) / (1 + alpha_new)) * (r['tau_f'] - 1))
     tau_f_new      = tau_f + relaxation_factor * (tau_f_computed - tau_f)
@@ -123,9 +124,7 @@ def turbofan_matching_outputs(state, inputs, design, reference):
     s       = compressor_and_nozzles(state, inputs, d, r, xp)
     V0      = xp.sqrt(gamma_c * R_c * T0) * M0
 
-    mass_flow_rate    = (r['m0'] * ((1 + alpha) / (1 + r['alpha']))
-                         * (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH'])
-                         * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
+    mass_flow_rate    = turbofan_mass_flow_rate(alpha, P0, Tt4, s, r, xp)
     tau_x             = s['tau_r'] * tau_f * s['tau_cH']
     fuel_to_air_ratio = (s['tau_lambda'] - tau_x) / (d['fuel_heating_value'] * d['eta_b'] / (d['cpc'] * T0) - s['tau_lambda'])
     T9  = (s['tau_lambda'] * d['tau_tH'] * tau_tL / ((s['Pt9_P0'] / s['P9_P0']) ** ((gamma_t - 1) / gamma_t))) * (d['cpc'] / d['cpt']) * T0

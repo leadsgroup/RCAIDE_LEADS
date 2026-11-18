@@ -29,6 +29,11 @@ def unpack(design, reference):
     r = dict(zip(TURBOPROP_REFERENCE_POINT_FIELDS, list(reference)))
     return d, r
 
+def turboprop_mass_flow_rate(P0, Tt4, pi_r, pi_d, pi_c, d, r, xp):
+    """Mass flow scaled from the reference point by the compressor exit pressure and Tt4."""
+    tau_rR, pi_rR, pi_dR, tau_lambdaR = reference_terms(d, r)
+    return r['m0'] * (P0 * pi_r * pi_d * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c']) * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+
 def gas_generator(tau_c_state, mass_flow_estimate, inputs, d, r, xp):
     """Compressor temperature ratio from the work balance, its pressure ratio and the gas generator pressure ratio."""
     M0, T0, P0, Tt4, shaft_power_offtake = inputs
@@ -40,7 +45,7 @@ def gas_generator(tau_c_state, mass_flow_estimate, inputs, d, r, xp):
     tau_c  = 1 + ((tau_lambda / tau_r) / (tau_lambdaR / tau_rR)) * (r['tau_c'] - 1) + (tau_lambda / tau_r) * (phiR - phi)
     pi_c   = constant_efficiency_pressure_ratio(tau_c, d['eta_c'], d['gamma_c'], xp)
     gas_generator_pressure_ratio = pi_r * pi_d * pi_c * d['pi_b'] * d['pi_tH'] * d['pi_n']
-    mass_flow_rate = r['m0'] * (P0 * pi_r * pi_d * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c']) * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+    mass_flow_rate = turboprop_mass_flow_rate(P0, Tt4, pi_r, pi_d, pi_c, d, r, xp)
     return dict(M0=M0, tau_r=tau_r, pi_r=pi_r, pi_d=pi_d, tau_lambda=tau_lambda, tau_c=tau_c, pi_c=pi_c,
                 gas_generator_pressure_ratio=gas_generator_pressure_ratio, mass_flow_rate=mass_flow_rate)
 
@@ -114,9 +119,7 @@ def turboprop_matching_residual(state, inputs, design, reference):
     pi_c  = constant_efficiency_pressure_ratio(tau_c, d['eta_c'], d['gamma_c'], xp)
     ratio = g['pi_r'] * g['pi_d'] * pi_c * d['pi_b'] * d['pi_tH'] * d['pi_n']
     match = free_turbine_residual(pi_tL, ratio, d, r, xp)
-    tau_rR, pi_rR, pi_dR, tau_lambdaR = reference_terms(d, r)
-    mass_flow_rate = (r['m0'] * (inputs[2] * g['pi_r'] * g['pi_d'] * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c'])
-                      * xp.sqrt(r['Tt4'] / xp.maximum(inputs[3], 1e-6)))
+    mass_flow_rate = turboprop_mass_flow_rate(inputs[2], inputs[3], g['pi_r'], g['pi_d'], pi_c, d, r, xp)
     return (g['tau_c'] - tau_c, xp.where(xp.isfinite(match), match, -1.0), mass_flow_rate - mass_flow_estimate)
 
 # ----------------------------------------------------------------------------------------------------------------------
