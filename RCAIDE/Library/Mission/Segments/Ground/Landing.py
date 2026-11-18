@@ -90,13 +90,6 @@ def initialize_conditions(segment):
     xp = array_namespace(v0, vf, alt, segment.state.conditions.frames.inertial.velocity_vector)
     vf = xp.where(vf == 0.0, 0.01, vf)
     vf = xp.where(v0 == vf, vf + 0.01, vf)
-    # NumPy keeps plain floats (the type of a value is structure for the compiled residual)
-    if xp is np:
-        v0, vf = float(v0), float(vf)
-
-    # repack
-    segment.air_speed_start = v0
-    segment.air_speed_end   = vf
 
     # the speed linear over the ground roll, along the runway at the airport's altitude
     speed      = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
