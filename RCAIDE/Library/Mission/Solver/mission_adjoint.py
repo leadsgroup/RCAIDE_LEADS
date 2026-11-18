@@ -7,10 +7,9 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
 
-import RCAIDE
 from RCAIDE.Framework.Core import Data
-from RCAIDE.Library.Mission.Solver.compiled_residual import (compile_segment, unknowns_vector, set_unknowns, copy_state,
-                                                             state_arrays, update_position)
+from RCAIDE.Library.Mission.Solver.compiled_residual import (compile_segment, unknowns_vector, set_up_segment, copy_state,
+                                                             state_arrays)
 
 # relative step of the finite differences of a segment setup with respect to the end state of the segment before it
 SETUP_STEP = 1e-6
@@ -219,16 +218,7 @@ def inputs_after_setup(segment, initials, x, compiled, start=None):
             if path in start_arrays:
                 container[key] = np.array(start_arrays[path])
     segment.state.initials = initials
-    expand_state = segment.process.initialize.expand_state
-    expand_state(segment)
-    segment.process.initialize.expand_state = RCAIDE.Library.Methods.skip
-    try:
-        segment.process.initialize(segment)
-    finally:
-        segment.process.initialize.expand_state = expand_state
-    set_unknowns(segment.state.unknowns, segment.state.unknowns, x)
-    segment.process.iterate(segment)
-    update_position(segment)
+    set_up_segment(segment, x)
     other, values = compile_segment(segment)
     if other is not compiled:
         return None

@@ -159,6 +159,15 @@ def evaluate_segment(segment, x, paths, values):
             write_input(reference, value)
 
 
+def set_up_segment(segment, x):
+    """Sets up a segment and evaluates it once at the unknowns x, as the mission leaves it at its solution."""
+    segment.process.initialize(segment)
+    set_unknowns(segment.state.unknowns, segment.state.unknowns, x)
+    segment.process.iterate(segment)
+    update_position(segment)
+    return
+
+
 def update_position(segment):
     """The post-process step that integrates the horizontal position, which the next segment starts from."""
     if 'inertial_position' in segment.process.post_process.keys():
