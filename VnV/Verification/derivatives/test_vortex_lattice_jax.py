@@ -64,6 +64,7 @@ def main():
         check_control_surfaces(name, vehicle, settings)
         check_airfoil_thickness(name, vehicle)
         check_surrogate_tables(name, vehicle, settings)
+    check_blocked_influence('Embraer_190')
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -121,6 +122,36 @@ def check_two_mach_influence(name, vehicle, settings):
     print(f"  {name} influence matrix at two Mach numbers: values {report.value_error:.1e}, "
           f"derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
     assert report.passed, f"{name}: influence matrix at two Mach numbers JAX check failed, {report}"
+    return
+
+def check_blocked_influence(name):
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compute_wing_induced_velocity import ROW_BLOCK_ENTRIES
+    # The receiving points are taken in blocks of rows, padded on JAX to whole blocks, so a lattice of more panels than
+    # one block holds checks the blocks are joined and the padding cut off, compiled and differentiated
+    vehicle, settings, lattice = coarse_lattice(name)
+    settings.number_of_spanwise_vortices  = 41
+    settings.number_of_chordwise_vortices = 8
+    lattice  = generate_vortex_distribution(control_surface_conditions(np.array([0.6])), settings, vehicle)
+    n_panels = np.shape(lattice.XC)[1]
+    n_blocks = int(np.ceil(n_panels**2 / ROW_BLOCK_ENTRIES))
+    mach     = np.array([[0.6]])
+    phi      = np.arctan((lattice.ZBC - lattice.ZAC) / (lattice.YBC - lattice.YAC))
+    delta    = np.arctan((lattice.ZC - lattice.ZCH) / (lattice.XC - lattice.XCH))
+
+    def influence(XC):
+        moved = Data()
+        for key in lattice.keys():
+            moved[key] = lattice[key]
+        moved.XC = XC
+        A, s, RFLAG, EW = compute_wing_induced_velocity(moved, mach, compute_EW=True, delta=delta, phi=phi)
+        return A, EW
+
+    report = check_derivatives(influence, (np.array(lattice.XC, dtype=float),), steps=(1e-5, 1e-6, 1e-7), n_directions=1)
+    print(f"  {name} influence matrix in {n_blocks} blocks of rows, {n_panels} panels: values {report.value_error:.1e}, "
+          f"compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+    assert n_blocks > 1, f"{name}: the lattice fits one block, so the blocks are not checked"
+    assert report.passed, f"{name}: blocked influence matrix JAX check failed, {report}"
     return
 
 def check_solve(name, vehicle, settings, lattice):
