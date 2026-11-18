@@ -152,6 +152,10 @@ OTHER_CASES = [
     (Segments.Climb.Constant_Dynamic_Pressure_Constant_Rate, dict(altitude_start=1000., altitude_end=6000., dynamic_pressure=9000., climb_rate=8., sideslip_angle=1. * Units.deg)),
     (Segments.Climb.Constant_Mach_Constant_Angle,   dict(altitude_start=2000., altitude_end=8000., mach_number=0.6, climb_angle=3. * Units.deg, sideslip_angle=1. * Units.deg)),
     (Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle, dict(altitude_start=2000., altitude_end=8000., dynamic_pressure=8000., climb_angle=3. * Units.deg, sideslip_angle=1. * Units.deg)),
+    (Segments.Descent.Constant_Speed_Constant_Angle, dict(altitude_start=4000., altitude_end=1000., air_speed=110., descent_angle=3. * Units.deg, sideslip_angle=1. * Units.deg)),
+    (Segments.Descent.Linear_Mach_Constant_Rate,    dict(altitude_start=9000., altitude_end=4000., mach_number_start=0.7, mach_number_end=0.5, descent_rate=8., sideslip_angle=1. * Units.deg)),
+    (Segments.Descent.Constant_EAS_Constant_Rate,   dict(altitude_start=6000., altitude_end=1500., equivalent_air_speed=130., descent_rate=7., sideslip_angle=1. * Units.deg)),
+    (Segments.Descent.Constant_CAS_Constant_Rate,   dict(altitude_start=6000., altitude_end=1500., calibrated_air_speed=140., descent_rate=7., sideslip_angle=1. * Units.deg)),
 ]
 
 # ----------------------------------------------------------------------------------------------------------------------
