@@ -97,7 +97,7 @@ def write_training_numbers(vehicle, numbers):
 def table_number_cotangents(owner, compiled, weights):
     """
     dJ/d(training numbers) for several outputs, each given as dJ/d(tables) {table key: array}: one linearization of
-    the training, and its backward pass for every output at once.
+    the training, and its backward pass for one output after another, so the working memory is that of one output.
 
     Returns
     -------
@@ -123,11 +123,13 @@ def table_number_cotangents(owner, compiled, weights):
         return tuple(jnp.asarray(training[key]) for key in keys)
 
     values, pullback = jax.vjp(tables, [jnp.asarray(value) for value in original])
-    # the weights of every output stacked, zero for the tables an output does not reach
-    stacked = tuple(jnp.stack([jnp.broadcast_to(jnp.asarray(w.get(key, 0.), dtype=float), value.shape) for w in weights])
-                    for key, value in zip(keys, values))
-    gradients, = jax.vmap(pullback)(stacked)
-    return [[np.asarray(gradient[n]) for gradient in gradients] for n in range(len(weights))]
+    cotangents = []
+    for w in weights:
+        # the weights of this output, zero for the tables it does not reach
+        weight     = tuple(jnp.broadcast_to(jnp.asarray(w.get(key, 0.), dtype=float), value.shape) for key, value in zip(keys, values))
+        gradients, = pullback(weight)
+        cotangents.append([np.asarray(gradient) for gradient in gradients])
+    return cotangents
 
 
 def check_table_numbers(owner, moved_owner, tolerance=1e-9):
