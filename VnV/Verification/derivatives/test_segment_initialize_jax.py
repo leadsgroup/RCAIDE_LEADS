@@ -28,6 +28,7 @@ def main():
     jax.config.update("jax_enable_x64", True)
     check_derivatives_of_setups()
     check_derivatives_of_other_setups()
+    check_altitude_iteration()
     print('test_segment_initialize_jax passed')
     return
 
@@ -91,7 +92,10 @@ def check_derivatives_of_other_setups():
                 n = segment.state.numerics.number_of_control_points
                 segment.state.unknowns.mission.angle_of_attack = np.linspace(2., 4., n)[:, None] * Units.deg
                 segment.state.unknowns.mission.pitch_angle     = np.linspace(6., 9., n)[:, None] * Units.deg
-            segment.process.initialize.conditions(segment)
+            # segments with altitude unknowns get them from the mission pre-process, made here as it does
+            if segment.assigned_control_variables.altitude.active:
+                segment.state.unknowns.mission.altitude = 0. * segment.state.ones_row(1)
+            run_setup_steps(segment)
             conditions = segment.state.conditions
             return (conditions.frames.inertial.velocity_vector, conditions.frames.inertial.position_vector[:, 2], conditions.freestream.altitude,
                     conditions.frames.inertial.time, conditions.frames.body.inertial_rotations)
@@ -101,6 +105,34 @@ def check_derivatives_of_other_setups():
         assert report.passed, f"{make.__name__}: {report}"
         reached = {name: float(np.max(np.abs(s))) for name, s in zip(names, report.input_sensitivity)}
         assert min(reached.values()) > 0, f"{make.__name__}: settings that do not reach the conditions: {reached}"
+    return
+
+def check_altitude_iteration():
+    # the shared iteration steps of segments with altitude unknowns: the duration, time and altitude integrated from the
+    # vertical speed, and the altitude residual, on JAX against NumPy and central differences
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from RCAIDE.Library.Mission.Common.Update import time_and_altitude_from_vertical_speed
+    from RCAIDE.Library.Mission.Common.Residuals import altitude as altitude_residual
+
+    def iterated(altitude_start, altitude_end, vertical_speed, altitudes):
+        segment = Segments.Climb.Constant_Mach_Constant_Angle()
+        segment.process.initialize.expand_state(segment)
+        segment.process.initialize.differentials(segment)
+        segment.altitude_start, segment.altitude_end = altitude_start[0], altitude_end[0]
+        segment.state.unknowns.mission.altitude      = altitudes[:, None]
+        segment.state.residuals.mission.altitude     = 0. * segment.state.ones_row(1)
+        inertial = segment.state.conditions.frames.inertial
+        inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 2), -vertical_speed)
+        time_and_altitude_from_vertical_speed(segment)
+        altitude_residual(segment)
+        return (inertial.time, segment.state.conditions.freestream.altitude, segment.state.residuals.mission.altitude,
+                segment.state.numerics.time.integrate)
+
+    n      = Segments.Climb.Constant_Mach_Constant_Angle().state.numerics.number_of_control_points
+    inputs = (np.array([2000.]), np.array([8000.]), np.linspace(6., 9., n), np.linspace(2100., 7900., n))
+    report = check_derivatives(iterated, inputs, n_directions=2, compiled=True)
+    print(f"  altitude iteration steps: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+    assert report.passed, f"altitude iteration steps: {report}"
     return
 
 # segment types and settings of check_derivatives_of_other_setups
@@ -118,6 +150,8 @@ OTHER_CASES = [
                                                    dict(altitude_start=500., altitude_end=1500., air_speed_start=80., acceleration=1.5, climb_angle=5. * Units.deg,
                                                         pitch_initial=2. * Units.deg, pitch_final=8. * Units.deg, sideslip_angle=1. * Units.deg)),
     (Segments.Climb.Constant_Dynamic_Pressure_Constant_Rate, dict(altitude_start=1000., altitude_end=6000., dynamic_pressure=9000., climb_rate=8., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Mach_Constant_Angle,   dict(altitude_start=2000., altitude_end=8000., mach_number=0.6, climb_angle=3. * Units.deg, sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle, dict(altitude_start=2000., altitude_end=8000., dynamic_pressure=8000., climb_angle=3. * Units.deg, sideslip_angle=1. * Units.deg)),
 ]
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -203,10 +237,16 @@ def set_up(make, *settings):
     segment.process.initialize.expand_state(segment)
     segment.process.initialize.differentials(segment)
     WRITERS[make](segment, *settings)
-    segment.process.initialize.conditions(segment)
-    if 'unknowns' in segment.process.initialize.keys():
-        segment.process.initialize.unknowns(segment)
+    run_setup_steps(segment)
     return segment
+
+
+def run_setup_steps(segment):
+    """The starting guess and the conditions of a segment's setup, in the order the segment runs them."""
+    for key in segment.process.initialize.keys():
+        if key in ('unknowns', 'conditions'):
+            segment.process.initialize[key](segment)
+    return
 
 
 def value_at(conditions, path):

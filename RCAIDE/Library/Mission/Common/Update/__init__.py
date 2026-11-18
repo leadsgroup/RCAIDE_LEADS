@@ -32,3 +32,4 @@ from .stability                                import stability
 from .thrust                                   import thrust 
 from .weights                                  import weights
 from .aero_propulsion_coupling                 import aero_propulsion_coupling
+from .time_and_altitude_from_vertical_speed     import time_and_altitude_from_vertical_speed
