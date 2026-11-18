@@ -89,8 +89,8 @@ def reverse_derivatives(problem, design, outputs):
 
     derivatives = {name: np.zeros(len(problem.variables)) for name in names}
     for index, variable in enumerate(problem.variables):
-        path = variable[0]
-        step = problem.relative_steps.get(path, problem.relative_step) * variable[4]
+        path, initial, lower, upper, scale = variable
+        step = problem.relative_steps.get(path, problem.relative_step) * scale
         for moved, move in ((plus, +step), (minus, -step)):
             moved_design       = dict(design)
             moved_design[path] = design[path] + move

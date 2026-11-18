@@ -109,7 +109,10 @@ def check_design_problem(problem):
     from RCAIDE.Library.Mission.Common.Pre_Process import undeclared_vehicle_paths
 
     model = Data(vehicle=problem.vehicle, missions=problem.missions)
-    paths = [variable[0] for variable in problem.variables]
+    for variable in problem.variables:
+        if len(variable) != 5:
+            raise ValueError(f"{variable}: a variable is [path, initial, lower bound, upper bound, scale]")
+    paths = [path for path, initial, lower, upper, scale in problem.variables]
     for path in paths:
         check_variable_path(model, path)
 
@@ -325,8 +328,8 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
     derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
     plus, minus        = problem.moved_models.plus, problem.moved_models.minus
     for index, variable in enumerate(problem.variables):
-        path = variable[0]
-        step = problem.relative_steps.get(path, problem.relative_step) * variable[4]
+        path, initial, lower, upper, scale = variable
+        step = problem.relative_steps.get(path, problem.relative_step) * scale
         for moved, move in ((plus, +step), (minus, -step)):
             moved_design       = dict(design)
             moved_design[path] = design[path] + move
@@ -385,7 +388,7 @@ def sweep_relative_steps(problem, design, relative_steps):
     sweep  = {}
     try:
         for relative_step in relative_steps:
-            problem.relative_steps = {variable[0]: relative_step for variable in problem.variables}
+            problem.relative_steps = {path: relative_step for path, initial, lower, upper, scale in problem.variables}
             sweep[relative_step]   = evaluate_design(problem, design).derivatives
     finally:
         problem.relative_steps = stored
@@ -428,10 +431,10 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
         solution.history     one Data(design, outputs) per design evaluated, in order
         solution.optimizer   the SciPy result
     """
-    paths   = [variable[0] for variable in problem.variables]
-    scales  = np.array([variable[4] for variable in problem.variables], dtype=float)
-    x0      = np.array([variable[1] for variable in problem.variables], dtype=float) / scales
-    bounds  = [(variable[2] / variable[4], variable[3] / variable[4]) for variable in problem.variables]
+    paths   = [path for path, initial, lower, upper, scale in problem.variables]
+    scales  = np.array([scale for path, initial, lower, upper, scale in problem.variables], dtype=float)
+    x0      = np.array([initial for path, initial, lower, upper, scale in problem.variables], dtype=float) / scales
+    bounds  = [(lower / scale, upper / scale) for path, initial, lower, upper, scale in problem.variables]
     history = []
     last    = Data(x=None, result=None)
 

@@ -41,7 +41,7 @@ def compile_segment(segment):
         COMPILED_SEGMENTS[signature] = Compiled_Segment(segment, references)
     compiled = COMPILED_SEGMENTS[signature]
     compiled.segment = segment
-    by_path  = {reference[3]: reference for reference in references}
+    by_path  = {path: (container, key, kind, path) for container, key, kind, path in references}
     inputs   = tuple(np.asarray(read_input(by_path[path]), dtype=float) for path in compiled.paths)
     return compiled, inputs
 
@@ -73,7 +73,7 @@ class Compiled_Segment:
 
         # trace with every float input as an argument; the inputs the residual does not read drop out of the trace
         x      = unknowns_vector(segment.state.unknowns)
-        paths  = [reference[3] for reference in references]
+        paths  = [path for container, key, kind, path in references]
         values = [jnp.asarray(read_input(reference), dtype=float) for reference in references]
         traced = jax.make_jaxpr(lambda x, values: residual_of_inputs(segment, x, paths, values))(jnp.asarray(x), values)
         read   = set()
@@ -135,7 +135,7 @@ def evaluate_segment(segment, x, paths, values):
     segment.state, segment.conditions = fresh, fresh.conditions
     apply_configuration(segment.analyses.vehicle, segment.configuration)
     references = segment_inputs(segment)[0]
-    by_path    = {reference[3]: reference for reference in references}
+    by_path    = {path: (container, key, kind, path) for container, key, kind, path in references}
     replaced   = [by_path[path] for path in paths]
     saved      = [read_input(reference) for reference in replaced]
     try:
@@ -317,12 +317,12 @@ def describe(value, seen=None):
 
 
 def read_input(reference):
-    container, key, kind = reference[:3]
+    container, key, kind, path = reference
     return getattr(container, key) if kind == 'attribute' else container[key]
 
 
 def write_input(reference, value):
-    container, key, kind = reference[:3]
+    container, key, kind, path = reference
     if kind == 'attribute':
         setattr(container, key, value)
     elif isinstance(container, dict):
