@@ -113,8 +113,7 @@ def orientations(segment):
     theta                           = body_inertial_rotations[:, 1]
     zero                            =  xp.zeros_like(phi)
     one                             =  xp.ones_like(phi)
-    # body rates to Euler angle rates, one 3x3 matrix per control point, built row by row with stack rather than
-    # by writing entries, so it works for JAX arrays too
+    # body rates to Euler angle rates, one 3x3 matrix per control point, stacked row by row
     row_1                           =  xp.stack([one,  xp.sin(phi)*xp.tan(theta), xp.cos(phi)*xp.tan(theta)], axis=-1)
     row_2                           =  xp.stack([zero, xp.cos(phi),               -xp.sin(phi)             ], axis=-1)
     row_3                           =  xp.stack([zero, xp.sin(phi)/xp.cos(theta), xp.cos(phi)/xp.cos(theta)], axis=-1)

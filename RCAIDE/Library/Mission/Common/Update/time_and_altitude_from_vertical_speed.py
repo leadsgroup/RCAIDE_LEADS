@@ -35,8 +35,7 @@ def time_and_altitude_from_vertical_speed(segment):
     # the duration that reaches the end altitude at the integrated vertical speed
     dz = segment.altitude_end - alt0
     vz = -v[:,2,None] # maintain column array
-    # the last point's integral taken before dividing: the first is zero, and dividing it gives inf, whose zero
-    # weight in a reverse derivative makes NaN
+    # only the last point's integral is divided: the first is zero, and its inf would make reverse derivatives NaN
     dt = dz/xp.dot(I,vz)[-1]
     x  = x * dt
     D  = D / dt

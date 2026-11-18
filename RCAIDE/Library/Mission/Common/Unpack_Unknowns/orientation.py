@@ -96,8 +96,6 @@ def orientation(segment):
     RCAIDE.Framework.Mission.Segments
     """
 
-    # set_at(A, np.s_[:,1], value) does A[:,1] = value and returns A. NumPy writes in place; JAX arrays cannot be
-    # changed, so for JAX it returns a new array, which is why the result is always assigned back.
     ctrls     = segment.assigned_control_variables
     rotations = segment.state.conditions.frames.body.inertial_rotations   # columns: roll, pitch, heading
 

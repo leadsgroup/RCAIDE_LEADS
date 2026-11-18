@@ -50,9 +50,8 @@ def compute_maximum_power_current_density(fuel_cell, shape_reference=0.0):
     """
     Current density of the cell's maximum power within its bounds.
 
-    The cell power v(i) i A with v = Eoc - r i - A1 ln(i) - m exp(n i) is strictly concave in i
-    (P'' = A (-2 r - A1/i - m n exp(n i) (2 + n i)) < 0), so its slope falls through zero once; the maximum is found
-    by bisection on the slope, or is a bound where the slope does not change sign.
+    The cell power v(i) i A with v = Eoc - r i - A1 ln(i) - m exp(n i) is strictly concave in i, so its slope falls
+    through zero once; the maximum is found by bisection on the slope, or is a bound where the slope keeps its sign.
 
     Inputs:
        fuel_cell         Larminie fuel cell (r, Eoc, A1, m, n, interface_area)

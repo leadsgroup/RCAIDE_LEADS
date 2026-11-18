@@ -257,12 +257,10 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
     """
     Current density at which each cell delivers its net power demand, on the rising branch of the net power curve.
 
-    The net power rises from i_floor to a single maximum below the limiting current density. The maximum is found by
-    bisection on the sign of a central-difference slope (refined on JAX by Newton steps on the exact slope); a demand at or above it is held at the maximum, one at or below the power at i_floor at
-    i_floor, and otherwise the demand is met on [i_floor, maximum] by the Illinois false-position method, which keeps
-    a bracket and needs no derivative. The search is the same on NumPy and JAX; on JAX the result is differentiable
-    through the implicit function theorem on the power match, on the zero slope at the maximum, or on the floor
-    (jax.lax.custom_root, one independent equation per point).
+    The net power rises from i_floor to a single maximum below the limiting current density, found by bisection on the
+    slope. A demand above the maximum is held there, one below the power at i_floor is held at i_floor, and otherwise
+    it is met by Illinois false position on [i_floor, maximum]. On JAX the result is differentiable through the
+    implicit function theorem (jax.lax.custom_root).
 
     Inputs:
        fuel_cell_stack    PEM fuel cell stack

@@ -53,8 +53,7 @@ def pack_turboprop_reference_point(reference_point):
     """Reference point as a float array in TURBOPROP_REFERENCE_POINT_FIELDS order (for the compiled kernel)."""
     return pack_fields([reference_point[field] for field in TURBOPROP_REFERENCE_POINT_FIELDS])
 
-# not cached: numba's cache does not notice changes to the compiled functions it calls from other files, so a cached
-# copy could keep running an old version of them; compiling takes about half a second per process
+# not cached: numba's cache misses changes to the compiled functions it calls from other files
 @njit
 def free_turbine_mass_flow_residual(pi_tL, gas_generator_pressure_ratio, gamma_t, Rt, eta_tL, pi_tLR, tau_tLR, mfp_ref_M9):
     """

@@ -193,9 +193,8 @@ def VLM(conditions,settings,geometry,VD=None):
     # Build the aerodynamic influence coefficient matrix A of the flow tangency condition. With VORLAX's matrix
     # calculation it is the VORLAX velocity EW on every row; otherwise EW is kept on the leading-edge rows only.
     use_VORLAX_induced_velocity = settings.use_VORLAX_matrix_calculation
-    # The matrix depends on the geometry and the Mach number alone. Cases at one Mach number share it: it is built
-    # for the first case and the arrays below keep one row, which the cases broadcast against.
-    # Cases given a JAX Mach number share it.
+    # The matrix depends on the geometry and the Mach number alone, so cases at one Mach number (or a JAX Mach
+    # number) share it: it is built for the first case and the cases broadcast against its one row.
     one_mach = len_mach > 1 and (mach_namespace is not np or bool(np.all(mach == mach[0])))
     if one_mach:
         VD_matrix = Data()
