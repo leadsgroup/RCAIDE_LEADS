@@ -171,7 +171,10 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     airfoils              = rotor.airfoils 
     Na                    = rotor.number_azimuthal_stations
     nonuniform_freestream = rotor.nonuniform_freestream
-    use_2d_analysis       = rotor.use_2d_analysis
+    # the wing's induced velocities, once its vortex strengths exist (NaN until the segment's first aerodynamics evaluation)
+    wing_coupled          = wing_vortex_distribution is not None and 'gamma' in conditions.aerodynamics and bool(np.all(np.isfinite(conditions.aerodynamics.gamma)))
+    # the azimuthal (2D) analysis is decided once, before any step that depends on it
+    use_2d_analysis       = rotor.use_2d_analysis or nonuniform_freestream or wing_coupled
  
     # Unpack freestream conditions
     rho     = conditions.freestream.density[:,0,None]
@@ -270,17 +273,13 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     
     # Include external velocities introduced by user
     if nonuniform_freestream:
-        use_2d_analysis   = True
-
         # include additional influences specified at rotor sections, shape=(ctrl_pts,Nr,Na)
         ua = ua + rotor.axial_velocities_2d
         ut = ut + rotor.tangential_velocities_2d
         ur = ur + rotor.radial_velocities_2d
 
     # Include velocities induced by the wing at the rotor disc
-    # (vortex strengths are NaN until the segment's first aerodynamics evaluation)
-    if wing_vortex_distribution is not None and 'gamma' in conditions.aerodynamics and np.all(np.isfinite(conditions.aerodynamics.gamma)):
-        use_2d_analysis           = True
+    if wing_coupled:
         ua_wing, ut_wing, ur_wing = compute_wing_induced_rotor_velocity(rotor, conditions, wing_vortex_distribution, T_body2thrust, r_dim_2d, psi_2d)
 
         ua = ua + ua_wing
