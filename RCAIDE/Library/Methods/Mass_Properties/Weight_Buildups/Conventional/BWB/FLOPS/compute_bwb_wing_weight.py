@@ -18,7 +18,7 @@ import  copy
 # ----------------------------------------------------------------------------------------------------------------------
 # Main Wing Weight 
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wings):
+def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wings, default_flap_ratio):
     """ Calculate the wing weight based on the flops method. The wing weight consists of:
         - Total Wing Shear Material and Control Surface Weight
         - Total Wing Miscellaneous Items Weight
@@ -57,6 +57,7 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                     -.sealevel_static_thrust: thrust at sea level               [N]
             WPOD - weight of engine pod including the nacelle                   [kilograms]
             fidelity   - "simple" or "complex" depending on the wing weight method chosen
+            default_flap_ratio - flap area over wing area of the main wings whose flap_ratio is None
 
        Outputs:
             WWING - wing weight                                          [kilograms]
@@ -254,7 +255,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
     for wing in  vehicle.wings:
             if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                SFLAP   = wing.flap_ratio * SX
+                flap_ratio = wing.flap_ratio if wing.flap_ratio is not None else default_flap_ratio
+                SFLAP   = flap_ratio * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
     W3 = A[5] * (1 - 0.3 * FCOMP) * SW ** (A[6])  # miscellaneous items weight

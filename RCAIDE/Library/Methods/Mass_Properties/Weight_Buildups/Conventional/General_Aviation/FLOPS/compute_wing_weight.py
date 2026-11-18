@@ -17,7 +17,7 @@ import  copy
 # ----------------------------------------------------------------------------------------------------------------------
 # Main Wing Weight 
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wings):
+def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wings, default_flap_ratio):
     """
     Calculate the wing weight using FLOPS methodology for general aviation aircraft. The wing weight consists of:
         - Bending Material Weight
@@ -74,6 +74,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                 Composite utilization factor [0-1]; None uses advanced_composites (1 if True, 0 if False)
     num_main_wings : int
         Number of main wings
+    default_flap_ratio : float
+        Flap area over wing area of the main wings whose flap_ratio is None
 
     Returns
     -------
@@ -353,7 +355,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
     PCTL    = 1/num_main_wings  # Fraction of load carried by this wing
     W1NIR   = A[0] * BT * (1 + np.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
-    SFLAP   = wing.flap_ratio * SX
+    flap_ratio = wing.flap_ratio if wing.flap_ratio is not None else default_flap_ratio
+    SFLAP   = flap_ratio * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
     W3 = A[5] * (1 - 0.3 * FCOMP) * SW ** (A[6])  # miscellaneous items weight

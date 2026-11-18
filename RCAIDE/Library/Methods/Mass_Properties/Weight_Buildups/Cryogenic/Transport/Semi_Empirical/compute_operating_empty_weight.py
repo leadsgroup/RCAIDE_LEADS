@@ -108,13 +108,8 @@ def compute_operating_empty_weight(vehicle, settings=None):
         raise ValueError("FLOPS requires a design range for sizing!")
     if vehicle.flight_envelope.design_cruise_altitude == None:
         raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    # the FLOPS flapped fraction of the wing area, where the main wing does not set its own
-    for wing in vehicle.wings:
-        if isinstance(wing, Wings.Main_Wing) and wing.flap_ratio is None:
-            if vehicle.systems.accessories == "sst":
-                wing.flap_ratio = 0.22
-            else:
-                wing.flap_ratio = 0.33
+    # the FLOPS flapped fraction of the wing area, for the main wings that do not set their own
+    default_flap_ratio = 0.22 if vehicle.systems.accessories == "sst" else 0.33
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -132,7 +127,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##-------------------------------------------------------------------------------
     # System Weight
     ##------------------------------------------------------------------------------- 
-    W_systems = FLOPS.compute_systems_weight(vehicle)
+    W_systems = FLOPS.compute_systems_weight(vehicle, default_flap_ratio)
     
     ##-------------------------------------------------------------------------------                 
     # Propulsion Weight 
@@ -239,7 +234,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing): 
             fidelity = settings.FLOPS.fidelity
-            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
+            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings, default_flap_ratio)
 
             # Apply weight factor
             W_wing = W_wing 
