@@ -12,7 +12,7 @@
 from RCAIDE.Framework.Core import Data, array_namespace
 from .compute_wing_induced_velocity      import compute_wing_induced_velocity, CASE_INDEXED_VD_FIELDS
 from .generate_vortex_distribution       import generate_vortex_distribution
-from .postprocess_vortex_distribution     import arctangent_of_ratio, panels_of_reversed_strips
+from .postprocess_vortex_distribution     import arctangent_of_ratio, panels_of_reversed_strips, chordwise_strips
 from .compute_RHS_matrix                 import compute_RHS_matrix, rotation_in_VORLAX_axes
 
 import scipy.linalg
@@ -171,9 +171,7 @@ def VLM(conditions,settings,geometry,VD=None):
 
     # The layout of the lattice does not change with the flow case: the first panel of each chordwise strip, the
     # number of panels in each strip and the strip each panel belongs to
-    leading_edge   = np.flatnonzero(LE_ind[0])
-    strip_lengths  = np.asarray(RNMAX)[0][leading_edge].astype(int)
-    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_lengths)
+    leading_edge, strip_of_panel = chordwise_strips(VD)
     n_strips       = len(leading_edge)
 
     # Compute X and Z BAR ouside of generate_vortex_distribution to avoid requiring x_m and z_m as inputs
@@ -494,9 +492,7 @@ def compute_rotation_effects(VD, settings, EW_large, GAMMA, X, CHORD, XLE, XBAR,
     albeit underestimated, this calculation is being forced here.
     """
     xp             = array_namespace(EW_large, GAMMA, X, CHORD, XBAR, STB)
-    leading_edge   = np.flatnonzero(VD.leading_edge_indices[0])
-    strip_lengths  = np.asarray(VD.panels_per_strip)[0][leading_edge].astype(int)
-    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_lengths)
+    leading_edge, strip_of_panel = chordwise_strips(VD)
 
     # Rotational (pitch/roll/yaw) effects on LE suction: EW_large holds each strip's LE row of EW
     CLE   = (EW_large*GAMMA[:,None,:]).sum(axis=2)
