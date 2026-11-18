@@ -248,7 +248,7 @@ def wing_planform(wing):
     for tag, segment in enumerate(wing.segments): 
         if segment.chords.reference_area_root:                      
             segment_root_chord       = wing.segments[seg_keys[tag]].root_chord_percent * wing.chords.root
-            segnent_start_span       = wing.segments[seg_keys[tag]].percent_span_location * wing.spans.projected
+            segment_start_span       = wing.segments[seg_keys[tag]].percent_span_location * wing.spans.projected
 
             next_seg = wing.segments[seg_keys[tag+1]]
             trailing_edge_sweep = convert_sweep_segments(segment.sweeps.quarter_chord, segment, next_seg, wing, old_ref_chord_fraction=0.25, new_ref_chord_fraction=1.0)
@@ -256,7 +256,7 @@ def wing_planform(wing):
 
             # reference trapezoid: this panel's leading and trailing edges extended from the centerline to the tip
             span                 = wing.spans.projected
-            projected_root_chord = segment_root_chord + segnent_start_span/2 * (xp.tan(leading_edge_sweep) - xp.tan(trailing_edge_sweep))
+            projected_root_chord = segment_root_chord + segment_start_span/2 * (xp.tan(leading_edge_sweep) - xp.tan(trailing_edge_sweep))
             projected_tip_chord  = projected_root_chord + span/2 * (xp.tan(trailing_edge_sweep) - xp.tan(leading_edge_sweep))
             wing.areas.reference = (projected_root_chord + projected_tip_chord)/2 * span
             wing.aspect_ratio    = span**2 / wing.areas.reference

@@ -46,7 +46,7 @@ def bisect(function, lower, upper, xp):
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_maximum_power_current_density
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_maximum_power_current_density(fuel_cell, like=0.0):
+def compute_maximum_power_current_density(fuel_cell, shape_reference=0.0):
     """
     Current density of the cell's maximum power within its bounds.
 
@@ -55,15 +55,15 @@ def compute_maximum_power_current_density(fuel_cell, like=0.0):
     by bisection on the slope, or is a bound where the slope does not change sign.
 
     Inputs:
-       fuel_cell   Larminie fuel cell (r, Eoc, A1, m, n, interface_area)
-       like        array whose shape and backend the result takes (default: a float)
+       fuel_cell         Larminie fuel cell (r, Eoc, A1, m, n, interface_area)
+       shape_reference   array whose shape and backend the result takes (default: a float)
 
     Outputs:
        current density of maximum power [A/m^2]
     """
-    xp    = array_namespace(like)
-    lower = LOWER_CURRENT_DENSITY + 0 * xp.asarray(like, dtype=float)
-    upper = UPPER_CURRENT_DENSITY + 0 * xp.asarray(like, dtype=float)
+    xp    = array_namespace(shape_reference)
+    lower = LOWER_CURRENT_DENSITY + 0 * xp.asarray(shape_reference, dtype=float)
+    upper = UPPER_CURRENT_DENSITY + 0 * xp.asarray(shape_reference, dtype=float)
     peak  = bisect(lambda i: cell_power_slope(i, fuel_cell), lower, upper, xp)
     peak  = xp.where(cell_power_slope(upper, fuel_cell) >= 0.0, upper, peak)
     return xp.where(cell_power_slope(lower, fuel_cell) <= 0.0, lower, peak)

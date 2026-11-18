@@ -82,7 +82,7 @@ def train_VLM_supersonic_surrogates(aerodynamics, vehicle):
     sup_Mach      = Mach[sub_len:]
     if len(sup_Mach) > 2:
         training.supersonic  =  train_model(aerodynamics, sup_Mach, vehicle)
-        training.transonic   =  train_trasonic_model(aerodynamics, training.subsonic,training.supersonic,sub_Mach, sup_Mach, vehicle)
+        training.transonic   =  train_transonic_model(aerodynamics, training.subsonic,training.supersonic,sub_Mach, sup_Mach, vehicle)
     return
     
 def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
@@ -211,7 +211,7 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
 
     return training
 
-def train_trasonic_model(aerodynamics, training_subsonic,training_supersonic,sub_Mach, sup_Mach, vehicle): 
+def train_transonic_model(aerodynamics, training_subsonic,training_supersonic,sub_Mach, sup_Mach, vehicle): 
     """Sub function that call methods to run VLM for sample point evaluation. 
     
     Assumptions:
