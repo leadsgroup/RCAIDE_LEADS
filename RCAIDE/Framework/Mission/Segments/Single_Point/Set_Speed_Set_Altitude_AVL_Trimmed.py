@@ -12,7 +12,6 @@ from RCAIDE.Framework.Mission.Segments               import Segment
 from RCAIDE.Framework.Mission.Common.Results         import Results
 from RCAIDE.Library.Mission                          import Common , Segments
 from RCAIDE.Framework.Analyses                       import Process   
-from RCAIDE.Library.Mission                          import Common,Segments
 from RCAIDE.Library.Methods.skip                     import skip 
 
 # package imports 

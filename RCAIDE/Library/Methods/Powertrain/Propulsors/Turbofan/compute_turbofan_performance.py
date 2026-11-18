@@ -641,8 +641,6 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     static_pressure     = xp.ravel(conditions.freestream.pressure)    * xp.ones(n)
     velocity            = xp.ravel(conditions.freestream.velocity)    * xp.ones(n)
 
-    design_constants = turbofan.offdesign_matching.design_constants
-    reference_point  = turbofan.offdesign_matching.reference_point
     matching_floor   = getattr(turbofan.offdesign_matching, 'matching_floor', None)
 
     # lowest Tt4 fraction the matching solver represents; below it thrust decays from the floor (extend_thrust_below_floor)

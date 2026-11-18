@@ -203,7 +203,6 @@ def evaluate_PEM(fuel_cell_stack, fc_conds, i):
         Power recovered by the expander [W].
     """
     fuel_cell        = fuel_cell_stack.fuel_cell
-    xp               = array_namespace(i)
     air_excess_ratio = fuel_cell.air_excess_ratio
 
     # Pressure drops across stack and humidifier

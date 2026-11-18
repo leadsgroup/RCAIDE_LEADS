@@ -51,6 +51,7 @@ def mission_derivative(mission, moved_mission, step, opposite_mission=None):
             raise ValueError("a moved mission has different segments")
 
     derivatives = []
+    previous    = None
     for index, segment in enumerate(mission.segments.values()):
         x = unknowns_vector(segment.state.unknowns)
 

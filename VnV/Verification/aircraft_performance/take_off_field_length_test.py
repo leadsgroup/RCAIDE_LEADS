@@ -15,7 +15,6 @@ import numpy as np
 import pylab as plt 
 import sys
 import os
-import numpy as np
 
 # import vehicle file
 base_dir = os.path.dirname(os.path.abspath(__file__))
