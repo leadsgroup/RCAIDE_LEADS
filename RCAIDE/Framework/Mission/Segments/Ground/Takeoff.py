@@ -93,6 +93,7 @@ class Takeoff(Evaluate):
         # --------------------------------------------------------------------------------------------------------------
         initialize                                 = self.process.initialize
         initialize.conditions                      = Ground.Takeoff.initialize_conditions
+        initialize.unknowns                        = Ground.Takeoff.initialize_unknowns
         iterate                                    = self.process.iterate
         iterate.conditions.forces_ground           = Update.ground_forces
         iterate.unknowns.mission.mission           = Unpack_Unknowns.ground

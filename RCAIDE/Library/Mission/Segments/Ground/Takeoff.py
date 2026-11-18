@@ -123,8 +123,6 @@ def initialize_conditions(segment):
     
     initialized_velocity = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
     
-    # Initialize the x velocity unknowns to speed convergence: 
-    segment.state.unknowns.mission.ground_velocity = initialized_velocity[1:]
 
     # pack conditions 
     conditions = segment.state.conditions    
@@ -137,3 +135,16 @@ def initialize_conditions(segment):
     inertial.position_vector               = set_at(inertial.position_vector, (slice(None), 2), -alt)
     conditions.weights.vehicle.mass        = set_at(conditions.weights.vehicle.mass, (slice(None), 0), segment.analyses.vehicle.mass_properties.takeoff)
     inertial.position_vector               = set_at(inertial.position_vector, (slice(None), slice(None)), inertial.position_vector[0,:][None,:])
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Initialize Unknowns
+# ----------------------------------------------------------------------------------------------------------------------
+def initialize_unknowns(segment):
+    """
+    Starting guess of the ground velocity unknowns: the speed profile the conditions were set up with. Run once
+    before the solve, after initialize_conditions; never part of a compiled residual.
+    """
+    velocity = segment.state.conditions.frames.inertial.velocity_vector
+    segment.state.unknowns.mission.ground_velocity = array_namespace(velocity).array(velocity[1:, 0:1])
+    return

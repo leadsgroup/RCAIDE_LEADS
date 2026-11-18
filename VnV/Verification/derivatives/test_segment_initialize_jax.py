@@ -43,6 +43,13 @@ def check_values():
             error    = np.max(np.abs(computed - values)) / max(np.max(np.abs(values)), 1.)
             print(f"  {name} {path}: largest difference from the closed form {error:.1e}")
             assert error < 1e-12, f"{name} {path}: {computed} against {values}"
+        # the starting guess of a ground roll's velocity unknowns: the speed profile after its first point
+        if 'ground_velocity' in segment.state.unknowns.mission.keys():
+            guess    = np.ravel(segment.state.unknowns.mission.ground_velocity)
+            expected = expected(t, *SETTINGS[name])['frames.inertial.velocity_vector[:,0]'][1:]
+            error    = np.max(np.abs(guess - expected)) / np.max(np.abs(expected))
+            print(f"  {name} starting guess of the ground velocity: largest difference from the closed form {error:.1e}")
+            assert error < 1e-12, f"{name}: starting guess {guess} against {expected}"
     return
 
 
@@ -111,6 +118,13 @@ def takeoff(segment, altitude, speed_start, speed_end, friction, mass):
     segment.altitude, segment.velocity_start, segment.velocity_end, segment.friction_coefficient = altitude, speed_start, speed_end, friction
     segment.analyses.vehicle = Data(mass_properties=Data(takeoff=mass))
 
+def landing(segment, altitude, speed_start, speed_end, friction):
+    segment.altitude, segment.velocity_start, segment.velocity_end, segment.friction_coefficient = altitude, speed_start, speed_end, friction
+
+def landing_profile(t, altitude, speed_start, speed_end, friction):
+    return {'frames.inertial.velocity_vector[:,0]': speed_start + t * (speed_end - speed_start), 'freestream.altitude[:,0]': altitude + 0 * t,
+            'frames.inertial.position_vector[:,2]': -altitude + 0 * t, 'ground.friction_coefficient[:,0]': friction + 0 * t}
+
 def takeoff_profile(t, altitude, speed_start, speed_end, friction, mass):
     return {'frames.inertial.velocity_vector[:,0]': speed_start + t * (speed_end - speed_start), 'freestream.altitude[:,0]': altitude + 0 * t,
             'frames.inertial.position_vector[:,2]': -altitude + 0 * t, 'ground.friction_coefficient[:,0]': friction + 0 * t,
@@ -120,15 +134,17 @@ CASES = [('climb at constant speed and rate',   Segments.Climb.Constant_Speed_Co
          ('cruise at constant speed',           Segments.Cruise.Constant_Speed_Constant_Altitude, cruise_profile),
          ('descent at constant speed and rate', Segments.Descent.Constant_Speed_Constant_Rate,   descent_profile),
          ('descent at linear speed',            Segments.Descent.Linear_Speed_Constant_Rate,     linear_descent_profile),
-         ('takeoff ground roll',                Segments.Ground.Takeoff,                         takeoff_profile)]
+         ('takeoff ground roll',                Segments.Ground.Takeoff,                         takeoff_profile),
+         ('landing ground roll',                Segments.Ground.Landing,                         landing_profile)]
 WRITERS  = {Segments.Climb.Constant_Speed_Constant_Rate: climb, Segments.Cruise.Constant_Speed_Constant_Altitude: cruise,
             Segments.Descent.Constant_Speed_Constant_Rate: descent, Segments.Descent.Linear_Speed_Constant_Rate: linear_descent,
-            Segments.Ground.Takeoff: takeoff}
+            Segments.Ground.Takeoff: takeoff, Segments.Ground.Landing: landing}
 SETTINGS = {'climb at constant speed and rate':   (500., 3000., 120., 8., 2. * Units.deg),
             'cruise at constant speed':           (9000., 400. * Units.km, 220., 1. * Units.deg, 600.),
             'descent at constant speed and rate': (6000., 2000., 150., 6., 1.5 * Units.deg),
             'descent at linear speed':            (4000., 1000., 160., 120., 5., 0.5 * Units.deg),
-            'takeoff ground roll':                (100., 5., 75., 0.04, 70000.)}
+            'takeoff ground roll':                (100., 5., 75., 0.04, 70000.),
+            'landing ground roll':                (50., 70., 5., 0.4)}
 
 
 def set_up(make, *settings):
@@ -138,6 +154,8 @@ def set_up(make, *settings):
     segment.process.initialize.differentials(segment)
     WRITERS[make](segment, *settings)
     segment.process.initialize.conditions(segment)
+    if 'unknowns' in segment.process.initialize.keys():
+        segment.process.initialize.unknowns(segment)
     return segment
 
 

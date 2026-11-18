@@ -7,7 +7,8 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE Imports  
-import numpy as np 
+import numpy as np
+from RCAIDE.Framework.Core import array_namespace, set_at 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # unpack unknowns
@@ -89,14 +90,18 @@ def initialize_conditions(segment):
         alt = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]   
 
     if v0  is None: 
-        v0 = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
+        v0 = array_namespace(segment.state.initials.conditions.frames.inertial.velocity_vector).linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
         
     # avoid having zero velocity since aero and propulsion models need non-zero Reynolds number 
-    if vf == 0.0: vf = 0.01
+    # with where, not branches, so that the speeds can be traced values
+    xp = array_namespace(v0, vf, alt, segment.state.conditions.frames.inertial.velocity_vector)
+    vf = xp.where(vf == 0.0, 0.01, vf)
     
     # intial and final speed cannot be the same
-    if v0 == vf:
-        vf = vf + 0.01
+    vf = xp.where(v0 == vf, vf + 0.01, vf)
+    # NumPy keeps plain floats (the type of a value is structure for the compiled residual)
+    if xp is np:
+        v0, vf = float(v0), float(vf)
         
     # repack
     segment.air_speed_start = v0
@@ -104,12 +109,25 @@ def initialize_conditions(segment):
     
     initialized_velocity = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
     
-    # Initialize the x velocity unknowns to speed convergence: 
-    segment.state.unknowns.mission.ground_velocity = initialized_velocity[1:]
 
     # pack conditions 
     conditions = segment.state.conditions    
-    conditions.frames.inertial.velocity_vector[:,0] = initialized_velocity[:,0] 
-    conditions.ground.friction_coefficient[:,0]     = segment.friction_coefficient 
-    conditions.freestream.altitude[:,0]             = alt
-    conditions.frames.inertial.position_vector[:,2] = -alt 
+    # set_at writes in place on NumPy and makes new arrays on JAX
+    inertial                               = conditions.frames.inertial
+    inertial.velocity_vector               = set_at(inertial.velocity_vector, (slice(None), 0), initialized_velocity[:,0])
+    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, (slice(None), 0), segment.friction_coefficient)
+    conditions.freestream.altitude         = set_at(conditions.freestream.altitude, (slice(None), 0), alt)
+    inertial.position_vector               = set_at(inertial.position_vector, (slice(None), 2), -alt)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Initialize Unknowns
+# ----------------------------------------------------------------------------------------------------------------------
+def initialize_unknowns(segment):
+    """
+    Starting guess of the ground velocity unknowns: the speed profile the conditions were set up with. Run once
+    before the solve, after initialize_conditions; never part of a compiled residual.
+    """
+    velocity = segment.state.conditions.frames.inertial.velocity_vector
+    segment.state.unknowns.mission.ground_velocity = array_namespace(velocity).array(velocity[1:, 0:1])
+    return

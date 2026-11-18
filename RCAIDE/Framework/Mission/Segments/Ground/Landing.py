@@ -90,6 +90,7 @@ class Landing(Evaluate):
         # --------------------------------------------------------------------------------------------------------------
         initialize                                 = self.process.initialize
         initialize.conditions                      = Ground.Landing.initialize_conditions
+        initialize.unknowns                        = Ground.Landing.initialize_unknowns
         iterate                                    = self.process.iterate
         iterate.conditions.forces_ground           = Update.ground_forces
         iterate.unknowns.mission.mission           = Unpack_Unknowns.ground
