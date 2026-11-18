@@ -267,7 +267,8 @@ def evaluate_design(problem, design, derivatives=True):
     # imported here: the mission solver itself imports the optimization package
     from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
 
-    from .reverse_derivatives import reverse_derivatives, training_analysis
+    from .reverse_derivatives import reverse_derivatives
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import training_analysis
 
     if problem.derivative_method not in ('mission_derivative', 'finite_difference', 'reverse'):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
