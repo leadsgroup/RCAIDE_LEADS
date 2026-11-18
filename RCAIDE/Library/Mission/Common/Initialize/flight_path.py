@@ -36,6 +36,14 @@ def altitude_profile(segment, altitude_start, altitude_end):
     return t_nondim * (altitude_end - altitude_start) + altitude_start
 
 
+def freestream_at(segment, altitude):
+    """Writes the altitude (and the inertial z position) and computes the atmosphere there; the freestream conditions."""
+    from RCAIDE.Library.Mission.Common.Update.atmosphere import atmosphere
+    write_flight_path(segment, altitude=altitude)
+    atmosphere(segment)
+    return segment.state.conditions.freestream
+
+
 def velocity_components(speed, sideslip, climb_rate=None, climb_angle=None):
     """
     The inertial velocity (x, y, z) of a flight path at a speed, with either a climb rate (z points down, so a descent

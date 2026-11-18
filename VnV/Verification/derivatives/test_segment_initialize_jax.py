@@ -27,6 +27,7 @@ def main():
         return
     jax.config.update("jax_enable_x64", True)
     check_derivatives_of_setups()
+    check_derivatives_of_other_setups()
     print('test_segment_initialize_jax passed')
     return
 
@@ -69,6 +70,44 @@ def check_derivatives_of_setups():
         reached = [float(np.max(np.abs(s))) for s in report.input_sensitivity]
         assert min(reached) > 0, f"{name}: settings that do not reach the conditions: {reached}"
     return
+
+def check_derivatives_of_other_setups():
+    # segment types checked on JAX only (NumPy against the previous code when they were converted): the conditions
+    # they write against NumPy and compiled, and their derivatives with respect to every setting
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    atmosphere = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
+    for make, settings in OTHER_CASES:
+        names = list(settings.keys())
+
+        def written(*values):
+            segment = make()
+            segment.analyses.atmosphere = atmosphere
+            segment.process.initialize.expand_state(segment)
+            segment.process.initialize.differentials(segment)
+            for name, value in zip(names, values):
+                segment[name] = value[0]
+            segment.process.initialize.conditions(segment)
+            conditions = segment.state.conditions
+            return (conditions.frames.inertial.velocity_vector, conditions.frames.inertial.position_vector[:, 2], conditions.freestream.altitude)
+
+        report = check_derivatives(written, tuple(np.array([settings[name]], dtype=float) for name in names), n_directions=2, compiled=True)
+        print(f"  {make.__name__}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+        assert report.passed, f"{make.__name__}: {report}"
+        reached = {name: float(np.max(np.abs(s))) for name, s in zip(names, report.input_sensitivity)}
+        assert min(reached.values()) > 0, f"{make.__name__}: settings that do not reach the conditions: {reached}"
+    return
+
+# segment types and settings of check_derivatives_of_other_setups
+OTHER_CASES = [
+    (Segments.Climb.Constant_Speed_Constant_Angle,  dict(altitude_start=500., altitude_end=3000., air_speed=120., climb_angle=4. * Units.deg, sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Linear_Speed_Constant_Rate,     dict(altitude_start=500., altitude_end=3000., air_speed_start=110., air_speed_end=140., climb_rate=7., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Speed_Linear_Altitude, dict(altitude_start=500., altitude_end=3000., air_speed=120., distance=40. * Units.km, sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Mach_Linear_Altitude,  dict(altitude_start=4000., altitude_end=9000., mach_number=0.7, distance=80. * Units.km, sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Linear_Mach_Constant_Rate,      dict(altitude_start=4000., altitude_end=9000., mach_number_start=0.5, mach_number_end=0.75, climb_rate=9., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Mach_Constant_Rate,    dict(altitude_start=4000., altitude_end=9000., mach_number=0.7, climb_rate=9., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_EAS_Constant_Rate,     dict(altitude_start=1000., altitude_end=6000., equivalent_air_speed=140., climb_rate=8., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_CAS_Constant_Rate,     dict(altitude_start=1000., altitude_end=6000., calibrated_air_speed=150., climb_rate=8., sideslip_angle=1. * Units.deg)),
+]
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Segments and their closed-form profiles

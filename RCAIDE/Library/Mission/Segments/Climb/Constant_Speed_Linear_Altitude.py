@@ -9,6 +9,8 @@
 
 # Package imports  
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Framework.Core import array_namespace
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -69,38 +71,17 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """        
-    
-    # unpack
-    alt0       = segment.altitude_start 
-    altf       = segment.altitude_end
-    xf         = segment.distance
-    air_speed  = segment.air_speed    
-    beta       = segment.sideslip_angle    
-    conditions = segment.state.conditions 
+    """
+    # the start altitude and speed are those of the segment before when not set
+    air_speed = start_speed(segment, segment.air_speed)
+    alt0      = start_altitude(segment, segment.altitude_start)
+    altf      = segment.altitude_end
 
-    # check for initial velocity
-    if air_speed is None: 
-        if not segment.state.initials: raise AttributeError('airspeed not set')
-        air_speed = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    # check for initial altitude
-    if alt0 is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt0 = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-     
-    climb_angle  = np.arctan((altf-alt0)/xf)
-    v_x          = np.cos(beta)*np.cos(climb_angle)*air_speed
-    v_y          = np.sin(beta)*np.cos(climb_angle)*air_speed
-    v_z          = np.sin(climb_angle)*air_speed 
-    t_nondim     = segment.state.numerics.dimensionless.control_points
-    
-    # discretize on altitude
-    alt = t_nondim * (altf-alt0) + alt0    
-    
-    # pack
-    conditions.freestream.altitude[:,0]             = alt[:,0]
-    conditions.frames.inertial.position_vector[:,2] = -alt[:,0] # z points down 
-    conditions.frames.inertial.velocity_vector[:,0] = v_x
-    conditions.frames.inertial.velocity_vector[:,1] = v_y
-    conditions.frames.inertial.velocity_vector[:,2] = -v_z  
+    # a straight path from the start to the end altitude over the set distance, at a constant speed
+    xp          = array_namespace(air_speed, alt0, altf, segment.distance)
+    climb_angle = xp.arctan((altf - alt0) / segment.distance)
+    altitude    = altitude_profile(segment, alt0, altf)
+    velocity    = velocity_components(air_speed, segment.sideslip_angle, climb_angle=climb_angle)
+    write_flight_path(segment, altitude=altitude, velocity=velocity)
+    return
+
