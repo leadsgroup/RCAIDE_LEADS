@@ -16,7 +16,7 @@ from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry,  co
 import numpy as np
 from scipy.interpolate import interp1d 
 from shapely import Polygon
-import shapely
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Common.section_overlap import section_overlap
 import trimesh
 # ----------------------------------------------------------------------------------------------------------------------
 #  METHOD
@@ -127,27 +127,15 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     tank_lengths = np.zeros(num_tank_sections - 1)
     intersection_polygons = []
 
+    # each section's tank is the overlap of its cross section with the tank up to the section before it
+    intersection_polygon = Polygon(polygon_points[0]).buffer(0)
     for seg_i in range(1, num_tank_sections):
-
-        if seg_i == 1:
-            inner_polygon = Polygon(polygon_points[seg_i - 1]).buffer(0)
-        else:
-            inner_polygon = intersection_polygon
-
+        inner_polygon = intersection_polygon
         outer_polygon = Polygon(polygon_points[seg_i]).buffer(0)
 
-        intersection_polygon = inner_polygon.intersection(outer_polygon)
+        intersection_polygon = section_overlap(inner_polygon, outer_polygon)
 
         if intersection_polygon.is_empty:
-            tank_volumes[seg_i - 1] = 0.0
-            tank_lengths[seg_i - 1] = 0.0
-            intersection_polygons.append(None)
-            continue
-
-        if not isinstance(intersection_polygon, shapely.geometry.Polygon):
-            polys = [g for g in getattr(intersection_polygon, 'geoms', []) if isinstance(g, shapely.geometry.Polygon)]
-            intersection_polygon = max(polys, key=lambda g: g.area) if polys else None
-        if intersection_polygon is None:
             tank_volumes[seg_i - 1] = 0.0
             tank_lengths[seg_i - 1] = 0.0
             intersection_polygons.append(None)
