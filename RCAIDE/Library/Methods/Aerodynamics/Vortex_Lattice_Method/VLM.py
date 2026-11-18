@@ -222,9 +222,8 @@ def VLM(conditions,settings,geometry,VD=None):
             factors = scipy.linalg.lu_factor(A[0].astype(np.result_type(A, RHS)))  # same precision as np.linalg.solve
             GAMMA   = scipy.linalg.lu_solve(factors, RHS[:,:,0].T).T[:,:,None]
         else:
-            import jax.scipy.linalg
-            factors = jax.scipy.linalg.lu_factor(A[0])
-            GAMMA   = jax.scipy.linalg.lu_solve(factors, RHS[:,:,0].T).T[:,:,None]
+            # its derivative reuses the factorization instead of differentiating it
+            GAMMA   = xp.linalg.solve(A[0], RHS[:,:,0].T).T[:,:,None]
     else:
         GAMMA  = xp.linalg.solve(A,RHS)
 
