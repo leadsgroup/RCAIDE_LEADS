@@ -103,9 +103,9 @@ def check_influence_matrix(name, lattice):
     return
 
 def check_two_mach_influence(name, vehicle, settings):
-    import jax
-    import jax.numpy as jnp
-    # two Mach numbers are computed one at a time and joined, which must also work on traced coordinates
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    # The influence matrix is computed one Mach number at a time and the pieces are joined, so a lattice at two
+    # Mach numbers checks that joining step on JAX, compiled and differentiated, against the NumPy path.
     lattice = generate_vortex_distribution(control_surface_conditions(np.array([0.5, 0.8])), settings, vehicle)
     mach    = np.array([[0.5], [0.8]])
 
@@ -115,13 +115,12 @@ def check_two_mach_influence(name, vehicle, settings):
             moved[key] = lattice[key]
         moved.XC = XC
         A, s, RFLAG, EW = compute_wing_induced_velocity(moved, mach, compute_EW=True)
-        return A
+        return A, EW
 
-    expected   = influence(np.array(lattice.XC, dtype=float))
-    traced     = jax.jit(influence)(jnp.array(lattice.XC, dtype=float))
-    difference = float(np.max(np.abs(np.asarray(traced) - expected)))
-    print(f"  {name} influence matrix at two Mach numbers, traced against NumPy: {difference:.1e}")
-    assert difference < 1e-10, f"{name}: traced influence matrix at two Mach numbers differs by {difference}"
+    report = check_derivatives(influence, (np.array(lattice.XC, dtype=float),), steps=(1e-5, 1e-6, 1e-7), n_directions=2)
+    print(f"  {name} influence matrix at two Mach numbers: values {report.value_error:.1e}, "
+          f"derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+    assert report.passed, f"{name}: influence matrix at two Mach numbers JAX check failed, {report}"
     return
 
 def check_solve(name, vehicle, settings, lattice):
