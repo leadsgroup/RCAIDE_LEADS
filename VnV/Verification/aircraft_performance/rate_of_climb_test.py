@@ -8,7 +8,7 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Performance.estimate_rate_of_climb import estimate_rate_of_climb
 
 # package imports

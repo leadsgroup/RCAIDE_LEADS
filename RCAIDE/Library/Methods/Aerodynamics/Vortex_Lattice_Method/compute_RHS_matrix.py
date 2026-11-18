@@ -7,7 +7,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------   
-import RCAIDE
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Components import Wings
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.extract_wing_collocation_points        import extract_wing_collocation_points

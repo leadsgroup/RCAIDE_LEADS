@@ -11,7 +11,6 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units, Data     
 from RCAIDE.Library.Plots  import *       
-from RCAIDE.Library.Methods.Performance.estimate_stall_speed    import estimate_stall_speed 
   
 # python imports     
 import numpy as np  

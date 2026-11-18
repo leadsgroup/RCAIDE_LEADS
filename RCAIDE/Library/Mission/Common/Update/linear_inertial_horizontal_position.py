@@ -11,7 +11,6 @@ import RCAIDE
 from RCAIDE.Framework.Core import array_namespace, set_at, gradient
 
 # Package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Integrate Position

@@ -7,7 +7,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import os
 import sys
-import numpy as np
 
 from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties import mass_properties_preprocess_routine
 

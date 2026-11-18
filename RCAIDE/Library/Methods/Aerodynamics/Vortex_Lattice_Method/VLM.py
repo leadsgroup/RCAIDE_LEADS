@@ -15,7 +15,6 @@ from .generate_vortex_distribution       import generate_vortex_distribution
 from .postprocess_vortex_distribution     import arctangent_of_ratio, panels_of_reversed_strips
 from .compute_RHS_matrix                 import compute_RHS_matrix, rotation_in_VORLAX_axes
 
-from scipy.integrate import trapezoid
 import scipy.linalg
 import numpy as np
 # ----------------------------------------------------------------------

@@ -13,8 +13,6 @@ from RCAIDE.Library.Methods.Powertrain.Converters.Ducted_Fan.compute_ducted_fan_
 
 # pacakge imports  
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.compute_propulsor_moment import compute_propulsor_moment
-import numpy as np
-from RCAIDE.Framework.Core import array_namespace 
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_electric_ducted_fan_performance
 # ----------------------------------------------------------------------------------------------------------------------  

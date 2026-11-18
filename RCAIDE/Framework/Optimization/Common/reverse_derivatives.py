@@ -8,7 +8,6 @@
 import copy
 import numpy as np
 
-from RCAIDE.Framework.Core import Data
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  reverse_derivatives

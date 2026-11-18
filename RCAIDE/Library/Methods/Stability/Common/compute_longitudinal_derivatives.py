@@ -8,7 +8,6 @@
 import RCAIDE
 from RCAIDE.Library.Methods.Stability.Common.lift_carries_weight import lift_carries_weight
 
-import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace
 

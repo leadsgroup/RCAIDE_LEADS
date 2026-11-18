@@ -9,12 +9,10 @@
 
 # RCAIDE imports  
 import RCAIDE
-from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Components           import Component  
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_cylinder_moment_of_inertia 
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity.compute_propulsor_center_of_gravity import compute_propulsor_center_of_gravity
 
-import numpy as  np
 from RCAIDE.Library.Methods.Powertrain.reset_power_conditions import reset_power_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------

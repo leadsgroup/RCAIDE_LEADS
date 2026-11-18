@@ -10,7 +10,7 @@
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.pack_fields import pack_fields
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching import (
-    compressor_pressure_ratio, OffDesignMatchingError, njit, constant_efficiency_pressure_ratio_kernel)
+    OffDesignMatchingError, njit, constant_efficiency_pressure_ratio_kernel)
 
 # Python package imports
 import numpy as np

@@ -12,7 +12,7 @@
 from RCAIDE.Library.Mission.Common.Unpack_Unknowns.orientation import sideslip_angle
 from RCAIDE.Framework.Core import array_namespace, set_at
 import numpy as np
-from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import velocity_components, write_flight_path
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions

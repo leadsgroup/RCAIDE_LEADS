@@ -14,7 +14,6 @@ from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.append_turboprop_con
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_turboprop_performance  import compute_turboprop_performance, reuse_stored_turboprop_data 
  
 # python imports 
-import numpy as np
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Turboprop
 # ---------------------------------------------------------------------------------------------------------------------- 

@@ -7,12 +7,10 @@
 #  IMPORT 
 # ---------------------------------------------------------------------------------------------------------------------- 
 # RCAIDE imports 
-import RCAIDE
 from RCAIDE.Framework.Core import Units
 
 # package imports 
-import numpy as np
-from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, velocity_components, write_flight_path
 from RCAIDE.Framework.Core import array_namespace
 
 # ----------------------------------------------------------------------------------------------------------------------  

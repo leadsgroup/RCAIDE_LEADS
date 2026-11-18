@@ -7,10 +7,8 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE 
-from RCAIDE.Library.Mission.Common.Update.atmosphere import atmosphere
 
 # Package imports  
-import numpy as np
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, freestream_at, velocity_components, write_flight_path
 from RCAIDE.Framework.Core import array_namespace
  

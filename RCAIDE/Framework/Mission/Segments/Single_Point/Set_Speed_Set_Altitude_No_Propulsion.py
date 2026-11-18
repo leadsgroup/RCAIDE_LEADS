@@ -14,7 +14,6 @@ from RCAIDE.Library.Mission                           import Common,Segments
 from RCAIDE.Library.Methods.skip                      import skip 
  
 # Package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Set_Speed_Set_Altitude_No_Propulsion

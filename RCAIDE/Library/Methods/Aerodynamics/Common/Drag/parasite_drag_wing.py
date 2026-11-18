@@ -11,7 +11,6 @@ from RCAIDE.Library.Methods.Aerodynamics.Common.Drag.compressible_mixed_flat_pla
 from RCAIDE.Library.Methods.Utilities         import Cubic_Spline_Blender  
  
 # package imports
-import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace  
 

@@ -12,9 +12,7 @@ from RCAIDE.Framework.Core import Units , Container
 from RCAIDE.Library.Methods.Performance.compute_payload_range_diagram        import compute_payload_range_diagram 
 from RCAIDE.Library.Plots.Performance.plot_payload_range_diagram import plot_payload_range_diagram 
 # python imports     
-import numpy as np  
 import sys
-import matplotlib.pyplot as plt  
 import os
 # local imports 
 base_dir = os.path.dirname(os.path.abspath(__file__))

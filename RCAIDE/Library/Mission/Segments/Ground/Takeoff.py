@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE Imports  
 import numpy as np
-from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, velocity_components, write_flight_path
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at 
 
 # ----------------------------------------------------------------------------------------------------------------------

@@ -8,14 +8,13 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports 
 import RCAIDE  
-from RCAIDE.Framework.Core   import Units, Data   
+from RCAIDE.Framework.Core   import Units   
 from RCAIDE.Library.Plots    import *   
 from RCAIDE.Library.Methods.Performance.estimate_stall_speed  import estimate_stall_speed 
  
 # package imports  
 import numpy as np
 import matplotlib.pyplot as plt 
-import matplotlib.cm as cm
 
 # local imports 
 import sys 

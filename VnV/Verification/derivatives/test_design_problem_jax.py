@@ -7,9 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import os
 import sys
-import numpy as np
 
-from RCAIDE.Framework.Core import Units, Data, base_vehicle
+from RCAIDE.Framework.Core import Data, base_vehicle
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main

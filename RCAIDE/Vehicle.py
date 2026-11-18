@@ -10,7 +10,6 @@
 from RCAIDE                    import Framework
 from RCAIDE.Framework.Core     import Data 
 from RCAIDE.Library            import Components
-import numpy as np 
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Vehicle

@@ -5,7 +5,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-import RCAIDE
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching import (
     pack_turboprop_design_constants, pack_turboprop_reference_point, solve_turboprop_offdesign_kernel,
     solve_turboprop_offdesign_robust)

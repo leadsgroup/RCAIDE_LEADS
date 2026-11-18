@@ -11,14 +11,12 @@
 # RCAIDE imports
 import  RCAIDE 
 from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry,  compute_naca_4series 
-from RCAIDE.Library.Methods.Geometry.Planform import compute_segment_meshes
 
 # Python Imports 
 import numpy as np
 from scipy.interpolate import interp1d 
 from shapely import Polygon
 import shapely
-import matplotlib.pyplot as plt
 import trimesh
 # ----------------------------------------------------------------------------------------------------------------------
 #  METHOD

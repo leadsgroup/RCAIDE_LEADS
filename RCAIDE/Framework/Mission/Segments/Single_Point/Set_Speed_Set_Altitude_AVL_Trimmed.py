@@ -8,7 +8,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE imports  
-from RCAIDE.Framework.Core                           import Units  
 from RCAIDE.Framework.Mission.Segments               import Segment
 from RCAIDE.Framework.Mission.Common.Results         import Results
 from RCAIDE.Library.Mission                          import Common , Segments
@@ -17,7 +16,6 @@ from RCAIDE.Library.Mission                          import Common,Segments
 from RCAIDE.Library.Methods.skip                     import skip 
 
 # package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Set_Speed_Set_Altitude

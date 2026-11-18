@@ -19,7 +19,7 @@ from RCAIDE.Library.Methods.Stability.Common.compute_lateral_derivatives import 
 
 # package imports 
 import numpy as np 
-import os,pickle
+import pickle
 from copy import deepcopy
 
 # ----------------------------------------------------------------------------------------------------------------------

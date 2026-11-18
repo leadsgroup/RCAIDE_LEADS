@@ -7,7 +7,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  Imports
 # ---------------------------------------------------------------------------------------------------------------------- 
-import numpy as np
 from RCAIDE.Framework.Core   import array_namespace
 from RCAIDE.Framework.Core   import orientation_product, orientation_transpose 
 

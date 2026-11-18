@@ -11,11 +11,9 @@ from RCAIDE.Library.Methods.Powertrain.Modulators.Electronic_Speed_Controller.co
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance                      import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_performance                      import * 
 
-from RCAIDE.Framework.Core import array_namespace
 
 # pacakge imports  
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.compute_propulsor_moment import compute_propulsor_moment
-import numpy as np 
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_electric_rotor_performance
 # ----------------------------------------------------------------------------------------------------------------------  

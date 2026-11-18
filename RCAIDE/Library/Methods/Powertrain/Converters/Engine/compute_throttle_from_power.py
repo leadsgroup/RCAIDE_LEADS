@@ -9,7 +9,6 @@
 from RCAIDE.Library.Methods.Powertrain.Converters.Engine.compute_power_available import compute_power_available
 
 # package imports
-import numpy as np
 from RCAIDE.Framework.Core import array_namespace
 
 # ---------------------------------------------------------------------------------------------------------------------- 

@@ -8,7 +8,6 @@
 # ---------------------------------------------------------------------------------------------------------------------
 # RCAIDE Imports
 import  RCAIDE 
-from RCAIDE.Framework.Mission.Common     import Residuals, Conditions
 from RCAIDE.Library.Mission.Common.Unpack_Unknowns.energy import unknowns 
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance         import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Generator.compute_generator_performance import * 
@@ -16,8 +15,6 @@ from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_to_rotor_i
 from RCAIDE.Library.Components import Component
 
 # python imports 
-import numpy as np 
-import scipy.linalg as sla
 from RCAIDE.Library.Methods.Powertrain.reset_power_conditions import reset_power_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------

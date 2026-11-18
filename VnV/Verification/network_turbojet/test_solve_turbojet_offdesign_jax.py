@@ -5,7 +5,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-import RCAIDE
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching import (
     pack_turbojet_design_constants, pack_turbojet_reference_point, solve_turbojet_offdesign_kernel,
     solve_turbojet_offdesign_robust, apply_turbojet_afterburner)

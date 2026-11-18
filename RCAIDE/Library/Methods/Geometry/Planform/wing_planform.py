@@ -13,7 +13,6 @@ from RCAIDE.Library.Methods.Geometry.Airfoil                import  compute_naca
 from RCAIDE.Library.Methods.Geometry.Planform.compute_segment_centroid import compute_segment_centroid
 
 # package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Wing Segmented Planform

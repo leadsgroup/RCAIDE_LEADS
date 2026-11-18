@@ -10,7 +10,7 @@
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.pack_fields import pack_fields
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching import (
-    mfp, compressor_pressure_ratio, nozzle_state, OffDesignMatchingError, njit, constant_efficiency_pressure_ratio_kernel,
+    OffDesignMatchingError, njit, constant_efficiency_pressure_ratio_kernel,
     nozzle_state_kernel, mass_flow_parameter_kernel)
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_actuator_disk_propeller_thrust import actuator_disk_propeller_thrust
 

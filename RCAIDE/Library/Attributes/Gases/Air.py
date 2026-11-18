@@ -9,7 +9,6 @@
 # ----------------------------------------------------------------------------------------------------------------------  
  
 from .Gas import Gas 
-import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace 
 

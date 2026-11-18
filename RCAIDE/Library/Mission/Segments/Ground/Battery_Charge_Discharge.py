@@ -4,7 +4,6 @@
 # Created:  Jul 2023, M. Clarke 
 import RCAIDE 
 from RCAIDE.Framework.Core import  Units
-import  numpy as  np 
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import time_profile, write_flight_path
 from RCAIDE.Framework.Core import array_namespace
 # ----------------------------------------------------------------------------------------------------------------------  

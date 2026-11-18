@@ -7,7 +7,6 @@
 #  Initialize Conditions
 # ----------------------------------------------------------------------------------------------------------------------  
 
-import numpy as np
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import single_point_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------

@@ -7,7 +7,6 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports
-import  RCAIDE
 from RCAIDE.Framework.Mission.Common     import   Conditions
 from RCAIDE.Framework.Core               import   set_at
 from .compute_fuel_tank_capacity         import compute_fuel_tank_capacity

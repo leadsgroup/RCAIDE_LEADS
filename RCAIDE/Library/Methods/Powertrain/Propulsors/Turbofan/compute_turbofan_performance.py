@@ -8,7 +8,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.compute_propulsor_moment import compute_propulsor_moment
-import RCAIDE
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Utilities import Linear_Interpolator
 from RCAIDE.Library.Methods.Powertrain.Converters.Ram                  import compute_ram_performance

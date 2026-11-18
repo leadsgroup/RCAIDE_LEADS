@@ -9,7 +9,6 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports 
 import  RCAIDE
-from RCAIDE.Framework.Core                    import Data
 from .   import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.unpack_electric_rotor_unknowns             import unpack_electric_rotor_unknowns
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.pack_electric_rotor_residuals              import pack_electric_rotor_residuals
@@ -18,7 +17,6 @@ from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.compute_electri
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.append_electric_rotor_residual_and_unknown import append_electric_rotor_residual_and_unknown
  
 # python imports 
-import numpy as np
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Electric_Rotor
 # ----------------------------------------------------------------------------------------------------------------------  
