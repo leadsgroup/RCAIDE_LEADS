@@ -39,8 +39,8 @@ def compressors(state, inputs, d, r, xp):
     pi_cH  = constant_efficiency_pressure_ratio(tau_cH, d['eta_cH'], d['gamma_c'], xp)
     pi_c   = constant_efficiency_pressure_ratio(tau_c, d['eta_c'], d['gamma_c'], xp)
     Pt9_P0 = pi_r * pi_d * pi_c * pi_cH * d['pi_b'] * d['pi_tH'] * pi_tL * d['pi_n']
-    mass_flow_rate = r['m0'] * (P0 * pi_r * pi_d * pi_c * pi_cH) / (r['P0'] * pi_rR * pi_dR * r['pi_c'] * r['pi_cH']) * \
-                     xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+    mass_flow_rate = (r['m0'] * (P0 * pi_r * pi_d * pi_c * pi_cH) / (r['P0'] * pi_rR * pi_dR * r['pi_c'] * r['pi_cH'])
+                      * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
     return dict(tau_r=tau_r, pi_r=pi_r, pi_d=pi_d, tau_lambda=tau_lambda, tau_rR=tau_rR, tau_lambdaR=tau_lambdaR,
                 tau_cH=tau_cH, pi_cH=pi_cH, pi_c=pi_c, Pt9_P0=Pt9_P0, mass_flow_rate=mass_flow_rate)
 
@@ -70,8 +70,8 @@ def turbojet_matching_step(state, inputs, design, reference, relaxation_factor=0
     pi_tL_computed = r['pi_tL'] * xp.sqrt(tau_tL / r['tau_tL'])
     pi_tL_new      = pi_tL + relaxation_factor * (pi_tL_computed - pi_tL)
     tau_tL_new     = 1 - d['eta_tL'] * (1 - pi_tL_new ** ((d['gamma_t'] - 1) / d['gamma_t']))
-    tau_c_computed = 1 + ((1 - tau_tL_new) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR'])) * \
-                     (r['tau_c'] - 1)
+    tau_c_computed = (1 + ((1 - tau_tL_new) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR']))
+                      * (r['tau_c'] - 1))
     tau_c_new      = tau_c + relaxation_factor * (tau_c_computed - tau_c)
     return (tau_c_new, tau_tL_new, pi_tL_new, s['mass_flow_rate']), collapsed
 

@@ -255,9 +255,9 @@ def compute_wing_induced_velocity_chunk(VD,mach,compute_EW=False,delta=None,phi=
         # Rotate into the vehicle frame
         if tangency:
             # velocity normal to the camber surface at each control point (validated from book eqn 7.42)
-            block =   xp.multiply(U                        ,normal_x[:,rows]) \
-                    + xp.multiply(V*costheta - W*sintheta  ,normal_y[:,rows]) \
-                    - xp.multiply(V*sintheta + W*costheta  ,normal_z[:,rows])
+            block = (  xp.multiply(U                        ,normal_x[:,rows])
+                     + xp.multiply(V*costheta - W*sintheta  ,normal_y[:,rows])
+                     - xp.multiply(V*sintheta + W*costheta  ,normal_z[:,rows]))
         else:
             block = xp.stack([U, V*costheta - W*sintheta, V*sintheta + W*costheta],axis=-1)
         C_mn = set_at(C_mn,(slice(None),rows),block)

@@ -48,8 +48,8 @@ def free_turbine_residual(pi_tL, gas_generator_pressure_ratio, d, r, xp):
     tau_tL  = 1 - d['eta_tL'] * (1 - pi_tL ** ((gamma_t - 1) / gamma_t))
     _, M9   = nozzle_state(gas_generator_pressure_ratio * pi_tL, gamma_t, xp)
     flowing = M9 > 0.0
-    match   = pi_tL - r['pi_tL'] * xp.sqrt(tau_tL / r['tau_tL']) * \
-              (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(xp.where(flowing, M9, 1.0), gamma_t, R_t, xp))
+    match   = (pi_tL - r['pi_tL'] * xp.sqrt(tau_tL / r['tau_tL'])
+               * (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(xp.where(flowing, M9, 1.0), gamma_t, R_t, xp)))
     return xp.where(flowing, match, -np.inf)
 
 def free_turbine_pressure_ratio(gas_generator_pressure_ratio, d, r, xp):
@@ -112,8 +112,8 @@ def turboprop_matching_residual(state, inputs, design, reference):
     ratio = g['pi_r'] * g['pi_d'] * pi_c * d['pi_b'] * d['pi_tH'] * d['pi_n']
     match = free_turbine_residual(pi_tL, ratio, d, r, xp)
     tau_rR, pi_rR, pi_dR, tau_lambdaR = reference_terms(d, r)
-    mass_flow_rate = r['m0'] * (inputs[2] * g['pi_r'] * g['pi_d'] * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c']) * \
-                     xp.sqrt(r['Tt4'] / xp.maximum(inputs[3], 1e-6))
+    mass_flow_rate = (r['m0'] * (inputs[2] * g['pi_r'] * g['pi_d'] * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c'])
+                      * xp.sqrt(r['Tt4'] / xp.maximum(inputs[3], 1e-6)))
     return (g['tau_c'] - tau_c, xp.where(xp.isfinite(match), match, -1.0), mass_flow_rate - mass_flow_estimate)
 
 # ----------------------------------------------------------------------------------------------------------------------

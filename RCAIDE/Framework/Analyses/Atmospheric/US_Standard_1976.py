@@ -135,7 +135,7 @@ class US_Standard_1976(Atmospheric):
             z0    = xp.where(i_inside, self.breaks.altitude[i], z0)
             T0    = xp.where(i_inside, self.breaks.temperature[i], T0)
             p0    = xp.where(i_inside, self.breaks.pressure[i], p0)
-            alpha = xp.where(i_inside, -(self.breaks.temperature[i+1] - self.breaks.temperature[i])/ \
+            alpha = xp.where(i_inside, -(self.breaks.temperature[i+1] - self.breaks.temperature[i])/
                                         (self.breaks.altitude[i+1]    - self.breaks.altitude[i]), alpha)
 
         # pressure: isothermal layers use the exponential, the others the power law. Both formulas are evaluated

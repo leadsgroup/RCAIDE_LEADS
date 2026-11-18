@@ -125,20 +125,20 @@ def turbofan_matching_step(state, inputs, design, reference, relaxation_factor=0
     s       = compressor_and_nozzles(state, inputs, d, r, xp)
 
     # bypass ratio and mass flow, then the relaxed fan and low pressure turbine updates
-    alpha_new = r['alpha'] * (r['pi_cH'] / s['pi_cH']) * xp.sqrt(xp.maximum(
-                (s['tau_lambda'] / (s['tau_r'] * tau_f)) / (s['tau_lambdaR'] / (s['tau_rR'] * r['tau_f'])), 1e-12)) * \
-                (mass_flow_parameter(s['M19'], gamma_c, R_c, xp) / mass_flow_parameter(r['M19'], gamma_c, R_c, xp))
-    mass_flow_estimate_new = r['m0'] * ((1 + alpha_new) / (1 + r['alpha'])) * \
-                (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH']) * \
-                xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
-    tau_f_computed = 1 + ((1 - tau_tL) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR'])) * \
-                     ((1 + r['alpha']) / (1 + alpha_new)) * (r['tau_f'] - 1)
+    alpha_new = (r['alpha'] * (r['pi_cH'] / s['pi_cH']) * xp.sqrt(xp.maximum(
+                 (s['tau_lambda'] / (s['tau_r'] * tau_f)) / (s['tau_lambdaR'] / (s['tau_rR'] * r['tau_f'])), 1e-12))
+                 * (mass_flow_parameter(s['M19'], gamma_c, R_c, xp) / mass_flow_parameter(r['M19'], gamma_c, R_c, xp)))
+    mass_flow_estimate_new = (r['m0'] * ((1 + alpha_new) / (1 + r['alpha']))
+                              * (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH'])
+                              * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
+    tau_f_computed = (1 + ((1 - tau_tL) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR']))
+                      * ((1 + r['alpha']) / (1 + alpha_new)) * (r['tau_f'] - 1))
     tau_f_new      = tau_f + relaxation_factor * (tau_f_computed - tau_f)
     tau_tL_new     = 1 - d['eta_tL'] * (1 - pi_tL ** ((gamma_t - 1) / gamma_t))
     collapsed      = (s['M9'] == 0.0) | (s['M19'] == 0.0)
     M9             = xp.where(collapsed, 1.0, s['M9'])
-    pi_tL_computed = r['pi_tL'] * xp.sqrt(tau_tL_new / r['tau_tL']) * \
-                     (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(M9, gamma_t, R_t, xp))
+    pi_tL_computed = (r['pi_tL'] * xp.sqrt(tau_tL_new / r['tau_tL'])
+                      * (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(M9, gamma_t, R_t, xp)))
     pi_tL_new      = pi_tL + relaxation_factor * (pi_tL_computed - pi_tL)
     return (tau_f_new, tau_tL_new, pi_tL_new, alpha_new, mass_flow_estimate_new), collapsed
 
@@ -167,9 +167,9 @@ def turbofan_matching_outputs(state, inputs, design, reference):
     s       = compressor_and_nozzles(state, inputs, d, r, xp)
     V0      = xp.sqrt(gamma_c * R_c * T0) * M0
 
-    mass_flow_rate    = r['m0'] * ((1 + alpha) / (1 + r['alpha'])) * \
-                        (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH']) * \
-                        xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+    mass_flow_rate    = (r['m0'] * ((1 + alpha) / (1 + r['alpha']))
+                         * (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH'])
+                         * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
     tau_x             = s['tau_r'] * tau_f * s['tau_cH']
     fuel_to_air_ratio = (s['tau_lambda'] - tau_x) / (d['fuel_heating_value'] * d['eta_b'] / (d['cpc'] * T0) - s['tau_lambda'])
     T9  = (s['tau_lambda'] * d['tau_tH'] * tau_tL / ((s['Pt9_P0'] / s['P9_P0']) ** ((gamma_t - 1) / gamma_t))) * (d['cpc'] / d['cpt']) * T0
@@ -180,8 +180,8 @@ def turbofan_matching_outputs(state, inputs, design, reference):
     V19 = s['M19'] * xp.sqrt(gamma_c * R_c * T19)
     core_mass_flow_rate = mass_flow_rate / (1 + alpha)
     fan_mass_flow_rate  = mass_flow_rate * alpha / (1 + alpha)
-    core_thrust = core_mass_flow_rate * ((1 + fuel_to_air_ratio) * V9 - V0) + \
-                  (P9 - P0) * exit_area(core_mass_flow_rate * (1 + fuel_to_air_ratio), P9, T9, R_t, gamma_t, s['M9'], xp)
+    core_thrust = (core_mass_flow_rate * ((1 + fuel_to_air_ratio) * V9 - V0)
+                   + (P9 - P0) * exit_area(core_mass_flow_rate * (1 + fuel_to_air_ratio), P9, T9, R_t, gamma_t, s['M9'], xp))
     fan_thrust  = fan_mass_flow_rate * (V19 - V0) + (P19 - P0) * exit_area(fan_mass_flow_rate, P19, T19, R_c, gamma_c, s['M19'], xp)
 
     return dict(tau_r = s['tau_r'], pi_r = s['pi_r'], pi_d = s['pi_d'], tau_cH = s['tau_cH'], pi_cH = s['pi_cH'],

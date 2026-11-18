@@ -87,8 +87,8 @@ def check_step_matches_numba_kernel(turbofan):
                              (outputs['thrust'], 19), (outputs['fuel_mass_flow_rate'], 20),
                              (outputs['core_nozzle_exit_velocity'], 25), (outputs['fan_nozzle_exit_velocity'], 26)]:
             # equal to the last bits: numba may fuse multiply-adds on some platforms (seen on Linux x86)
-            assert abs(value[0] - kernel[index]) <= 1e-13 * abs(kernel[index]), \
-                f"xp matching differs from the numba kernel at output {index}: {value[0]} vs {kernel[index]}"
+            assert abs(value[0] - kernel[index]) <= 1e-13 * abs(kernel[index]), (
+                f"xp matching differs from the numba kernel at output {index}: {value[0]} vs {kernel[index]}")
     print('xp matching step and outputs equal the numba kernel to the last bits')
 
 

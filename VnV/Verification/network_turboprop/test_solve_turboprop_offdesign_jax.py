@@ -83,8 +83,8 @@ def check_step_matches_numba_kernel(turboprop):
         for value, index in [(state[0], 4), (state[1], 7), (outputs.mass_flow_rate, 10), (outputs.thrust, 12),
                              (outputs.fuel_mass_flow_rate, 13), (outputs.core_nozzle_exit_velocity, 19), (outputs.shaft_power, 25)]:
             # equal to the last bits: numba may fuse multiply-adds on some platforms (seen on Linux x86)
-            assert abs(value[0] - kernel[index]) <= 1e-13 * abs(kernel[index]), \
-                f"xp matching differs from the numba kernel at output {index}: {value[0]} vs {kernel[index]}"
+            assert abs(value[0] - kernel[index]) <= 1e-13 * abs(kernel[index]), (
+                f"xp matching differs from the numba kernel at output {index}: {value[0]} vs {kernel[index]}")
     print('xp matching step and outputs equal the numba kernel to the last bits')
 
 

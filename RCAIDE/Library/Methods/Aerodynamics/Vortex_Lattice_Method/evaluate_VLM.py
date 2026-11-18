@@ -49,8 +49,8 @@ def evaluate_surrogate(state,settings,vehicle):
     # train the supersonic/transonic surrogates the first time a condition reaches the transonic blend; that check
     # needs concrete values, so a JAX evaluation uses the surrogates as they are, prepared by a NumPy evaluation first
     xp = array_namespace(conditions.aerodynamics.angles.alpha, conditions.freestream.mach_number)
-    if xp is np and aerodynamics.surrogates.get('supersonic_pending', False) and \
-       np.max(conditions.freestream.mach_number) >= aerodynamics.surrogates.subsonic_smoothing_min:
+    if (xp is np and aerodynamics.surrogates.get('supersonic_pending', False)
+            and np.max(conditions.freestream.mach_number) >= aerodynamics.surrogates.subsonic_smoothing_min):
         owner = aerodynamics.surrogate_owner if aerodynamics.surrogate_owner is not None else aerodynamics
         owner.train_supersonic_surrogates()
 

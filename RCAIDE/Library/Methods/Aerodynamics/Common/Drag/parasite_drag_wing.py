@@ -318,7 +318,7 @@ def compute_parasite_drag(re,mac_w,Mc,Tc,xtu,xtl,sweep_w,t_c_w,Sref,Swet,C):
     
     M_sub  = xp.where(ind, Mc, 0.)   # keeps the unused form finite for gradients
     beta   =  ( xp.sqrt(1.-(M_sub*cos_sweep)**2.) )
-    k_w    = xp.where(ind, 1. + ( 2.* C * (t_c_w * cos2) ) /beta \
+    k_w    = xp.where(ind, 1. + ( 2.* C * (t_c_w * cos2) ) /beta
                   + (( C**2) * cos2 * (t_c_w** 2) * (1. + 5.*(cos2)) ) / (2.* beta ** 2), 1.)             
     
     spline = Cubic_Spline_Blender(.95,1.0)
