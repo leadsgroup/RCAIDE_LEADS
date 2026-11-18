@@ -88,7 +88,7 @@ def check_derivatives_of_other_setups():
             for name, value in zip(names, values):
                 segment[name] = value[0]
             # a constant throttle climb's path angle follows from its angle of attack and pitch unknowns
-            if make is Segments.Climb.Constant_Throttle_Constant_Speed:
+            if make in (Segments.Climb.Constant_Throttle_Constant_Speed, Segments.Descent.Constant_Throttle_Constant_Speed):
                 n = segment.state.numerics.number_of_control_points
                 segment.state.unknowns.mission.angle_of_attack = np.linspace(2., 4., n)[:, None] * Units.deg
                 segment.state.unknowns.mission.pitch_angle     = np.linspace(6., 9., n)[:, None] * Units.deg
@@ -98,7 +98,8 @@ def check_derivatives_of_other_setups():
             run_setup_steps(segment)
             conditions = segment.state.conditions
             return (conditions.frames.inertial.velocity_vector, conditions.frames.inertial.position_vector[:, 2], conditions.freestream.altitude,
-                    conditions.frames.inertial.time, conditions.frames.body.inertial_rotations)
+                    conditions.frames.inertial.time, conditions.frames.body.inertial_rotations, conditions.frames.body.velocity_vector,
+                    conditions.frames.planet.true_heading)
 
         report = check_derivatives(written, tuple(np.array([settings[name]], dtype=float) for name in names), n_directions=2, compiled=True)
         print(f"  {make.__name__}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
@@ -156,6 +157,20 @@ OTHER_CASES = [
     (Segments.Descent.Linear_Mach_Constant_Rate,    dict(altitude_start=9000., altitude_end=4000., mach_number_start=0.7, mach_number_end=0.5, descent_rate=8., sideslip_angle=1. * Units.deg)),
     (Segments.Descent.Constant_EAS_Constant_Rate,   dict(altitude_start=6000., altitude_end=1500., equivalent_air_speed=130., descent_rate=7., sideslip_angle=1. * Units.deg)),
     (Segments.Descent.Constant_CAS_Constant_Rate,   dict(altitude_start=6000., altitude_end=1500., calibrated_air_speed=140., descent_rate=7., sideslip_angle=1. * Units.deg)),
+    (Segments.Descent.Constant_Throttle_Constant_Speed, dict(air_speed=120., sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Speed_Constant_Altitude_Loiter, dict(altitude=9000., time=1800., air_speed=210., sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Acceleration_Constant_Altitude, dict(altitude=9000., air_speed_start=150., air_speed_end=180., acceleration=0.8, sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Mach_Constant_Altitude, dict(altitude=10000., distance=500. * Units.km, mach_number=0.78, sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Mach_Constant_Altitude_Loiter, dict(altitude=10000., time=1200., mach_number=0.7, sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Dynamic_Pressure_Constant_Altitude, dict(altitude=8000., distance=200. * Units.km, dynamic_pressure=9000., sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Dynamic_Pressure_Constant_Altitude_Loiter, dict(altitude=8000., time=900., dynamic_pressure=9000., sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Constant_Pitch_Rate_Constant_Altitude, dict(altitude=6000., pitch_initial=1. * Units.deg, pitch_final=5. * Units.deg, pitch_rate=0.5 * Units.deg)),
+    (Segments.Cruise.Constant_Acceleration_Constant_Pitchrate_Constant_Altitude,
+                                                   dict(altitude=9000., air_speed_start=150., air_speed_end=180., acceleration=0.8, pitch_initial=4. * Units.deg,
+                                                        pitch_final=2. * Units.deg, sideslip_angle=1. * Units.deg)),
+    (Segments.Cruise.Curved_Constant_Radius_Constant_Speed_Constant_Altitude,
+                                                   dict(altitude=3000., air_speed=110., turn_radius=4000., turn_angle=90. * Units.deg, true_course=10. * Units.deg,
+                                                        sideslip_angle=1. * Units.deg)),
 ]
 
 # ----------------------------------------------------------------------------------------------------------------------

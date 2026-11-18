@@ -8,6 +8,9 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 # Package imports 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Framework.Core import set_at
+from RCAIDE.Framework.Core import array_namespace
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -83,57 +86,37 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """        
-    
-    # unpack 
-    alt               = segment.altitude
-    air_speed         = segment.air_speed       
-    beta              = segment.sideslip_angle
-    radius            = segment.turn_radius
-    start_true_course = segment.true_course
-    arc_sector        = segment.turn_angle
-    conditions        = segment.state.conditions 
+    """
+    # the altitude and speed are those of the segment before when not set
+    air_speed = start_speed(segment, segment.air_speed)
+    altitude  = start_altitude(segment, segment.altitude)
 
-    # check for initial velocity
-    if air_speed is None: 
-        if not segment.state.initials: raise AttributeError('airspeed not set')
-        air_speed = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-    
-    # check for turn radius
+    # without a radius the turn is near instantaneous (this will likely break the dynamics); without a turn angle the
+    # aircraft does not turn
+    radius     = segment.turn_radius
+    arc_sector = segment.turn_angle
     if radius is None:
         if not segment.state.initials: raise AttributeError('radius not set')
-        radius = 0.1 # minimum radius so as to approximate a near instantaneous curve. This will likely break the dynamics.
-    
-    # check for turn angle
+        radius = 0.1
     if arc_sector is None:
         if not segment.state.initials: raise AttributeError('turn angle not set')
-        arc_sector = 0.0 # aircraft does not turn    
+        arc_sector = 0.0
 
-    # dimensionalize time
-    v_body_x    = np.cos(beta)*air_speed # x-velocity in the body frame. 
-    v_body_y    = np.sin(beta)*air_speed # y-velocity in the body frame
-    t_initial   = conditions.frames.inertial.time[0,0]
+    # body velocity from the sideslip; the turn takes the arc over the turn rate of the body speed
+    xp          = array_namespace(air_speed, radius, arc_sector, segment.sideslip_angle, segment.true_course)
+    v_body_x    = xp.cos(segment.sideslip_angle)*air_speed
+    v_body_y    = xp.sin(segment.sideslip_angle)*air_speed
     omega       = v_body_x / radius
-    t_final     = abs(arc_sector) / omega + t_initial  # Time to complete the turn
+    time        = time_profile(segment, xp.abs(arc_sector) / omega)
     t_nondim    = segment.state.numerics.dimensionless.control_points
-    time        = t_nondim * (t_final-t_initial) + t_initial
-    
-    true_course_control_points = start_true_course + t_nondim * arc_sector
-    
-    v_inertial_x = air_speed * np.cos(true_course_control_points)
-    v_inertial_y = air_speed * np.sin(true_course_control_points)
-    
-    # pack
-    segment.state.conditions.freestream.altitude[:,0]                 = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2]     = -alt # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0]     = v_inertial_x[:,0]
-    segment.state.conditions.frames.inertial.velocity_vector[:,1]     = v_inertial_y[:,0] 
-    segment.state.conditions.frames.body.velocity_vector[:,0]         = v_body_x
-    segment.state.conditions.frames.body.velocity_vector[:,1]         = v_body_y 
-    segment.state.conditions.frames.inertial.time[:,0]                = time[:,0]
-    segment.state.conditions.frames.planet.true_heading[:,0]          = true_course_control_points[:,0]
+    true_course = segment.true_course + t_nondim * arc_sector
+
+    # the inertial velocity follows the course along the turn
+    conditions = segment.state.conditions
+    write_flight_path(segment, altitude=altitude, velocity=(air_speed * xp.cos(true_course), air_speed * xp.sin(true_course), None), time=time)
+    body                         = conditions.frames.body
+    body.velocity_vector         = set_at(body.velocity_vector, (slice(None), 0), v_body_x)
+    body.velocity_vector         = set_at(body.velocity_vector, (slice(None), 1), v_body_y)
+    conditions.frames.planet.true_heading = set_at(conditions.frames.planet.true_heading, (slice(None), 0), true_course[:,0])
+    return
+

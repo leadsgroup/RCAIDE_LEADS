@@ -8,6 +8,8 @@
 # ----------------------------------------------------------------------------------------------------------------------   
 # Package imports 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Framework.Core import array_namespace, set_at
 
 def initialize_conditions(segment):
     """
@@ -86,54 +88,35 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """      
-    
-    # unpack
-    alt = segment.altitude 
-    v0  = segment.air_speed_start
-    vf  = segment.air_speed_end  
-    beta= segment.sideslip_angle
-    ax  = segment.acceleration   
-    T0  = segment.pitch_initial
-    Tf  = segment.pitch_final     
-    
-    # check for initial altitude
+    """
+    # the altitude and start pitch are those of the segment before when not set (stored on the segment, as before:
+    # logged, since a later setup then keeps them)
+    alt = segment.altitude
     if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
+        alt = start_altitude(segment, None)
         segment.altitude = alt
-        
-    # check for initial pitch
+    T0 = segment.pitch_initial
     if T0 is None:
-        T0  =  segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
-        segment.pitch_initial = T0    
-    
-    # check for initial velocity vector
+        T0 = segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
+        segment.pitch_initial = T0
+
+    # the start speed is the x velocity of the segment before when not set
+    v0 = segment.air_speed_start
     if v0 is None:
         if not segment.state.initials: raise AttributeError('initial airspeed not set')
-        v0  =  segment.state.initials.conditions.frames.inertial.velocity_vector[-1,0] # x direction velocity         
+        v0 = segment.state.initials.conditions.frames.inertial.velocity_vector[-1,0]
 
-    # dimensionalize time
-    t_initial = segment.state.conditions.frames.inertial.time[0,0]
-    t_final   = (vf-v0)/ax + t_initial
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = t_nondim * (t_final-t_initial) + t_initial
-    
-    # Figure out vx
-    v_mag = v0+(time - t_initial)*ax
-    v_x   = np.cos(beta)*v_mag
-    v_y   = np.sin(beta)*v_mag
-    
-    # set the body angle
-    if Tf > T0:
-        pitch_angle = T0 + time*(Tf-T0)/(t_final-t_initial)
-    else:
-        pitch_angle = T0 - time*(T0-Tf)/(t_final-t_initial)
-    segment.state.conditions.frames.body.inertial_rotations[:,1] = pitch_angle[:,0]     
-    
-    # pack
-    segment.state.conditions.freestream.altitude[:,0] = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0] = v_x[:,0]
-    segment.state.conditions.frames.inertial.velocity_vector[:,1] = v_y[:,0]
-    segment.state.conditions.frames.inertial.time[:,0] = time[:,0]
+    # level flight accelerating from the start to the end speed, the pitch changing linearly in time
+    Tf            = segment.pitch_final
+    t_initial     = segment.state.conditions.frames.inertial.time[0,0]
+    t_final       = (segment.air_speed_end - v0) / segment.acceleration + t_initial
+    time          = time_profile(segment, (segment.air_speed_end - v0) / segment.acceleration)
+    speed         = v0 + (time - t_initial) * segment.acceleration
+    v_x, v_y, v_z = velocity_components(speed, segment.sideslip_angle, climb_angle=0.)
+    xp            = array_namespace(time, T0, Tf)
+    pitch_angle   = xp.where(Tf > T0, T0 + time*(Tf-T0)/(t_final-t_initial), T0 - time*(T0-Tf)/(t_final-t_initial))
+    body          = segment.state.conditions.frames.body
+    body.inertial_rotations = set_at(body.inertial_rotations, (slice(None), 1), pitch_angle[:,0])
+    write_flight_path(segment, altitude=alt, velocity=(v_x, v_y, None), time=time)
+    return
+

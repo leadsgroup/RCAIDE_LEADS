@@ -36,6 +36,14 @@ def altitude_profile(segment, altitude_start, altitude_end):
     return t_nondim * (altitude_end - altitude_start) + altitude_start
 
 
+def time_profile(segment, duration):
+    """The time at the segment's control points over a duration from its start time, a column."""
+    t_initial = segment.state.conditions.frames.inertial.time[0,0]
+    t_final   = duration + t_initial
+    t_nondim  = segment.state.numerics.dimensionless.control_points
+    return t_nondim * (t_final - t_initial) + t_initial
+
+
 def freestream_at(segment, altitude):
     """Writes the altitude (and the inertial z position) and computes the atmosphere there; the freestream conditions."""
     from RCAIDE.Library.Mission.Common.Update.atmosphere import atmosphere

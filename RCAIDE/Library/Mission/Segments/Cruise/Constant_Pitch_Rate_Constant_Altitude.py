@@ -8,6 +8,8 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 # Package imports 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Framework.Core import array_namespace, set_at
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -71,39 +73,22 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """       
-    
-    # unpack
-    alt        = segment.altitude 
-    T0         = segment.pitch_initial
-    Tf         = segment.pitch_final 
-    theta_dot  = segment.pitch_rate   
-    conditions = segment.state.conditions 
-    state      = segment.state
-    
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-        
-    # check for initial pitch
+    """
+    # the altitude is that of the segment before when not set
+    altitude = start_altitude(segment, segment.altitude)
+
+    # the start pitch is that of the segment before when not set (stored on the segment, as before: logged, since
+    # a later setup then keeps it)
+    T0 = segment.pitch_initial
     if T0 is None:
-        T0  =  state.initials.conditions.frames.body.inertial_rotations[-1,1]
+        T0 = segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
         segment.pitch_initial = T0
-    
-    # dimensionalize time
-    t_initial = conditions.frames.inertial.time[0,0]
-    t_final   = (Tf-T0)/theta_dot + t_initial
-    t_nondim  = state.numerics.dimensionless.control_points
-    time      = t_nondim * (t_final-t_initial) + t_initial
-    
-    # set the body angle
-    pitch_angle = theta_dot*time + T0
-    segment.state.conditions.frames.body.inertial_rotations[:,1] = pitch_angle[:,0]    
-    
-    # pack
-    segment.state.conditions.freestream.altitude[:,0]             = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt # z points down
-    segment.state.conditions.frames.inertial.time[:,0]            = time[:,0]
-    
-    
+
+    # the pitch changes at the set rate from its start to its end
+    time        = time_profile(segment, (segment.pitch_final - T0) / segment.pitch_rate)
+    pitch_angle = segment.pitch_rate * time + T0
+    body        = segment.state.conditions.frames.body
+    body.inertial_rotations = set_at(body.inertial_rotations, (slice(None), 1), pitch_angle[:,0])
+    write_flight_path(segment, altitude=altitude, time=time)
+    return
+

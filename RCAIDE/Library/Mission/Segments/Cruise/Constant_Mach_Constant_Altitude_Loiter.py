@@ -11,6 +11,7 @@ import RCAIDE
 
 # Package imports 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -76,45 +77,20 @@ def initialize_conditions(segment):
     --------
     RCAIDE.Framework.Mission.Segments
     RCAIDE.Library.Mission.Common.Update.atmosphere
-    """       
-    
-    # unpack
-    alt        = segment.altitude
-    final_time = segment.time
-    mach       = segment.mach_number
-    beta       = segment.sideslip_angle
-    conditions = segment.state.conditions   
-    
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]  
-    segment.state.conditions.freestream.altitude[:,0] = alt
-        
-    # Update freestream to get speed of sound
-    RCAIDE.Library.Mission.Common.Update.atmosphere(segment)  
-    a          = conditions.freestream.speed_of_sound         
-    
-    # check for initial velocity
-    if mach is None: 
-        if not segment.state.initials: raise AttributeError('airspeed not set')
-        air_speed = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    else: # compute speed, constant with constant altitude
-        air_speed = mach * a
-    
-    # dimensionalize time
-    t_initial = conditions.frames.inertial.time[0,0]
-    t_final   = final_time + t_initial
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = t_nondim * (t_final-t_initial) + t_initial
-    v_x       = np.cos(beta)*air_speed 
-    v_y       = np.sin(beta)*air_speed 
-    
-    # pack
-    segment.state.conditions.freestream.altitude[:,0]             = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0] = v_x[:,0]
-    segment.state.conditions.frames.inertial.velocity_vector[:,1] = v_y[:,0]
-    segment.state.conditions.frames.inertial.time[:,0]            = time[:,0]
-    
+    """
+    # the altitude is that of the segment before when not set
+    altitude = start_altitude(segment, segment.altitude)
+
+    # the speed is the set Mach number in the atmosphere there, or the end speed of the segment before
+    a = freestream_at(segment, altitude).speed_of_sound
+    if segment.mach_number is None:
+        air_speed = start_speed(segment, None)
+    else:
+        air_speed = segment.mach_number * a
+
+    # level flight for the set time
+    v_x, v_y, v_z = velocity_components(air_speed, segment.sideslip_angle, climb_angle=0.)
+    time          = time_profile(segment, segment.time)
+    write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None), time=time)
+    return
+

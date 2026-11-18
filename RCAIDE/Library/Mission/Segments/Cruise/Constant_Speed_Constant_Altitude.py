@@ -8,7 +8,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 # Package imports 
 import numpy as np
-from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, velocity_components, write_flight_path
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, time_profile, freestream_at, velocity_components, write_flight_path
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -72,17 +72,13 @@ def initialize_conditions(segment):
     --------
     RCAIDE.Framework.Mission.Segments
     """
-
     # the altitude and speed are those of the segment before when not set
     air_speed = start_speed(segment, segment.air_speed)
     altitude  = start_altitude(segment, segment.altitude)
 
     # level flight at a constant speed: the time follows from the distance
     v_x, v_y, v_z = velocity_components(air_speed, segment.sideslip_angle, climb_angle=0.)
-    t_initial     = segment.state.conditions.frames.inertial.time[0,0]
-    t_final       = segment.distance / air_speed + t_initial
-    t_nondim      = segment.state.numerics.dimensionless.control_points
-    time          = t_nondim * (t_final - t_initial) + t_initial
+    time          = time_profile(segment, segment.distance / air_speed)
     write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None), time=time)
     return
 
