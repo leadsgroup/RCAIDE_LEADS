@@ -102,16 +102,9 @@ def wing_planform(wing):
                 raise AssertionError("Quarter chord or leading edge sweep must be defined") 
          
         if seg.airfoil != None:
-            if type(seg.airfoil) == RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil: # check if naca 4 series of airfoil from datafile
-                seg.airfoil.geometry = compute_naca_4series(seg.airfoil.NACA_4_Series_code, thickness_multiplier = seg.airfoil.thickness_multiplier)
-                seg.thickness_to_chord = seg.airfoil.geometry.thickness_to_chord
-            else:
-                seg.airfoil.geometry = import_airfoil_geometry(seg.airfoil.coordinate_file, thickness_multiplier = seg.airfoil.thickness_multiplier)
-                seg.thickness_to_chord =  seg.airfoil.geometry.thickness_to_chord
-        
-            t_cs.append(seg.thickness_to_chord) 
-        else: 
-            t_cs.append(seg.thickness_to_chord)
+            seg.airfoil.geometry   = airfoil_geometry(seg.airfoil)
+            seg.thickness_to_chord = seg.airfoil.geometry.thickness_to_chord
+        t_cs.append(seg.thickness_to_chord)
         dihedrals.append(seg.dihedral_outboard)
         
     # Convert to arrays, of JAX when a number of the wing is a JAX value
@@ -311,12 +304,8 @@ def set_root_and_tip_segments(wing):
     N/A
     """
     if wing.airfoil != None:
-        if type(wing.airfoil) == RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil: # check if naca 4 series of airfoil from datafile
-            wing.airfoil.geometry = compute_naca_4series(wing.airfoil.NACA_4_Series_code, thickness_multiplier = wing.airfoil.thickness_multiplier)
-            wing.thickness_to_chord = wing.airfoil.geometry.thickness_to_chord
-        else:
-            wing.airfoil.geometry   = import_airfoil_geometry(wing.airfoil.coordinate_file, thickness_multiplier = wing.airfoil.thickness_multiplier)
-            wing.thickness_to_chord =  wing.airfoil.geometry.thickness_to_chord
+        wing.airfoil.geometry   = airfoil_geometry(wing.airfoil)
+        wing.thickness_to_chord = wing.airfoil.geometry.thickness_to_chord
 
     sref       = wing.areas.reference
     ar         = wing.aspect_ratio
@@ -491,6 +480,13 @@ def segment_properties(wing):
     wing.areas.wetted    = total_wetted_area
         
     return wing
+
+
+def airfoil_geometry(airfoil):
+    """Geometry of an airfoil: generated for a NACA 4-series airfoil, read from its coordinate file otherwise."""
+    if type(airfoil) == RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil:
+        return compute_naca_4series(airfoil.NACA_4_Series_code, thickness_multiplier = airfoil.thickness_multiplier)
+    return import_airfoil_geometry(airfoil.coordinate_file, thickness_multiplier = airfoil.thickness_multiplier)
 
 
 def stacked(xp, values):
