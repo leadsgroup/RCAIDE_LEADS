@@ -36,8 +36,8 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
                 Blade twist distribution [radians]
             - chord_distribution : array_like
                 Blade chord distribution [m]
-            - sweep_distribution : array_like
-                Blade sweep distribution [m]
+            - mid_chord_alignment : array_like
+                Mid-chord offset from the root mid-chord, toward the trailing edge [m]
             - radius_distribution : array_like
                 Radial station positions [m]
             - thickness_to_chord : array_like
@@ -164,7 +164,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     R                     = rotor.tip_radius
     beta_0                = rotor.twist_distribution
     c                     = rotor.chord_distribution
-    sweep                 = rotor.sweep_distribution     
+    MCA                   = rotor.mid_chord_alignment
     r_1d                  = rotor.radius_distribution
     tc                    = rotor.thickness_to_chord
     a_loc                 = rotor.airfoil_polar_stations
@@ -185,7 +185,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     nu      = mu/rho
     rho_0   = rho 
     xp      = array_namespace(commanded_TV, pitch_c, eta, omega, rho, Vv, conditions.frames.body.transform_to_inertial,
-                              r_1d, c, beta_0, R, sweep)
+                              r_1d, c, beta_0, R, MCA)
 
     # Number of radial stations and segment control points
     Nr       = len(c)
@@ -230,13 +230,13 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
  
     total_blade_pitch = beta_0  +  pitch_c
     
-    # apply blade sweep to azimuthal position: the sweep moves the blade sections around the disc, which only the
-    # azimuthal (2D) analysis represents, so the setting decides the analysis on NumPy and JAX alike
-    if array_namespace(sweep) is np and np.any(np.asarray(sweep) != 0) and not use_2d_analysis:
-        raise ValueError(f"{rotor.tag}: a nonzero sweep_distribution needs use_2d_analysis = True")
+    # blade sweep: each section's loads act at its quarter chord, offset from the root quarter chord toward the trailing
+    # edge, so the section trails the blade by the angle that offset subtends at its radius. Only the azimuthal (2D)
+    # analysis represents it; the 1D analysis has no azimuth.
     if use_2d_analysis:
-        sweep_offset_angles = xp.tan(xp.reshape(sweep * xp.ones(Nr), (1, Nr, 1)) / r_dim_2d)
-        psi_2d              = psi_2d + sweep_offset_angles
+        quarter_chord_offset = MCA - c/4 + c[0]/4
+        sweep_offset_angles  = xp.arctan2(xp.reshape(quarter_chord_offset * xp.ones(Nr), (1, Nr, 1)), r_dim_2d)
+        psi_2d               = psi_2d - sweep_offset_angles
 
     # Starting with uniform freestream
     ua       = 0
