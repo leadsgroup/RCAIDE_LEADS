@@ -13,13 +13,8 @@ from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM import VLM, L
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution, repeat_vortex_distribution
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution import wing_lattice_layout
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import (angle_of_attack_conditions, reference_conditions,
-    sideslip_and_rate_conditions, control_surface_conditions, high_lift_angle_conditions, stack_conditions)
-
-# results of the vortex lattice that the surrogate training reads
-RESULT_KEYS = ('CLift', 'CDrag_induced', 'CX', 'CY', 'CZ', 'CL', 'CM', 'CN', 'sectional_CLift', 'gamma')
-
-# speed of sound of the training cases with rates, as in sideslip_and_rate_conditions
-TRAINING_SPEED_OF_SOUND = 343.
+    sideslip_and_rate_conditions, control_surface_conditions, high_lift_angle_conditions, stack_conditions,
+    TRAINING_SPEED_OF_SOUND, VLM_RESULT_KEYS)
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Compiled_Lattice_Cases
@@ -102,7 +97,7 @@ class Compiled_Lattice_Cases():
             vehicle.reference_area, vehicle.reference_chord, vehicle.reference_span = references[0], references[1], references[2]
             vehicle.mass_properties.center_of_gravity = [[references[3], references[4], references[5]]]
             results = VLM(conditions, self.settings, vehicle, VD=repeat_vortex_distribution(lattice, n_cases))
-            return {key: results[key] for key in RESULT_KEYS}
+            return {key: results[key] for key in VLM_RESULT_KEYS}
         finally:
             for (container, key), value in zip(places, stored):
                 container[key] = value
@@ -123,7 +118,7 @@ class Compiled_Lattice_Cases():
         Returns
         -------
         results : list of Data
-            One per block of the set, with RESULT_KEYS; the rows are the cases of the first Mach number, then those of
+            One per block of the set, with VLM_RESULT_KEYS; the rows are the cases of the first Mach number, then those of
             the second, and so on. NumPy arrays unless a number of the vehicle is a JAX value.
         """
         import jax.numpy as jnp
@@ -140,7 +135,7 @@ class Compiled_Lattice_Cases():
         for block in self.blocks[name]:
             end  = start + len(block.freestream.mach_number)
             part = Data()
-            for key in RESULT_KEYS:
+            for key in VLM_RESULT_KEYS:
                 rows      = jnp.concatenate([output[key][start:end] for output in outputs], axis=0)
                 part[key] = np.asarray(rows) if xp is np else rows
             results.append(part)
