@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core import Units, array_namespace
+from RCAIDE.Framework.Core import Units, array_namespace, fori_loop
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_voltage import compute_voltage
 
 import numpy as np
@@ -40,13 +40,7 @@ def bisect(function, lower, upper, xp):
         middle   = 0.5 * (lower + upper)
         positive = function(middle) > 0.0
         return xp.where(positive, middle, lower), xp.where(positive, upper, middle)
-    bracket = (lower, upper)
-    if xp is np:
-        for iteration in range(BISECTIONS):
-            bracket = halve(iteration, bracket)
-    else:
-        import jax
-        bracket = jax.lax.fori_loop(0, BISECTIONS, halve, bracket)
+    bracket = fori_loop(BISECTIONS, halve, (lower, upper), xp)
     return 0.5 * (bracket[0] + bracket[1])
 
 # ----------------------------------------------------------------------------------------------------------------------

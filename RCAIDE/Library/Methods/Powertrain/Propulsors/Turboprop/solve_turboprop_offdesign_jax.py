@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data, array_namespace, fori_loop
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.solve_offdesign_matching_jax import solve_offdesign_matching_jax, robust_states_from_points
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.offdesign_matching_terms import (
     constant_efficiency_pressure_ratio, flight_terms, reference_terms, mass_flow_parameter, nozzle_state)
@@ -75,13 +75,7 @@ def free_turbine_pressure_ratio(gas_generator_pressure_ratio, d, r, xp):
         below  = free_turbine_residual(middle, ratio, d, r, xp) < 0.0
         return xp.where(active & below, middle, lower), xp.where(active & ~below, middle, upper), active
 
-    bracket = (1.0 / ratio, 1.0 + 0 * ratio, exists)
-    if xp is np:
-        for iteration in range(200):
-            bracket = bisect(iteration, bracket)
-    else:
-        import jax
-        bracket = jax.lax.fori_loop(0, 200, bisect, bracket)
+    bracket = fori_loop(200, bisect, (1.0 / ratio, 1.0 + 0 * ratio, exists), xp)
     return xp.where(exists, bracket[1], np.nan)
 
 # ----------------------------------------------------------------------------------------------------------------------

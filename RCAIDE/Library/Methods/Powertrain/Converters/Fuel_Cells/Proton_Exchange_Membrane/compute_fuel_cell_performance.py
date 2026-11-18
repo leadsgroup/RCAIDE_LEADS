@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
 from scipy.optimize import minimize_scalar
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data, array_namespace, fori_loop
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Compute Fuel Cell Performance
@@ -279,14 +279,6 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
     def net_power(i):
         return evaluate_PEM(fuel_cell_stack, fc_conds, i).net_power
 
-    def loop(steps, body, carry):
-        if xp is np:
-            for step in range(steps):
-                carry = body(step, carry)
-            return carry
-        import jax
-        return jax.lax.fori_loop(0, steps, body, carry)
-
     # maximum net power: bisection on the sign of the slope, which resolves the maximum far closer than comparing
     # power values, whose differences vanish into rounding near a flat maximum
     def bisect_slope(step, bracket):
@@ -294,7 +286,7 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
         middle = 0.5 * (a + b)
         rising = net_power(middle * (1 + PEAK_SLOPE_STEP)) > net_power(middle * (1 - PEAK_SLOPE_STEP))
         return xp.where(rising, middle, a), xp.where(rising, b, middle)
-    a, b  = loop(PEAK_BISECTION_STEPS, bisect_slope, (i_floor, i_ceiling))
+    a, b  = fori_loop(PEAK_BISECTION_STEPS, bisect_slope, (i_floor, i_ceiling), xp)
     peak  = 0.5 * (a + b)
     if xp is not np:
         # Newton steps on the exact slope place the maximum where the implicit-function residual below vanishes
@@ -321,7 +313,7 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
             a, fa   = xp.where(crossed, b, a), xp.where(crossed, fb, 0.5 * fa)
             return a, fa, c, fc
         bracket = (i_floor, P_floor - P_cell, peak, P_peak - P_cell)
-        a, fa, b, fb = loop(FALSE_POSITION_STEPS, false_position, bracket)
+        a, fa, b, fb = fori_loop(FALSE_POSITION_STEPS, false_position, bracket, xp)
         matched = xp.where(xp.abs(fa) < xp.abs(fb), a, b)
         return xp.where(saturated, peak, xp.where(at_floor, i_floor, matched))
 
