@@ -28,26 +28,27 @@ READ_BY_SETUP = {}
 # ----------------------------------------------------------------------------------------------------------------------
 def mission_adjoint(mission, seeds, setup_mission):
     """
-    Derivative of one output of a solved mission with respect to the inputs of every segment, in one backward sweep
-    over the segments (reverse mode), without solving the mission again.
+    Derivative of one or more outputs of a solved mission with respect to the inputs of every segment, in one backward
+    sweep over the segments (reverse mode), without solving the mission again.
 
     The converged unknowns x of a segment satisfy R(x, inputs) = 0 and its state arrays are S(x, inputs). For the
-    weights s of the output on the state, the derivative with respect to the inputs is
+    weights s of an output on the state, the derivative with respect to the inputs is
        S_inputs^T s - R_inputs^T mu,  with  R_x^T mu = S_x^T s,
     all from the segment's compiled residual. A segment's inputs depend on the end state of the segment before it in
     two ways. Its initials are that state, and the residual reads some of them: their weights pass back exactly. The
     segment setup also writes the last row of a few arrays (position, velocity, time, mass, energy stored) into the
     segment's own inputs: that link is a finite difference of the setup, one per number of the last row, each a setup
-    and one evaluation of the residual with no solve.
+    and one evaluation of the residual with no solve. The outputs share the sweep: one Jacobian per segment, one least
+    squares solve with a right-hand side per output, and one set of link setups contracted with every output.
 
     Inputs:
        mission         solved mission (mission.evaluate() has run)
-       seeds           {segment tag: {state path: array}}, the derivative of the output with respect to the state
-                       arrays of the segments it reads (for example output_fuel_burned)
+       seeds           {segment tag: {state path: array}}, the derivative of an output with respect to the state arrays
+                       of the segments it reads (for example output_fuel_burned); or a list of these, one per output
        setup_mission   the same mission built again, not solved (the setups run on its segments)
 
     Outputs:
-       derivatives   one Data per segment, in order:
+       derivatives   one Data per segment, in order (a list of these, one per output, when seeds is a list):
                         tag        segment tag
                         paths      paths of the segment's inputs (those of its compiled residual)
                         inputs     derivative of the output with respect to each input, one array per path
@@ -56,54 +57,63 @@ def mission_adjoint(mission, seeds, setup_mission):
     Assumptions:
        setup_mission has the same structure as mission. The end state a setup reads is the last row of each array.
     """
+    single   = isinstance(seeds, dict)
+    outputs  = [seeds] if single else list(seeds)
     segments = list(mission.segments.values())
     setups   = list(setup_mission.segments.values())
     setup_mission.process.initialize(setup_mission)
     # the state of each segment as set up, restored before every setup of the links
     starts   = [copy_state(segment.state, np.array) for segment in setups]
 
-    carried     = {}
-    derivatives = [None] * len(segments)
+    carried     = [{} for _ in outputs]
+    derivatives = [[None] * len(segments) for _ in outputs]
     for k in reversed(range(len(segments))):
         segment          = segments[k]
         x                = unknowns_vector(segment.state.unknowns)
         compiled, inputs = compile_segment(segment)
+        shapes           = state_shapes(compiled, x, inputs)
+        computed         = {path for path, shape in shapes}
+        jacobian         = np.asarray(compiled.jacobian(x, inputs))
+        if not np.all(np.isfinite(jacobian)):
+            raise ValueError(f"{segment.tag}: the Jacobian of the residual is not finite")
 
-        # weights on the state of this segment: the output's own and those passed back by the segment after it
-        weights_by_path = dict(carried)
-        for path, weight in seeds.get(segment.tag, {}).items():
-            weights_by_path[path] = weights_by_path.get(path, 0.) + np.asarray(weight, dtype=float)
-        shapes  = state_shapes(compiled, x, inputs)
-        weights = [np.broadcast_to(np.asarray(weights_by_path.get(path, 0.), dtype=float), shape) for path, shape in shapes]
+        # per output: weights on the state of this segment, its own and those passed back by the segment after it
+        x_bars, input_bars = [], []
+        for n, output in enumerate(outputs):
+            weights_by_path = dict(carried[n])
+            for path, weight in output.get(segment.tag, {}).items():
+                weights_by_path[path] = weights_by_path.get(path, 0.) + np.asarray(weight, dtype=float)
+            weights = [np.broadcast_to(np.asarray(weights_by_path.get(path, 0.), dtype=float), shape) for path, shape in shapes]
 
-        # weights on arrays the residual does not compute are those of inputs of this segment; any other is an error
-        computed = {path for path, shape in shapes}
-        direct   = {}
-        for path, weight in weights_by_path.items():
-            if path in computed:
-                continue
-            if path not in compiled.paths:
-                raise ValueError(f"{segment.tag}: the output depends on {path}, neither computed by nor an input of the residual")
-            direct[compiled.paths.index(path)] = weight
+            # weights on arrays the residual does not compute are those of inputs of this segment; any other is an error
+            direct = {}
+            for path, weight in weights_by_path.items():
+                if path in computed:
+                    continue
+                if path not in compiled.paths:
+                    raise ValueError(f"{segment.tag}: the output depends on {path}, neither computed by nor an input of the residual")
+                direct[compiled.paths.index(path)] = weight
 
-        # reverse products of the state and the residual at the converged unknowns
-        x_bar, inputs_bar = compiled.state_transpose(x, inputs, weights)
-        inputs_bar        = tuple(np.asarray(bar) + direct.get(i, 0.) for i, bar in enumerate(inputs_bar))
-        jacobian          = np.asarray(compiled.jacobian(x, inputs))
-        for name, array in (('Jacobian', jacobian), ('reverse product of the state', np.asarray(x_bar))):
-            if not np.all(np.isfinite(array)):
-                raise ValueError(f"{segment.tag}: the {name} of the residual is not finite")
-        mu                = np.linalg.lstsq(jacobian.T, np.asarray(x_bar), rcond=None)[0]
-        residual_bar      = compiled.residual_transpose(x, inputs, mu)[1]
-        inputs_bar        = tuple(np.asarray(a) - np.asarray(b) for a, b in zip(inputs_bar, residual_bar))
-        derivatives[k]    = Data(tag=segment.tag, paths=list(compiled.paths), inputs=inputs_bar, setups=0)
+            x_bar, inputs_bar = compiled.state_transpose(x, inputs, weights)
+            if not np.all(np.isfinite(np.asarray(x_bar))):
+                raise ValueError(f"{segment.tag}: the reverse product of the state is not finite")
+            x_bars.append(np.asarray(x_bar))
+            input_bars.append(tuple(np.asarray(bar) + direct.get(i, 0.) for i, bar in enumerate(inputs_bar)))
 
-        # the weights passed to the segment before, through the setup of this one
-        carried = {}
+        # one least squares solve for every output
+        mus = np.linalg.lstsq(jacobian.T, np.stack(x_bars, axis=1), rcond=None)[0]
+        for n in range(len(outputs)):
+            residual_bar      = compiled.residual_transpose(x, inputs, mus[:, n])[1]
+            input_bars[n]     = tuple(np.asarray(a) - np.asarray(b) for a, b in zip(input_bars[n], residual_bar))
+            derivatives[n][k] = Data(tag=segment.tag, paths=list(compiled.paths), inputs=input_bars[n], setups=0)
+
+        # the weights passed to the segment before, through the setup of this one, for every output at once
+        carried = [{} for _ in outputs]
         if k > 0:
-            carried, count    = setup_transpose(segments[k-1], setups[k], starts[k], compiled, x, inputs, inputs_bar)
-            derivatives[k].setups = count
-    return derivatives
+            carried, count = setup_transpose(segments[k-1], setups[k], starts[k], compiled, x, inputs, input_bars)
+            for n in range(len(outputs)):
+                derivatives[n][k].setups = count
+    return derivatives[0] if single else derivatives
 
 
 def state_shapes(compiled, x, inputs):
@@ -113,18 +123,19 @@ def state_shapes(compiled, x, inputs):
     return [(path, np.shape(tangent)) for path, tangent in zip(compiled.state_paths, tangents)]
 
 
-def setup_transpose(previous, setup_segment, start, compiled, x, inputs, inputs_bar):
+def setup_transpose(previous, setup_segment, start, compiled, x, inputs, input_bars):
     """
     The weights on the end state of the previous segment, (d inputs / d end state)^T inputs_bar, with the derivative
     of this segment's inputs with respect to the last row of each float array of the previous segment's state taken
-    by central differences of the segment setup.
+    by central differences of the segment setup. input_bars holds one inputs_bar per output; the setups are run once
+    and contracted with each.
 
     Outputs:
-       carried   {state path of the previous segment: array}, nonzero in the last row only
+       carried   one {state path of the previous segment: array} per output, nonzero in the last row only
        count     number of setups run
     """
     base_state = previous.state
-    carried    = {}
+    carried    = [{} for _ in input_bars]
     count      = 0
 
     # the initials are inputs of the residual themselves: their weights pass back exactly
@@ -132,7 +143,8 @@ def setup_transpose(previous, setup_segment, start, compiled, x, inputs, inputs_
     for i, path in enumerate(compiled.paths):
         if path.startswith('initials.'):
             state_path = 'state' + path[len('initials'):]
-            carried[state_path] = carried.get(state_path, 0.) + np.asarray(inputs_bar[i], dtype=float)
+            for n, inputs_bar in enumerate(input_bars):
+                carried[n][state_path] = carried[n].get(state_path, 0.) + np.asarray(inputs_bar[i], dtype=float)
 
     # what the setup writes into the segment's own inputs, by central differences over the last row
     read, found = arrays_read_by_setup(base_state, setup_segment, start, compiled, x, own)
@@ -155,10 +167,11 @@ def setup_transpose(previous, setup_segment, start, compiled, x, inputs, inputs_
                 count += 1
             if sides[0] is None or sides[1] is None:
                 continue
-            derivative = sum(float(np.sum(np.asarray(inputs_bar[i]) * (sides[0][i] - sides[1][i]) / (2 * step))) for i in own)
-            if derivative != 0.:
-                weight = carried.setdefault(path, np.zeros_like(np.asarray(array, dtype=float)))
-                weight[-1, column] += derivative
+            for n, inputs_bar in enumerate(input_bars):
+                derivative = sum(float(np.sum(np.asarray(inputs_bar[i]) * (sides[0][i] - sides[1][i]) / (2 * step))) for i in own)
+                if derivative != 0.:
+                    weight = carried[n].setdefault(path, np.zeros_like(np.asarray(array, dtype=float)))
+                    weight[-1, column] += derivative
     return carried, count
 
 

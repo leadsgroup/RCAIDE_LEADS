@@ -41,7 +41,7 @@ def reverse_derivatives(problem, design, outputs):
     complete the derivative. A variable that reaches the tables through anything else raises a ValueError.
     """
     from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, inputs_after_setup
-    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, copy_state
+    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, copy_state, signature_difference
 
     names        = list(outputs.keys())
     plus, minus  = problem.moved_models.plus, problem.moved_models.minus
@@ -54,8 +54,13 @@ def reverse_derivatives(problem, design, outputs):
     set_design(problem, plus, design)
     for tag in tags:
         hold_training(problem.missions[tag], plus.missions[tag])
-    adjoints = {name: {tag: mission_adjoint(problem.missions[tag], seeds[name][tag], plus.missions[tag])
-                       if len(seeds[name][tag]) > 0 else None for tag in tags} for name in names}
+    # all outputs of a mission share one backward sweep
+    adjoints = {name: {} for name in names}
+    for tag in tags:
+        reached = [name for name in names if len(seeds[name][tag]) > 0]
+        swept   = mission_adjoint(problem.missions[tag], [seeds[name][tag] for name in reached], plus.missions[tag]) if len(reached) > 0 else []
+        for name in names:
+            adjoints[name][tag] = swept[reached.index(name)] if name in reached else None
 
     # the part through the surrogate tables: dJ/d(tables), then one reverse pass to the numbers they are trained from
     table_weights = {name: {tag: table_cotangents(problem.missions[tag], adjoints[name][tag]) for tag in tags} for name in names}
@@ -71,10 +76,13 @@ def reverse_derivatives(problem, design, outputs):
             from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import train_model
             problem.compiled_lattice_cases[tag] = Compiled_Lattice_Cases(owner, owner.training_vehicle)
             # compiled once on plain values: a first trace inside the reverse pass would capture the vehicle's traced
-            # values as constants
-            train_model(owner, owner.training.Mach[owner.training.Mach < 1], owner.training_vehicle, compiled=problem.compiled_lattice_cases[tag])
-        table_numbers[tag] = {name: table_number_cotangents(owner, problem.compiled_lattice_cases[tag], table_weights[name][tag])
-                              for name in names if len(table_weights[name][tag]) > 0}
+            # values as constants. On a copy: the training resets control surface deflections, and the design's
+            # vehicle must keep the types of its values (an integer is structure for the compiled residual)
+            train_model(owner, owner.training.Mach[owner.training.Mach < 1], copy.deepcopy(owner.training_vehicle), compiled=problem.compiled_lattice_cases[tag])
+        # all outputs share one linearization of the training
+        reached            = [name for name in names if len(table_weights[name][tag]) > 0]
+        cotangents         = table_number_cotangents(owner, problem.compiled_lattice_cases[tag], [table_weights[name][tag] for name in reached])
+        table_numbers[tag] = dict(zip(reached, cotangents))
 
     derivatives = {name: np.zeros(len(problem.variables)) for name in names}
     for index, variable in enumerate(problem.variables):
@@ -100,7 +108,11 @@ def reverse_derivatives(problem, design, outputs):
                 for k, segment in enumerate(segments):
                     compiled, _ = compile_segment(segment)
                     initials    = segments[k - 1].state if k > 0 else moved_segments[k].state.initials
-                    inputs.append(inputs_after_setup(moved_segments[k], initials, unknowns_vector(segment.state.unknowns), compiled))
+                    values      = inputs_after_setup(moved_segments[k], initials, unknowns_vector(segment.state.unknowns), compiled)
+                    if values is None:
+                        raise ValueError(f"{path}: the moved setup of segment {segment.tag} has another structure "
+                                         f"({signature_difference(segment, moved_segments[k])})")
+                    inputs.append(values)
                 sides.append(inputs)
             for name in names:
                 adjoint = adjoints[name][tag]
@@ -263,29 +275,39 @@ def write_training_numbers(vehicle, numbers):
 
 
 def table_number_cotangents(owner, compiled, weights):
-    """dJ/d(training numbers) for dJ/d(tables) given as {table key: array}: one reverse pass of the training."""
+    """
+    dJ/d(training numbers) for several outputs, each given as dJ/d(tables) {table key: array}: one linearization of
+    the training, and its backward pass for every output at once.
+
+    Returns
+    -------
+    cotangents : list
+        One list of arrays per output, in the order of training_numbers.
+    """
     import jax
     import jax.numpy as jnp
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import train_model
 
-    vehicle  = owner.training_vehicle
+    # a copy of the training vehicle carries the traced numbers, so the design's vehicle keeps its values and their types
+    vehicle  = copy.deepcopy(owner.training_vehicle)
     original = training_numbers(owner)
     Mach     = owner.training.Mach[owner.training.Mach < 1]
-    keys     = list(weights.keys())
+    keys     = sorted(set().union(*[set(w.keys()) for w in weights]))
 
-    def weighted_tables(numbers):
-        try:
-            write_training_numbers(vehicle, numbers)
-            training = train_model(owner, Mach, vehicle, compiled=compiled)
-            for key in keys:
-                if key not in training:
-                    raise ValueError(f"surrogate table '{key}' is not a table of the training")
-            return sum(jnp.sum(jnp.asarray(weights[key]) * training[key]) for key in keys)
-        finally:
-            write_training_numbers(vehicle, original)
+    def tables(numbers):
+        write_training_numbers(vehicle, numbers)
+        training = train_model(owner, Mach, vehicle, compiled=compiled)
+        for key in keys:
+            if key not in training:
+                raise ValueError(f"surrogate table '{key}' is not a table of the training")
+        return tuple(jnp.asarray(training[key]) for key in keys)
 
-    gradient = jax.grad(weighted_tables)([jnp.asarray(value) for value in original])
-    return [np.asarray(value) for value in gradient]
+    values, pullback = jax.vjp(tables, [jnp.asarray(value) for value in original])
+    # the weights of every output stacked, zero for the tables an output does not reach
+    stacked = tuple(jnp.stack([jnp.broadcast_to(jnp.asarray(w.get(key, 0.), dtype=float), value.shape) for w in weights])
+                    for key, value in zip(keys, values))
+    gradients, = jax.vmap(pullback)(stacked)
+    return [[np.asarray(gradient[n]) for gradient in gradients] for n in range(len(weights))]
 
 
 def check_table_numbers(owner, moved_owner, tolerance=1e-9):
