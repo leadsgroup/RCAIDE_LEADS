@@ -121,15 +121,3 @@ def initialize_conditions(segment):
     inertial                               = conditions.frames.inertial
     inertial.position_vector               = set_at(inertial.position_vector, (slice(None), slice(None)), inertial.position_vector[0,:][None,:])
     return
-
-# ----------------------------------------------------------------------------------------------------------------------
-#  Initialize Unknowns
-# ----------------------------------------------------------------------------------------------------------------------
-def initialize_unknowns(segment):
-    """
-    Starting guess of the ground velocity unknowns: the speed profile the conditions were set up with. Run once
-    before the solve, after initialize_conditions; never part of a compiled residual.
-    """
-    velocity = segment.state.conditions.frames.inertial.velocity_vector
-    segment.state.unknowns.mission.ground_velocity = array_namespace(velocity).array(velocity[1:, 0:1])
-    return

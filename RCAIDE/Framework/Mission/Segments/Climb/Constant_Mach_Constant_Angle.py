@@ -65,7 +65,7 @@ class Constant_Mach_Constant_Angle(Evaluate):
         initialize                                 = self.process.initialize  
         # the starting guess runs before the conditions, which read the position it sets
         del initialize.conditions
-        initialize.unknowns                        = Segments.Climb.Constant_Mach_Constant_Angle.initialize_unknowns
+        initialize.unknowns                        = Common.Initialize.altitude_unknowns
         initialize.conditions                      = Segments.Climb.Constant_Mach_Constant_Angle.initialize_conditions
         initialize.differentials_altitude          = Common.Initialize.differentials_altitude
         iterate                                    = self.process.iterate  

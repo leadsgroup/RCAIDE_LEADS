@@ -9,8 +9,7 @@
 # import RCAIDE 
 
 # package imports 
-from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, freestream_at, velocity_components, write_flight_path
-from RCAIDE.Framework.Core import set_at
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_speed, freestream_at, velocity_components, write_flight_path
 
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Initialize Conditions
@@ -87,22 +86,4 @@ def initialize_conditions(segment):
         speed = segment.mach_number * freestream_at(segment, altitude).speed_of_sound
     velocity = velocity_components(speed, segment.sideslip_angle, climb_angle=segment.climb_angle)
     write_flight_path(segment, velocity=velocity)
-    return
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-#  Initialize Unknowns
-# ----------------------------------------------------------------------------------------------------------------------
-def initialize_unknowns(segment):
-    """
-    Starting guess of the altitude unknowns, and the position they start from: linear from the start to the end
-    altitude. Run once before the solve, before initialize_conditions; never part of a compiled residual.
-    """
-    alt0     = start_altitude(segment, segment.altitude_start)
-    t        = segment.state.numerics.dimensionless.control_points[:,0]
-    init_alt = alt0 + (segment.altitude_end - alt0) * t
-    unknowns = segment.state.unknowns.mission
-    unknowns.altitude = set_at(unknowns.altitude, (slice(None), 0), init_alt)
-    inertial = segment.state.conditions.frames.inertial
-    inertial.position_vector = set_at(inertial.position_vector, (slice(None), 2), -init_alt)
     return

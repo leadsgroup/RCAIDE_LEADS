@@ -11,7 +11,7 @@
 from RCAIDE.Framework.Mission.Segments.Evaluate       import Evaluate
 from RCAIDE.Framework.Core                            import Units, Data 
 from RCAIDE.Library.Mission.Segments                  import Ground  
-from RCAIDE.Library.Mission.Common                    import Residuals , Unpack_Unknowns, Update
+from RCAIDE.Library.Mission.Common                    import Residuals , Unpack_Unknowns, Update, Initialize
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Takeoff
@@ -93,7 +93,7 @@ class Takeoff(Evaluate):
         # --------------------------------------------------------------------------------------------------------------
         initialize                                 = self.process.initialize
         initialize.conditions                      = Ground.Takeoff.initialize_conditions
-        initialize.unknowns                        = Ground.Takeoff.initialize_unknowns
+        initialize.unknowns                        = Initialize.ground_velocity_unknowns
         iterate                                    = self.process.iterate
         iterate.conditions.forces_ground           = Update.ground_forces
         iterate.unknowns.mission.mission           = Unpack_Unknowns.ground
