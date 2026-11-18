@@ -81,10 +81,11 @@ def compute_wing_induced_velocity(VD,mach,compute_EW=False,delta=None,phi=None):
         if compute_EW:
             EW_parts.append(EW_c)
 
-    C_mn  = np.concatenate(C_mn_parts, axis=0)
-    s     = np.concatenate(s_parts,    axis=0)
-    RFLAG = np.concatenate(RFLAG_parts,axis=0)
-    EW    = np.concatenate(EW_parts,   axis=0) if compute_EW else np.nan
+    xp    = array_namespace(*C_mn_parts)
+    C_mn  = xp.concatenate(C_mn_parts, axis=0)
+    s     = xp.concatenate(s_parts,    axis=0)
+    RFLAG = xp.concatenate(RFLAG_parts,axis=0)
+    EW    = xp.concatenate(EW_parts,   axis=0) if compute_EW else np.nan
     return C_mn, s, RFLAG, EW
 
 def compute_wing_induced_velocity_chunk(VD,mach,compute_EW=False,delta=None,phi=None):

@@ -55,6 +55,7 @@ def main():
     for name in ('Embraer_190', 'BWB'):
         vehicle, settings, lattice = coarse_lattice(name)
         check_influence_matrix(name, lattice)
+        check_two_mach_influence(name, vehicle, settings)
         check_solve(name, vehicle, settings, lattice)
         check_derived_lattice(name, vehicle, settings)
         check_wing_lattice(name, vehicle, settings)
@@ -99,6 +100,28 @@ def check_influence_matrix(name, lattice):
           f"derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}, weakest input {min(reached):.1e}")
     assert report.passed, f"{name}: influence matrix JAX check failed, {report}"
     assert min(reached) > 0, f"{name}: an input does not reach the influence matrix, {dict(zip(COORDINATES + ('delta', 'phi'), reached))}"
+    return
+
+def check_two_mach_influence(name, vehicle, settings):
+    import jax
+    import jax.numpy as jnp
+    # two Mach numbers are computed one at a time and joined, which must also work on traced coordinates
+    lattice = generate_vortex_distribution(control_surface_conditions(np.array([0.5, 0.8])), settings, vehicle)
+    mach    = np.array([[0.5], [0.8]])
+
+    def influence(XC):
+        moved = Data()
+        for key in lattice.keys():
+            moved[key] = lattice[key]
+        moved.XC = XC
+        A, s, RFLAG, EW = compute_wing_induced_velocity(moved, mach, compute_EW=True)
+        return A
+
+    expected   = influence(np.array(lattice.XC, dtype=float))
+    traced     = jax.jit(influence)(jnp.array(lattice.XC, dtype=float))
+    difference = float(np.max(np.abs(np.asarray(traced) - expected)))
+    print(f"  {name} influence matrix at two Mach numbers, traced against NumPy: {difference:.1e}")
+    assert difference < 1e-10, f"{name}: traced influence matrix at two Mach numbers differs by {difference}"
     return
 
 def check_solve(name, vehicle, settings, lattice):
