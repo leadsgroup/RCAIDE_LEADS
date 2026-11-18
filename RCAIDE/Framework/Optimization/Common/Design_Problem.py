@@ -264,11 +264,7 @@ def evaluate_design(problem, design, derivatives=True):
         result.outputs       {output name: value}
         result.derivatives   {output name: array, one entry per variable in the order of problem.variables}
     """
-    # imported here: the mission solver itself imports the optimization package
-    from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
-
     from .reverse_derivatives import reverse_derivatives
-    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import training_analysis
 
     if problem.derivative_method not in ('mission_derivative', 'finite_difference', 'reverse'):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
@@ -299,7 +295,25 @@ def evaluate_design(problem, design, derivatives=True):
 
     if problem.derivative_method == 'reverse':
         result.derivatives = reverse_derivatives(problem, design, outputs)
-        return result
+    else:
+        result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
+    return result
+
+
+def forward_derivatives(problem, design, outputs, first_evaluation):
+    """
+    Derivatives of every output with respect to every variable, one central difference per variable: the two moved
+    copies set up at the design moved up and down by one step, then moved along the mission derivative of every
+    segment's converged state ('mission_derivative') or solved again ('finite_difference').
+
+    Returns
+    -------
+    derivatives : dict
+        {output name: array, one entry per variable in the order of problem.variables}
+    """
+    # imported here: the mission solver itself imports the optimization package
+    from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import training_analysis
 
     # the moved copies train their own surrogates (a reverse derivative may have left them holding the design's)
     for moved in problem.moved_models.values():
@@ -308,7 +322,7 @@ def evaluate_design(problem, design, derivatives=True):
             if owner is not None:
                 owner.settings.train_surrogates = True
 
-    result.derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
+    derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
     plus, minus        = problem.moved_models.plus, problem.moved_models.minus
     for index, variable in enumerate(problem.variables):
         path = variable[0]
@@ -340,13 +354,13 @@ def evaluate_design(problem, design, derivatives=True):
         plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.missions).items()}
         minus_outputs = {name: float(value) for name, value in problem.outputs(minus.missions).items()}
         for name in outputs:
-            result.derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
-            if result.derivatives[name][index] != 0:
+            derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
+            if derivatives[name][index] != 0:
                 changed = True
 
         if first_evaluation and not changed:
             raise ValueError(f"{path}: a step of this value changes no mission state and no output")
-    return result
+    return derivatives
 
 
 def sweep_relative_steps(problem, design, relative_steps):
