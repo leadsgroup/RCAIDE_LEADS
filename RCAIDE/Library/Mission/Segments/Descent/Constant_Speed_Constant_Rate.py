@@ -8,6 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------  
 # package imports 
 import numpy as np
+from RCAIDE.Framework.Core import array_namespace, set_at
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Initialize Conditions
@@ -88,7 +89,7 @@ def initialize_conditions(segment):
     # check for initial velocity vector
     if air_speed is None:
         if not segment.state.initials: raise AttributeError('initial airspeed not set')
-        air_speed  =  np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1,:])   
+        air_speed  =  array_namespace(segment.state.initials.conditions.frames.inertial.velocity_vector).linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1,:])   
             
     # discretize on altitude
     alt = t_nondim * (altf-alt0) + alt0
@@ -96,13 +97,16 @@ def initialize_conditions(segment):
     # process velocity vector
     v_xy_mag    = air_speed
     v_z         = descent_rate # z points down
-    v_xy        = np.sqrt(v_xy_mag**2 - v_z**2 )
-    v_x         = np.cos(beta)*v_xy
-    v_y         = np.sin(beta)*v_xy
+    xp          = array_namespace(conditions.frames.inertial.velocity_vector, air_speed, alt0, altf, descent_rate, beta)
+    v_xy        = xp.sqrt(v_xy_mag**2 - v_z**2 )
+    v_x         = xp.cos(beta)*v_xy
+    v_y         = xp.sin(beta)*v_xy
     
     # pack conditions    
-    conditions.frames.inertial.velocity_vector[:,0] = v_x
-    conditions.frames.inertial.velocity_vector[:,1] = v_y
-    conditions.frames.inertial.velocity_vector[:,2] = v_z
-    conditions.frames.inertial.position_vector[:,2] = -alt[:,0] # z points down
-    conditions.freestream.altitude[:,0]             =  alt[:,0] # positive altitude in this context
+    # set_at writes in place on NumPy and makes new arrays on JAX
+    inertial                 = conditions.frames.inertial
+    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 0), v_x)
+    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 1), v_y)
+    inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), 2), v_z)
+    inertial.position_vector = set_at(inertial.position_vector, (slice(None), 2), -alt[:,0]) # z points down
+    conditions.freestream.altitude = set_at(conditions.freestream.altitude, (slice(None), 0), alt[:,0]) # positive altitude in this context

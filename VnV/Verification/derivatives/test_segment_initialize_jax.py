@@ -1,0 +1,154 @@
+# VnV/Verification/derivatives/test_segment_initialize_jax.py
+#
+# Created: Nov 2026, M. Clarke
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
+
+import RCAIDE
+from RCAIDE.Framework.Core import Units, Data, set_at
+from RCAIDE.Framework.Mission import Segments
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  main
+# ----------------------------------------------------------------------------------------------------------------------
+def main():
+    # The initial conditions a segment's setup writes (velocity, position, altitude, time) from its settings, on
+    # NumPy against closed-form profiles, then on JAX: values against NumPy and compiled, and forward and reverse
+    # derivatives with respect to every setting against central differences. Setups written with in-place array
+    # writes cannot be traced by JAX; these are written with set_at.
+    check_values()
+    try:
+        import jax
+    except ImportError:
+        print("JAX is not installed (pip install RCAIDE[ad]); JAX checks skipped")
+        return
+    jax.config.update("jax_enable_x64", True)
+    check_derivatives_of_setups()
+    print('test_segment_initialize_jax passed')
+    return
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Checks
+# ----------------------------------------------------------------------------------------------------------------------
+def check_values():
+    # each setup on NumPy against its profile written out from the segment's settings
+    for name, make, expected in CASES:
+        segment = set_up(make, *SETTINGS[name])
+        t       = segment.state.numerics.dimensionless.control_points[:, 0]
+        for path, values in expected(t, *SETTINGS[name]).items():
+            computed = value_at(segment.state.conditions, path)
+            error    = np.max(np.abs(computed - values)) / max(np.max(np.abs(values)), 1.)
+            print(f"  {name} {path}: largest difference from the closed form {error:.1e}")
+            assert error < 1e-12, f"{name} {path}: {computed} against {values}"
+    return
+
+
+def check_derivatives_of_setups():
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    for name, make, expected in CASES:
+        settings = SETTINGS[name]
+        paths    = list(expected(np.zeros(1), *settings).keys())
+
+        def written(*values):
+            segment = set_up(make, *[value[0] for value in values])
+            return tuple(value_at(segment.state.conditions, path) for path in paths)
+
+        report = check_derivatives(written, tuple(np.array([value], dtype=float) for value in settings), n_directions=2, compiled=True)
+        print(f"  {name}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+        assert report.passed, f"{name}: {report}"
+        reached = [float(np.max(np.abs(s))) for s in report.input_sensitivity]
+        assert min(reached) > 0, f"{name}: settings that do not reach the conditions: {reached}"
+    return
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Segments and their closed-form profiles
+# ----------------------------------------------------------------------------------------------------------------------
+def climb(segment, altitude_start, altitude_end, air_speed, climb_rate, sideslip):
+    segment.altitude_start, segment.altitude_end, segment.air_speed, segment.climb_rate, segment.sideslip_angle = altitude_start, altitude_end, air_speed, climb_rate, sideslip
+
+def climb_profile(t, altitude_start, altitude_end, air_speed, climb_rate, sideslip):
+    altitude = altitude_start + t * (altitude_end - altitude_start)
+    v_xy     = np.sqrt(air_speed ** 2 - climb_rate ** 2)
+    return {'freestream.altitude[:,0]': altitude, 'frames.inertial.position_vector[:,2]': -altitude,
+            'frames.inertial.velocity_vector[:,0]': np.cos(sideslip) * v_xy + 0 * t, 'frames.inertial.velocity_vector[:,1]': np.sin(sideslip) * v_xy + 0 * t,
+            'frames.inertial.velocity_vector[:,2]': -climb_rate + 0 * t}
+
+def descent(segment, altitude_start, altitude_end, air_speed, descent_rate, sideslip):
+    segment.altitude_start, segment.altitude_end, segment.air_speed, segment.descent_rate, segment.sideslip_angle = altitude_start, altitude_end, air_speed, descent_rate, sideslip
+
+def descent_profile(t, altitude_start, altitude_end, air_speed, descent_rate, sideslip):
+    altitude = altitude_start + t * (altitude_end - altitude_start)
+    v_xy     = np.sqrt(air_speed ** 2 - descent_rate ** 2)
+    return {'freestream.altitude[:,0]': altitude, 'frames.inertial.position_vector[:,2]': -altitude,
+            'frames.inertial.velocity_vector[:,0]': np.cos(sideslip) * v_xy + 0 * t, 'frames.inertial.velocity_vector[:,1]': np.sin(sideslip) * v_xy + 0 * t,
+            'frames.inertial.velocity_vector[:,2]': descent_rate + 0 * t}
+
+def linear_descent(segment, altitude_start, altitude_end, speed_start, speed_end, descent_rate, sideslip):
+    segment.altitude_start, segment.altitude_end, segment.air_speed_start, segment.air_speed_end = altitude_start, altitude_end, speed_start, speed_end
+    segment.descent_rate, segment.sideslip_angle = descent_rate, sideslip
+
+def linear_descent_profile(t, altitude_start, altitude_end, speed_start, speed_end, descent_rate, sideslip):
+    altitude = altitude_start + t * (altitude_end - altitude_start)
+    v_xy     = np.sqrt((speed_start + t * (speed_end - speed_start)) ** 2 - descent_rate ** 2)
+    return {'freestream.altitude[:,0]': altitude, 'frames.inertial.position_vector[:,2]': -altitude,
+            'frames.inertial.velocity_vector[:,0]': np.cos(sideslip) * v_xy, 'frames.inertial.velocity_vector[:,1]': np.sin(sideslip) * v_xy,
+            'frames.inertial.velocity_vector[:,2]': descent_rate + 0 * t}
+
+def cruise(segment, altitude, distance, air_speed, sideslip, start_time):
+    segment.altitude, segment.distance, segment.air_speed, segment.sideslip_angle = altitude, distance, air_speed, sideslip
+    inertial      = segment.state.conditions.frames.inertial
+    inertial.time = set_at(inertial.time, (0, 0), start_time)
+
+def cruise_profile(t, altitude, distance, air_speed, sideslip, start_time):
+    return {'freestream.altitude[:,0]': altitude + 0 * t, 'frames.inertial.position_vector[:,2]': -altitude + 0 * t,
+            'frames.inertial.velocity_vector[:,0]': np.cos(sideslip) * air_speed + 0 * t, 'frames.inertial.velocity_vector[:,1]': np.sin(sideslip) * air_speed + 0 * t,
+            'frames.inertial.time[:,0]': start_time + t * distance / air_speed}
+
+def takeoff(segment, altitude, speed_start, speed_end, friction, mass):
+    segment.altitude, segment.velocity_start, segment.velocity_end, segment.friction_coefficient = altitude, speed_start, speed_end, friction
+    segment.analyses.vehicle = Data(mass_properties=Data(takeoff=mass))
+
+def takeoff_profile(t, altitude, speed_start, speed_end, friction, mass):
+    return {'frames.inertial.velocity_vector[:,0]': speed_start + t * (speed_end - speed_start), 'freestream.altitude[:,0]': altitude + 0 * t,
+            'frames.inertial.position_vector[:,2]': -altitude + 0 * t, 'ground.friction_coefficient[:,0]': friction + 0 * t,
+            'weights.vehicle.mass[:,0]': mass + 0 * t}
+
+CASES = [('climb at constant speed and rate',   Segments.Climb.Constant_Speed_Constant_Rate,     climb_profile),
+         ('cruise at constant speed',           Segments.Cruise.Constant_Speed_Constant_Altitude, cruise_profile),
+         ('descent at constant speed and rate', Segments.Descent.Constant_Speed_Constant_Rate,   descent_profile),
+         ('descent at linear speed',            Segments.Descent.Linear_Speed_Constant_Rate,     linear_descent_profile),
+         ('takeoff ground roll',                Segments.Ground.Takeoff,                         takeoff_profile)]
+WRITERS  = {Segments.Climb.Constant_Speed_Constant_Rate: climb, Segments.Cruise.Constant_Speed_Constant_Altitude: cruise,
+            Segments.Descent.Constant_Speed_Constant_Rate: descent, Segments.Descent.Linear_Speed_Constant_Rate: linear_descent,
+            Segments.Ground.Takeoff: takeoff}
+SETTINGS = {'climb at constant speed and rate':   (500., 3000., 120., 8., 2. * Units.deg),
+            'cruise at constant speed':           (9000., 400. * Units.km, 220., 1. * Units.deg, 600.),
+            'descent at constant speed and rate': (6000., 2000., 150., 6., 1.5 * Units.deg),
+            'descent at linear speed':            (4000., 1000., 160., 120., 5., 0.5 * Units.deg),
+            'takeoff ground roll':                (100., 5., 75., 0.04, 70000.)}
+
+
+def set_up(make, *settings):
+    """A segment of one class with its state expanded, its settings written, and its initial conditions set up."""
+    segment = make()
+    segment.process.initialize.expand_state(segment)
+    segment.process.initialize.differentials(segment)
+    WRITERS[make](segment, *settings)
+    segment.process.initialize.conditions(segment)
+    return segment
+
+
+def value_at(conditions, path):
+    """The column of a conditions array named like 'frames.inertial.velocity_vector[:,0]'."""
+    name, column = path.split('[:,')
+    node = conditions
+    for key in name.split('.'):
+        node = node[key]
+    return node[:, int(column[:-1])]
+
+
+if __name__ == '__main__':
+    main()
