@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.solve_offdesign_matching_jax import solve_offdesign_matching_jax, robust_states_from_points
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.solve_turbofan_offdesign_jax import (
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.offdesign_matching_terms import (
     constant_efficiency_pressure_ratio, flight_terms, reference_terms, mass_flow_parameter, nozzle_state)
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching import (
     pack_turboprop_design_constants, pack_turboprop_reference_point, solve_turboprop_offdesign_robust,
