@@ -172,8 +172,9 @@ def parameter_value(mission, parameter):
 # ----------------------------------------------------------------------------------------------------------------------
 #  Mission
 # ----------------------------------------------------------------------------------------------------------------------
-def build_mission(design={}):
+def build_mission(design=None):
     """Climb, cruise and descent of the Cessna 172 at a design: {parameter name: value}, the others at their base values."""
+    design = {} if design is None else design
     import ICE_test as test
 
     vehicle = test.vehicle_setup()
