@@ -227,14 +227,13 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
  
     total_blade_pitch = beta_0  +  pitch_c
     
-    # apply blade sweep to azimuthal position
-    # nonzero sweep switches to the azimuthal (2D) analysis, a different code path: decided from the concrete sweep;
-    # when the sweep is itself a JAX input, the rotor's use_2d_analysis setting decides
-    if array_namespace(sweep) is np and np.any(np.array([sweep])!=0):
-        use_2d_analysis     = True
-        sweep_2d            = np.repeat(sweep[:, None], (1,Na))
-        sweep_offset_angles = np.tan(sweep_2d/r_dim_2d)
-        psi_2d             += sweep_offset_angles
+    # apply blade sweep to azimuthal position: the sweep moves the blade sections around the disc, which only the
+    # azimuthal (2D) analysis represents, so the setting decides the analysis on NumPy and JAX alike
+    if array_namespace(sweep) is np and np.any(np.asarray(sweep) != 0) and not use_2d_analysis:
+        raise ValueError(f"{rotor.tag}: a nonzero sweep_distribution needs use_2d_analysis = True")
+    if use_2d_analysis:
+        sweep_offset_angles = xp.tan(xp.reshape(sweep * xp.ones(Nr), (1, Nr, 1)) / r_dim_2d)
+        psi_2d              = psi_2d + sweep_offset_angles
 
     # Starting with uniform freestream
     ua       = 0
@@ -260,10 +259,10 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
         Vz  = xp.repeat(Vz, Na,axis=2)
 
         # compute resulting radial and tangential velocities in polar frame
-        utz =  -Vz*np.sin(psi_2d)
-        urz =   Vz*np.cos(psi_2d)
-        uty =  -Vy*np.cos(psi_2d)
-        ury =  -Vy*np.sin(psi_2d)
+        utz =  -Vz*xp.sin(psi_2d)
+        urz =   Vz*xp.cos(psi_2d)
+        uty =  -Vy*xp.cos(psi_2d)
+        ury =  -Vy*xp.sin(psi_2d)
 
         ut =  ut + (utz + uty)  # tangential velocity in direction of rotor rotation
         ur =  ur + (urz + ury)  # radial velocity (positive toward tip)
@@ -417,7 +416,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
         dL_2d    = 0.5*rho*c_2d*Cd*omegar**2*deltar
         dD_2d    = 0.5*rho*c_2d*Cl*omegar**2*deltar
 
-        rotor_drag_distribution = xp.mean(dL_2d*np.sin(psi_2d) + dD_2d*np.cos(psi_2d),axis=2)
+        rotor_drag_distribution = xp.mean(dL_2d*xp.sin(psi_2d) + dD_2d*xp.cos(psi_2d),axis=2)
 
     else:
         Va_2d   = xp.repeat(Wa[ :, :, None], Na, axis=2)
@@ -445,7 +444,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
         dD    = 0.5*rho*c*Cl*omegar**2*deltar
         dD_2d = xp.repeat(dD[:, :, None], Na, axis=2)
 
-        rotor_drag_distribution = xp.mean(dL_2d*np.sin(psi_2d) + dD_2d*np.cos(psi_2d),axis=2)
+        rotor_drag_distribution = xp.mean(dL_2d*xp.sin(psi_2d) + dD_2d*xp.cos(psi_2d),axis=2)
 
     # forces
     thrust                  = B * xp.sum(blade_T_distribution, axis = 1)[:, None]

@@ -119,6 +119,7 @@ modules = [
     'Verification/powertrain/cryogenic_tank_performance_test.py',
     'Verification/powertrain/test_wake_model.py',
     'Verification/powertrain/test_section_overlap.py',
+    'Verification/powertrain/test_rotor_sweep.py',
     'Validation/converters/test_dc_motor_validation.py',
     'Validation/converters/test_pmsm_motor_validation.py',
     'Validation/converters/test_rotor_validation.py',
