@@ -8,6 +8,7 @@
 import copy
 import numpy as np
 
+from RCAIDE.Framework.Optimization.Common.Design_Problem import set_design
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (
     training_analysis, hold_training, is_table_path, table_cotangents, training_numbers, table_number_cotangents,
     check_table_numbers)
@@ -49,7 +50,6 @@ def reverse_derivatives(problem, design, outputs):
     names        = list(outputs.keys())
     plus, minus  = problem.moved_models.plus, problem.moved_models.minus
     tags         = list(problem.missions.keys())
-    from .Design_Problem import set_design
 
     # one backward sweep per output and mission; the setup copy is the plus copy at the design itself, which builds
     # its surrogates from the tables of the design without training

@@ -78,7 +78,7 @@ def single_point_conditions(segment, acceleration_x):
     v_x, v_y, v_z = velocity_components(segment.air_speed, segment.sideslip_angle, climb_angle=0.)
     write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None))
     conditions = segment.state.conditions
-    acceleration_y = segment.linear_acceleration_y if 'linear_acceleration_y' in segment.keys() else 0.0
+    acceleration_y = segment.linear_acceleration_y
     conditions.frames.inertial.acceleration_vector = xp.array([[acceleration_x, acceleration_y, segment.linear_acceleration_z]]) * 1.
     stability = conditions.static_stability
     stability.roll_rate  = set_at(stability.roll_rate,  np.s_[:,0], segment.roll_rate)

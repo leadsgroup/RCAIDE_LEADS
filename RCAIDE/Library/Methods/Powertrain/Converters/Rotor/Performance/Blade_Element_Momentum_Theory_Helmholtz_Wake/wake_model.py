@@ -13,6 +13,14 @@ from RCAIDE.Library.Methods.Aerodynamics.Common.Lift.BET_calculations import com
 import numpy as np 
 import warnings
 
+# the arrays of wake_inputs that can carry derivatives
+WAKE_ARRAYS = ('velocity_total', 'velocity_axial', 'velocity_tangential', 'twist_distribution',
+               'chord_distribution', 'radius_distribution', 'speed_of_sounds', 'dynamic_viscosities')
+
+# the rotor values the residual and the station-wise solve read
+ROTOR_VALUES = ('tip_radius', 'thickness_to_chord', 'number_of_blades', 'sol_tolerance')
+POLAR_ARRAYS  = ('reynolds_numbers', 'angle_of_attacks', 'lift_coefficients', 'drag_coefficients')
+
 # ----------------------------------------------------------------------------------------------------------------------
 # wake model
 # ---------------------------------------------------------------------------------------------------------------------- 
@@ -169,13 +177,6 @@ def wake_convergence(rotor,wake_inputs):
     
     return va, vt
 
-# the arrays of wake_inputs that can carry derivatives
-WAKE_ARRAYS = ('velocity_total', 'velocity_axial', 'velocity_tangential', 'twist_distribution',
-               'chord_distribution', 'radius_distribution', 'speed_of_sounds', 'dynamic_viscosities')
-
-# the rotor values the residual and the station-wise solve read
-ROTOR_VALUES = ('tip_radius', 'thickness_to_chord', 'number_of_blades', 'sol_tolerance')
-POLAR_ARRAYS  = ('reynolds_numbers', 'angle_of_attacks', 'lift_coefficients', 'drag_coefficients')
 
 def rotor_values(rotor, n_airfoils):
     """The rotor values followed by the polar tables of each airfoil, in a fixed order."""
