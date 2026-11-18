@@ -382,7 +382,8 @@ def set_unknowns(tree, numpy_tree, x):
 
 def copy_state(state, convert):
     """A copy of the state tree with its float arrays passed through convert; initials are shared, not copied."""
-    new = type(state)()
+    # made without __init__, which some state classes (expanded_array) take arguments for; the copy is filled below
+    new = type(state).__new__(type(state))
     dict.clear(new)
     # object attributes too (such as the conditions size), but not the binding to the preallocated layout
     new.__dict__.update({key: value for key, value in state.__dict__.items() if key != 'segment_layout'})
