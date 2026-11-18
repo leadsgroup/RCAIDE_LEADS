@@ -89,16 +89,11 @@ def initialize_conditions(segment):
     --------
     RCAIDE.Framework.Mission.Segments
     """
-    # the altitude and start pitch are those of the segment before when not set (stored on the segment, as before:
-    # logged, since a later setup then keeps them)
-    alt = segment.altitude
-    if alt is None:
-        alt = start_altitude(segment, None)
-        segment.altitude = alt
-    T0 = segment.pitch_initial
+    # the altitude and start pitch are those of the segment before when not set
+    alt = start_altitude(segment, segment.altitude)
+    T0  = segment.pitch_initial
     if T0 is None:
         T0 = segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
-        segment.pitch_initial = T0
 
     # the start speed is the x velocity of the segment before when not set
     v0 = segment.air_speed_start

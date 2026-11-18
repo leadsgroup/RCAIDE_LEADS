@@ -77,12 +77,10 @@ def initialize_conditions(segment):
     # the altitude is that of the segment before when not set
     altitude = start_altitude(segment, segment.altitude)
 
-    # the start pitch is that of the segment before when not set (stored on the segment, as before: logged, since
-    # a later setup then keeps it)
+    # the start pitch is that of the segment before when not set
     T0 = segment.pitch_initial
     if T0 is None:
         T0 = segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
-        segment.pitch_initial = T0
 
     # the pitch changes at the set rate from its start to its end
     time        = time_profile(segment, (segment.pitch_final - T0) / segment.pitch_rate)
