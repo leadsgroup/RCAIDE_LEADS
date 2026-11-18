@@ -56,14 +56,8 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
 
     VD.counter  +=1
 
-    # spanwise stations as fractions of the span, and their locations
-    if spc == True: # discretize wing using cosine spacing
-        n               = np.linspace(n_sw+1,0,n_sw+1)         # vectorize
-        thetan          = n*(np.pi/2)/(n_sw+1)                 # angular stations
-        y_coordinates   = span*np.cos(thetan)   # y locations based on the angular spacing
-    else:
-        y_coordinates   = span*np.linspace(0,1,n_sw+1) if xp is not np else np.linspace(0,span,n_sw+1)
-    del_y = y_coordinates[1:] - y_coordinates[:-1]
+    y_coordinates = spanwise_stations(span,n_sw,spc,xp)
+    del_y         = y_coordinates[1:] - y_coordinates[:-1]
 
     # The layout holds what fixes the structure of the lattice: the wing segment of each station, its airfoil and
     # control surfaces. It is found from the wing's numbers on NumPy; a JAX trace of the same wing is given it.
@@ -351,7 +345,7 @@ def wing_lattice_inputs(wing):
         inputs += [segment.root_chord_percent, segment.twist, segment.dihedral_outboard, segment.sweeps.leading_edge,
                    segment.origin[0][0], segment.origin[0][1], segment.origin[0][2]]
     for control_surface in wing.control_surfaces:
-        inputs += [control_surface.deflection, control_surface.get('secondary_deflection', 0.), control_surface.chord_fraction,
+        inputs += [control_surface.deflection, control_surface.secondary_deflection, control_surface.chord_fraction,
                    control_surface.span_fraction_start, control_surface.span_fraction_end]
     return inputs
 
@@ -361,6 +355,18 @@ def span_coverage(surface_start, surface_end, station_start, station_end):
     xp      = array_namespace(surface_start, surface_end)
     covered = xp.minimum(surface_end, station_end) - xp.maximum(surface_start, station_start)
     return xp.clip(covered/(station_end - station_start), 0., 1.)
+
+
+def spanwise_stations(span,n_sw,spc,xp):
+    """ Spanwise locations of a wing's lattice stations from root to tip: cosine spacing when spc is True, else even.
+    On JAX the even stations are fractions scaled by the span, so a traced span reaches them."""
+    if spc == True:
+        n      = np.linspace(n_sw+1,0,n_sw+1)
+        thetan = n*(np.pi/2)/(n_sw+1)
+        return span*np.cos(thetan)
+    if xp is np:
+        return np.linspace(0,span,n_sw+1)
+    return span*np.linspace(0,1,n_sw+1)
 
 
 def wing_lattice_layout(wing,n_cw,n_sw,spc):
@@ -387,12 +393,7 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
     if wing.xz_plane_symmetric is True:
         span = span/2
 
-    if spc == True:
-        n               = np.linspace(n_sw+1,0,n_sw+1)
-        thetan          = n*(np.pi/2)/(n_sw+1)
-        y_coordinates   = span*np.cos(thetan)
-    else:
-        y_coordinates   = np.linspace(0,span,n_sw+1)
+    y_coordinates = spanwise_stations(span,n_sw,spc,np)
 
     # the span each station stands for, as fractions of the span
     eta        = y_coordinates/span
@@ -406,7 +407,6 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
     seg_idx       = 0
     for y_i in range(len(y_coordinates)):
         delta_y = y_coordinates[y_i]
-        eta_y   = delta_y / span
 
         # the segment of the station: a station on a segment break stays with the inboard segment, and the
         # search never passes the last segment, so segments narrower than a panel are simply stepped over
@@ -460,7 +460,7 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
             else:
                 hinge              = chord*(1-cs.chord_fraction)
                 moved.fixed_points = airfoil_x_pts < hinge
-                angle              = cs.deflection + cs.get('secondary_deflection', 0.)
+                angle              = cs.deflection + cs.secondary_deflection
             station.control_surfaces.append(moved)
 
             covered = span_coverage(cs.span_fraction_start, cs.span_fraction_end, eta_starts[y_i], eta_ends[y_i]) > 0
