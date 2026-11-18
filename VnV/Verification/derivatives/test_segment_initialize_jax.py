@@ -86,9 +86,15 @@ def check_derivatives_of_other_setups():
             segment.process.initialize.differentials(segment)
             for name, value in zip(names, values):
                 segment[name] = value[0]
+            # a constant throttle climb's path angle follows from its angle of attack and pitch unknowns
+            if make is Segments.Climb.Constant_Throttle_Constant_Speed:
+                n = segment.state.numerics.number_of_control_points
+                segment.state.unknowns.mission.angle_of_attack = np.linspace(2., 4., n)[:, None] * Units.deg
+                segment.state.unknowns.mission.pitch_angle     = np.linspace(6., 9., n)[:, None] * Units.deg
             segment.process.initialize.conditions(segment)
             conditions = segment.state.conditions
-            return (conditions.frames.inertial.velocity_vector, conditions.frames.inertial.position_vector[:, 2], conditions.freestream.altitude)
+            return (conditions.frames.inertial.velocity_vector, conditions.frames.inertial.position_vector[:, 2], conditions.freestream.altitude,
+                    conditions.frames.inertial.time, conditions.frames.body.inertial_rotations)
 
         report = check_derivatives(written, tuple(np.array([settings[name]], dtype=float) for name in names), n_directions=2, compiled=True)
         print(f"  {make.__name__}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
@@ -107,6 +113,11 @@ OTHER_CASES = [
     (Segments.Climb.Constant_Mach_Constant_Rate,    dict(altitude_start=4000., altitude_end=9000., mach_number=0.7, climb_rate=9., sideslip_angle=1. * Units.deg)),
     (Segments.Climb.Constant_EAS_Constant_Rate,     dict(altitude_start=1000., altitude_end=6000., equivalent_air_speed=140., climb_rate=8., sideslip_angle=1. * Units.deg)),
     (Segments.Climb.Constant_CAS_Constant_Rate,     dict(altitude_start=1000., altitude_end=6000., calibrated_air_speed=150., climb_rate=8., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Throttle_Constant_Speed, dict(air_speed=120., sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Acceleration_Constant_Pitchrate_Constant_Angle,
+                                                   dict(altitude_start=500., altitude_end=1500., air_speed_start=80., acceleration=1.5, climb_angle=5. * Units.deg,
+                                                        pitch_initial=2. * Units.deg, pitch_final=8. * Units.deg, sideslip_angle=1. * Units.deg)),
+    (Segments.Climb.Constant_Dynamic_Pressure_Constant_Rate, dict(altitude_start=1000., altitude_end=6000., dynamic_pressure=9000., climb_rate=8., sideslip_angle=1. * Units.deg)),
 ]
 
 # ----------------------------------------------------------------------------------------------------------------------

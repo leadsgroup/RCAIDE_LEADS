@@ -12,6 +12,7 @@
 from RCAIDE.Library.Mission.Common.Unpack_Unknowns.orientation import sideslip_angle
 from RCAIDE.Framework.Core import array_namespace, set_at
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, altitude_profile, freestream_at, velocity_components, write_flight_path
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -100,34 +101,13 @@ def initialize_conditions(segment):
 
     Properties Used:
     N/A
-    """         
-    
-    # unpack 
-    alt0       = segment.altitude_start 
-    v_mag      = segment.air_speed 
-    beta       = segment.sideslip_angle
-    alpha      = segment.state.unknowns.mission.angle_of_attack[:,0][:,None]
-    theta      = segment.state.unknowns.mission.pitch_angle[:,0][:,None]
-    conditions = segment.state.conditions  
-
-    # check for initial altitude
-    if alt0 is None:
-        if not segment.state.initials: raise AttributeError('initial altitude not set')
-        alt0 = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-   
-    # Flight path angle
-    gamma = theta-alpha
-
-    # process
-    v_x =   np.cos(beta) *v_mag * np.cos(gamma)
-    v_y =   np.sin(beta) *v_mag * np.cos(gamma)
-    v_z = -v_mag * np.sin(gamma) # z points down
-
-    # pack
-    conditions.frames.inertial.velocity_vector[:,0] = v_x[:,0]
-    conditions.frames.inertial.velocity_vector[:,1] = v_y[:,0]
-    conditions.frames.inertial.velocity_vector[:,2] = v_z[:,0]
- 
+    """
+    # the speed is set; the path angle follows from the pitch and angle of attack unknowns
+    alpha    = segment.state.unknowns.mission.angle_of_attack[:,0][:,None]
+    theta    = segment.state.unknowns.mission.pitch_angle[:,0][:,None]
+    velocity = velocity_components(segment.air_speed, segment.sideslip_angle, climb_angle=theta - alpha)
+    write_flight_path(segment, velocity=velocity)
+    return
 
 def update_differentials_altitude(segment):
     """On each iteration creates the differentials and integration funcitons from knowns about the problem. Sets the time at each point. Must return in dimensional time, with t[0] = 0
