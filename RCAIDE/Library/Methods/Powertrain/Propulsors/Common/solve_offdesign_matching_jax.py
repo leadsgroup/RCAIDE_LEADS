@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
+from RCAIDE.Framework.Core import Data
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  solve_offdesign_matching_jax
@@ -82,19 +83,32 @@ def solve_offdesign_matching_jax(step, residual, initial_state, robust_states, i
     return flat, matched
 
 
-def robust_states_from_points(solve_point, state_fields, state_size, n):
+def robust_states_from_points(robust_solver, design_fields, reference_fields, state_fields, state_size, n):
     """
-    robust_states function for solve_offdesign_matching_jax: solve_point(i, inputs) returns the engine's robust NumPy
-    result at point i (a Data with the fields in state_fields) or raises the engine's matching error; points it cannot
+    robust_states function for solve_offdesign_matching_jax. The engine's robust NumPy solver runs on concrete values,
+    so the packed design and reference point travel as callback inputs after the five flight inputs; points it cannot
     solve keep the state of the JAX iteration and stay unmatched.
+
+    Inputs:
+       robust_solver      the engine's solve_*_offdesign_robust
+       design_fields      names of the packed design constants
+       reference_fields   names of the packed reference point
+       state_fields       names in the robust result of the matched quantities, in state order
+       state_size, n      quantities per point and number of points
     """
     from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching import OffDesignMatchingError
     def robust_states(flat, done, *inputs):
         inputs = [np.asarray(value) for value in inputs]
+        M0, T0, P0, Tt4, offtake          = inputs[:5]
+        packed_design, packed_reference = inputs[5], inputs[6]
         states = np.array(flat, dtype=np.float64).reshape(state_size, n)
         for i in np.flatnonzero(~np.asarray(done)):
+            design_point    = Data(zip(design_fields, map(float, packed_design)))
+            reference_state = Data(zip(reference_fields, map(float, packed_reference)))
             try:
-                result = solve_point(i, inputs)
+                result = robust_solver(design_point, reference_state, M0[i], T0[i], P0[i], Tt4[i],
+                                       packed_design_constants=packed_design, packed_reference_point=packed_reference,
+                                       shaft_power_offtake=offtake[i])
             except OffDesignMatchingError:
                 continue
             states[:, i] = [result[field] for field in state_fields]
