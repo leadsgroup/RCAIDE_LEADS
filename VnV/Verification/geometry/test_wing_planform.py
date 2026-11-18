@@ -52,7 +52,9 @@ def check_trapezoid_against_closed_form(wing, mirrored):
                 'thickness ratio':    (wing.thickness_to_chord,      thickness),
                 'frontal area':       (wing.areas.front_projected,   area * thickness),
                 'leading-edge sweep': (wing.sweeps.leading_edge,     leading_edge_sweep),
-                'total length':       (wing.total_length,            np.tan(leading_edge_sweep) * panel_span + tip_chord)}
+                'total length':       (wing.total_length,            np.tan(leading_edge_sweep) * panel_span + tip_chord),
+                # the mean aerodynamic chord lies panel_span/3 (1 + 2 taper)/(1 + taper) from the root (Raymer, Fig. 7.4)
+                'LEMAC':              (wing.LEMAC,                   wing.origin[0][0] + np.tan(leading_edge_sweep) * panel_span / 3 * (1 + 2 * taper) / (1 + taper))}
     for name, (computed, value) in expected.items():
         assert abs(computed - value) <= 1e-12 * max(1.0, abs(value)), f"{wing.tag} {name}: {computed} against {value}"
     print(f"  {wing.tag}: {len(expected)} planform values match the trapezoid formulas")

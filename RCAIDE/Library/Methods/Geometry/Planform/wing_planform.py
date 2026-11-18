@@ -220,10 +220,6 @@ def wing_planform(wing):
         wing.sweeps.quarter_chord = defined_sweep
         wing.thickness_to_chord   = defined_thickness
 
-        # estimate LEMAC
-        y_coord    = wing.spans.projected / 6. * (( 1. + 2. * wing.taper ) / (1. + wing.taper))
-        wing.LEMAC = wing.origin[0][0] + xp.tan(wing.sweeps.leading_edge) * y_coord
-
     # control surface  
     taper = wing.taper 
     Sw    = wing.areas.reference                
