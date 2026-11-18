@@ -85,7 +85,7 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         # -------------------------------------------------------------- 
         initialize                         = self.process.initialize 
         initialize.expand_state            = skip 
-        initialize.differentials           = Common.Initialize.differentials_dimensionless 
+        initialize.differentials           = skip
         initialize.conditions              = Segments.Single_Point.Set_Speed_Set_Altitude_AVL_Trimmed.initialize_conditions  
         
         # --------------------------------------------------------------          
@@ -106,7 +106,7 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         
         # Update Conditions
         iterate.conditions = Process()
-        iterate.conditions.differentials            = Common.Update.differentials_time
+        iterate.conditions.differentials            = skip
         iterate.conditions.orientations             = Common.Update.orientations
         iterate.conditions.acceleration             = skip
         iterate.conditions.angular_acceleration     = skip

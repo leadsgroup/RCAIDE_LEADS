@@ -74,6 +74,7 @@ class Set_Speed_Set_Altitude_No_Propulsion(Evaluate):
         iterate.initials.energy                     = skip
         iterate.unknowns.mission.controls           = Common.Unpack_Unknowns.control_surfaces
         iterate.unknowns.mission.mission            = Common.Unpack_Unknowns.orientation
+        iterate.conditions.differentials            = skip
         iterate.conditions.planet_position          = skip
         iterate.conditions.acceleration             = skip
         iterate.conditions.angular_acceleration     = skip

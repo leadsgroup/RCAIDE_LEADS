@@ -178,6 +178,8 @@ OTHER_CASES = [
                                                         sideslip_angle=1. * Units.deg)),
     (Segments.Single_Point.Set_Speed_Set_Altitude, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_x=0.2, linear_acceleration_y=0.1,
                                                         linear_acceleration_z=-0.3, roll_rate=0.01, pitch_rate=0.02, yaw_rate=0.03)),
+    (Segments.Single_Point.Set_Speed_Set_Altitude_AVL_Trimmed, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_x=0.2,
+                                                        linear_acceleration_y=0.1, linear_acceleration_z=-0.3, roll_rate=0.01, pitch_rate=0.02, yaw_rate=0.03)),
     (Segments.Single_Point.Set_Speed_Set_Altitude_No_Propulsion, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_x=0.2,
                                                         linear_acceleration_y=0.1, linear_acceleration_z=-0.3, roll_rate=0.01, pitch_rate=0.02, yaw_rate=0.03)),
     (Segments.Single_Point.Set_Speed_Set_Throttle, dict(altitude=3000., air_speed=180., sideslip_angle=1. * Units.deg, linear_acceleration_z=-0.3, roll_rate=0.01,
