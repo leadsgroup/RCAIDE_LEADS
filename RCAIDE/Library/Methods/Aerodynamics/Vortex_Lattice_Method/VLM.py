@@ -345,8 +345,7 @@ def VLM(conditions,settings,geometry,VD=None):
 
     # CLE: leading-edge thrust coefficient, from the total induced flow at the leading edge.
     # Only strictly valid for cosine chordwise spacing (LAX = 0); RCAIDE only has linear
-    # chordwise spacing today, so this underestimates the true magnitude. See
-    # RCAIDE_VLM_Physics_and_Cleanup_Review.md section 1.2.
+    # chordwise spacing today, so this underestimates the true magnitude.
     CLE = compute_rotation_effects(VD, settings, EW, GAMMA, X, CHORD, XLE, VD.XBAR, rhs, COSINP, SINALF,COSCOS, PITCH, ROLL, YAW, STB, RNMAX)
 
     # Leading edge suction multiplier (negative integer if used). Defaults to 1.
