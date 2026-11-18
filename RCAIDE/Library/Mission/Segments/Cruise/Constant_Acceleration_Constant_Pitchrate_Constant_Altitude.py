@@ -7,6 +7,7 @@
 #  Initialize Conditions
 # ----------------------------------------------------------------------------------------------------------------------   
 # Package imports 
+import numpy as np
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, time_profile, velocity_components, write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at
 
@@ -110,7 +111,7 @@ def initialize_conditions(segment):
     xp            = array_namespace(time, T0, Tf)
     pitch_angle   = xp.where(Tf > T0, T0 + time*(Tf-T0)/(t_final-t_initial), T0 - time*(T0-Tf)/(t_final-t_initial))
     body          = segment.state.conditions.frames.body
-    body.inertial_rotations = set_at(body.inertial_rotations, (slice(None), 1), pitch_angle[:,0])
+    body.inertial_rotations = set_at(body.inertial_rotations, np.s_[:,1], pitch_angle[:,0])
     write_flight_path(segment, altitude=alt, velocity=(v_x, v_y, None), time=time)
     return
 

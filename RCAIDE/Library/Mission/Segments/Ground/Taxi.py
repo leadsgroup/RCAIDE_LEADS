@@ -6,6 +6,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, time_profile, write_flight_path
 from RCAIDE.Framework.Core import set_at
 
@@ -56,7 +57,7 @@ def initialize_conditions(segment):
     time       = time_profile(segment, segment.distance / air_speed)
     write_flight_path(segment, altitude=altitude, velocity=(air_speed, None, None), time=time)
     conditions = segment.state.conditions
-    conditions.ground.incline              = set_at(conditions.ground.incline, (slice(None), 0), segment.ground_incline)
-    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, (slice(None), 0), segment.friction_coefficient)
+    conditions.ground.incline              = set_at(conditions.ground.incline, np.s_[:,0], segment.ground_incline)
+    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, np.s_[:,0], segment.friction_coefficient)
     return
 

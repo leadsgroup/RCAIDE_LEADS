@@ -5,6 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 from RCAIDE.Framework.Core import set_at
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -18,5 +19,5 @@ def altitude(segment):
     alt_in    = segment.state.unknowns.mission.altitude[:,0]
     alt_out   = segment.state.conditions.freestream.altitude[:,0]
     residuals = segment.state.residuals.mission
-    residuals.altitude = set_at(residuals.altitude, (slice(None), 0), (alt_in - alt_out)/alt_out[-1])
+    residuals.altitude = set_at(residuals.altitude, np.s_[:,0], (alt_in - alt_out)/alt_out[-1])
     return

@@ -6,8 +6,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-# RCAIDE Imports  
 import numpy as np
+# RCAIDE Imports  
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at 
 
@@ -102,5 +102,5 @@ def initialize_conditions(segment):
     speed      = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
     write_flight_path(segment, altitude=alt, velocity=(speed, None, None))
     conditions = segment.state.conditions
-    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, (slice(None), 0), segment.friction_coefficient)
+    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, np.s_[:,0], segment.friction_coefficient)
     return

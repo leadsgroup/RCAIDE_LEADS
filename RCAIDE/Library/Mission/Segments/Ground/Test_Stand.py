@@ -6,6 +6,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 # RCAIDE Imports  
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at
@@ -41,8 +42,8 @@ def initialize_conditions(segment):
     time     = t_nondim * xp.max(segment.time) + segment.state.conditions.frames.inertial.time[0,0]
     write_flight_path(segment, altitude=segment.altitude, velocity=(segment.velocity, None, None), time=time)
     conditions = segment.state.conditions
-    conditions.weights.vehicle.mass = set_at(conditions.weights.vehicle.mass, (slice(None), 0), segment.analyses.vehicle.mass_properties.takeoff)
+    conditions.weights.vehicle.mass = set_at(conditions.weights.vehicle.mass, np.s_[:,0], segment.analyses.vehicle.mass_properties.takeoff)
     inertial                        = conditions.frames.inertial
-    inertial.position_vector        = set_at(inertial.position_vector, (slice(None), slice(None)), inertial.position_vector[0,:][None,:])
+    inertial.position_vector        = set_at(inertial.position_vector, np.s_[:,:], inertial.position_vector[0,:][None,:])
     return
 

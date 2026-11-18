@@ -7,6 +7,7 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
 # Package imports 
+import numpy as np
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, time_profile, write_flight_path
 from RCAIDE.Framework.Core import set_at
 from RCAIDE.Framework.Core import array_namespace
@@ -114,8 +115,8 @@ def initialize_conditions(segment):
     conditions = segment.state.conditions
     write_flight_path(segment, altitude=altitude, velocity=(air_speed * xp.cos(true_course), air_speed * xp.sin(true_course), None), time=time)
     body                         = conditions.frames.body
-    body.velocity_vector         = set_at(body.velocity_vector, (slice(None), 0), v_body_x)
-    body.velocity_vector         = set_at(body.velocity_vector, (slice(None), 1), v_body_y)
-    conditions.frames.planet.true_heading = set_at(conditions.frames.planet.true_heading, (slice(None), 0), true_course[:,0])
+    body.velocity_vector         = set_at(body.velocity_vector, np.s_[:,0], v_body_x)
+    body.velocity_vector         = set_at(body.velocity_vector, np.s_[:,1], v_body_y)
+    conditions.frames.planet.true_heading = set_at(conditions.frames.planet.true_heading, np.s_[:,0], true_course[:,0])
     return
 

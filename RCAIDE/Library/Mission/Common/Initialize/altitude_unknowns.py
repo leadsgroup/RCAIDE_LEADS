@@ -6,6 +6,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 from RCAIDE.Framework.Core import set_at
 from .flight_path          import start_altitude, altitude_profile
 
@@ -20,7 +21,7 @@ def altitude_unknowns(segment):
     alt0     = start_altitude(segment, segment.altitude_start)
     init_alt = altitude_profile(segment, alt0, segment.altitude_end)[:,0]
     unknowns = segment.state.unknowns.mission
-    unknowns.altitude = set_at(unknowns.altitude, (slice(None), 0), init_alt)
+    unknowns.altitude = set_at(unknowns.altitude, np.s_[:,0], init_alt)
     inertial = segment.state.conditions.frames.inertial
-    inertial.position_vector = set_at(inertial.position_vector, (slice(None), 2), -init_alt)
+    inertial.position_vector = set_at(inertial.position_vector, np.s_[:,2], -init_alt)
     return

@@ -260,7 +260,7 @@ def compute_wing_induced_velocity_chunk(VD,mach,compute_EW=False,delta=None,phi=
                      - xp.multiply(V*sintheta + W*costheta  ,normal_z[:,rows]))
         else:
             block = xp.stack([U, V*costheta - W*sintheta, V*sintheta + W*costheta],axis=-1)
-        C_mn = set_at(C_mn,(slice(None),rows),block)
+        C_mn = set_at(C_mn,np.s_[:,rows],block)
 
         if compute_EW == True:
             # Calculate the W velocity in the VORLAX frame for later calcs
@@ -269,10 +269,10 @@ def compute_wing_induced_velocity_chunk(VD,mach,compute_EW=False,delta=None,phi=
             SIN1   = xp.sin(DL[:,rows,None] - DL[:,None,:])
             if tangency:
                 in_block          = np.flatnonzero(leading_edge[rows])
-                EW                = set_at(EW,(slice(None),slice(leading_edge_row,leading_edge_row + len(in_block))),(W*COS1-V*SIN1)[:,in_block])
+                EW                = set_at(EW,np.s_[:,leading_edge_row:leading_edge_row + len(in_block)],(W*COS1-V*SIN1)[:,in_block])
                 leading_edge_row += len(in_block)
             else:
-                EW = set_at(EW,(slice(None),rows),W*COS1-V*SIN1)
+                EW = set_at(EW,np.s_[:,rows],W*COS1-V*SIN1)
 
     # semispan of the horseshoe vortex of each panel
     s = xp.abs(y1bar)[:,0,:]

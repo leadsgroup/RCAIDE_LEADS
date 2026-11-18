@@ -139,7 +139,7 @@ def initialize_conditions(segment):
     # the pitch varies linearly in time from its start to its end
     pitch_angle = time*(Tf-T0)/(t_final-t_initial) + T0
     body        = conditions.frames.body
-    body.inertial_rotations = set_at(body.inertial_rotations, (slice(None), 1), pitch_angle[:,0])
+    body.inertial_rotations = set_at(body.inertial_rotations, np.s_[:,1], pitch_angle[:,0])
     write_flight_path(segment, altitude=alt, velocity=(vx, vy, -vz), time=time)
     return
 

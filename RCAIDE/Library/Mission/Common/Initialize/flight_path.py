@@ -5,6 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 from RCAIDE.Framework.Core import array_namespace, set_at
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -80,9 +81,9 @@ def single_point_conditions(segment, acceleration_x):
     acceleration_y = segment.linear_acceleration_y if 'linear_acceleration_y' in segment.keys() else 0.0
     conditions.frames.inertial.acceleration_vector = xp.array([[acceleration_x, acceleration_y, segment.linear_acceleration_z]]) * 1.
     stability = conditions.static_stability
-    stability.roll_rate  = set_at(stability.roll_rate,  (slice(None), 0), segment.roll_rate)
-    stability.pitch_rate = set_at(stability.pitch_rate, (slice(None), 0), segment.pitch_rate)
-    stability.yaw_rate   = set_at(stability.yaw_rate,   (slice(None), 0), segment.yaw_rate)
+    stability.roll_rate  = set_at(stability.roll_rate,  np.s_[:,0], segment.roll_rate)
+    stability.pitch_rate = set_at(stability.pitch_rate, np.s_[:,0], segment.pitch_rate)
+    stability.yaw_rate   = set_at(stability.yaw_rate,   np.s_[:,0], segment.yaw_rate)
     return
 
 
@@ -96,14 +97,14 @@ def write_flight_path(segment, altitude=None, velocity=None, time=None):
     inertial   = conditions.frames.inertial
     if altitude is not None:
         altitude = column_values(altitude)
-        inertial.position_vector       = set_at(inertial.position_vector, (slice(None), 2), -altitude)
-        conditions.freestream.altitude = set_at(conditions.freestream.altitude, (slice(None), 0), altitude)
+        inertial.position_vector       = set_at(inertial.position_vector, np.s_[:,2], -altitude)
+        conditions.freestream.altitude = set_at(conditions.freestream.altitude, np.s_[:,0], altitude)
     if velocity is not None:
         for axis, component in enumerate(velocity):
             if component is not None:
-                inertial.velocity_vector = set_at(inertial.velocity_vector, (slice(None), axis), column_values(component))
+                inertial.velocity_vector = set_at(inertial.velocity_vector, np.s_[:,axis], column_values(component))
     if time is not None:
-        inertial.time = set_at(inertial.time, (slice(None), 0), column_values(time))
+        inertial.time = set_at(inertial.time, np.s_[:,0], column_values(time))
     return
 
 

@@ -3,6 +3,7 @@
 #
 # Created: Aug 2026, M. Clarke
 
+import numpy as np
 import RCAIDE
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import time_profile, write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at
@@ -70,7 +71,7 @@ def initialize_conditions(segment):
                 # NumPy keeps plain floats (the type of a value is structure for the compiled residual)
                 if xp is np:
                     target_mass, fill_rate = float(target_mass), float(fill_rate)
-                tank_conditions.refuel_mass_flow_rate = set_at(tank_conditions.refuel_mass_flow_rate, (slice(None), 0), fill_rate)
-                tank_conditions.refuel_target_mass    = set_at(tank_conditions.refuel_target_mass, (slice(None), 0), target_mass)
+                tank_conditions.refuel_mass_flow_rate = set_at(tank_conditions.refuel_mass_flow_rate, np.s_[:,0], fill_rate)
+                tank_conditions.refuel_target_mass    = set_at(tank_conditions.refuel_target_mass, np.s_[:,0], target_mass)
     return
 

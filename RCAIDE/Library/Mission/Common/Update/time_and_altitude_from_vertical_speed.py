@@ -5,6 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 from RCAIDE.Framework.Core import array_namespace, set_at
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude
 
@@ -49,6 +50,6 @@ def time_and_altitude_from_vertical_speed(segment):
     numerics.time.integrate      = I
     inertial                     = conditions.frames.inertial
     inertial.time                = set_at(inertial.time, (slice(1, None), 0), t_initial + x[1:,0])
-    inertial.position_vector     = set_at(inertial.position_vector, (slice(None), 2), -alt[:,0])
-    conditions.freestream.altitude = set_at(conditions.freestream.altitude, (slice(None), 0), alt[:,0])
+    inertial.position_vector     = set_at(inertial.position_vector, np.s_[:,2], -alt[:,0])
+    conditions.freestream.altitude = set_at(conditions.freestream.altitude, np.s_[:,0], alt[:,0])
     return

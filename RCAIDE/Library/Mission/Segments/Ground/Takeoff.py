@@ -6,8 +6,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-# RCAIDE Imports  
 import numpy as np
+# RCAIDE Imports  
 from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, write_flight_path
 from RCAIDE.Framework.Core import array_namespace, set_at 
 
@@ -115,9 +115,9 @@ def initialize_conditions(segment):
     speed      = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
     write_flight_path(segment, altitude=alt, velocity=(speed, None, None))
     conditions = segment.state.conditions
-    conditions.ground.incline              = set_at(conditions.ground.incline, (slice(None), 0), segment.ground_incline)
-    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, (slice(None), 0), segment.friction_coefficient)
-    conditions.weights.vehicle.mass        = set_at(conditions.weights.vehicle.mass, (slice(None), 0), segment.analyses.vehicle.mass_properties.takeoff)
+    conditions.ground.incline              = set_at(conditions.ground.incline, np.s_[:,0], segment.ground_incline)
+    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, np.s_[:,0], segment.friction_coefficient)
+    conditions.weights.vehicle.mass        = set_at(conditions.weights.vehicle.mass, np.s_[:,0], segment.analyses.vehicle.mass_properties.takeoff)
     inertial                               = conditions.frames.inertial
-    inertial.position_vector               = set_at(inertial.position_vector, (slice(None), slice(None)), inertial.position_vector[0,:][None,:])
+    inertial.position_vector               = set_at(inertial.position_vector, np.s_[:,:], inertial.position_vector[0,:][None,:])
     return
