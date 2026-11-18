@@ -663,9 +663,9 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
 
     flight = (altitude, mach_number, static_temperature, static_pressure, throttle, floor_fraction, below_floor, shaft_power_offtake)
     if xp is np:
-        result = solve_offdesign_points_numpy(turbofan, *flight)
+        result = solve_turbofan_points_numpy(turbofan, *flight)
     else:
-        result = solve_offdesign_points_jax(turbofan, *flight)
+        result = solve_turbofan_points_jax(turbofan, *flight)
 
     thrust_N            = result['thrust']
     fuel_mass_flow_rate = result['fuel_mass_flow_rate']
@@ -766,9 +766,9 @@ OFFDESIGN_POINT_FIELDS = ['thrust', 'fuel_mass_flow_rate', 'alpha', 'tau_r', 'ta
 FLOOR_STEP = 0.02
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  solve_offdesign_points_numpy
+#  solve_turbofan_points_numpy
 # ----------------------------------------------------------------------------------------------------------------------
-def solve_offdesign_points_numpy(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
+def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
                                  floor_fraction, below_floor, shaft_power_offtake):
     """
     Matched off-design point at each control point on NumPy: the numba kernel through solve_turbofan_offdesign_robust,
@@ -834,16 +834,16 @@ def solve_offdesign_points_numpy(turbofan, altitude, mach_number, static_tempera
     return result
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  solve_offdesign_points_jax
+#  solve_turbofan_points_jax
 # ----------------------------------------------------------------------------------------------------------------------
-def solve_offdesign_points_jax(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
+def solve_turbofan_points_jax(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
                                floor_fraction, below_floor, shaft_power_offtake):
     """
     Matched off-design point at every control point at once on JAX (solve_turbofan_offdesign_jax), differentiable,
     with the thrust below the matching floor extended from the floor as on NumPy. Points no solver matches are NaN:
     the idle fallback deck is not available on JAX.
 
-    Inputs and outputs as solve_offdesign_points_numpy.
+    Inputs and outputs as solve_turbofan_points_numpy.
     """
     import jax.numpy as jnp
     design_constants = turbofan.offdesign_matching.design_constants
