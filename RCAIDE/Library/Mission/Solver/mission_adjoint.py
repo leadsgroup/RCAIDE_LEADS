@@ -70,7 +70,7 @@ def mission_adjoint(mission, seeds, setup_mission):
         segment          = segments[k]
         x                = unknowns_vector(segment.state.unknowns)
         compiled, inputs = compile_segment(segment)
-        shapes           = state_shapes(compiled, x, inputs)
+        shapes           = compiled.state_shapes(x, inputs)
         computed         = {path for path, shape in shapes}
         jacobian         = np.asarray(compiled.jacobian(x, inputs))
         if not np.all(np.isfinite(jacobian)):
@@ -113,13 +113,6 @@ def mission_adjoint(mission, seeds, setup_mission):
             for n in range(len(outputs)):
                 derivatives[n][k].setups = count
     return derivatives[0] if single else derivatives
-
-
-def state_shapes(compiled, x, inputs):
-    """(path, shape) of each state array of a compiled residual, in the order of its reverse product of the state.
-    Values the stored state holds as plain floats are arrays of the compiled state."""
-    tangents = compiled.state_derivative(x, inputs, np.zeros_like(x), tuple(np.zeros_like(i) for i in inputs))
-    return [(path, np.shape(tangent)) for path, tangent in zip(compiled.state_paths, tangents)]
 
 
 def setup_transpose(previous, setup_segment, start, compiled, x, inputs, input_bars):

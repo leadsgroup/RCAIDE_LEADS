@@ -61,6 +61,7 @@ class Compiled_Segment:
                                                 to the inputs (reverse mode)
        state_transpose(x, inputs, weights)      weights of the state arrays (one per state_paths) times their
                                                 derivative, with respect to x and to the inputs (reverse mode)
+       state_shapes(x, inputs)                  (path, shape) of each state array, traced once without compiling
     """
 
     def __init__(self, segment, references):
@@ -104,6 +105,17 @@ class Compiled_Segment:
         self.state_derivative   = jax.jit(state_derivative)
         self.residual_transpose = jax.jit(residual_transpose)
         self.state_transpose    = jax.jit(state_transpose)
+        self.state_function     = state
+        self.shapes             = None
+
+    def state_shapes(self, x, inputs):
+        """(path, shape) of each state array, in the order of state_derivative and state_transpose. The shapes are fixed
+        by the segment structure this object is compiled for, so they are traced once, without compiling."""
+        import jax
+        if self.shapes is None:
+            arrays      = jax.eval_shape(self.state_function, x, inputs)
+            self.shapes = [(path, array.shape) for path, array in zip(self.state_paths, arrays)]
+        return self.shapes
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  The residual as a function of the unknowns and the inputs
