@@ -77,13 +77,19 @@ def mission_adjoint(mission, seeds, setup_mission):
             raise ValueError(f"{segment.tag}: the Jacobian of the residual is not finite")
 
         # per output: weights on the state of this segment, its own and those passed back by the segment after it
-        x_bars, input_bars = [], []
+        output_weights = []
         for n, output in enumerate(outputs):
             weights_by_path = dict(carried[n])
             for path, weight in output.get(segment.tag, {}).items():
                 weights_by_path[path] = weights_by_path.get(path, 0.) + np.asarray(weight, dtype=float)
-            weights = [np.broadcast_to(np.asarray(weights_by_path.get(path, 0.), dtype=float), shape) for path, shape in shapes]
+            output_weights.append(weights_by_path)
 
+        # the state arrays any output weighs, in the order of the state: the reverse product reaches only these
+        weighted = tuple(path for path, shape in shapes if any(path in weights_by_path for weights_by_path in output_weights))
+        shape_of = dict(shapes)
+
+        x_bars, input_bars = [], []
+        for weights_by_path in output_weights:
             # weights on arrays the residual does not compute are those of inputs of this segment; any other is an error
             direct = {}
             for path, weight in weights_by_path.items():
@@ -93,7 +99,11 @@ def mission_adjoint(mission, seeds, setup_mission):
                     raise ValueError(f"{segment.tag}: the output depends on {path}, neither computed by nor an input of the residual")
                 direct[compiled.paths.index(path)] = weight
 
-            x_bar, inputs_bar = compiled.state_transpose(x, inputs, weights)
+            if len(weighted) > 0:
+                weights           = [np.broadcast_to(np.asarray(weights_by_path.get(path, 0.), dtype=float), shape_of[path]) for path in weighted]
+                x_bar, inputs_bar = compiled.state_transpose(x, inputs, weights, paths=weighted)
+            else:
+                x_bar, inputs_bar = np.zeros_like(x), tuple(np.zeros_like(i) for i in inputs)
             if not np.all(np.isfinite(np.asarray(x_bar))):
                 raise ValueError(f"{segment.tag}: the reverse product of the state is not finite")
             x_bars.append(np.asarray(x_bar))

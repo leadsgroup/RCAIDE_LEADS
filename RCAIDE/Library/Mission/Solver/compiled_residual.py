@@ -59,8 +59,11 @@ class Compiled_Segment:
                                                 the unknowns and the inputs
        residual_transpose(x, inputs, weights)   weights of the residual times its derivative, with respect to x and
                                                 to the inputs (reverse mode)
-       state_transpose(x, inputs, weights)      weights of the state arrays (one per state_paths) times their
-                                                derivative, with respect to x and to the inputs (reverse mode)
+       state_transpose(x, inputs, weights, paths)
+                                                weights of the state arrays at paths (one weight per path) times their
+                                                derivative, with respect to x and to the inputs (reverse mode);
+                                                compiled for each tuple of paths, so the arrays no weight reaches drop
+                                                out of the program
        state_shapes(x, inputs)                  (path, shape) of each state array, traced once without compiling
     """
 
@@ -97,19 +100,23 @@ class Compiled_Segment:
             return jax.jvp(state, (x, inputs), (x_direction, direction))[1]
         def residual_transpose(x, inputs, weights):
             return jax.vjp(residual, x, inputs)[1](weights)
-        def state_transpose(x, inputs, weights):
-            return jax.vjp(state, x, inputs)[1](weights)
+        def state_transpose(x, inputs, weights, paths):
+            def weighted_state(x, inputs):
+                arrays = state(x, inputs)
+                by_path = dict(zip(self.state_paths, arrays))
+                return [by_path[path] for path in paths]
+            return jax.vjp(weighted_state, x, inputs)[1](list(weights))
         self.residual           = jax.jit(residual)
         self.jacobian           = jax.jit(jax.jacfwd(residual))
         self.input_derivative   = jax.jit(input_derivative)
         self.state_derivative   = jax.jit(state_derivative)
         self.residual_transpose = jax.jit(residual_transpose)
-        self.state_transpose    = jax.jit(state_transpose)
+        self.state_transpose    = jax.jit(state_transpose, static_argnames='paths')
         self.state_function     = state
         self.shapes             = None
 
     def state_shapes(self, x, inputs):
-        """(path, shape) of each state array, in the order of state_derivative and state_transpose. The shapes are fixed
+        """(path, shape) of each state array, in the order of state_paths and of state_derivative. The shapes are fixed
         by the segment structure this object is compiled for, so they are traced once, without compiling."""
         import jax
         if self.shapes is None:
