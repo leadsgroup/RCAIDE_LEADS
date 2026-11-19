@@ -96,7 +96,9 @@ def build_surrogate(aerodynamics, training, vehicle):
     surrogates.CL_alpha           = Linear_Interpolator([AoA_data, mach_data], training.CL_alpha)
     surrogates.CN_alpha           = Linear_Interpolator([AoA_data, mach_data], training.CN_alpha)  
     surrogates.Clift_spanwise     = Linear_Interpolator([AoA_data, mach_data], training.Clift_spanwise)      
-    if 'gamma_alpha' in training: # training data stored before vortex strengths were added has no gamma_alpha
+    # the vortex strengths are read only by the wing-on-rotor interaction
+    wing_on_rotor = any(network.wing_on_rotor_coupling for network in vehicle.networks)
+    if wing_on_rotor and 'gamma_alpha' in training: # training data stored before vortex strengths were added has no gamma_alpha
         surrogates.gamma_alpha    = Linear_Interpolator([AoA_data, mach_data], training.gamma_alpha)      
     else:
         surrogates.gamma_alpha    = None

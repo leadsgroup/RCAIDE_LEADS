@@ -209,13 +209,14 @@ class Vortex_Lattice_Method(Aerodynamics):
     
          
     def append_operating_conditions(self, segment):
-        """Allocates the aerodynamic outputs, including the spanwise lift and vortex strengths sized by the mesh; NaN
-        until computed."""
+        """Allocates the aerodynamic outputs, including the spanwise lift sized by the mesh and, for the wing-on-rotor
+        interaction, the vortex strengths; NaN until computed."""
         Aerodynamics.append_operating_conditions(self, segment)
         rows         = segment.state.ones_row(1).shape[0]
         aerodynamics = segment.state.conditions.aerodynamics
         aerodynamics.coefficients.lift.spanwise = np.full((rows, self.vortex_distribution.Y_SW.shape[1]), np.nan)   # per strip
-        aerodynamics.gamma                      = np.full((rows, self.vortex_distribution.XC.shape[1]), np.nan)     # per panel
+        if any(network.wing_on_rotor_coupling for network in segment.analyses.vehicle.networks):
+            aerodynamics.gamma                  = np.full((rows, self.vortex_distribution.XC.shape[1]), np.nan)     # per panel
         return
 
     def train_supersonic_surrogates(self):
