@@ -50,6 +50,11 @@ def main():
     # backward sweep; along each design change it must equal the forward mission derivative
     check_reverse_derivative(mission, ('cruise_distance', 'takeoff_mass', 'wing_aspect_ratio'), tolerance=1e-7)
 
+    # the reverse sweep reads the shapes of a segment's state from a trace, and reaches only the state arrays an output
+    # weighs: the shapes must be those of the state the segment computes, and the reverse product of a few weighted
+    # arrays that of the whole state with zero weights on the others
+    check_compiled_state_products(mission, tolerance=1e-12)
+
     os.chdir(start_folder)
     return
 
@@ -153,6 +158,45 @@ def check_reverse_derivative(mission, parameters, tolerance, relative_step=1e-4)
         error = abs(computed - expected) / abs(expected)
         print(f"  d(fuel burned)/d({parameter}): reverse {computed:.10e}, forward {expected:.10e}, relative difference {error:.1e}")
         assert error <= tolerance, f"{parameter}: reverse {computed} against forward {expected}"
+    return
+
+
+def check_compiled_state_products(mission, tolerance):
+    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, state_of_inputs
+    checked = set()
+    for segment in mission.segments.values():
+        compiled, inputs = compile_segment(segment)
+        if id(compiled) in checked:
+            continue
+        checked.add(id(compiled))
+        x = unknowns_vector(segment.state.unknowns)
+
+        # the traced shapes against the state of the segment evaluated on NumPy: every computed array in the same order
+        # and shape; the traced state also holds as arrays the values the NumPy state keeps as plain floats (scalars)
+        shapes        = compiled.state_shapes(x, inputs)
+        paths, arrays = state_of_inputs(segment, x, compiled.paths, list(inputs))
+        computed      = dict(zip(paths, arrays))
+        traced        = [path for path, shape in shapes]
+        assert [path for path in traced if path in computed] == list(paths), f"{segment.tag}: the traced state misses or reorders computed arrays"
+        wrong = [path for path, shape in shapes if path in computed and tuple(shape) != np.shape(np.asarray(computed[path], dtype=float))]
+        assert len(wrong) == 0, f"{segment.tag}: traced state shapes differ from the computed ones: {wrong[:5]}"
+        extra = [path for path, shape in shapes if path not in computed]
+        assert all(tuple(shape) == () for path, shape in shapes if path not in computed), f"{segment.tag}: traced arrays the NumPy state lacks: {extra[:5]}"
+
+        # a few weighted arrays (mass, position, time and the first others) against the whole state with zero weights
+        weighted = tuple(path for path, shape in shapes if path.endswith(('total_mass', 'position_vector', 'inertial.time')))
+        weighted = weighted + tuple(path for path, shape in shapes[:3] if path not in weighted)
+        shape_of = dict(shapes)
+        weights  = {path: np.random.default_rng(len(path)).standard_normal(shape_of[path]) for path in weighted}
+        everything        = tuple(path for path, shape in shapes)
+        x_bar, inputs_bar = compiled.state_transpose(x, inputs, [weights[path] for path in weighted], paths=weighted)
+        x_all, inputs_all = compiled.state_transpose(x, inputs, [weights.get(path, np.zeros(shape_of[path])) for path in everything], paths=everything)
+        scale = max(float(np.max(np.abs(x_all))), max(float(np.max(np.abs(i))) if np.size(i) else 0. for i in inputs_all), 1e-300)
+        error = max(float(np.max(np.abs(np.asarray(x_bar) - np.asarray(x_all)))),
+                    max(float(np.max(np.abs(np.asarray(a) - np.asarray(b)))) if np.size(a) else 0. for a, b in zip(inputs_bar, inputs_all))) / scale
+        print(f"  {segment.tag}: {len(shapes)} state arrays ({len(extra)} scalars the NumPy state keeps as floats), traced shapes as computed; reverse product of {len(weighted)} "
+              f"weighted arrays against the whole state, relative difference {error:.1e}")
+        assert error <= tolerance, f"{segment.tag}: the weighted reverse product differs from the whole-state one by {error}"
     return
 
 
