@@ -57,8 +57,10 @@ class Compiled_Segment:
        state_derivative(x, inputs, x_direction, direction)
                                                 derivative of the state arrays (state_paths) along a direction of
                                                 the unknowns and the inputs
-       residual_transpose(x, inputs, weights)   weights of the residual times its derivative, with respect to x and
-                                                to the inputs (reverse mode)
+       residual_transpose(x, inputs, weights, paths)
+                                                weights of the residual times its derivative, with respect to x and
+                                                to the inputs at paths (reverse mode); compiled for each tuple of
+                                                paths, so the reverse pass to the other inputs drops out of the program
        state_transpose(x, inputs, weights, paths)
                                                 weights of the state arrays at paths (one weight per path) times their
                                                 derivative, with respect to x and to the inputs (reverse mode);
@@ -98,8 +100,15 @@ class Compiled_Segment:
             return [jnp.asarray(array, dtype=float) for array in arrays]
         def state_derivative(x, inputs, x_direction, direction):
             return jax.jvp(state, (x, inputs), (x_direction, direction))[1]
-        def residual_transpose(x, inputs, weights):
-            return jax.vjp(residual, x, inputs)[1](weights)
+        def residual_transpose(x, inputs, weights, paths):
+            # the inputs at paths are differentiated, the others held
+            chosen = [self.paths.index(path) for path in paths]
+            def residual_of_chosen(x, values):
+                every = list(inputs)
+                for i, value in zip(chosen, values):
+                    every[i] = value
+                return residual(x, every)
+            return jax.vjp(residual_of_chosen, x, [inputs[i] for i in chosen])[1](weights)
         def state_transpose(x, inputs, weights, paths):
             def weighted_state(x, inputs):
                 arrays = state(x, inputs)
@@ -110,7 +119,7 @@ class Compiled_Segment:
         self.jacobian           = jax.jit(jax.jacfwd(residual))
         self.input_derivative   = jax.jit(input_derivative)
         self.state_derivative   = jax.jit(state_derivative)
-        self.residual_transpose = jax.jit(residual_transpose)
+        self.residual_transpose = jax.jit(residual_transpose, static_argnames='paths')
         self.state_transpose    = jax.jit(state_transpose, static_argnames='paths')
         self.state_function     = state
         self.shapes             = None

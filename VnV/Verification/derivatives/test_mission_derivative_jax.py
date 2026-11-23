@@ -50,9 +50,15 @@ def main():
     # backward sweep; along each design change it must equal the forward mission derivative
     check_reverse_derivative(mission, ('cruise_distance', 'takeoff_mass', 'wing_aspect_ratio'), tolerance=1e-7)
 
+    # the reverse sweep can be asked for the inputs a design moves only, and its reverse pass is then compiled for those:
+    # their derivatives must be those of the sweep over every input, and the derivative along each design change
+    # must still be the forward one
+    check_asked_inputs(mission, ('cruise_distance', 'takeoff_mass', 'wing_aspect_ratio'), tolerance=1e-12, forward_tolerance=1e-7)
+
     # the reverse sweep reads the shapes of a segment's state from a trace, and reaches only the state arrays an output
     # weighs: the shapes must be those of the state the segment computes, and the reverse product of a few weighted
     # arrays that of the whole state with zero weights on the others
+    # last: evaluating the state on NumPy leaves the segments at that state
     check_compiled_state_products(mission, tolerance=1e-12)
 
     os.chdir(start_folder)
@@ -158,6 +164,63 @@ def check_reverse_derivative(mission, parameters, tolerance, relative_step=1e-4)
         error = abs(computed - expected) / abs(expected)
         print(f"  d(fuel burned)/d({parameter}): reverse {computed:.10e}, forward {expected:.10e}, relative difference {error:.1e}")
         assert error <= tolerance, f"{parameter}: reverse {computed} against forward {expected}"
+    return
+
+
+def check_asked_inputs(mission, parameters, tolerance, forward_tolerance, relative_step=1e-4):
+    from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative
+    from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, output_fuel_burned, inputs_after_setup
+    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector
+    segments = list(mission.segments.values())
+    mass     = 'state.conditions.weights.vehicle.mass'
+
+    # the change of each segment's inputs along each design change, and the forward derivative of the fuel burned
+    changes  = {}
+    expected = {}
+    for parameter in parameters:
+        value = parameter_value(mission, parameter)
+        step  = relative_step * value
+        plus  = build_mission({parameter: value + step})
+        minus = build_mission({parameter: value - step})
+        forward             = mission_derivative(mission, plus, step, minus)
+        expected[parameter] = float(forward[0].state[mass][0, 0] - forward[-1].state[mass][-1, 0])
+        plus.process.initialize(plus)
+        minus.process.initialize(minus)
+        changes[parameter] = []
+        for k, segment in enumerate(segments):
+            x                = unknowns_vector(segment.state.unknowns)
+            compiled, inputs = compile_segment(segment)
+            sides            = []
+            for moved in (plus, minus):
+                moved_segment = list(moved.segments.values())[k]
+                initials      = segments[k-1].state if k > 0 else moved_segment.state.initials
+                sides.append(inputs_after_setup(moved_segment, initials, x, compiled))
+            changes[parameter].append({path: (upper - lower) / (2 * step) for path, upper, lower in zip(compiled.paths, sides[0], sides[1]) if np.any(upper != lower)})
+
+    # the sweep asked for the moved inputs only, against the sweep over every input
+    asked    = {segment.tag: set().union(*[changes[parameter][k].keys() for parameter in parameters]) for k, segment in enumerate(segments)}
+    every    = mission_adjoint(mission, output_fuel_burned(mission), build_mission())
+    trimmed  = mission_adjoint(mission, output_fuel_burned(mission), build_mission(), asked)
+    for k, segment in enumerate(segments):
+        of_every = dict(zip(every[k].paths, every[k].inputs))
+        assert set(asked[segment.tag]) <= set(trimmed[k].paths), f"{segment.tag}: an asked input is missing from the sweep"
+        assert len(trimmed[k].paths) < len(every[k].paths), f"{segment.tag}: the asked sweep reaches every input"
+        scale = max(float(np.max(np.abs(weight))) if np.size(weight) else 0. for weight in every[k].inputs)
+        error = max(float(np.max(np.abs(np.asarray(weight) - np.asarray(of_every[path])))) if np.size(weight) else 0. for path, weight in zip(trimmed[k].paths, trimmed[k].inputs)) / scale
+        print(f"  {segment.tag}: sweep asked for {len(asked[segment.tag])} inputs reaches {len(trimmed[k].paths)} of {len(every[k].paths)}; "
+              f"their derivatives against the sweep over every input, relative difference {error:.1e}")
+        assert error <= tolerance, f"{segment.tag}: the asked sweep differs from the sweep over every input by {error}"
+
+    # the derivative along each design change from the asked sweep, against the forward mission derivative
+    for parameter in parameters:
+        computed = 0.
+        for k in range(len(segments)):
+            weights = dict(zip(trimmed[k].paths, trimmed[k].inputs))
+            for path, change in changes[parameter][k].items():
+                computed += float(np.sum(np.asarray(weights[path]) * change))
+        error = abs(computed - expected[parameter]) / abs(expected[parameter])
+        print(f"  d(fuel burned)/d({parameter}) from the asked sweep: reverse {computed:.10e}, forward {expected[parameter]:.10e}, relative difference {error:.1e}")
+        assert error <= forward_tolerance, f"{parameter}: reverse {computed} against forward {expected[parameter]}"
     return
 
 
