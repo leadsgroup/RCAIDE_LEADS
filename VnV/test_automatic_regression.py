@@ -19,6 +19,7 @@ modules = [
     'Verification/analysis_aerodynamics/compound_control_surfaces_test.py',
     'Verification/analysis_aerodynamics/test_flap_profile_drag.py',
     'Verification/analysis_aerodynamics/test_high_lift_induced_drag.py',
+    'Verification/analysis_aerodynamics/test_surrogate_body_axis_forces.py',
     'Verification/analysis_aerodynamics/test_landing_gear_drag.py',
     'Verification/analysis_aerodynamics/test_parasite_drag_nacelle.py',
     'Verification/analysis_aerodynamics/test_surrogate_inputs.py',
