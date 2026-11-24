@@ -47,8 +47,9 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
                        of the segments it reads (for example output_fuel_burned); or a list of these, one per output
        setup_mission   the same mission built again, not solved (the setups run on its segments)
        input_paths     {segment tag: paths of the inputs whose derivative is wanted}; None for every input. The reverse
-                       pass is compiled for these paths, so asking only for the inputs a design moves keeps the
-                       reverse pass to the others (the atmosphere, the fluid properties) out of the program
+                       passes of the residual and of the state are compiled for these paths, so asking only for the
+                       inputs a design moves keeps the reverse pass to the others (the atmosphere, the fluid
+                       properties) out of the programs
 
     Outputs:
        derivatives   one Data per segment, in order (a list of these, one per output, when seeds is a list):
@@ -110,7 +111,7 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
             if k > 0:
                 asked |= links[k][1]
             wanted = tuple(path for path in compiled.paths if path in asked)
-        index_of = {path: i for i, path in enumerate(compiled.paths)}
+        value_of = dict(zip(compiled.paths, inputs))
 
         x_bars, input_bars = [], []
         for weights_by_path in output_weights:
@@ -125,13 +126,13 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
 
             if len(weighted) > 0:
                 weights           = [np.broadcast_to(np.asarray(weights_by_path.get(path, 0.), dtype=float), shape_of[path]) for path in weighted]
-                x_bar, inputs_bar = compiled.state_transpose(x, inputs, weights, paths=weighted)
+                x_bar, inputs_bar = compiled.state_transpose(x, inputs, weights, paths=weighted, input_paths=wanted)
             else:
-                x_bar, inputs_bar = np.zeros_like(x), tuple(np.zeros_like(i) for i in inputs)
+                x_bar, inputs_bar = np.zeros_like(x), [np.zeros_like(value_of[path]) for path in wanted]
             if not np.all(np.isfinite(np.asarray(x_bar))):
                 raise ValueError(f"{segment.tag}: the reverse product of the state is not finite")
             x_bars.append(np.asarray(x_bar))
-            input_bars.append({path: np.asarray(inputs_bar[index_of[path]]) + direct.get(path, 0.) for path in wanted})
+            input_bars.append({path: np.asarray(bar) + direct.get(path, 0.) for path, bar in zip(wanted, inputs_bar)})
 
         # one least squares solve for every output
         mus = np.linalg.lstsq(jacobian.T, np.stack(x_bars, axis=1), rcond=None)[0]

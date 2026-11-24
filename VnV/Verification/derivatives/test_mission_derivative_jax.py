@@ -252,14 +252,24 @@ def check_compiled_state_products(mission, tolerance):
         shape_of = dict(shapes)
         weights  = {path: np.random.default_rng(len(path)).standard_normal(shape_of[path]) for path in weighted}
         everything        = tuple(path for path, shape in shapes)
-        x_bar, inputs_bar = compiled.state_transpose(x, inputs, [weights[path] for path in weighted], paths=weighted)
-        x_all, inputs_all = compiled.state_transpose(x, inputs, [weights.get(path, np.zeros(shape_of[path])) for path in everything], paths=everything)
+        every_input       = tuple(compiled.paths)
+        x_bar, inputs_bar = compiled.state_transpose(x, inputs, [weights[path] for path in weighted], paths=weighted, input_paths=every_input)
+        x_all, inputs_all = compiled.state_transpose(x, inputs, [weights.get(path, np.zeros(shape_of[path])) for path in everything], paths=everything, input_paths=every_input)
         scale = max(float(np.max(np.abs(x_all))), max(float(np.max(np.abs(i))) if np.size(i) else 0. for i in inputs_all), 1e-300)
         error = max(float(np.max(np.abs(np.asarray(x_bar) - np.asarray(x_all)))),
                     max(float(np.max(np.abs(np.asarray(a) - np.asarray(b)))) if np.size(a) else 0. for a, b in zip(inputs_bar, inputs_all))) / scale
         print(f"  {segment.tag}: {len(shapes)} state arrays ({len(extra)} scalars the NumPy state keeps as floats), traced shapes as computed; reverse product of {len(weighted)} "
               f"weighted arrays against the whole state, relative difference {error:.1e}")
         assert error <= tolerance, f"{segment.tag}: the weighted reverse product differs from the whole-state one by {error}"
+
+        # the reverse product to every third input, the others held, against the one to every input
+        some_inputs         = every_input[::3]
+        x_some, inputs_some = compiled.state_transpose(x, inputs, [weights[path] for path in weighted], paths=weighted, input_paths=some_inputs)
+        of_every            = dict(zip(every_input, inputs_bar))
+        error = max(float(np.max(np.abs(np.asarray(x_some) - np.asarray(x_bar)))),
+                    max(float(np.max(np.abs(np.asarray(a) - np.asarray(of_every[path])))) if np.size(a) else 0. for path, a in zip(some_inputs, inputs_some))) / scale
+        print(f"  {segment.tag}: reverse product to {len(some_inputs)} of {len(every_input)} inputs against the one to every input, relative difference {error:.1e}")
+        assert error <= tolerance, f"{segment.tag}: the reverse product to some inputs differs from the one to every input by {error}"
     return
 
 
