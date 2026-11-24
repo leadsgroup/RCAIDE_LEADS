@@ -123,7 +123,7 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
             # each control surface deflects the station by the part of the station's span that it covers
             deflections = []
             for moved in station.control_surfaces:
-                cs       = moved.surface
+                cs       = wing.control_surfaces[moved.tag]
                 coverage = span_coverage(cs.span_fraction_start, cs.span_fraction_end, station.span_fraction_start, station.span_fraction_end)
                 if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron:
                     angle = cs.deflection * sym_sign
@@ -384,7 +384,7 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
        airfoil_x, airfoil_z           camber line of the airfoil at the station, per unit chord
        span_fraction_start, _end      the span that the station stands for: halfway to the station on either side
        control_surfaces               one entry per control surface of the wing that moves panels:
-          surface                        the control surface
+          tag                            tag of the control surface, read from the wing the lattice is generated for
           leading_edge                   True for a slat, which hinges at its chord fraction from the leading edge
           fixed_points                   True for the airfoil points that the surface does not move
        starts_strip                   False only for the tip station, which closes the last strip
@@ -451,7 +451,7 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
                 # spoilers are captured by the empirical high-lift model; no geometric panel deflection
                 continue
             moved              = Data()
-            moved.surface      = cs
+            moved.tag          = cs.tag
             moved.leading_edge = type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Slat
             if moved.leading_edge:
                 hinge              = chord*cs.chord_fraction

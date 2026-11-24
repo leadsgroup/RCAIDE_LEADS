@@ -62,6 +62,7 @@ def main():
         for wing in vehicle.wings:
             check_wing_planform(name, vehicle, settings, wing)
         check_control_surfaces(name, vehicle, settings)
+        check_layout_on_copied_vehicle(name, vehicle, settings)
         check_airfoil_thickness(name, vehicle)
         check_surrogate_tables(name, vehicle, settings)
     check_blocked_influence('Embraer_190')
@@ -328,6 +329,30 @@ def check_control_surfaces(name, vehicle, settings):
           f"values {report.value_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
     assert report.passed, f"{name}: control surface JAX check failed, {report}"
     assert len(unreached) == 0, f"{name}: control surface numbers that do not reach the coefficients: {unreached}"
+    return
+
+def check_layout_on_copied_vehicle(name, vehicle, settings):
+    # A lattice layout fixes the structure of a wing's lattice and is made once; the numbers are read from the vehicle
+    # the lattice is generated for. The surrogate training of the reverse derivatives runs on a copy of the vehicle
+    # with the layouts of the original: a control surface deflected on the copy must move the lattice as it does with
+    # the copy's own layouts.
+    import copy
+    layouts   = {wing.tag: wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
+                                               settings.spanwise_cosine_spacing) for wing in vehicle.wings}
+    duplicate = copy.deepcopy(vehicle)
+    surfaces  = [surface for wing in duplicate.wings for surface in wing.control_surfaces
+                 if not isinstance(surface, RCAIDE.Library.Components.Wings.Control_Surfaces.Spoiler)]
+    clean     = generate_vortex_distribution(flow_conditions(), settings, duplicate, layouts)
+    for surface in surfaces:
+        surface.deflection = 10.0 * Units.deg
+    given     = generate_vortex_distribution(flow_conditions(), settings, duplicate, layouts)
+    own       = generate_vortex_distribution(flow_conditions(), settings, duplicate)
+    moved     = max(float(np.max(np.abs(given[key] - clean[key]))) for key in COORDINATES)
+    error     = max(float(np.max(np.abs(given[key] - own[key]))) for key in COORDINATES)
+    print(f"  {name} lattice of a copied vehicle with the layouts of the original, {len(surfaces)} control surfaces deflected on the copy: "
+          f"lattice moved by {moved:.1e} m, difference from the copy's own layouts {error:.1e} m")
+    assert moved > 1e-4, f"{name}: a deflection on a copied vehicle does not reach the lattice"
+    assert error == 0, f"{name}: the lattice of a copied vehicle depends on whose layouts it is given: {error}"
     return
 
 def check_airfoil_thickness(name, vehicle):
