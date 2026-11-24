@@ -7,6 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import os
 import sys
+import copy
 import numpy as np
 
 import RCAIDE
@@ -66,6 +67,7 @@ def main():
         check_airfoil_thickness(name, vehicle)
         check_compiled_lattice(name, vehicle, settings)
         check_surrogate_tables(name, vehicle, settings)
+    check_weighted_tables('Embraer_190')
     check_blocked_influence('Embraer_190')
     return
 
@@ -494,6 +496,52 @@ def check_surrogate_tables(name, vehicle, settings):
     assert report.passed, f"{name}: surrogate table JAX check failed, {report}"
     assert min(reached.values()) > 0, f"{name}: numbers that do not reach the surrogate tables: {reached}"
     assert compiled.compilations['clean'] <= 3 and compiled.compilations['deflected'] <= 3, f"{name}: a set of cases was traced more than once per mode: {compiled.compilations}"
+    return
+
+def check_weighted_tables(name):
+    # The reverse pass of the surrogate training gives the weights of an output on the tables times the derivative of
+    # the tables with respect to the numbers they are trained from, and differentiates only the tables that carry a
+    # weight. Checked against the forward derivative of those tables along a direction of the numbers, which must give
+    # the same number once contracted; with the other tables given zero weights or left out; and with no weight at all.
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (training_numbers, write_training_numbers,
+                                                                                                         table_number_cotangents)
+    vehicle, settings, lattice    = coarse_lattice(name)
+    aerodynamics                  = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+    aerodynamics.settings         = settings
+    aerodynamics.training.Mach    = np.array([0.3, 0.7])
+    aerodynamics.training_vehicle = vehicle
+    Mach     = aerodynamics.training.Mach
+    compiled = Compiled_Lattice_Cases(aerodynamics, vehicle)
+    tables   = train_model(aerodynamics, Mach, copy.deepcopy(vehicle), compiled=compiled)
+    weighted = ('Clift_alpha', 'Cdrag_induced_alpha', 'CM_alpha')
+    random   = np.random.default_rng(0)
+    weights  = {key: random.standard_normal(np.shape(tables[key])) for key in weighted}
+    zeros    = {key: np.zeros(np.shape(tables[key])) for key in tables.keys() if key not in weighted and key != 'Mach' and np.ndim(tables[key]) > 0}
+
+    given, padded = table_number_cotangents(aerodynamics, compiled, [weights, {**weights, **zeros}])
+    none,         = table_number_cotangents(aerodynamics, compiled, [zeros])
+    scale         = max(float(np.max(np.abs(value))) for value in given)
+    error         = max(float(np.max(np.abs(a - b))) for a, b in zip(given, padded)) / scale
+    assert error < 1e-12, f"{name}: zero weights on the other tables change the reverse pass by {error}"
+    assert all(np.all(value == 0) for value in none), f"{name}: tables without weight give a derivative"
+
+    # forward: the weighted tables along a direction of the numbers
+    duplicate = copy.deepcopy(vehicle)
+    original  = [jnp.asarray(value) for value in training_numbers(aerodynamics)]
+    direction = [jnp.asarray(random.standard_normal(np.shape(value))) for value in original]
+    def weighted_tables(numbers):
+        write_training_numbers(duplicate, numbers)
+        training = train_model(aerodynamics, Mach, duplicate, compiled=compiled)
+        return tuple(training[key] for key in weighted)
+    tangents = jax.jvp(weighted_tables, (original,), (direction,))[1]
+    forward  = sum(float(np.sum(weights[key] * np.asarray(tangent))) for key, tangent in zip(weighted, tangents))
+    reverse  = sum(float(np.sum(np.asarray(a) * np.asarray(b))) for a, b in zip(given, direction))
+    difference = abs(forward - reverse) / abs(forward)
+    print(f"  {name} reverse pass of the training, {len(weighted)} weighted tables of {len(weighted) + len(zeros)}: zero weights on the others {error:.1e}, "
+          f"against the forward derivative {difference:.1e}")
+    assert difference < 1e-9, f"{name}: reverse {reverse} against forward {forward}"
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

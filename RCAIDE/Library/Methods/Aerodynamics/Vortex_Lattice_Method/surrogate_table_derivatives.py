@@ -98,6 +98,8 @@ def table_number_cotangents(owner, compiled, weights):
     """
     dJ/d(training numbers) for several outputs, each given as dJ/d(tables) {table key: array}: one linearization of
     the training, and its backward pass for one output after another, so the working memory is that of one output.
+    Only the tables with a nonzero weight in some output are differentiated, so the backward pass skips the flow cases
+    behind the others (the deflected control surfaces of a mission that deflects none).
 
     Returns
     -------
@@ -112,7 +114,9 @@ def table_number_cotangents(owner, compiled, weights):
     vehicle  = copy.deepcopy(owner.training_vehicle)
     original = training_numbers(owner)
     Mach     = owner.training.Mach[owner.training.Mach < 1]
-    keys     = sorted(set().union(*[set(w.keys()) for w in weights]))
+    keys     = sorted(key for key in set().union(*[set(w.keys()) for w in weights]) if any(np.any(np.asarray(w.get(key, 0.)) != 0) for w in weights))
+    if len(keys) == 0:
+        return [[np.zeros_like(value) for value in original] for w in weights]
 
     def tables(numbers):
         write_training_numbers(vehicle, numbers)
