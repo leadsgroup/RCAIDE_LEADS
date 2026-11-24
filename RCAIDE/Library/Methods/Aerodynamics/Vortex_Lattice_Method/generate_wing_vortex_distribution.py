@@ -343,11 +343,29 @@ def wing_lattice_inputs(wing):
     inputs = [wing.spans.projected, wing.chords.root, wing.areas.projected, wing.origin[0][0], wing.origin[0][1], wing.origin[0][2]]
     for segment in wing.segments:
         inputs += [segment.root_chord_percent, segment.twist, segment.dihedral_outboard, segment.sweeps.leading_edge,
-                   segment.origin[0][0], segment.origin[0][1], segment.origin[0][2]]
+                   segment.percent_span_location, segment.origin[0][0], segment.origin[0][1], segment.origin[0][2]]
     for control_surface in wing.control_surfaces:
         inputs += [control_surface.deflection, control_surface.secondary_deflection, control_surface.chord_fraction,
                    control_surface.span_fraction_start, control_surface.span_fraction_end]
     return inputs
+
+
+def write_wing_lattice_inputs(wing, values):
+    """Writes the numbers of wing_lattice_inputs to a wing, in the same order; the values can be JAX values."""
+    values = list(values)
+    wing.spans.projected, wing.chords.root, wing.areas.projected = values[0], values[1], values[2]
+    wing.origin = [[values[3], values[4], values[5]]]
+    position    = 6
+    for segment in wing.segments:
+        (segment.root_chord_percent, segment.twist, segment.dihedral_outboard, segment.sweeps.leading_edge,
+         segment.percent_span_location) = values[position:position + 5]
+        segment.origin = [[values[position + 5], values[position + 6], values[position + 7]]]
+        position      += 8
+    for control_surface in wing.control_surfaces:
+        (control_surface.deflection, control_surface.secondary_deflection, control_surface.chord_fraction,
+         control_surface.span_fraction_start, control_surface.span_fraction_end) = values[position:position + 5]
+        position += 5
+    return
 
 
 def span_coverage(surface_start, surface_end, station_start, station_end):

@@ -5,13 +5,15 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import copy
 import numpy as np
 
 import RCAIDE
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM import VLM, LATTICE_FIELDS
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution, repeat_vortex_distribution
-from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution import wing_lattice_layout
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution import (wing_lattice_layout, wing_lattice_inputs,
+    write_wing_lattice_inputs)
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import (angle_of_attack_conditions, reference_conditions,
     sideslip_and_rate_conditions, control_surface_conditions, high_lift_angle_conditions, stack_conditions,
     TRAINING_SPEED_OF_SOUND, VLM_RESULT_KEYS)
@@ -26,11 +28,15 @@ class Compiled_Lattice_Cases():
     deflected.
 
     The compiled functions take the lattice as their input (the fields of the vortex distribution the solve reads),
-    with the reference values, the center of gravity and the Mach number. The lattice is generated outside them, from
-    the vehicle as it is at each call. The lattice has the same structure whichever control surface is deflected, so
-    each set is compiled once and serves every Mach number and every deflected surface. Keeping the generator out of
-    the compiled functions keeps them small: the generator works station by station, and compiled with the solve it
-    is most of the program.
+    with the reference values, the center of gravity and the Mach number. The lattice has the same structure whichever
+    control surface is deflected, so each set is compiled once and serves every Mach number and every deflected
+    surface. Keeping the generator out of these functions keeps them small: the generator works station by station,
+    and compiled with the solve it is most of the program.
+
+    The lattice is a compiled function of its own, of the numbers of the wings it is computed from
+    (wing_lattice_inputs), read from the vehicle as it is at each call. These are few and the lattice fields are many,
+    so its derivative is its Jacobian, one forward pass per number; a reverse pass through the lattice is a product
+    with that Jacobian.
 
     Parameters
     ----------
@@ -42,7 +48,8 @@ class Compiled_Lattice_Cases():
 
     Notes
     -----
-    The Mach numbers must be subsonic. compilations counts how often each set was traced.
+    The Mach numbers must be subsonic. compilations counts how often each set was traced. With the fuselages in the
+    lattice (settings.model_fuselage) the lattice is generated from the vehicle directly, operation by operation.
     """
     def __init__(self, aerodynamics, vehicle):
         import jax
@@ -59,6 +66,12 @@ class Compiled_Lattice_Cases():
                                            sideslip_and_rate_conditions(aerodynamics, one), control_surface_conditions(one), high_lift_angle_conditions(one)],
                              'deflected': [control_surface_conditions(one), high_lift_angle_conditions(one)]}
         self.compilations = {'clean': 0, 'deflected': 0}
+        # the lattice is traced on a copy of the vehicle, which holds the traced numbers of its wings during a trace
+        self.lattice_vehicle  = copy.deepcopy(vehicle)
+        self.lattice_fields   = jax.jit(self.fields_of_wing_numbers)
+        self.lattice_jacobian = jax.jit(jax.jacfwd(self.fields_of_wing_numbers))
+        self.lattice          = jax.custom_jvp(self.lattice_fields)
+        self.lattice.defjvp(self.lattice_derivative)
         # checkpointed: a reverse pass keeps only each call's inputs and recomputes its solve, so the memory of a
         # derivative of the whole training is that of one set of cases at one Mach number
         self.value        = {'clean'    : jax.jit(jax.checkpoint(lambda fields, references, mach: self.evaluate('clean', fields, references, mach))),
@@ -102,6 +115,31 @@ class Compiled_Lattice_Cases():
             for (container, key), value in zip(places, stored):
                 container[key] = value
 
+    def fields_of_wing_numbers(self, numbers):
+        """The lattice fields the solve reads, for the numbers of every wing (wing_lattice_inputs, one after another)
+        as one vector (traced by JAX)."""
+        import jax.numpy as jnp
+        vehicle  = self.lattice_vehicle
+        stored   = [wing_lattice_inputs(wing) for wing in vehicle.wings]
+        position = 0
+        try:
+            for wing, values in zip(vehicle.wings, stored):
+                write_wing_lattice_inputs(wing, numbers[position:position + len(values)])
+                position += len(values)
+            lattice = generate_vortex_distribution(control_surface_conditions(np.ones(1)), self.settings, vehicle, self.layouts)
+            return tuple(jnp.asarray(lattice[key], dtype=float) for key in LATTICE_FIELDS)
+        finally:
+            for wing, values in zip(vehicle.wings, stored):
+                write_wing_lattice_inputs(wing, values)
+
+    def lattice_derivative(self, primals, tangents):
+        """The lattice fields and their derivative along a direction of the wing numbers: the Jacobian times the direction."""
+        import jax.numpy as jnp
+        numbers,   = primals
+        direction, = tangents
+        jacobian   = self.lattice_jacobian(numbers)
+        return self.lattice_fields(numbers), tuple(jnp.tensordot(block, direction, axes=1) for block in jacobian)
+
     def cases(self, name, vehicle, Mach):
         """
         The results of a set of cases at each Mach number, for the vehicle as it is now.
@@ -122,11 +160,16 @@ class Compiled_Lattice_Cases():
             the second, and so on. NumPy arrays unless a number of the vehicle is a JAX value.
         """
         import jax.numpy as jnp
-        lattice    = generate_vortex_distribution(control_surface_conditions(np.ones(1)), self.settings, vehicle, self.layouts)
-        fields     = tuple(lattice[key] for key in LATTICE_FIELDS)
+        numbers    = [number for wing in vehicle.wings for number in wing_lattice_inputs(wing)]
+        if self.settings.model_fuselage:
+            lattice = generate_vortex_distribution(control_surface_conditions(np.ones(1)), self.settings, vehicle, self.layouts)
+            fields  = tuple(lattice[key] for key in LATTICE_FIELDS)
+            numbers = fields
+        else:
+            fields  = self.lattice(jnp.stack([jnp.asarray(number, dtype=float) for number in numbers]))
         center     = vehicle.mass_properties.center_of_gravity
         references = [vehicle.reference_area, vehicle.reference_chord, vehicle.reference_span, center[0][0], center[0][1], center[0][2]]
-        xp         = array_namespace(*fields, *references)
+        xp         = array_namespace(*numbers, *references)
         references = jnp.stack([jnp.asarray(value, dtype=float) for value in references])
         outputs    = [self.value[name](fields, references, jnp.asarray(mach, dtype=float)) for mach in Mach]
 

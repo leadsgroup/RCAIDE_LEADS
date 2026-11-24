@@ -64,6 +64,7 @@ def main():
         check_control_surfaces(name, vehicle, settings)
         check_layout_on_copied_vehicle(name, vehicle, settings)
         check_airfoil_thickness(name, vehicle)
+        check_compiled_lattice(name, vehicle, settings)
         check_surrogate_tables(name, vehicle, settings)
     check_blocked_influence('Embraer_190')
     return
@@ -397,6 +398,45 @@ def check_airfoil_thickness(name, vehicle):
         write(stored)
         wing_planform(wing)
         assert np.allclose(after, 1.2 * before, rtol=1e-12), f"{name} {wing.tag}: thickness ratios {after} are not 1.2 times {before}"
+    return
+
+def check_compiled_lattice(name, vehicle, settings):
+    # The surrogate training generates its lattice with a compiled function of the numbers of the wings
+    # (wing_lattice_inputs), traced on a copy of the vehicle made when the function is built. Its fields are compared
+    # with the NumPy generator on the vehicle as built and on a vehicle moved afterwards: every wing recomputed from
+    # moved defining numbers and every control surface deflected. A value the generator read that is not among the
+    # numbers would stay at the copy's value and show here.
+    aerodynamics          = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+    aerodynamics.settings = settings
+    compiled              = Compiled_Lattice_Cases(aerodynamics, vehicle)
+    surfaces              = [surface for wing in vehicle.wings for surface in wing.control_surfaces]
+    stored                = [(defining_numbers(wing)[1](), defining_numbers(wing)[2]) for wing in vehicle.wings]
+    deflections           = [surface.deflection for surface in surfaces]
+
+    def difference():
+        from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution import wing_lattice_inputs
+        numbers  = np.array([number for wing in vehicle.wings for number in wing_lattice_inputs(wing)], dtype=float)
+        expected = generate_vortex_distribution(control_surface_conditions(np.ones(1)), settings, vehicle, compiled.layouts)
+        fields   = compiled.lattice(numbers)
+        scale    = max(float(np.max(np.abs(expected[key]))) for key in LATTICE_FIELDS)
+        return max(float(np.max(np.abs(np.asarray(field) - np.asarray(expected[key], dtype=float)))) for key, field in zip(LATTICE_FIELDS, fields)) / scale
+
+    as_built = difference()
+    try:
+        for wing, (numbers, write) in zip(vehicle.wings, stored):
+            write(*[number * 1.03 + 0.002 for number in numbers])
+            wing_planform(wing)
+        for surface in surfaces:
+            surface.deflection = 7.0 * Units.deg
+        moved = difference()
+    finally:
+        for wing, (numbers, write) in zip(vehicle.wings, stored):
+            write(*numbers)
+            wing_planform(wing)
+        for surface, deflection in zip(surfaces, deflections):
+            surface.deflection = deflection
+    print(f"  {name} compiled lattice against the NumPy generator: as built {as_built:.1e}, with every wing moved and every control surface deflected {moved:.1e}")
+    assert as_built < 1e-12 and moved < 1e-12, f"{name}: the compiled lattice differs from the generated one: {as_built}, {moved}"
     return
 
 def check_surrogate_tables(name, vehicle, settings):
