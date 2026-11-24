@@ -403,11 +403,11 @@ def subsonic(Z,XSQ1,RO1,XSQ2,RO2,XTY,T,B2,ZSQ,TOLSQ,X1,Y1,X2,Y2,RTV1,RTV2):
     FB2 = (T *X2 - B2 *Y2) /RAD2
     FT2 = xp.where(on_leg_2, 0., (X2 + RAD2) /xp.where(on_leg_2, 1., RAD2 *RTV2))
 
+    # u and v are z times a finite term, so they vanish in the plane of the horseshoe without a switch (CR-2865, Eq. 27)
     QB = (FB1 - FB2) /DENOM
     ZETAPI = Z /CPI
-    in_plane = ZSQ<TOLSQ
-    U = xp.where(in_plane, 0., ZETAPI *QB)
-    V = xp.where(in_plane, 0., ZETAPI * (FT1 - FT2 - QB *T))
+    U = ZETAPI *QB
+    V = ZETAPI * (FT1 - FT2 - QB *T)
     W = - (QB *XTY + FT1 *Y1 - FT2 *Y2) /CPI
 
     return U, V, W
