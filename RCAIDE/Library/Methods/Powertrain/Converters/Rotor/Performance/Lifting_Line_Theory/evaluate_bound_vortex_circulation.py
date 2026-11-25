@@ -14,6 +14,7 @@ from concurrent.futures                               import ThreadPoolExecutor
 from RCAIDE.Framework.Core                           import Data
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift  import compute_airfoil_aerodynamics
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance.Lifting_Line_Theory import biot_savart_velocity_induction, contract_influence_tensor, initialize_wake_geometry, free_wake
+from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance.Lifting_Line_Theory.anderson_mixing import _anderson_mix
 
 # One module-level ThreadPoolExecutor, created on first use and reused across every
 # evaluate_bound_vortex_circulation() call for the rest of the process -- same rationale as

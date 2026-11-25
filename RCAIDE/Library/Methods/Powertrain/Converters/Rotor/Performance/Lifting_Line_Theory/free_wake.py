@@ -31,6 +31,7 @@ import numpy as np
 from concurrent.futures                import ThreadPoolExecutor
 from RCAIDE.Framework.Core            import Data, orientation_transpose
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance.Lifting_Line_Theory import biot_savart_induced_velocity_soa, initialize_wake_geometry, initialize_lifting_line
+from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance.Lifting_Line_Theory.anderson_mixing import _anderson_mix
 
 # One module-level ThreadPoolExecutor, created on first use and reused across every
 # free_wake() call for the rest of the process -- free_wake() used to create and
@@ -257,6 +258,19 @@ def free_wake(rotor, wake_inputs, conditions):
     tol_default = max(G[i].tol for i in free_idx)
     grids    = [g.r_wake_grid for g in G]
 
+    # Anderson mixing on the wake-node position residual, replacing plain damped relaxation --
+    # same upgrade already made to evaluate_bound_vortex_circulation.py's Gamma_b loop (see
+    # anderson_mixing.py's docstring: plain relaxation needed 2469-3000+ iterations vs
+    # Anderson's 40-178 on a representative stiff case). Reuses the existing free_wake_relax
+    # knob as the Anderson damping factor (same reinterpretation Gamma_b's relax_0_Gammab got --
+    # 1.0 is a full, undamped Anderson step, not a plain-relaxation factor anymore). All free
+    # rotors are mixed together in one history (they're coupled via compute_V_ind's mutual
+    # induction, same rationale as Gamma_b's per-cp rotor grouping); fresh history every
+    # free_wake() call (no warm-start across calls, same principle as Gamma_b's cp_history).
+    anderson_depth   = int(wake_inputs_list[0].get('free_wake_anderson_depth', 5))
+    anderson_damping = float(G[free_idx[0]].relax)
+    history          = {'x': [], 'g': []}
+
     converged = False
     for n in range(max_iter):
         V_ind1 = compute_V_ind(grids, grids)
@@ -265,18 +279,31 @@ def free_wake(rotor, wake_inputs, conditions):
             r_pred[i] = _pseudoimplicit_update(G[i], grids[i], V_ind1[i])
 
         V_ind2 = compute_V_ind(r_pred, r_pred)
-        residuals = {}
-        new_grids = list(grids)
+        r_raw = {}
         for i in free_idx:
-            gi    = G[i]
-            V_avg = 0.5*(V_ind1[i] + V_ind2[i])
-            r_new = _pseudoimplicit_update(gi, grids[i], V_avg)
-            r_new = gi.relax*r_new + (1.0-gi.relax)*grids[i]
-            residuals[i] = np.sqrt(np.mean((r_new[gi.valid_cp] - grids[i][gi.valid_cp])**2)) / gi.R if np.any(gi.valid_cp) else 0.0
-            new_grids[i] = r_new
+            gi       = G[i]
+            V_avg    = 0.5*(V_ind1[i] + V_ind2[i])
+            r_raw[i] = _pseudoimplicit_update(gi, grids[i], V_avg)
+
+        # Residual is the RAW fixed-point step (pre-mix) -- same convention as Gamma_b's
+        # residual_Gamma_b, measuring whether the underlying map itself has settled,
+        # independent of what Anderson does with that residual.
+        residuals = {i: np.sqrt(np.mean((r_raw[i][G[i].valid_cp] - grids[i][G[i].valid_cp])**2)) / G[i].R
+                     if np.any(G[i].valid_cp) else 0.0 for i in free_idx}
+        residual  = max(residuals.values())
+
+        x      = np.concatenate([grids[i].ravel()             for i in free_idx])
+        g_flat = np.concatenate([(r_raw[i] - grids[i]).ravel() for i in free_idx])
+        x_new  = _anderson_mix(x, g_flat, history, anderson_depth, anderson_damping)
+
+        new_grids = list(grids)
+        offset    = 0
+        for i in free_idx:
+            size          = grids[i].size
+            new_grids[i]  = x_new[offset:offset + size].reshape(grids[i].shape)
+            offset       += size
         grids = new_grids
 
-        residual = max(residuals.values())
         if all(residuals[i] < G[i].tol for i in free_idx):
             converged = True
             break
