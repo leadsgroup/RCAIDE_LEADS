@@ -281,10 +281,8 @@ def free_wake(rotor, wake_inputs, conditions):
             converged = True
             break
 
-    tags = ', '.join(G[i].tag for i in free_idx)
-    if converged:
-        print(f"[free_wake] {tags}: converged after {n+1} iteration(s), residual = {residual:.3e}")
-    else:
+    if not converged:
+        tags = ', '.join(G[i].tag for i in free_idx)
         print(f"[free_wake] {tags}: did NOT converge after {max_iter} iteration(s), residual = {residual:.3e}")
 
     #-----------------------------------

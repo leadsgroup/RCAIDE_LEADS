@@ -361,10 +361,7 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
       if diverged:
           break   # stop the outer CT loop too -- no point continuing once it has blown up
 
-      if conv1:
-          for s in S:
-              print(f"{s.tag}: Gamma_b converged in {it1+1} iteration(s), residual = {s.residual_Gamma_b:.3e}")
-      else:
+      if not conv1:
           for s in S:
               if stalled:
                   print(f"{s.tag}: Gamma_b stalled (no improvement in {STALL_PATIENCE} iterations) after "
@@ -397,9 +394,6 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
 
           if all_conv:
               conv = True
-              for s in S:
-                  if s.CT_iter:
-                      print(f"{s.tag}: CT converged in {it+1} outer iteration(s), residual = {s.residual_CT:.3e}")
               break
 
           for s in S:
