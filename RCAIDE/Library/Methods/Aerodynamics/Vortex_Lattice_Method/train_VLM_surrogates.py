@@ -46,13 +46,6 @@ def train_VLM_surrogates(aerodynamics, vehicle,aerostructural_analyses=None):
     """
  
     Mach          = aerodynamics.training.Mach
-
-    # Skip supersonic training if the vehicle is known to stay subsonic.
-    design_mach = getattr(vehicle.flight_envelope, 'design_mach_number', None)
-    if design_mach is not None and design_mach < aerodynamics.surrogates.subsonic_smoothing_max and np.any(Mach >= 1.0):
-        Mach = Mach[Mach < 1.0]
-        aerodynamics.training.Mach = Mach
-
     training      = aerodynamics.training
     sub_len       = int(sum(Mach<1.))
     sub_Mach      = Mach[:sub_len]
