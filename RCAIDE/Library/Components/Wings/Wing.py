@@ -207,6 +207,8 @@ class Wing(Component):
    
         self.structural                             = Data()  
         self.structural.rib                         = False
+        self.structural.front_spar_percent_chord    = 0.1
+        self.structural.rear_spar_percent_chord     = 0.6
         self.structural.material                    = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
         self.structural.front_spar                  = Data() 
         self.structural.front_spar.type             = 'Rectangular'
