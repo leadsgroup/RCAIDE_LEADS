@@ -142,7 +142,7 @@ class Athena_Vortex_Lattice(Aerodynamics):
         self.process.compute                       = compute
         
 
-    def initialize(self, vehicle, aerostructures=None):  
+    def initialize(self, vehicle, aerostructural_analyses = None):  
         use_surrogate   = self.settings.use_surrogate  
 
         # If we are using the surrogate
