@@ -103,6 +103,7 @@ modules = [
     'Verification/derivatives/test_vortex_lattice_jax.py',
     'Verification/derivatives/test_solids_jax.py',
     'Verification/derivatives/test_segment_initialize_jax.py',
+    'Verification/derivatives/test_segment_links_jax.py',
     'Verification/solver_numerics/test_segment_layout_vehicles.py',
     'Verification/solver_numerics/test_solver_layout_io.py',
     'Verification/framework_core/test_data_copy_values.py',
