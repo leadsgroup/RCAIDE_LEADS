@@ -191,7 +191,8 @@ def evaluate_segment(segment, x, paths, values):
 
 
 def set_up_segment(segment, x):
-    """Sets up a segment and evaluates it once at the unknowns x, as the mission leaves it at its solution."""
+    """Sets up a segment in its own configuration and evaluates it once at the unknowns x, as the mission leaves it."""
+    apply_configuration(segment.analyses.vehicle, segment.configuration)
     segment.process.initialize(segment)
     set_unknowns(segment.state.unknowns, segment.state.unknowns, x)
     segment.process.iterate(segment)
