@@ -20,7 +20,8 @@ from RCAIDE.Framework.Optimization.Common import helper_functions as help_fun
 # ----------------------------------------------------------------------
 #  Something that should become a class at some point
 # ---------------------------------------------------------------------- 
-def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, iter =200, tolerance = 1e-6, pop_size =  10 , prob_seed = None ):  
+def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, iter =200, tolerance = 1e-6, pop_size =  10 , prob_seed = None,
+                objective_gradient = None, equality_jacobian = None, inequality_jacobian = None ):  
     """ This converts your RCAIDE Nexus problem into a SciPy optimization problem and solves it
         SciPy has many algorithms, they can be switched out by using the solver input. 
 
@@ -34,6 +35,9 @@ def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, ite
         problem                   [nexus()]
         solver                    [str]
         sense_step                [float]
+        objective_gradient        [function of the scaled inputs, SLSQP only; finite differences if None]
+        equality_jacobian         [function of the scaled inputs, SLSQP only; finite differences if None]
+        inequality_jacobian       [function of the scaled inputs, SLSQP only; finite differences if None]
 
         Outputs:
         outputs                   [list]
@@ -74,6 +78,7 @@ def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, ite
     # Finalize problem statement and run
     if solver=='SLSQP':
         outputs = sp.optimize.fmin_slsqp(wrapper,x,f_eqcons=problem.equality_constraint,f_ieqcons=problem.inequality_constraint,bounds=bnds,\
+                                         fprime=objective_gradient,fprime_eqcons=equality_jacobian,fprime_ieqcons=inequality_jacobian,\
                                          iter=iter, epsilon = sense_step, acc  = tolerance, full_output=True,  iprint=0)
     elif solver == 'differential_evolution':
         # Define constraints as a tuple of nonlinear constraints 

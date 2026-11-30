@@ -27,7 +27,7 @@ class Numerics(Conditions):
         which package backs the "optimize" dispatch
 
         - self.mission_solver.jacobian can be set to "finite_difference" or "compiled"
-        (root_finder only, needs JAX)
+        (root_finder, or optimize with scipy SLSQP; needs JAX and the network solved with the mission)
 
         - aerodynamics-propulsion coupling, used only by networks with 
         aero_propulsion_coupling enabled, i.e. wing-to-propeller coupling is enabled

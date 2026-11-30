@@ -8,7 +8,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import  Units, Data
+from RCAIDE.Framework.Core import  Units, Data, array_namespace
 from RCAIDE.Framework.Optimization.Packages.scipy import scipy_setup
 from RCAIDE.Framework.Optimization.Packages.pyopt import pyopt_setup
 from RCAIDE.Framework.Optimization.Common  import Nexus
@@ -60,6 +60,14 @@ def converge(segment):
         problem  = add_mission_variables(segment, Segment_Layout(segment.state))
         package  = getattr(numerics.mission_solver, 'package', 'scipy')
 
+        # finite differences taken by the optimizer by default, or the segment's compiled derivatives
+        objective_gradient, constraint_jacobian, no_inequality_jacobian = None, None, None
+        if numerics.mission_solver.jacobian == "compiled":
+            objective_gradient, constraint_jacobian, no_inequality_jacobian = compiled_optimizer_derivatives(segment, problem)
+        elif numerics.mission_solver.jacobian != "finite_difference":
+            raise ValueError(f"Unsupported mission_solver.jacobian '{numerics.mission_solver.jacobian}'. Supported "
+                             f"values are 'finite_difference', 'compiled'.")
+
         # Comment suppression of console window output.  
         if numerics.mission_solver.verbose == False:
             devnull = open(os.devnull,'w')
@@ -71,7 +79,10 @@ def converge(segment):
                                                    solver     = numerics.mission_solver.method,
                                                    sense_step = numerics.mission_solver.step_size,
                                                    iter       = numerics.mission_solver.max_evaluations,
-                                                   tolerance  = numerics.mission_solver.tolerance)
+                                                   tolerance  = numerics.mission_solver.tolerance,
+                                                   objective_gradient  = objective_gradient,
+                                                   equality_jacobian   = constraint_jacobian,
+                                                   inequality_jacobian = no_inequality_jacobian)
                 # leave the segment at the returned solution, not the optimizer's last evaluated point (as the pyopt branch does)
                 problem.evaluate(outputs[0])
 
@@ -208,12 +219,18 @@ def segment_soft_max_power(segment, sharpness=30.0):
     the peak and exceeds it by at most log(n_points)/p. sharpness is in e-foldings across the segment's power
     spread; a segment at constant power is scaled by its peak instead.
     """
-    power  = np.ravel(segment.state.conditions.energy.outputs.power.propulsive)
-    peak   = np.max(power)
-    spread = peak - np.min(power)
-    scale  = spread if spread > 0 else max(abs(peak), 1.0)
+    return float(soft_max_power(segment.state.conditions.energy.outputs.power.propulsive, sharpness))
+
+
+def soft_max_power(power, sharpness=30.0):
+    """segment_soft_max_power of the propulsive power array, on NumPy or JAX."""
+    xp     = array_namespace(power)
+    power  = xp.ravel(power)
+    peak   = xp.max(power)
+    spread = peak - xp.min(power)
+    scale  = xp.where(spread > 0, spread, xp.maximum(xp.abs(peak), 1.0))
     p      = sharpness / scale
-    return float(peak + np.log(np.sum(np.exp(p * (power - peak)))) / p)
+    return peak + xp.log(xp.sum(xp.exp(p * (power - peak)))) / p
 
 
 def iterate_root_finder(unknowns, segment, layout):
@@ -273,9 +290,9 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
     """
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, residual_of_inputs
 
-    if segment.state.numerics.network_solver.type is not None:
-        raise ValueError(f"{segment.tag}: the compiled Jacobian needs the network solved with the mission "
-                         f"(numerics.network_solver.type = None)")
+    reason = compiled_jacobian_unavailable(segment)
+    if reason:
+        raise ValueError(f"{segment.tag}: the compiled Jacobian needs {reason}")
     compiled, inputs = compile_segment(segment)
     lower, upper     = unknown_bounds(segment)
 
@@ -290,6 +307,74 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
         jacobian = np.asarray(compiled.jacobian(reflect_into_bounds(x, lower, upper), inputs))
         return jacobian * (reflection_slope(x, lower, upper) * unknown_scale)[None, :] / residual_scale[:, None]
     return scaled_jacobian
+
+
+def compiled_optimizer_derivatives(segment, problem):
+    """
+    The derivatives SLSQP takes for the segment's problem, from the segment's compiled residual in place of one
+    residual evaluation per unknown: the gradient of the scaled objective and the Jacobian of the scaled residuals.
+
+    Inputs:
+       segment, problem                 segment and its problem, as built by add_mission_variables
+
+    Outputs:
+       objective_gradient(x_scaled)     d(objective / objective scale) / d(x_scaled), shape (unknowns)
+       constraint_jacobian(x_scaled)    d(residual / residual_scale) / d(x_scaled), shape (residuals, unknowns)
+       no_inequality_jacobian(x_scaled) the problem has no inequality constraints, shape (0, unknowns)
+    """
+    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, residual_of_inputs
+
+    reason = compiled_jacobian_unavailable(segment)
+    if reason:
+        raise ValueError(f"{segment.tag}: the compiled Jacobian needs {reason}")
+    compiled, inputs = compile_segment(segment)
+    statement        = problem.optimization_problem
+    unknown_scale    = np.array(statement.inputs[:, 4], dtype=float)
+    residual_scale   = np.array(statement.constraints[:, 3], dtype=float)
+    objective_name   = statement.objective[0][0]
+    objective_scale  = float(statement.objective[0][1]) * float(statement.objective[0][2])
+
+    # the compiled residual takes the unknowns and returns the residuals in the optimizer's order: checked once on NumPy
+    unknowns = problem.layout.buffer[problem.unknown_slice].copy()
+    expected = segment_residual(unknowns, segment, problem.layout, problem.unknown_slice, problem.residual_slice)
+    computed = residual_of_inputs(segment, unknowns, compiled.paths, list(inputs))
+    if computed.shape != expected.shape or not np.allclose(computed, expected, rtol=1e-9, atol=1e-12):
+        raise ValueError(f"{segment.tag}: the compiled residual does not reproduce the solver's residual")
+
+    # the objective as a function of the state arrays it reads
+    power = 'state.conditions.energy.outputs.power.propulsive'
+    if objective_name == 'energy_consumed':
+        function, paths = energy_consumed, ('state.numerics.time.integrate', power)
+    elif objective_name == 'maximum_power':
+        function, paths = soft_max_power, (power,)
+    else:
+        function, paths = None, ()
+
+    def objective_gradient(x_scaled):
+        if function is None:
+            return np.zeros(len(unknown_scale))
+        gradient = np.asarray(compiled.state_gradient(x_scaled * unknown_scale, inputs, function, paths))
+        return gradient * unknown_scale / objective_scale
+    def constraint_jacobian(x_scaled):
+        jacobian = np.asarray(compiled.jacobian(x_scaled * unknown_scale, inputs))
+        return jacobian * unknown_scale[None, :] / residual_scale[:, None]
+    def no_inequality_jacobian(x_scaled):
+        return np.zeros((0, len(unknown_scale)))
+    return objective_gradient, constraint_jacobian, no_inequality_jacobian
+
+
+def compiled_jacobian_unavailable(segment):
+    """What the segment's solver lacks to take compiled derivatives (mission_solver.jacobian = "compiled"), or an
+    empty string when it can take them."""
+    numerics = segment.state.numerics
+    if numerics.network_solver.type is not None:
+        return "the network solved with the mission (numerics.network_solver.type = None)"
+    if numerics.mission_solver.type == "optimize":
+        if getattr(numerics.mission_solver, 'package', 'scipy') != "scipy" or numerics.mission_solver.method != "SLSQP":
+            return "the scipy SLSQP optimizer (mission_solver.package = 'scipy', mission_solver.method = 'SLSQP')"
+        if is_single_point(segment):
+            return "a segment over a time interval: a single-point segment solves its network apart"
+    return ""
 
 
 def reflect_into_bounds(x, lower, upper):
@@ -369,11 +454,7 @@ def add_mission_variables(segment, layout):
     nexus                        = Segment_Problem()
     optimization_problem         = Data()
 
-    single_pt_seg = (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Altitude) or\
-                    (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Altitude_AVL_Trimmed) or \
-                    (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Altitude_No_Propulsion) or \
-                    (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Throttle)
-    network = segment.state.numerics.network_solver.type is None and not single_pt_seg
+    network = segment.state.numerics.network_solver.type is None and not is_single_point(segment)
     unknown_slice, residual_slice = solver_slices(layout, network)
     len_inputs    = unknown_slice.stop - unknown_slice.start
     len_residuals = residual_slice.stop - residual_slice.start
@@ -514,12 +595,19 @@ def segment_energy_consumed(segment):
     """Total propulsive energy consumed over the segment [J], or 0 for a single-point
     segment (one control point, no time interval to integrate over).
     """
-    SPS = RCAIDE.Framework.Mission.Segments.Single_Point
-    single_point_types = (SPS.Set_Speed_Set_Altitude, SPS.Set_Speed_Set_Altitude_AVL_Trimmed,
-                           SPS.Set_Speed_Set_Altitude_No_Propulsion, SPS.Set_Speed_Set_Throttle)
-    if type(segment) in single_point_types:
+    if is_single_point(segment):
         return 0.0
+    return float(energy_consumed(segment.state.numerics.time.integrate, segment.state.conditions.energy.outputs.power.propulsive))
 
-    power = segment.state.conditions.energy.outputs.power.propulsive
-    I     = segment.state.numerics.time.integrate
-    return float(np.dot(I, power)[-1][0])  
+
+def energy_consumed(integrate, power):
+    """The propulsive power integrated to the last control point, on NumPy or JAX."""
+    xp = array_namespace(integrate, power)
+    return xp.dot(integrate, power)[-1][0]
+
+
+def is_single_point(segment):
+    """True for the single-point segment types, which have no time interval and solve their network apart."""
+    single_point = RCAIDE.Framework.Mission.Segments.Single_Point
+    return type(segment) in (single_point.Set_Speed_Set_Altitude, single_point.Set_Speed_Set_Altitude_AVL_Trimmed,
+                             single_point.Set_Speed_Set_Altitude_No_Propulsion, single_point.Set_Speed_Set_Throttle)  
