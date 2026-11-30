@@ -94,12 +94,20 @@ def write_training_numbers(vehicle, numbers):
     return
 
 
-def table_number_cotangents(owner, compiled, weights):
+def table_number_cotangents(owner, compiled, weights, rank_tolerance=1e-12):
     """
     dJ/d(training numbers) for several outputs, each given as dJ/d(tables) {table key: array}: one linearization of
-    the training, and its backward pass for one output after another, so the working memory is that of one output.
-    Only the tables with a nonzero weight in some output are differentiated, so the backward pass skips the flow cases
-    behind the others (the deflected control surfaces of a mission that deflects none).
+    the training, and its backward pass for one independent combination of the outputs' weights after another, so the
+    working memory is that of one pass. Outputs whose weights are combinations of the others' (a fuel margin and the
+    fuel burned) add no pass: the weights are split into their independent directions (singular value decomposition),
+    each is passed back once, and the outputs are recombined. Only the tables with a nonzero weight in some output are
+    differentiated, so the backward pass skips the flow cases behind the others (the deflected control surfaces of a
+    mission that deflects none).
+
+    Parameters
+    ----------
+    rank_tolerance : float
+        Directions of the weights with a singular value below this fraction of the largest are dropped.
 
     Returns
     -------
@@ -127,12 +135,27 @@ def table_number_cotangents(owner, compiled, weights):
         return tuple(jnp.asarray(training[key]) for key in keys)
 
     values, pullback = jax.vjp(tables, [jnp.asarray(value) for value in original])
-    cotangents = []
-    for w in weights:
-        # the weights of this output, zero for the tables it does not reach
-        weight     = tuple(jnp.broadcast_to(jnp.asarray(w.get(key, 0.), dtype=float), value.shape) for key, value in zip(keys, values))
+
+    # the weights of every output as one row each, zero for the tables an output does not reach
+    shapes = [value.shape for value in values]
+    sizes  = [int(np.prod(shape)) for shape in shapes]
+    rows   = np.array([np.concatenate([np.ravel(np.broadcast_to(np.asarray(w.get(key, 0.), dtype=float), shape)) for key, shape in zip(keys, shapes)])
+                       for w in weights])
+
+    # rows = left * strengths * directions: one backward pass per independent direction
+    left, strengths, directions = np.linalg.svd(rows, full_matrices=False)
+    rank   = int(np.sum(strengths > rank_tolerance * strengths[0]))
+    passed = []
+    for direction in directions[:rank]:
+        parts      = np.split(direction, np.cumsum(sizes)[:-1])
+        weight     = tuple(jnp.asarray(part.reshape(shape)) for part, shape in zip(parts, shapes))
         gradients, = pullback(weight)
-        cotangents.append([np.asarray(gradient) for gradient in gradients])
+        passed.append([np.asarray(gradient) for gradient in gradients])
+
+    # each output is its combination of the directions
+    cotangents = []
+    for n in range(len(weights)):
+        cotangents.append([sum(left[n, j] * strengths[j] * passed[j][i] for j in range(rank)) for i in range(len(original))])
     return cotangents
 
 
