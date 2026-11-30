@@ -288,6 +288,7 @@ def evaluate_design(problem, design, derivatives=True):
             if value_at(model, path) != value:
                 raise ValueError(f"{path}: the setup computes this value ({value} written, {value_at(model, path)} after the setup)")
 
+    set_mission_jacobian(problem)
     for mission in problem.missions.values():
         mission.evaluate()
     outputs = {name: float(value) for name, value in problem.outputs(problem.missions).items()}
@@ -301,6 +302,24 @@ def evaluate_design(problem, design, derivatives=True):
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
     return result
+
+
+def set_mission_jacobian(problem):
+    """
+    The Jacobian the root finder of each segment solves with: the segment's compiled residual gives it for the
+    derivative methods that compile that residual anyway ('mission_derivative' and 'reverse'), and finite differences
+    for 'finite_difference', which then runs without JAX from end to end. Only segments solved by the root finder
+    with their network take it: the 'optimize' solver does not read this setting, and a network solved apart from the
+    mission is not in the compiled residual.
+    """
+    compiled = problem.derivative_method in ('mission_derivative', 'reverse')
+    for mission in problem.missions.values():
+        for segment in mission.segments.values():
+            numerics = segment.state.numerics
+            if numerics.mission_solver.type == 'root_finder':
+                together = numerics.network_solver.type is None
+                numerics.mission_solver.jacobian = 'compiled' if compiled and together else 'finite_difference'
+    return
 
 
 def forward_derivatives(problem, design, outputs, first_evaluation):
