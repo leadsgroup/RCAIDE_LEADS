@@ -60,9 +60,7 @@ class Design_Problem(Data):
     A variable must be a float that a component or a mission segment class declares, that the setup does not
     compute, and that changes the missions or the outputs. check_design_problem refuses any other path.
 
-    Derivatives are forward, one pass per variable: with the mission derivative each pass differences the setup at
-    two moved designs and solves the linear system of every segment, without solving the missions again; with finite
-    differences each pass solves the missions at the two moved designs.
+    'mission_derivative' and 'finite_difference' take one pass per variable; 'reverse' takes one pass per output.
     """
     def __defaults__(self):
         self.vehicle           = None
@@ -111,7 +109,10 @@ def check_design_problem(problem):
     from RCAIDE.Library.Mission.Common.Pre_Process import undeclared_vehicle_paths
 
     model = Data(vehicle=problem.vehicle, missions=problem.missions)
-    paths = [variable[0] for variable in problem.variables]
+    for variable in problem.variables:
+        if len(variable) != 5:
+            raise ValueError(f"{variable}: a variable is [path, initial, lower bound, upper bound, scale]")
+    paths = [path for path, initial, lower, upper, scale in problem.variables]
     for path in paths:
         check_variable_path(model, path)
 
@@ -266,10 +267,7 @@ def evaluate_design(problem, design, derivatives=True):
         result.outputs       {output name: value}
         result.derivatives   {output name: array, one entry per variable in the order of problem.variables}
     """
-    # imported here: the mission solver itself imports the optimization package
-    from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
-
-    from .reverse_derivatives import reverse_derivatives, training_analysis
+    from .reverse_derivatives import reverse_derivatives
 
     if problem.derivative_method not in ('mission_derivative', 'finite_difference', 'reverse'):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
@@ -290,6 +288,7 @@ def evaluate_design(problem, design, derivatives=True):
             if value_at(model, path) != value:
                 raise ValueError(f"{path}: the setup computes this value ({value} written, {value_at(model, path)} after the setup)")
 
+    set_mission_jacobian(problem)
     for mission in problem.missions.values():
         mission.evaluate()
     outputs = {name: float(value) for name, value in problem.outputs(problem.missions).items()}
@@ -300,7 +299,43 @@ def evaluate_design(problem, design, derivatives=True):
 
     if problem.derivative_method == 'reverse':
         result.derivatives = reverse_derivatives(problem, design, outputs)
-        return result
+    else:
+        result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
+    return result
+
+
+def set_mission_jacobian(problem):
+    """
+    The Jacobian the root finder of each segment solves with: the segment's compiled residual gives it for the
+    derivative methods that compile that residual anyway ('mission_derivative' and 'reverse'), and finite differences
+    for 'finite_difference', which then runs without JAX from end to end. Only segments solved by the root finder
+    with their network take it: the 'optimize' solver does not read this setting, and a network solved apart from the
+    mission is not in the compiled residual.
+    """
+    compiled = problem.derivative_method in ('mission_derivative', 'reverse')
+    for mission in problem.missions.values():
+        for segment in mission.segments.values():
+            numerics = segment.state.numerics
+            if numerics.mission_solver.type == 'root_finder':
+                together = numerics.network_solver.type is None
+                numerics.mission_solver.jacobian = 'compiled' if compiled and together else 'finite_difference'
+    return
+
+
+def forward_derivatives(problem, design, outputs, first_evaluation):
+    """
+    Derivatives of every output with respect to every variable, one central difference per variable: the two moved
+    copies set up at the design moved up and down by one step, then moved along the mission derivative of every
+    segment's converged state ('mission_derivative') or solved again ('finite_difference').
+
+    Returns
+    -------
+    derivatives : dict
+        {output name: array, one entry per variable in the order of problem.variables}
+    """
+    # imported here: the mission solver itself imports the optimization package
+    from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import training_analysis
 
     # the moved copies train their own surrogates (a reverse derivative may have left them holding the design's)
     for moved in problem.moved_models.values():
@@ -309,11 +344,11 @@ def evaluate_design(problem, design, derivatives=True):
             if owner is not None:
                 owner.settings.train_surrogates = True
 
-    result.derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
+    derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
     plus, minus        = problem.moved_models.plus, problem.moved_models.minus
     for index, variable in enumerate(problem.variables):
-        path = variable[0]
-        step = problem.relative_steps.get(path, problem.relative_step) * variable[4]
+        path, initial, lower, upper, scale = variable
+        step = problem.relative_steps.get(path, problem.relative_step) * scale
         for moved, move in ((plus, +step), (minus, -step)):
             moved_design       = dict(design)
             moved_design[path] = design[path] + move
@@ -341,13 +376,13 @@ def evaluate_design(problem, design, derivatives=True):
         plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.missions).items()}
         minus_outputs = {name: float(value) for name, value in problem.outputs(minus.missions).items()}
         for name in outputs:
-            result.derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
-            if result.derivatives[name][index] != 0:
+            derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
+            if derivatives[name][index] != 0:
                 changed = True
 
         if first_evaluation and not changed:
             raise ValueError(f"{path}: a step of this value changes no mission state and no output")
-    return result
+    return derivatives
 
 
 def sweep_relative_steps(problem, design, relative_steps):
@@ -372,7 +407,7 @@ def sweep_relative_steps(problem, design, relative_steps):
     sweep  = {}
     try:
         for relative_step in relative_steps:
-            problem.relative_steps = {variable[0]: relative_step for variable in problem.variables}
+            problem.relative_steps = {path: relative_step for path, initial, lower, upper, scale in problem.variables}
             sweep[relative_step]   = evaluate_design(problem, design).derivatives
     finally:
         problem.relative_steps = stored
@@ -415,10 +450,10 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
         solution.history     one Data(design, outputs) per design evaluated, in order
         solution.optimizer   the SciPy result
     """
-    paths   = [variable[0] for variable in problem.variables]
-    scales  = np.array([variable[4] for variable in problem.variables], dtype=float)
-    x0      = np.array([variable[1] for variable in problem.variables], dtype=float) / scales
-    bounds  = [(variable[2] / variable[4], variable[3] / variable[4]) for variable in problem.variables]
+    paths   = [path for path, initial, lower, upper, scale in problem.variables]
+    scales  = np.array([scale for path, initial, lower, upper, scale in problem.variables], dtype=float)
+    x0      = np.array([initial for path, initial, lower, upper, scale in problem.variables], dtype=float) / scales
+    bounds  = [(lower / scale, upper / scale) for path, initial, lower, upper, scale in problem.variables]
     history = []
     last    = Data(x=None, result=None)
 

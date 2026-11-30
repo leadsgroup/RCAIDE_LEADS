@@ -5,72 +5,28 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import array_namespace
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.solve_offdesign_matching_jax import solve_offdesign_matching_jax, robust_states_from_points
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.offdesign_matching_terms import (
+    mass_flow_parameter, nozzle_state, constant_efficiency_pressure_ratio, exit_area, flight_terms, reference_terms)
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching import (
     pack_design_constants, pack_reference_point, solve_turbofan_offdesign_robust, DESIGN_CONSTANT_FIELDS, REFERENCE_POINT_FIELDS)
-
-import numpy as np
 
 # matching quantities carried between iterations, as named in the robust solver's result
 STATE_FIELDS = ['tau_f', 'tau_tL', 'pi_tL', 'alpha', 'mass_flow_rate']
 STATE_SIZE   = len(STATE_FIELDS)
 
-# ----------------------------------------------------------------------------------------------------------------------
-#  Pieces of the matching equations, as in solve_turbofan_offdesign_kernel, with its branches as where
-# ----------------------------------------------------------------------------------------------------------------------
-def mass_flow_parameter(mach_number, gamma, gas_constant, xp):
-    """Mass flow parameter of a stream at a Mach number."""
-    return xp.sqrt(gamma / gas_constant) * mach_number * (1 + (gamma - 1) / 2 * mach_number ** 2) ** (-(gamma + 1) / (2 * (gamma - 1)))
-
-def nozzle_state(pressure_ratio, gamma, xp):
-    """Exit static-to-ambient pressure ratio and exit Mach number of a nozzle: no flow, subsonic or choked."""
-    critical_ratio = ((gamma + 1) / 2) ** (gamma / (gamma - 1))
-    subsonic_mach  = xp.sqrt(2 / (gamma - 1) * (xp.maximum(pressure_ratio, 1.0) ** ((gamma - 1) / gamma) - 1))
-    exit_ratio     = xp.where(pressure_ratio < critical_ratio, 1.0, pressure_ratio / critical_ratio)
-    exit_mach      = xp.where(pressure_ratio < 1.0, 0.0, xp.where(pressure_ratio < critical_ratio, subsonic_mach, 1.0))
-    return exit_ratio, exit_mach
-
-def constant_efficiency_pressure_ratio(temperature_ratio, efficiency, gamma, xp):
-    """Compressor pressure ratio from its temperature ratio at constant efficiency."""
-    return xp.maximum(1 + efficiency * (temperature_ratio - 1), 1e-6) ** (gamma / (gamma - 1))
-
-def exit_area(mass_flow_rate, static_pressure, static_temperature, gas_constant, gamma, mach_number, xp):
-    """Nozzle exit area passing a mass flow at its exit state; a zero Mach number is replaced to keep it finite."""
-    mach_number = xp.where(mach_number > 0, mach_number, 1.0)
-    stagnation_pressure    = static_pressure * (1 + (gamma - 1) / 2 * mach_number ** 2) ** (gamma / (gamma - 1))
-    stagnation_temperature = static_temperature * (1 + (gamma - 1) / 2 * mach_number ** 2)
-    return mass_flow_rate * xp.sqrt(stagnation_temperature) / (stagnation_pressure * mass_flow_parameter(mach_number, gamma, gas_constant, xp))
-
 def unpack(design, reference):
     """Packed design constants and reference point as named floats."""
-    d = dict(zip(['gamma_c', 'gamma_t', 'cpc', 'cpt', 'pi_dmax', 'fuel_heating_value', 'eta_b', 'pi_b', 'pi_tH', 'tau_tH',
-                  'pi_n', 'pi_fn', 'eta_cH', 'eta_f', 'eta_f_alone', 'fan_temperature_rise_fraction', 'eta_tL',
-                  'shaft_work_specific_design'], list(design)))
-    r = dict(zip(['M0', 'T0', 'P0', 'Tt4', 'tau_f', 'tau_tL', 'pi_tL', 'alpha', 'pi_cH', 'tau_cH', 'pi_f', 'M19', 'M9', 'm0'],
-                 list(reference)))
+    d = dict(zip(DESIGN_CONSTANT_FIELDS, list(design)))
+    r = dict(zip(REFERENCE_POINT_FIELDS, list(reference)))
     return d, r
 
-def flight_terms(M0, T0, Tt4, d, xp):
-    """Ram, inlet and burner terms set by the flight condition and the combustor exit temperature."""
-    tau_r      = 1 + (d['gamma_c'] - 1) / 2 * M0 ** 2
-    pi_r       = tau_r ** (d['gamma_c'] / (d['gamma_c'] - 1))
-    supersonic = M0 > 1
-    eta_r      = xp.where(supersonic, 1 - 0.075 * xp.where(supersonic, M0 - 1, 1.0) ** 1.35, 1.0)
-    pi_d       = d['pi_dmax'] * eta_r
-    tau_lambda = d['cpt'] * Tt4 / (d['cpc'] * T0)
-    return tau_r, pi_r, pi_d, tau_lambda
-
-def reference_terms(d, r):
-    """The same terms at the reference point (inputs themselves when the design is a JAX input)."""
-    xp          = array_namespace(r['M0'], d['gamma_c'])
-    tau_rR      = 1 + (d['gamma_c'] - 1) / 2 * r['M0'] ** 2
-    pi_rR       = tau_rR ** (d['gamma_c'] / (d['gamma_c'] - 1))
-    supersonic  = r['M0'] > 1
-    eta_rR      = xp.where(supersonic, 1 - 0.075 * xp.where(supersonic, r['M0'] - 1, 1.0) ** 1.35, 1.0)
-    pi_dR       = d['pi_dmax'] * eta_rR
-    tau_lambdaR = d['cpt'] * r['Tt4'] / (d['cpc'] * r['T0'])
-    return tau_rR, pi_rR, pi_dR, tau_lambdaR
+def turbofan_mass_flow_rate(alpha, P0, Tt4, s, r, xp):
+    """Total mass flow at a bypass ratio, scaled from the reference point by the compressor face pressure and Tt4."""
+    return (r['m0'] * ((1 + alpha) / (1 + r['alpha']))
+            * (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH'])
+            * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6)))
 
 def compressor_and_nozzles(state, inputs, d, r, xp):
     """Compressor, fan and nozzle quantities at a state, shared by one matching step and the outputs."""
@@ -125,20 +81,18 @@ def turbofan_matching_step(state, inputs, design, reference, relaxation_factor=0
     s       = compressor_and_nozzles(state, inputs, d, r, xp)
 
     # bypass ratio and mass flow, then the relaxed fan and low pressure turbine updates
-    alpha_new = r['alpha'] * (r['pi_cH'] / s['pi_cH']) * xp.sqrt(xp.maximum(
-                (s['tau_lambda'] / (s['tau_r'] * tau_f)) / (s['tau_lambdaR'] / (s['tau_rR'] * r['tau_f'])), 1e-12)) * \
-                (mass_flow_parameter(s['M19'], gamma_c, R_c, xp) / mass_flow_parameter(r['M19'], gamma_c, R_c, xp))
-    mass_flow_estimate_new = r['m0'] * ((1 + alpha_new) / (1 + r['alpha'])) * \
-                (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH']) * \
-                xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
-    tau_f_computed = 1 + ((1 - tau_tL) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR'])) * \
-                     ((1 + r['alpha']) / (1 + alpha_new)) * (r['tau_f'] - 1)
+    alpha_new = (r['alpha'] * (r['pi_cH'] / s['pi_cH']) * xp.sqrt(xp.maximum(
+                 (s['tau_lambda'] / (s['tau_r'] * tau_f)) / (s['tau_lambdaR'] / (s['tau_rR'] * r['tau_f'])), 1e-12))
+                 * (mass_flow_parameter(s['M19'], gamma_c, R_c, xp) / mass_flow_parameter(r['M19'], gamma_c, R_c, xp)))
+    mass_flow_estimate_new = turbofan_mass_flow_rate(alpha_new, P0, Tt4, s, r, xp)
+    tau_f_computed = (1 + ((1 - tau_tL) / (1 - r['tau_tL'])) * ((s['tau_lambda'] / s['tau_r']) / (s['tau_lambdaR'] / s['tau_rR']))
+                      * ((1 + r['alpha']) / (1 + alpha_new)) * (r['tau_f'] - 1))
     tau_f_new      = tau_f + relaxation_factor * (tau_f_computed - tau_f)
     tau_tL_new     = 1 - d['eta_tL'] * (1 - pi_tL ** ((gamma_t - 1) / gamma_t))
     collapsed      = (s['M9'] == 0.0) | (s['M19'] == 0.0)
     M9             = xp.where(collapsed, 1.0, s['M9'])
-    pi_tL_computed = r['pi_tL'] * xp.sqrt(tau_tL_new / r['tau_tL']) * \
-                     (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(M9, gamma_t, R_t, xp))
+    pi_tL_computed = (r['pi_tL'] * xp.sqrt(tau_tL_new / r['tau_tL'])
+                      * (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(M9, gamma_t, R_t, xp)))
     pi_tL_new      = pi_tL + relaxation_factor * (pi_tL_computed - pi_tL)
     return (tau_f_new, tau_tL_new, pi_tL_new, alpha_new, mass_flow_estimate_new), collapsed
 
@@ -167,9 +121,7 @@ def turbofan_matching_outputs(state, inputs, design, reference):
     s       = compressor_and_nozzles(state, inputs, d, r, xp)
     V0      = xp.sqrt(gamma_c * R_c * T0) * M0
 
-    mass_flow_rate    = r['m0'] * ((1 + alpha) / (1 + r['alpha'])) * \
-                        (P0 * s['pi_r'] * s['pi_d'] * s['pi_f'] * s['pi_cH']) / (r['P0'] * s['pi_rR'] * s['pi_dR'] * r['pi_f'] * r['pi_cH']) * \
-                        xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+    mass_flow_rate    = turbofan_mass_flow_rate(alpha, P0, Tt4, s, r, xp)
     tau_x             = s['tau_r'] * tau_f * s['tau_cH']
     fuel_to_air_ratio = (s['tau_lambda'] - tau_x) / (d['fuel_heating_value'] * d['eta_b'] / (d['cpc'] * T0) - s['tau_lambda'])
     T9  = (s['tau_lambda'] * d['tau_tH'] * tau_tL / ((s['Pt9_P0'] / s['P9_P0']) ** ((gamma_t - 1) / gamma_t))) * (d['cpc'] / d['cpt']) * T0
@@ -180,8 +132,8 @@ def turbofan_matching_outputs(state, inputs, design, reference):
     V19 = s['M19'] * xp.sqrt(gamma_c * R_c * T19)
     core_mass_flow_rate = mass_flow_rate / (1 + alpha)
     fan_mass_flow_rate  = mass_flow_rate * alpha / (1 + alpha)
-    core_thrust = core_mass_flow_rate * ((1 + fuel_to_air_ratio) * V9 - V0) + \
-                  (P9 - P0) * exit_area(core_mass_flow_rate * (1 + fuel_to_air_ratio), P9, T9, R_t, gamma_t, s['M9'], xp)
+    core_thrust = (core_mass_flow_rate * ((1 + fuel_to_air_ratio) * V9 - V0)
+                   + (P9 - P0) * exit_area(core_mass_flow_rate * (1 + fuel_to_air_ratio), P9, T9, R_t, gamma_t, s['M9'], xp))
     fan_thrust  = fan_mass_flow_rate * (V19 - V0) + (P19 - P0) * exit_area(fan_mass_flow_rate, P19, T19, R_c, gamma_c, s['M19'], xp)
 
     return dict(tau_r = s['tau_r'], pi_r = s['pi_r'], pi_d = s['pi_d'], tau_cH = s['tau_cH'], pi_cH = s['pi_cH'],
@@ -234,17 +186,12 @@ def solve_turbofan_offdesign_jax(design_constants, reference_point, mach_number,
     def residual(flat):
         return step(flat)[0] - flat
 
-    # the robust solver runs on concrete values: the packed design and reference point travel as callback inputs
-    def solve_point(i, values):
-        M0, T0, P0, Tt4, offtake = (value[i] for value in values[:5])
-        packed_design, packed_reference = values[5], values[6]
-        design_point    = Data(zip(DESIGN_CONSTANT_FIELDS, map(float, packed_design)))
-        reference_state = Data(zip(REFERENCE_POINT_FIELDS, map(float, packed_reference)))
-        return solve_turbofan_offdesign_robust(design_point, reference_state, M0, T0, P0, Tt4, packed_design_constants=packed_design,
-                                               packed_reference_point=packed_reference, shaft_power_offtake=offtake)
-    robust_states = robust_states_from_points(solve_point, STATE_FIELDS, STATE_SIZE, n)
+    robust_states = robust_states_from_points(solve_turbofan_offdesign_robust, DESIGN_CONSTANT_FIELDS, REFERENCE_POINT_FIELDS,
+                                              STATE_FIELDS, STATE_SIZE, n)
 
-    initial = jnp.concatenate([value * jnp.ones(n) for value in reference[np.array([4, 5, 6, 7, 13])]])
+    # the reference point values the iteration starts from, one per state field
+    initial_fields = ['tau_f', 'tau_tL', 'pi_tL', 'alpha', 'm0']
+    initial = jnp.concatenate([reference[REFERENCE_POINT_FIELDS.index(field)] * jnp.ones(n) for field in initial_fields])
     flat, matched = solve_offdesign_matching_jax(step, residual, initial, robust_states, inputs + (design, reference), STATE_SIZE, n)
 
     # as in the robust NumPy solver: a combustor exit temperature not above the inlet stagnation temperature has

@@ -4,7 +4,6 @@
 # Created:  Jul 2023, M. Clarke
 import  RCAIDE
 from RCAIDE.Framework.Core import array_namespace
-import  numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Update Thrust

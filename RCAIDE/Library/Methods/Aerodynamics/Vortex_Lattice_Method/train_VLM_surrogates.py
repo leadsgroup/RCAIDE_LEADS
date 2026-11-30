@@ -76,7 +76,7 @@ def train_VLM_supersonic_surrogates(aerodynamics, vehicle):
     sup_Mach      = Mach[sub_len:]
     if len(sup_Mach) > 2:
         training.supersonic  =  train_model(aerodynamics, sup_Mach, vehicle)
-        training.transonic   =  train_trasonic_model(aerodynamics, training.subsonic,training.supersonic,sub_Mach, sup_Mach, vehicle)
+        training.transonic   =  train_transonic_model(aerodynamics, training.subsonic,training.supersonic,sub_Mach, sup_Mach, vehicle)
     return
     
 def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
@@ -205,7 +205,7 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
 
     return training
 
-def train_trasonic_model(aerodynamics, training_subsonic,training_supersonic,sub_Mach, sup_Mach, vehicle): 
+def train_transonic_model(aerodynamics, training_subsonic,training_supersonic,sub_Mach, sup_Mach, vehicle): 
     """Sub function that call methods to run VLM for sample point evaluation. 
     
     Assumptions:
@@ -400,8 +400,13 @@ def sideslip_and_rate_cases(training):
                      [0, 0, p[0], 0], [0, 0, p[1], 0], [0, 0, 0, r[0]], [0, 0, 0, r[1]]])
 
 
-def sideslip_and_rate_conditions(aerodynamics, Mach):
-    """The cases of sideslip_and_rate_cases at each training angle of attack and Mach."""
+def lattice_result_keys():
+    """The results of the vortex lattice that the surrogate training reads."""
+    return ('CLift', 'CDrag_induced', 'CX', 'CY', 'CZ', 'CL', 'CM', 'CN', 'sectional_CLift', 'gamma')
+
+
+def sideslip_and_rate_conditions(aerodynamics, Mach, speed_of_sound=343.):
+    """The cases of sideslip_and_rate_cases at each training angle of attack and Mach, at a speed of sound."""
     AoA      = aerodynamics.training.angle_of_attack
     cases    = sideslip_and_rate_cases(aerodynamics.training)
     n_alpha, n_Mach, n_cases = len(AoA), len(Mach), len(cases)
@@ -412,7 +417,7 @@ def sideslip_and_rate_conditions(aerodynamics, Mach):
     conditions                             = RCAIDE.Framework.Mission.Common.Results()
     conditions.expand_rows(len(Machs),override=False)
     conditions.freestream.mach_number      = Machs
-    conditions.freestream.velocity         = Machs * 343 # speed of sound
+    conditions.freestream.velocity         = Machs * speed_of_sound
     conditions.aerodynamics.angles.alpha   = table[:, 0:1]
     conditions.aerodynamics.angles.beta    = table[:, 1:2]
     conditions.static_stability.pitch_rate = table[:, 2:3]
@@ -421,7 +426,7 @@ def sideslip_and_rate_conditions(aerodynamics, Mach):
     return conditions
 
 
-def sideslip_and_rate_derivatives(aerodynamics, Mach, vehicle, VLM_results):
+def sideslip_and_rate_derivatives(aerodynamics, Mach, vehicle, VLM_results, speed_of_sound=343.):
     """Sideslip and rate derivatives at each training angle of attack and Mach, shape (len(AoA), len(Mach)), from the
     cases of sideslip_and_rate_conditions; rates are about body axes (see compute_lateral_derivatives)."""
     training = aerodynamics.training
@@ -434,7 +439,7 @@ def sideslip_and_rate_derivatives(aerodynamics, Mach, vehicle, VLM_results):
         values = xp.reshape(VLM_results[key], (n_Mach, n_alpha, n_cases)).transpose(1, 0, 2)
         return values[:, :, case] - values[:, :, case + 1]
 
-    V       = Mach * 343
+    V       = Mach * speed_of_sound
     d_beta  = Beta[0] - Beta[1]
     d_q_hat = (q[0] - q[1]) * MAC / (2 * V)
     d_p_hat = (p[0] - p[1]) * b / (2 * V)
@@ -538,8 +543,8 @@ def call_VLM(full_conditions,settings,vehicle,lattice=None,layouts=None):
 
     # The geometry is fixed within this call, so the cases at one Mach number share an influence matrix: they are
     # solved together, one Mach number after another, and put back in the order they were given.
-    keys   = ['CLift', 'CDrag_induced', 'CX', 'CY', 'CZ', 'CL', 'CM', 'CN', 'sectional_CLift', 'gamma']
     mach   = np.asarray(full_conditions.freestream.mach_number)[:,0]
+    keys   = lattice_result_keys()
     parts  = {key: [] for key in keys}
     solved = []
     for value in np.unique(mach):

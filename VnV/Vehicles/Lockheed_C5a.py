@@ -16,7 +16,6 @@ from RCAIDE.Library.Plots                 import *
 import numpy as np  
 from copy import deepcopy
 import matplotlib.pyplot as plt  
-import os
 
 # ----------------------------------------------------------------------------------------------------------------------
 #   Build the Vehicle

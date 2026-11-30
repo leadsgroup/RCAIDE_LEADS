@@ -7,7 +7,6 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
-import RCAIDE
 from RCAIDE.Framework.Core    import  Data, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution       import postprocess_vortex_distribution
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution     import generate_wing_vortex_distribution  
@@ -145,12 +144,7 @@ def generate_aircraft_vortex_distribution(geometry,settings,layouts=None):
     # ---------------------------------------------------------------------------------------
     VD = Data()
 
-    # Panel-geometry fields below are accumulated as plain Python lists of
-    # per-wing/per-fuselage chunks by generate_wing_vortex_distribution() and
-    # generate_fuseform_vortex_distribution() (one list.append() per chunk,
-    # O(1) amortized) and concatenated once at the end of this function --
-    # rather than np.append()-ing onto a growing array on every chunk, which
-    # is an O(total_size) copy each time (O(n^2) total across all chunks).
+    # panel fields are collected as one list entry per wing and fuselage and concatenated once at the end
     CASE_FIELDS = [
         "XAH","YAH","ZAH","XBH","YBH","ZBH",
         "XCH","YCH","ZCH",

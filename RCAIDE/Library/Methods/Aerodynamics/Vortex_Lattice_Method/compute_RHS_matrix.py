@@ -7,10 +7,10 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------   
-import RCAIDE
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Components import Wings
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.extract_wing_collocation_points        import extract_wing_collocation_points
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution        import chordwise_strips
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_wake_induced_velocity import compute_rotor_wake_induced_velocity
 
 # package imports 
@@ -152,11 +152,8 @@ def build_RHS(VD, conditions, settings, aoa_distribution, delta, phi, PSI_distri
     N/A
     """
     xp             = array_namespace(VD.XCH, VD.YCH, VD.ZCH, VD.XBAR, VD.ZBAR, VD.chord_lengths, VD.SLOPE, VD.normals, phi)
-    LE_ind         = VD.leading_edge_indices
     RNMAX          = VD.panels_per_strip
-    leading_edge   = np.flatnonzero(LE_ind[0])
-    strip_lengths  = np.asarray(RNMAX)[0][leading_edge].astype(int)
-    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_lengths)
+    leading_edge, strip_of_panel = chordwise_strips(VD)
 
     # VORLAX frame RHS calculation---------------------------------------------------------
     ALFA   = aoa_distribution

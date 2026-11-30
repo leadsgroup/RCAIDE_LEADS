@@ -3,7 +3,10 @@
 #
 # Created: Aug 2026, M. Clarke
 
+import numpy as np
 import RCAIDE
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import time_profile, write_flight_path
+from RCAIDE.Framework.Core import array_namespace, set_at
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -39,37 +42,36 @@ def initialize_conditions(segment):
     -----
     Incoming fuel is at the tank's bulk liquid temperature, with no chill-down transient.
     """
-    t_initial = segment.state.conditions.frames.inertial.time[0,0]
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = t_nondim * segment.time + t_initial
-    segment.state.conditions.frames.inertial.time[:,0] = time[:,0]
+    # the set time from the segment's start time
+    write_flight_path(segment, time=time_profile(segment, segment.time))
 
+    # each fuel tank fills toward its target mass at the set rate, or at 1.2 times the rate that reaches it in the
+    # segment's time
     vehicle = segment.analyses.vehicle
     for network in vehicle.networks:
         for source in network.sources:
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
                 tank_conditions = segment.state.conditions.energy.sources[source.tag]
-
-                # Segment chaining runs after initialization, so read the previous segment's end state directly
                 if segment.state.initials.keys():
                     m_l_current = segment.state.initials.conditions.energy.sources[source.tag].fuel_mass[-1,0]
                 else:
                     m_l_current = tank_conditions.fuel_mass[0,0]
-
+                xp = array_namespace(m_l_current, source.design_full_liquid_mass, source.fuel.mass_properties.mass, segment.time)
                 if segment.refuel_target_fill_fraction is not None:
                     target_mass = segment.refuel_target_fill_fraction * source.design_full_liquid_mass
-                elif source.fuel.mass_properties.mass > 0:
-                    target_mass = min(source.fuel.mass_properties.mass, source.design_full_liquid_mass)
                 else:
-                    target_mass = source.design_full_liquid_mass
-
+                    # the fuel set on the tank, at most a full tank; a full tank when none is set
+                    target_mass = xp.where(source.fuel.mass_properties.mass > 0,
+                                           xp.minimum(source.fuel.mass_properties.mass, source.design_full_liquid_mass),
+                                           source.design_full_liquid_mass)
                 if segment.nominal_fill_rate is not None:
                     fill_rate = segment.nominal_fill_rate
                 else:
-                    naive_rate = max(0.0, target_mass - m_l_current) / segment.time
-                    fill_rate  = 1.2 * naive_rate
-
-                tank_conditions.refuel_mass_flow_rate[:,0] = fill_rate
-                tank_conditions.refuel_target_mass[:,0]    = target_mass
-
+                    fill_rate = 1.2 * xp.maximum(0.0, target_mass - m_l_current) / segment.time
+                # NumPy keeps plain floats (the type of a value is structure for the compiled residual)
+                if xp is np:
+                    target_mass, fill_rate = float(target_mass), float(fill_rate)
+                tank_conditions.refuel_mass_flow_rate = set_at(tank_conditions.refuel_mass_flow_rate, np.s_[:,0], fill_rate)
+                tank_conditions.refuel_target_mass    = set_at(tank_conditions.refuel_target_mass, np.s_[:,0], target_mass)
     return
+

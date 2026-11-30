@@ -8,13 +8,10 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports 
 import RCAIDE
-from RCAIDE.Framework.Core  import Units ,  Data
+from RCAIDE.Framework.Core  import Units 
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Common import design_fuel_cell
 
 # python imports
-import numpy as np
-from copy import deepcopy
-import os
 # ----------------------------------------------------------------------------------------------------------------------
 #   Build the Vehicle
 # ----------------------------------------------------------------------------------------------------------------------

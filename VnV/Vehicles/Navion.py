@@ -15,7 +15,6 @@ from RCAIDE.Library.Plots       import *
 
 # python imports 
 import os 
-import numpy as np 
 
 # ----------------------------------------------------------------------
 #   Define the Vehicle

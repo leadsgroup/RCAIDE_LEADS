@@ -64,11 +64,14 @@ class Constant_Dynamic_Pressure_Constant_Angle(Evaluate):
         #  Mission specific processes 
         # --------------------------------------------------------------------------------------------------------------   
         initialize                                 = self.process.initialize
-        initialize.conditions                      = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle.initialize_conditions_unpack_unknowns 
+        # the starting guess runs before the conditions, which read the position it sets
+        del initialize.conditions
+        initialize.unknowns                        = Common.Initialize.altitude_unknowns
+        initialize.conditions                      = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle.initialize_conditions
         iterate                                    = self.process.iterate 
         iterate.unknowns.mission.mission           = Common.Unpack_Unknowns.orientation
-        iterate.unknowns.kinematics                = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle.initialize_conditions_unpack_unknowns
-        iterate.conditions.differentials           = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle.update_differentials 
-        iterate.residuals.mission.altitude         = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle.residual_altitude
+        iterate.unknowns.kinematics                = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle.initialize_conditions
+        iterate.conditions.differentials           = Common.Update.time_and_altitude_from_vertical_speed
+        iterate.residuals.mission.altitude         = Common.Residuals.altitude
         return
        

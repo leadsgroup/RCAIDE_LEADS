@@ -104,15 +104,11 @@ def compute_operating_empty_weight(vehicle,settings=None):
         raise ValueError("FLOPS requires a design range for sizing!")
     if vehicle.flight_envelope.design_cruise_altitude == None:
         raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    # the FLOPS flapped fraction of the wing area, where the main wing does not set its own
+    # the FLOPS flapped fraction of the wing area, for the main wings that do not set their own
     for wing in vehicle.wings:
-        if isinstance(wing, Wings.Main_Wing) and wing.flap_ratio is None:
-            if vehicle.systems.accessories == None:
-                raise ValueError("FLOPS requires systems accessories!")
-            if vehicle.systems.accessories == "sst":
-                wing.flap_ratio = 0.22
-            else:
-                wing.flap_ratio = 0.33
+        if isinstance(wing, Wings.Main_Wing) and wing.flap_ratio is None and vehicle.systems.accessories == None:
+            raise ValueError("FLOPS requires systems accessories!")
+    default_flap_ratio = 0.22 if vehicle.systems.accessories == "sst" else 0.33
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -130,7 +126,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
     ##-------------------------------------------------------------------------------
     # System Weight
     ##-------------------------------------------------------------------------------
-    W_systems = compute_systems_weight(vehicle)
+    W_systems = compute_systems_weight(vehicle, default_flap_ratio)
 
     ##-------------------------------------------------------------------------------
     # Propulsion Weight 
@@ -235,7 +231,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
         if isinstance(wing, Wings.Main_Wing) or isinstance(wing, Wings.Blended_Wing_Body):
             fidelity = settings.FLOPS.fidelity 
             sym_wing = generate_represenative_main_wing(wing, vehicle) 
-            W_wing = compute_wing_weight(vehicle, sym_wing, WPOD, fidelity, settings, num_main_wings)
+            W_wing = compute_wing_weight(vehicle, sym_wing, WPOD, fidelity, settings, num_main_wings, default_flap_ratio)
             if np.isnan(W_wing):
                 W_wing = 0.
             wing.mass_properties.mass = W_wing

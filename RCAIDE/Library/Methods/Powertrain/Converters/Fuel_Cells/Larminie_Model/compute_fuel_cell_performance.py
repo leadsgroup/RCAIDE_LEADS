@@ -5,11 +5,10 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------  
-from RCAIDE.Framework.Core import Units, array_namespace
+from RCAIDE.Framework.Core import array_namespace
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_voltage import compute_voltage
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_current_density import compute_current_density
 
-import numpy as np
 
 # ----------------------------------------------------------------------
 #  Larminie Model to Compute Fuel Cell Performance

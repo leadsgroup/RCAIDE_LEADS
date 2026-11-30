@@ -12,10 +12,9 @@
 from RCAIDE.Framework.Core import Data, array_namespace
 from .compute_wing_induced_velocity      import compute_wing_induced_velocity, CASE_INDEXED_VD_FIELDS
 from .generate_vortex_distribution       import generate_vortex_distribution
-from .postprocess_vortex_distribution     import arctangent_of_ratio, panels_of_reversed_strips
+from .postprocess_vortex_distribution     import arctangent_of_ratio, panels_of_reversed_strips, chordwise_strips
 from .compute_RHS_matrix                 import compute_RHS_matrix, rotation_in_VORLAX_axes
 
-from scipy.integrate import trapezoid
 import scipy.linalg
 import numpy as np
 # ----------------------------------------------------------------------
@@ -172,9 +171,7 @@ def VLM(conditions,settings,geometry,VD=None):
 
     # The layout of the lattice does not change with the flow case: the first panel of each chordwise strip, the
     # number of panels in each strip and the strip each panel belongs to
-    leading_edge   = np.flatnonzero(LE_ind[0])
-    strip_lengths  = np.asarray(RNMAX)[0][leading_edge].astype(int)
-    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_lengths)
+    leading_edge, strip_of_panel = chordwise_strips(VD)
     n_strips       = len(leading_edge)
 
     # Compute X and Z BAR ouside of generate_vortex_distribution to avoid requiring x_m and z_m as inputs
@@ -196,9 +193,8 @@ def VLM(conditions,settings,geometry,VD=None):
     # Build the aerodynamic influence coefficient matrix A of the flow tangency condition. With VORLAX's matrix
     # calculation it is the VORLAX velocity EW on every row; otherwise EW is kept on the leading-edge rows only.
     use_VORLAX_induced_velocity = settings.use_VORLAX_matrix_calculation
-    # The matrix depends on the geometry and the Mach number alone. Cases at one Mach number share it: it is built
-    # for the first case and the arrays below keep one row, which the cases broadcast against.
-    # Cases given a JAX Mach number share it.
+    # The matrix depends on the geometry and the Mach number alone, so cases at one Mach number (or a JAX Mach
+    # number) share it: it is built for the first case and the cases broadcast against its one row.
     one_mach = len_mach > 1 and (mach_namespace is not np or bool(np.all(mach == mach[0])))
     if one_mach:
         VD_matrix = Data()
@@ -226,9 +222,8 @@ def VLM(conditions,settings,geometry,VD=None):
             factors = scipy.linalg.lu_factor(A[0].astype(np.result_type(A, RHS)))  # same precision as np.linalg.solve
             GAMMA   = scipy.linalg.lu_solve(factors, RHS[:,:,0].T).T[:,:,None]
         else:
-            import jax.scipy.linalg
-            factors = jax.scipy.linalg.lu_factor(A[0])
-            GAMMA   = jax.scipy.linalg.lu_solve(factors, RHS[:,:,0].T).T[:,:,None]
+            # its derivative reuses the factorization instead of differentiating it
+            GAMMA   = xp.linalg.solve(A[0], RHS[:,:,0].T).T[:,:,None]
     else:
         GAMMA  = xp.linalg.solve(A,RHS)
 
@@ -345,8 +340,7 @@ def VLM(conditions,settings,geometry,VD=None):
 
     # CLE: leading-edge thrust coefficient, from the total induced flow at the leading edge.
     # Only strictly valid for cosine chordwise spacing (LAX = 0); RCAIDE only has linear
-    # chordwise spacing today, so this underestimates the true magnitude. See
-    # RCAIDE_VLM_Physics_and_Cleanup_Review.md section 1.2.
+    # chordwise spacing today, so this underestimates the true magnitude.
     CLE = compute_rotation_effects(VD, settings, EW, GAMMA, X, CHORD, XLE, VD.XBAR, rhs, COSINP, SINALF,COSCOS, PITCH, ROLL, YAW, STB, RNMAX)
 
     # Leading edge suction multiplier (negative integer if used). Defaults to 1.
@@ -496,9 +490,7 @@ def compute_rotation_effects(VD, settings, EW_large, GAMMA, X, CHORD, XLE, XBAR,
     albeit underestimated, this calculation is being forced here.
     """
     xp             = array_namespace(EW_large, GAMMA, X, CHORD, XBAR, STB)
-    leading_edge   = np.flatnonzero(VD.leading_edge_indices[0])
-    strip_lengths  = np.asarray(VD.panels_per_strip)[0][leading_edge].astype(int)
-    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_lengths)
+    leading_edge, strip_of_panel = chordwise_strips(VD)
 
     # Rotational (pitch/roll/yaw) effects on LE suction: EW_large holds each strip's LE row of EW
     CLE   = (EW_large*GAMMA[:,None,:]).sum(axis=2)

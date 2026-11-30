@@ -2,7 +2,6 @@
 # 
 # Created:  Jun 2024, M. Clarke
 
-import numpy as  np
 from RCAIDE.Framework.Core import array_namespace
 
 # ----------------------------------------------------------------------------------------------------------------------

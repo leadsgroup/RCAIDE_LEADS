@@ -17,7 +17,6 @@ from RCAIDE.Library            import Components
 import numpy as np  
 import sys
 import matplotlib.pyplot as plt 
-from   copy  import deepcopy
 import os
 
 # local imports 

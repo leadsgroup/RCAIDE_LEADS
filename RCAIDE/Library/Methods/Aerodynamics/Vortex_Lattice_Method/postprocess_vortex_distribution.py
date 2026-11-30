@@ -42,14 +42,11 @@ def postprocess_vortex_distribution(VD, settings):
     N/A
     """
     xp         = array_namespace(*[VD[name] for name in PANEL_FIELDS])
-    LE_ind     = VD.leading_edge_indices
     TE_ind     = VD.trailing_edge_indices
 
     # the first and last panel of each chordwise strip, and the strip each panel belongs to
-    leading_edge   = np.flatnonzero(LE_ind)
+    leading_edge, strip_of_panel = chordwise_strips(VD)
     trailing_edge  = np.flatnonzero(TE_ind)
-    strip_n_cw     = VD.panels_per_strip[LE_ind]
-    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_n_cw)
 
     VD.normals     = compute_unit_normal(VD)
 
@@ -124,14 +121,20 @@ def compute_unit_normal(VD):
     return xp.where(flip[:,None], -unit_normal, unit_normal)
 
 
+def chordwise_strips(VD):
+    """ The first panel of each chordwise strip and the strip each panel belongs to; the same for every flow case."""
+    leading_edge   = np.flatnonzero(np.atleast_2d(VD.leading_edge_indices)[0])
+    strip_lengths  = np.atleast_2d(np.asarray(VD.panels_per_strip))[0][leading_edge].astype(int)
+    strip_of_panel = np.repeat(np.arange(len(leading_edge)), strip_lengths)
+    return leading_edge, strip_of_panel
+
+
 def panels_of_reversed_strips(VD):
     """ True for every panel of a chordwise strip whose leading-edge bound vortex runs from B to A along y (the
     mirrored side of a surface). The orientation of a panel is that of its strip: a rudder panel deflected past the
     vertical keeps the orientation of the fin it is on."""
-    leading_edge   = np.atleast_2d(VD.leading_edge_indices)[0]
-    strip_of_panel = np.cumsum(leading_edge) - 1
-    first_panel    = np.flatnonzero(leading_edge)[strip_of_panel]
-    return (VD.YAH > VD.YBH)[..., first_panel]
+    leading_edge, strip_of_panel = chordwise_strips(VD)
+    return (VD.YAH > VD.YBH)[..., leading_edge[strip_of_panel]]
 
 
 def arctangent_of_ratio(numerator, denominator, reversed_strip=None):

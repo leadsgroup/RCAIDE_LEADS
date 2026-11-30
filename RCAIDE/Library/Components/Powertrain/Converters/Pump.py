@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Components.Powertrain.Converters import Converter
 from RCAIDE.Library.Methods.Powertrain.Converters.Pump.append_pump_conditions import append_pump_conditions
 from RCAIDE.Library.Methods.Powertrain.Converters.Pump.compute_pump_performance import compute_pump_performance

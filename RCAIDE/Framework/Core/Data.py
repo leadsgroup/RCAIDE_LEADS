@@ -15,7 +15,6 @@
 import numpy as np
 from .Arrays import atleast_2d_col, array_type, matrix_type, array_namespace
 
-from copy import copy
 
 # for enforcing attribute style access names
 import string

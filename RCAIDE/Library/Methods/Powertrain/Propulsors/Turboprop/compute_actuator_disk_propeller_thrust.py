@@ -52,12 +52,9 @@ def actuator_disk_propeller_thrust(shaft_power, velocity, density, disk_area, po
     .. math::
         s^3 - 2 U_0 s^2 - \\frac{4 \\eta_{pc} W_p}{\\rho A} = 0, \\qquad T = \\frac{\\rho A}{2} s (s - 2 U_0)
 
-    whose single real root (above 2 U0) is taken in closed form: with s = t + 2 U0/3 the cubic is
-    t^3 + p t + q = 0 with p = -4 U0^2/3, q = -16 U0^3/27 - c, whose discriminant
-    (q/2)^2 + (p/3)^3 = 8 U0^3 c/27 + c^2/4 is positive (Ref. [2]); t = u + 4 U0^2/(9 u) with
-    u = cbrt(-q/2 + sqrt(discriminant)) avoids cancellation. The thrust is then rho A c/(2 s). The propeller efficiency T U0 / W_p is then the Froude efficiency 2 U0 / (U0 + U1)
-    times the polytropic efficiency (Eq. 6.17): it falls with disk loading and to zero at zero
-    speed, where the thrust stays finite, unlike a constant-efficiency T = eta W_p / U0.
+    whose single real root above 2 U0 is taken in closed form (Ref. [2]). The propeller efficiency
+    T U0 / W_p is the Froude efficiency 2 U0 / (U0 + U1) times the polytropic efficiency (Eq. 6.17),
+    so the thrust stays finite at zero speed, unlike a constant-efficiency T = eta W_p / U0.
 
     References
     ----------

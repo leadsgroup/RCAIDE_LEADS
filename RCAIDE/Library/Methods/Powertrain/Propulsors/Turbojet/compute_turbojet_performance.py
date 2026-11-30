@@ -596,8 +596,8 @@ def compute_turbojet_performance_offdesign(turbojet, state, center_of_gravity=[[
     thrust_vector       = xp.stack([thrust_N, zero, zero], axis=1)
 
     positive       = thrust_N > 0
-    gravity        = xp.ravel(conditions.freestream.gravity) * xp.ones(n) if hasattr(conditions.freestream, 'gravity') \
-                     else 9.80665 * xp.ones(n)
+    gravity        = (xp.ravel(conditions.freestream.gravity) * xp.ones(n) if hasattr(conditions.freestream, 'gravity')
+                      else 9.80665 * xp.ones(n))
     TSFC           = xp.where(positive, fuel_mass_flow_rate * gravity / xp.where(positive, thrust_N, 1.0), 0.0)
 
     power_propulsive = thrust_N * velocity

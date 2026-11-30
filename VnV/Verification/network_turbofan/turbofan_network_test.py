@@ -14,7 +14,6 @@ from RCAIDE.Library.Plots             import *
 
 # python imports 
 import numpy as np
-import pylab as plt 
 import sys
 import os
 
@@ -104,28 +103,28 @@ def main():
     ICA_climb_CL_truth       = 1.6903704
     climb_throttle_1_truth   = 0.98228336
     climb_throttle_2_truth   = 0.92029661
-    climb_throttle_3_truth   = 0.74303298
-    climb_throttle_4_truth   = 0.85086603
-    climb_throttle_5_truth   = 0.91065264
-    climb_throttle_6_truth   = 0.89444277
-    climb_throttle_7_truth   = 0.90986804
-    climb_throttle_8_truth   = 0.78538232
-    climb_throttle_9_truth   = 0.87107409
-    climb_throttle_10_truth  = 0.83682733
-    cruise_CL_1_truth        = 0.68379048
-    cruise_CL_2_truth        = 0.5287171
-    descent_throttle_1_truth = 0.39926944
-    descent_2_CL_truth       = 0.69861025
-    curved_cruise_CL_truth   = 1.3126447
+    climb_throttle_3_truth   = 0.73288859
+    climb_throttle_4_truth   = 0.85087845
+    climb_throttle_5_truth   = 0.9106601
+    climb_throttle_6_truth   = 0.89444944
+    climb_throttle_7_truth   = 0.90987725
+    climb_throttle_8_truth   = 0.78538586
+    climb_throttle_9_truth   = 0.87108444
+    climb_throttle_10_truth  = 0.83683831
+    cruise_CL_1_truth        = 0.68367568
+    cruise_CL_2_truth        = 0.5287224
+    descent_throttle_1_truth = 0.39928828
+    descent_2_CL_truth       = 0.6986355
+    curved_cruise_CL_truth   = 1.3126911
     descent_throttle_3_truth = 0.1
-    single_pt_CL_1_truth     = 0.24456504
+    single_pt_CL_1_truth     = 0.24457388
     single_pt_CL_2_truth     = 0.00018592918440698823
-    cruise_4_CL_truth        = 0.49828775
-    cruise_5_CL_truth        = 0.49828376
-    cruise_6_CL_truth        = 0.33875776
-    cruise_7_CL_truth        = 0.33251677
-    cruise_8_CL_truth        = 0.32700211
-    descent_throttle_4_truth = 0.54335465
+    cruise_4_CL_truth        = 0.49814975
+    cruise_5_CL_truth        = 0.49814575
+    cruise_6_CL_truth        = 0.3387701
+    cruise_7_CL_truth        = 0.33252901
+    cruise_8_CL_truth        = 0.32701426
+    descent_throttle_4_truth = 0.54335959
     landing_thrust_truth     = 4270.067878632428
     
     # Store errors 
@@ -546,7 +545,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_1" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 11. * Units.km    
-    segment.dynamic_pressure                                         = 28000 * Units.pascals   
+    # q giving the 213.8 m/s this cruise has flown: its density was once taken at sea level, where 28000 Pa
+    # gives that speed; at 11 km 28000 Pa is Mach 1.33
+    segment.dynamic_pressure                                         = 8340 * Units.pascals
     segment.distance                                                 = 500 * Units.km  
                
     # define flight dynamics to model            
@@ -774,7 +775,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_4" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -796,7 +799,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_5" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -926,7 +931,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_non_converged" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
     segment.state.numerics.number_of_control_points                  = 2
     segment.state.numerics.mission_solver.max_evaluations            = 10  
                 

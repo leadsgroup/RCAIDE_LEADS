@@ -7,7 +7,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.pack_fields import pack_fields
 
 # Python package imports

@@ -9,14 +9,13 @@
 # ----------------------------------------------------------------------------------------------------------------------    
 import RCAIDE
 from RCAIDE.Framework.Core import Data 
-from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.compute_wing_non_integral_tank_volume import compute_non_dimensional_rib_coordinates 
 from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry, compute_naca_4series
 
 # python imports
 import numpy as np
 from scipy.interpolate import interp1d
 from shapely import Polygon
-import shapely.geometry as geom
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Common.section_overlap import section_overlap
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  generate_integral_wing_tank_points
@@ -459,25 +458,14 @@ def generate_aft_integral_wing_tank_points(wing, n_points, segment_list, fuel_ta
     tank_lengths = np.zeros(num_tank_sections - 1)
     intersection_polygons = []
 
+    # each section's tank is the overlap of its cross section with the tank up to the section before it
+    intersection_polygon = Polygon(polygon_points[0]).buffer(0)
     for seg_i in range(1, num_tank_sections):
-        if seg_i == 1:
-            inner_polygon = Polygon(polygon_points[seg_i - 1]).buffer(0)
-        else:
-            inner_polygon = intersection_polygon
-
+        inner_polygon = intersection_polygon
         outer_polygon = Polygon(polygon_points[seg_i]).buffer(0)
-        intersection_polygon = inner_polygon.intersection(outer_polygon)
+        intersection_polygon = section_overlap(inner_polygon, outer_polygon)
 
         if intersection_polygon.is_empty:
-            tank_volumes[seg_i - 1] = 0.0
-            tank_lengths[seg_i - 1] = 0.0
-            intersection_polygons.append(None)
-            continue
-
-        if not isinstance(intersection_polygon, geom.Polygon):
-            polys = [g for g in getattr(intersection_polygon, 'geoms', []) if isinstance(g, geom.Polygon)]
-            intersection_polygon = max(polys, key=lambda g: g.area) if polys else None
-        if intersection_polygon is None:
             tank_volumes[seg_i - 1] = 0.0
             tank_lengths[seg_i - 1] = 0.0
             intersection_polygons.append(None)

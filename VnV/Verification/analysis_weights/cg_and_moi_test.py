@@ -7,7 +7,6 @@
 # cg_and_moi_test.py
 
 from RCAIDE.Framework.Core                                     import Units
-from RCAIDE.Library.Methods.Geometry.Planform                  import wing_planform
 from RCAIDE.Library.Mission.Common.Pre_Process                 import geometry, mass_properties
 import numpy as  np
 import RCAIDE

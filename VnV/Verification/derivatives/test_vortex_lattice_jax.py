@@ -7,6 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import os
 import sys
+import copy
 import numpy as np
 
 import RCAIDE
@@ -55,14 +56,19 @@ def main():
     for name in ('Embraer_190', 'BWB'):
         vehicle, settings, lattice = coarse_lattice(name)
         check_influence_matrix(name, lattice)
+        check_two_mach_influence(name, vehicle, settings)
         check_solve(name, vehicle, settings, lattice)
         check_derived_lattice(name, vehicle, settings)
         check_wing_lattice(name, vehicle, settings)
         for wing in vehicle.wings:
             check_wing_planform(name, vehicle, settings, wing)
         check_control_surfaces(name, vehicle, settings)
+        check_layout_on_copied_vehicle(name, vehicle, settings)
         check_airfoil_thickness(name, vehicle)
+        check_compiled_lattice(name, vehicle, settings)
         check_surrogate_tables(name, vehicle, settings)
+    check_weighted_tables('Embraer_190')
+    check_blocked_influence('Embraer_190')
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -99,6 +105,57 @@ def check_influence_matrix(name, lattice):
           f"derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}, weakest input {min(reached):.1e}")
     assert report.passed, f"{name}: influence matrix JAX check failed, {report}"
     assert min(reached) > 0, f"{name}: an input does not reach the influence matrix, {dict(zip(COORDINATES + ('delta', 'phi'), reached))}"
+    return
+
+def check_two_mach_influence(name, vehicle, settings):
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    # The influence matrix is computed one Mach number at a time and the pieces are joined, so a lattice at two
+    # Mach numbers checks that joining step on JAX, compiled and differentiated, against the NumPy path.
+    lattice = generate_vortex_distribution(control_surface_conditions(np.array([0.5, 0.8])), settings, vehicle)
+    mach    = np.array([[0.5], [0.8]])
+
+    def influence(XC):
+        moved = Data()
+        for key in lattice.keys():
+            moved[key] = lattice[key]
+        moved.XC = XC
+        A, s, RFLAG, EW = compute_wing_induced_velocity(moved, mach, compute_EW=True)
+        return A, EW
+
+    report = check_derivatives(influence, (np.array(lattice.XC, dtype=float),), steps=(1e-5, 1e-6, 1e-7), n_directions=2)
+    print(f"  {name} influence matrix at two Mach numbers: values {report.value_error:.1e}, "
+          f"derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+    assert report.passed, f"{name}: influence matrix at two Mach numbers JAX check failed, {report}"
+    return
+
+def check_blocked_influence(name):
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compute_wing_induced_velocity import ROW_BLOCK_ENTRIES
+    # The receiving points are taken in blocks of rows, padded on JAX to whole blocks, so a lattice of more panels than
+    # one block holds checks the blocks are joined and the padding cut off, compiled and differentiated
+    vehicle, settings, lattice = coarse_lattice(name)
+    settings.number_of_spanwise_vortices  = 41
+    settings.number_of_chordwise_vortices = 8
+    lattice  = generate_vortex_distribution(control_surface_conditions(np.array([0.6])), settings, vehicle)
+    n_panels = np.shape(lattice.XC)[1]
+    n_blocks = int(np.ceil(n_panels**2 / ROW_BLOCK_ENTRIES))
+    mach     = np.array([[0.6]])
+    phi      = np.arctan((lattice.ZBC - lattice.ZAC) / (lattice.YBC - lattice.YAC))
+    delta    = np.arctan((lattice.ZC - lattice.ZCH) / (lattice.XC - lattice.XCH))
+
+    def influence(XC):
+        moved = Data()
+        for key in lattice.keys():
+            moved[key] = lattice[key]
+        moved.XC = XC
+        A, s, RFLAG, EW = compute_wing_induced_velocity(moved, mach, compute_EW=True, delta=delta, phi=phi)
+        return A, EW
+
+    report = check_derivatives(influence, (np.array(lattice.XC, dtype=float),), steps=(1e-5, 1e-6, 1e-7), n_directions=1)
+    print(f"  {name} influence matrix in {n_blocks} blocks of rows, {n_panels} panels: values {report.value_error:.1e}, "
+          f"compiled {report.compiled_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
+    assert n_blocks > 1, f"{name}: the lattice fits one block, so the blocks are not checked"
+    assert report.passed, f"{name}: blocked influence matrix JAX check failed, {report}"
     return
 
 def check_solve(name, vehicle, settings, lattice):
@@ -277,6 +334,30 @@ def check_control_surfaces(name, vehicle, settings):
     assert len(unreached) == 0, f"{name}: control surface numbers that do not reach the coefficients: {unreached}"
     return
 
+def check_layout_on_copied_vehicle(name, vehicle, settings):
+    # A lattice layout fixes the structure of a wing's lattice and is made once; the numbers are read from the vehicle
+    # the lattice is generated for. The surrogate training of the reverse derivatives runs on a copy of the vehicle
+    # with the layouts of the original: a control surface deflected on the copy must move the lattice as it does with
+    # the copy's own layouts.
+    import copy
+    layouts   = {wing.tag: wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
+                                               settings.spanwise_cosine_spacing) for wing in vehicle.wings}
+    duplicate = copy.deepcopy(vehicle)
+    surfaces  = [surface for wing in duplicate.wings for surface in wing.control_surfaces
+                 if not isinstance(surface, RCAIDE.Library.Components.Wings.Control_Surfaces.Spoiler)]
+    clean     = generate_vortex_distribution(flow_conditions(), settings, duplicate, layouts)
+    for surface in surfaces:
+        surface.deflection = 10.0 * Units.deg
+    given     = generate_vortex_distribution(flow_conditions(), settings, duplicate, layouts)
+    own       = generate_vortex_distribution(flow_conditions(), settings, duplicate)
+    moved     = max(float(np.max(np.abs(given[key] - clean[key]))) for key in COORDINATES)
+    error     = max(float(np.max(np.abs(given[key] - own[key]))) for key in COORDINATES)
+    print(f"  {name} lattice of a copied vehicle with the layouts of the original, {len(surfaces)} control surfaces deflected on the copy: "
+          f"lattice moved by {moved:.1e} m, difference from the copy's own layouts {error:.1e} m")
+    assert moved > 1e-4, f"{name}: a deflection on a copied vehicle does not reach the lattice"
+    assert error == 0, f"{name}: the lattice of a copied vehicle depends on whose layouts it is given: {error}"
+    return
+
 def check_airfoil_thickness(name, vehicle):
     # the thickness ratios and the wetted area of every wing, differentiated with respect to the thickness multiplier
     # of each of its airfoils. The multiplier scales the thickness about the camber line, so the lattice does not see it.
@@ -319,6 +400,45 @@ def check_airfoil_thickness(name, vehicle):
         write(stored)
         wing_planform(wing)
         assert np.allclose(after, 1.2 * before, rtol=1e-12), f"{name} {wing.tag}: thickness ratios {after} are not 1.2 times {before}"
+    return
+
+def check_compiled_lattice(name, vehicle, settings):
+    # The surrogate training generates its lattice with a compiled function of the numbers of the wings
+    # (wing_lattice_inputs), traced on a copy of the vehicle made when the function is built. Its fields are compared
+    # with the NumPy generator on the vehicle as built and on a vehicle moved afterwards: every wing recomputed from
+    # moved defining numbers and every control surface deflected. A value the generator read that is not among the
+    # numbers would stay at the copy's value and show here.
+    aerodynamics          = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+    aerodynamics.settings = settings
+    compiled              = Compiled_Lattice_Cases(aerodynamics, vehicle)
+    surfaces              = [surface for wing in vehicle.wings for surface in wing.control_surfaces]
+    stored                = [(defining_numbers(wing)[1](), defining_numbers(wing)[2]) for wing in vehicle.wings]
+    deflections           = [surface.deflection for surface in surfaces]
+
+    def difference():
+        from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution import wing_lattice_inputs
+        numbers  = np.array([number for wing in vehicle.wings for number in wing_lattice_inputs(wing)], dtype=float)
+        expected = generate_vortex_distribution(control_surface_conditions(np.ones(1)), settings, vehicle, compiled.layouts)
+        fields   = compiled.lattice(numbers)
+        scale    = max(float(np.max(np.abs(expected[key]))) for key in LATTICE_FIELDS)
+        return max(float(np.max(np.abs(np.asarray(field) - np.asarray(expected[key], dtype=float)))) for key, field in zip(LATTICE_FIELDS, fields)) / scale
+
+    as_built = difference()
+    try:
+        for wing, (numbers, write) in zip(vehicle.wings, stored):
+            write(*[number * 1.03 + 0.002 for number in numbers])
+            wing_planform(wing)
+        for surface in surfaces:
+            surface.deflection = 7.0 * Units.deg
+        moved = difference()
+    finally:
+        for wing, (numbers, write) in zip(vehicle.wings, stored):
+            write(*numbers)
+            wing_planform(wing)
+        for surface, deflection in zip(surfaces, deflections):
+            surface.deflection = deflection
+    print(f"  {name} compiled lattice against the NumPy generator: as built {as_built:.1e}, with every wing moved and every control surface deflected {moved:.1e}")
+    assert as_built < 1e-12 and moved < 1e-12, f"{name}: the compiled lattice differs from the generated one: {as_built}, {moved}"
     return
 
 def check_surrogate_tables(name, vehicle, settings):
@@ -376,6 +496,52 @@ def check_surrogate_tables(name, vehicle, settings):
     assert report.passed, f"{name}: surrogate table JAX check failed, {report}"
     assert min(reached.values()) > 0, f"{name}: numbers that do not reach the surrogate tables: {reached}"
     assert compiled.compilations['clean'] <= 3 and compiled.compilations['deflected'] <= 3, f"{name}: a set of cases was traced more than once per mode: {compiled.compilations}"
+    return
+
+def check_weighted_tables(name):
+    # The reverse pass of the surrogate training gives the weights of an output on the tables times the derivative of
+    # the tables with respect to the numbers they are trained from, and differentiates only the tables that carry a
+    # weight. Checked against the forward derivative of those tables along a direction of the numbers, which must give
+    # the same number once contracted; with the other tables given zero weights or left out; and with no weight at all.
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (training_numbers, write_training_numbers,
+                                                                                                         table_number_cotangents)
+    vehicle, settings, lattice    = coarse_lattice(name)
+    aerodynamics                  = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+    aerodynamics.settings         = settings
+    aerodynamics.training.Mach    = np.array([0.3, 0.7])
+    aerodynamics.training_vehicle = vehicle
+    Mach     = aerodynamics.training.Mach
+    compiled = Compiled_Lattice_Cases(aerodynamics, vehicle)
+    tables   = train_model(aerodynamics, Mach, copy.deepcopy(vehicle), compiled=compiled)
+    weighted = ('Clift_alpha', 'Cdrag_induced_alpha', 'CM_alpha')
+    random   = np.random.default_rng(0)
+    weights  = {key: random.standard_normal(np.shape(tables[key])) for key in weighted}
+    zeros    = {key: np.zeros(np.shape(tables[key])) for key in tables.keys() if key not in weighted and key != 'Mach' and np.ndim(tables[key]) > 0}
+
+    given, padded = table_number_cotangents(aerodynamics, compiled, [weights, {**weights, **zeros}])
+    none,         = table_number_cotangents(aerodynamics, compiled, [zeros])
+    scale         = max(float(np.max(np.abs(value))) for value in given)
+    error         = max(float(np.max(np.abs(a - b))) for a, b in zip(given, padded)) / scale
+    assert error < 1e-12, f"{name}: zero weights on the other tables change the reverse pass by {error}"
+    assert all(np.all(value == 0) for value in none), f"{name}: tables without weight give a derivative"
+
+    # forward: the weighted tables along a direction of the numbers
+    duplicate = copy.deepcopy(vehicle)
+    original  = [jnp.asarray(value) for value in training_numbers(aerodynamics)]
+    direction = [jnp.asarray(random.standard_normal(np.shape(value))) for value in original]
+    def weighted_tables(numbers):
+        write_training_numbers(duplicate, numbers)
+        training = train_model(aerodynamics, Mach, duplicate, compiled=compiled)
+        return tuple(training[key] for key in weighted)
+    tangents = jax.jvp(weighted_tables, (original,), (direction,))[1]
+    forward  = sum(float(np.sum(weights[key] * np.asarray(tangent))) for key, tangent in zip(weighted, tangents))
+    reverse  = sum(float(np.sum(np.asarray(a) * np.asarray(b))) for a, b in zip(given, direction))
+    difference = abs(forward - reverse) / abs(forward)
+    print(f"  {name} reverse pass of the training, {len(weighted)} weighted tables of {len(weighted) + len(zeros)}: zero weights on the others {error:.1e}, "
+          f"against the forward derivative {difference:.1e}")
+    assert difference < 1e-9, f"{name}: reverse {reverse} against forward {forward}"
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

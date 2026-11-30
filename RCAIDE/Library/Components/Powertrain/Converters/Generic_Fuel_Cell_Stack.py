@@ -11,8 +11,6 @@
 import RCAIDE
 from RCAIDE.Framework.Core                                     import Units, Data 
 from .Converter                                                import Converter
-from RCAIDE.Library.Attributes.Gases                           import Air   
-from RCAIDE.Library.Components                                 import Component     
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_fuel_cell_performance import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.append_fuel_cell_conditions   import *
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity.compute_cuboid_center_of_gravity import compute_cuboid_center_of_gravity

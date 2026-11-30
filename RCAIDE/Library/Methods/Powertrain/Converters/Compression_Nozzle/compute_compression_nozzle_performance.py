@@ -149,8 +149,8 @@ def compute_compression_nozzle_performance(compression_nozzle, conditions):
         M1       = xp.where(subsonic, 2.0, M0)
         M_high   = xp.sqrt((1.+(gamma-1.)/2.*M1**2.)/(gamma*M1**2-(gamma-1.)/2.))
         T_high   = Tt_out/(1.+(gamma-1.)/2*M_high*M_high)
-        Pt_high  = PR*Pt_in*((((gamma+1.)*(M1**2.))/((gamma-1.)*M1**2.+2.))**(gamma/(gamma-1.)))*\
-                   ((gamma+1.)/(2.*gamma*M1**2.-(gamma-1.)))**(1./(gamma-1.))
+        Pt_high  = (PR*Pt_in*((((gamma+1.)*(M1**2.))/((gamma-1.)*M1**2.+2.))**(gamma/(gamma-1.)))
+                    *((gamma+1.)/(2.*gamma*M1**2.-(gamma-1.)))**(1./(gamma-1.)))
         P_high   = Pt_high/(1.+(gamma-1.)/2.*M_high**2.)**(gamma/(gamma-1.))
 
         Pt_out   = xp.where(subsonic, Pt_low, Pt_high)

@@ -7,10 +7,10 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE 
-import RCAIDE 
 
 # Package imports  
-import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, time_profile, freestream_at, velocity_components, write_flight_path
+from RCAIDE.Framework.Core import array_namespace
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -77,43 +77,21 @@ def initialize_conditions(segment):
     --------
     RCAIDE.Framework.Mission.Segments
     RCAIDE.Library.Mission.Common.Update.atmosphere
-    """   
-    
-    # unpack
-    alt        = segment.altitude
-    final_time = segment.time
-    q          = segment.dynamic_pressure
-    beta       = segment.sideslip_angle
-    conditions = segment.state.conditions   
-    
-    # Update freestream to get density 
-    RCAIDE.Library.Mission.Common.Update.atmosphere(segment) 
-    rho        = conditions.freestream.density[:,0]   
-    
-    # check for initial altitude
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]       
-    
-    # check for initial velocity
-    if q is None: 
-        if not segment.state.initials: raise AttributeError('dynamic pressure not set')
-        air_speed = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    else: # compute speed, constant with constant altitude
-        air_speed = np.sqrt(q/(rho*0.5))
-    
-    # dimensionalize time
-    t_initial = conditions.frames.inertial.time[0,0]
-    t_final   = final_time + t_initial
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = t_nondim * (t_final-t_initial) + t_initial
-    v_x       = np.cos(beta)*air_speed 
-    v_y       = np.sin(beta)*air_speed 
-    
-    # pack
-    segment.state.conditions.freestream.altitude[:,0]             = alt
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0] = v_x
-    segment.state.conditions.frames.inertial.velocity_vector[:,1] = v_y
-    segment.state.conditions.frames.inertial.time[:,0]            = time[:,0]
+    """
+    # the altitude is that of the segment before when not set
+    altitude = start_altitude(segment, segment.altitude)
+
+    # the speed from the set dynamic pressure and the density at the segment's altitude, or the end speed of the
+    # segment before
+    if segment.dynamic_pressure is None:
+        air_speed = start_speed(segment, None) * segment.state.ones_row(1)[:,0]
+    else:
+        rho       = freestream_at(segment, altitude).density[:,0]
+        air_speed = array_namespace(rho, segment.dynamic_pressure).sqrt(segment.dynamic_pressure/(rho*0.5))
+
+    # level flight (the density, so the speed, is the same at every point)
+    v_x, v_y, v_z = velocity_components(air_speed, segment.sideslip_angle, climb_angle=0.)
+    time          = time_profile(segment, segment.time)
+    write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, None), time=time)
+    return
+

@@ -7,10 +7,9 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
 
-import RCAIDE
 from RCAIDE.Framework.Core import Data
-from RCAIDE.Library.Mission.Solver.compiled_residual import (compile_segment, unknowns_vector, set_unknowns, copy_state,
-                                                             state_arrays, update_position, signature_difference)
+from RCAIDE.Library.Mission.Solver.compiled_residual import (compile_segment, unknowns_vector, set_up_segment, copy_state,
+                                                             state_arrays, signature_difference)
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  mission_derivative
@@ -48,9 +47,11 @@ def mission_derivative(mission, moved_mission, step, opposite_mission=None):
     sides = [(moved_mission, +step)] + ([(opposite_mission, -step)] if opposite_mission is not None else [])
     for side, move in sides:
         side.process.initialize(side)
-        assert list(side.segments.keys()) == list(mission.segments.keys()), "a moved mission has different segments"
+        if list(side.segments.keys()) != list(mission.segments.keys()):
+            raise ValueError("a moved mission has different segments")
 
     derivatives = []
+    previous    = None
     for index, segment in enumerate(mission.segments.values()):
         x = unknowns_vector(segment.state.unknowns)
 
@@ -61,14 +62,7 @@ def mission_derivative(mission, moved_mission, step, opposite_mission=None):
             moved = list(side.segments.values())[index]
             if index > 0:
                 moved.state.initials = moved_state(previous.state, derivatives[-1].state, move)
-            expand_state = moved.process.initialize.expand_state
-            expand_state(moved)
-            moved.process.initialize.expand_state = RCAIDE.Library.Methods.skip
-            moved.process.initialize(moved)
-            moved.process.initialize.expand_state = expand_state
-            set_unknowns(moved.state.unknowns, moved.state.unknowns, x)
-            moved.process.iterate(moved)
-            update_position(moved)
+            set_up_segment(moved, x)
             moved_inputs.append((moved,) + compile_segment(moved))
 
         compiled, inputs = compile_segment(segment)

@@ -9,7 +9,6 @@
 import RCAIDE
 
 # package imports
-import numpy as np
 from RCAIDE.Framework.Core import array_namespace
 
 # ----------------------------------------------------------------------------------------------------------------------

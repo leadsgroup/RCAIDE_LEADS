@@ -9,6 +9,7 @@
 
 # Package imports  
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_speed, altitude_profile, velocity_components, write_flight_path
 
 # ----------------------------------------------------------------------
 #  Initialize Conditions
@@ -44,41 +45,21 @@ def initialize_conditions(segment):
     -------
     None
         Updates segment state arrays directly
-    """     
-    
-    dt=0.5  #time step in seconds for noise calculation
-    
-    # unpack
-    climb_angle = segment.climb_angle
-    air_speed   = segment.air_speed     
-    beta        = segment.sideslip_angle
-    t_nondim    = segment.state.numerics.dimensionless.control_points
-    conditions  = segment.state.conditions  
+    """
+    # time step of the noise calculation [s]
+    dt = 0.5
 
-    # check for initial velocity
-    if air_speed is None: 
-        if not segment.state.initials: raise AttributeError('airspeed not set')
-        air_speed = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-        
-    # process velocity vector
-    v_mag = air_speed
-    v_x   = np.cos(beta)*v_mag * np.cos(climb_angle)
-    v_y   = np.sin(beta)*v_mag * np.cos(climb_angle)
-    v_z   = -v_mag * np.sin(climb_angle)    
+    # the speed is that of the segment before when not set, along a path climbing at the set angle
+    air_speed     = start_speed(segment, segment.air_speed)
+    v_x, v_y, v_z = velocity_components(air_speed, segment.sideslip_angle, climb_angle=segment.climb_angle)
 
-    #initial altitude
-    alt0 = 10.668   #(35ft)
-    altf = alt0 + (-v_z)*dt*len(t_nondim)
-
-    # discretize on altitude
-    alt = t_nondim * (altf-alt0) + alt0    
-    
-    # pack conditions    
-    conditions.frames.inertial.velocity_vector[:,0] = v_x
-    conditions.frames.inertial.velocity_vector[:,1] = v_y
-    conditions.frames.inertial.velocity_vector[:,2] = v_z
-    conditions.frames.inertial.position_vector[:,2] = -alt[:,0] # z points down
-    conditions.freestream.altitude[:,0]             =  alt[:,0] # positive altitude in this context
+    # the climb starts at 35 ft and lasts the time the noise calculation covers
+    t_nondim = segment.state.numerics.dimensionless.control_points
+    alt0     = 10.668
+    altf     = alt0 + (-v_z)*dt*len(t_nondim)
+    altitude = altitude_profile(segment, alt0, altf)
+    write_flight_path(segment, altitude=altitude, velocity=(v_x, v_y, v_z))
+    return
 
 def expand_state(segment):
     
@@ -113,7 +94,7 @@ def expand_state(segment):
     
     #number of time steps (space discretization)
     total_time=(x0+500)/v_x    
-    n_points   = np.int(np.ceil(total_time/dt +1))       
+    n_points   = int(np.ceil(total_time/dt +1))       
     
     segment.state.numerics.number_of_control_points = n_points
     

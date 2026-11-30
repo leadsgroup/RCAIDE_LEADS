@@ -3,6 +3,11 @@
 # 
 # Created:  Jul 2023, M. Clarke 
  
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, altitude_profile, time_profile, write_flight_path
+
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Initialize Conditions
 # ----------------------------------------------------------------------------------------------------------------------   
@@ -70,38 +75,12 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """      
-    
-    # unpack
-    descent_rate = segment.descent_rate
-    alt0         = segment.altitude_start 
-    altf         = segment.altitude_end
-    t_nondim     = segment.state.numerics.dimensionless.control_points
-    t_initial    = segment.state.conditions.frames.inertial.time[0,0]
-    conditions   = segment.state.conditions  
+    """
+    # the start altitude is that of the segment before when not set; straight down at the set rate
+    alt0     = start_altitude(segment, segment.altitude_start)
+    altf     = segment.altitude_end
+    altitude = altitude_profile(segment, alt0, altf)
+    time     = time_profile(segment, (alt0 - altf)/segment.descent_rate)
+    write_flight_path(segment, altitude=altitude, velocity=(0., None, segment.descent_rate), time=time)
+    return
 
-    # check for initial altitude
-    if alt0 is None:
-        if not segment.state.initials: raise AttributeError('initial altitude not set')
-        alt0 = -1.0 *segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-
-    # discretize on altitude
-    alt = t_nondim * (altf-alt0) + alt0
-    
-    # process velocity vector
-    v_z = descent_rate # z points down    
-    dt  = (alt0 - altf)/descent_rate
-
-    # rescale operators
-    t = t_nondim * dt
-
-    # pack
-    t_initial = segment.state.conditions.frames.inertial.time[0,0]
-    segment.state.conditions.frames.inertial.time[:,0] = t_initial + t[:,0]    
-    
-    # pack conditions    
-    conditions.frames.inertial.velocity_vector[:,0] = 0.
-    conditions.frames.inertial.velocity_vector[:,2] = v_z
-    conditions.frames.inertial.position_vector[:,2] = -alt[:,0] # z points down
-    conditions.freestream.altitude[:,0]             =  alt[:,0] # positive altitude in this context
-    conditions.frames.inertial.time[:,0]            = t_initial + t[:,0]

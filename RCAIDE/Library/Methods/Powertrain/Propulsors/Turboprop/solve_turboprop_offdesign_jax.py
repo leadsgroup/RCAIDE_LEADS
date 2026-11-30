@@ -5,9 +5,9 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data, array_namespace, fori_loop
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.solve_offdesign_matching_jax import solve_offdesign_matching_jax, robust_states_from_points
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.solve_turbofan_offdesign_jax import (
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.offdesign_matching_terms import (
     constant_efficiency_pressure_ratio, flight_terms, reference_terms, mass_flow_parameter, nozzle_state)
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching import (
     pack_turboprop_design_constants, pack_turboprop_reference_point, solve_turboprop_offdesign_robust,
@@ -26,6 +26,11 @@ def unpack(design, reference):
     r = dict(zip(TURBOPROP_REFERENCE_POINT_FIELDS, list(reference)))
     return d, r
 
+def turboprop_mass_flow_rate(P0, Tt4, pi_r, pi_d, pi_c, d, r, xp):
+    """Mass flow scaled from the reference point by the compressor exit pressure and Tt4."""
+    tau_rR, pi_rR, pi_dR, tau_lambdaR = reference_terms(d, r)
+    return r['m0'] * (P0 * pi_r * pi_d * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c']) * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+
 def gas_generator(tau_c_state, mass_flow_estimate, inputs, d, r, xp):
     """Compressor temperature ratio from the work balance, its pressure ratio and the gas generator pressure ratio."""
     M0, T0, P0, Tt4, shaft_power_offtake = inputs
@@ -37,7 +42,7 @@ def gas_generator(tau_c_state, mass_flow_estimate, inputs, d, r, xp):
     tau_c  = 1 + ((tau_lambda / tau_r) / (tau_lambdaR / tau_rR)) * (r['tau_c'] - 1) + (tau_lambda / tau_r) * (phiR - phi)
     pi_c   = constant_efficiency_pressure_ratio(tau_c, d['eta_c'], d['gamma_c'], xp)
     gas_generator_pressure_ratio = pi_r * pi_d * pi_c * d['pi_b'] * d['pi_tH'] * d['pi_n']
-    mass_flow_rate = r['m0'] * (P0 * pi_r * pi_d * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c']) * xp.sqrt(r['Tt4'] / xp.maximum(Tt4, 1e-6))
+    mass_flow_rate = turboprop_mass_flow_rate(P0, Tt4, pi_r, pi_d, pi_c, d, r, xp)
     return dict(M0=M0, tau_r=tau_r, pi_r=pi_r, pi_d=pi_d, tau_lambda=tau_lambda, tau_c=tau_c, pi_c=pi_c,
                 gas_generator_pressure_ratio=gas_generator_pressure_ratio, mass_flow_rate=mass_flow_rate)
 
@@ -48,8 +53,8 @@ def free_turbine_residual(pi_tL, gas_generator_pressure_ratio, d, r, xp):
     tau_tL  = 1 - d['eta_tL'] * (1 - pi_tL ** ((gamma_t - 1) / gamma_t))
     _, M9   = nozzle_state(gas_generator_pressure_ratio * pi_tL, gamma_t, xp)
     flowing = M9 > 0.0
-    match   = pi_tL - r['pi_tL'] * xp.sqrt(tau_tL / r['tau_tL']) * \
-              (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(xp.where(flowing, M9, 1.0), gamma_t, R_t, xp))
+    match   = (pi_tL - r['pi_tL'] * xp.sqrt(tau_tL / r['tau_tL'])
+               * (mass_flow_parameter(r['M9'], gamma_t, R_t, xp) / mass_flow_parameter(xp.where(flowing, M9, 1.0), gamma_t, R_t, xp)))
     return xp.where(flowing, match, -np.inf)
 
 def free_turbine_pressure_ratio(gas_generator_pressure_ratio, d, r, xp):
@@ -67,13 +72,7 @@ def free_turbine_pressure_ratio(gas_generator_pressure_ratio, d, r, xp):
         below  = free_turbine_residual(middle, ratio, d, r, xp) < 0.0
         return xp.where(active & below, middle, lower), xp.where(active & ~below, middle, upper), active
 
-    bracket = (1.0 / ratio, 1.0 + 0 * ratio, exists)
-    if xp is np:
-        for iteration in range(200):
-            bracket = bisect(iteration, bracket)
-    else:
-        import jax
-        bracket = jax.lax.fori_loop(0, 200, bisect, bracket)
+    bracket = fori_loop(200, bisect, (1.0 / ratio, 1.0 + 0 * ratio, exists), xp)
     return xp.where(exists, bracket[1], np.nan)
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -111,9 +110,7 @@ def turboprop_matching_residual(state, inputs, design, reference):
     pi_c  = constant_efficiency_pressure_ratio(tau_c, d['eta_c'], d['gamma_c'], xp)
     ratio = g['pi_r'] * g['pi_d'] * pi_c * d['pi_b'] * d['pi_tH'] * d['pi_n']
     match = free_turbine_residual(pi_tL, ratio, d, r, xp)
-    tau_rR, pi_rR, pi_dR, tau_lambdaR = reference_terms(d, r)
-    mass_flow_rate = r['m0'] * (inputs[2] * g['pi_r'] * g['pi_d'] * pi_c) / (r['P0'] * pi_rR * pi_dR * r['pi_c']) * \
-                     xp.sqrt(r['Tt4'] / xp.maximum(inputs[3], 1e-6))
+    mass_flow_rate = turboprop_mass_flow_rate(inputs[2], inputs[3], g['pi_r'], g['pi_d'], pi_c, d, r, xp)
     return (g['tau_c'] - tau_c, xp.where(xp.isfinite(match), match, -1.0), mass_flow_rate - mass_flow_estimate)
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -198,17 +195,12 @@ def solve_turboprop_offdesign_jax(design_constants, reference_point, mach_number
     def residual(flat):
         return jnp.stack(turboprop_matching_residual(tuple(flat.reshape(STATE_SIZE, n)), inputs, design, reference)).ravel()
 
-    # the robust solver runs on concrete values: the packed design and reference point travel as callback inputs
-    def solve_point(i, values):
-        M0, T0, P0, Tt4, offtake = (value[i] for value in values[:5])
-        packed_design, packed_reference = values[5], values[6]
-        design_point    = Data(zip(TURBOPROP_DESIGN_CONSTANT_FIELDS, map(float, packed_design)))
-        reference_state = Data(zip(TURBOPROP_REFERENCE_POINT_FIELDS, map(float, packed_reference)))
-        return solve_turboprop_offdesign_robust(design_point, reference_state, M0, T0, P0, Tt4, packed_design_constants=packed_design,
-                                                packed_reference_point=packed_reference, shaft_power_offtake=offtake)
-    robust_states = robust_states_from_points(solve_point, STATE_FIELDS, STATE_SIZE, n)
+    robust_states = robust_states_from_points(solve_turboprop_offdesign_robust, TURBOPROP_DESIGN_CONSTANT_FIELDS, TURBOPROP_REFERENCE_POINT_FIELDS,
+                                              STATE_FIELDS, STATE_SIZE, n)
 
-    initial       = jnp.concatenate([value * jnp.ones(n) for value in reference[np.array([4, 6, 9])]])
+    # the reference point values the iteration starts from, one per state field
+    initial_fields = ['tau_c', 'pi_tL', 'm0']
+    initial       = jnp.concatenate([reference[TURBOPROP_REFERENCE_POINT_FIELDS.index(field)] * jnp.ones(n) for field in initial_fields])
     flat, matched = solve_offdesign_matching_jax(step, residual, initial, robust_states, inputs + (design, reference), STATE_SIZE, n)
 
     # as in the robust NumPy solver: a combustor exit temperature not above the inlet stagnation temperature has

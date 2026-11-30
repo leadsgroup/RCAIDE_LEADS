@@ -8,7 +8,7 @@
 
 # RCAIDE imports
 import RCAIDE
-from RCAIDE.Framework.Core import  Data ,  Units 
+from RCAIDE.Framework.Core import  Units 
 from RCAIDE.Library.Components.Wings.Control_Surfaces                                      import Aileron , Elevator , Slat , Flap , Rudder 
 from RCAIDE.Library.Methods.Aerodynamics.Athena_Vortex_Lattice.write_avl_airfoil_file      import write_avl_airfoil_file  
 from .AVL_Objects.Wing                                                                     import Wing, Section, Control_Surface

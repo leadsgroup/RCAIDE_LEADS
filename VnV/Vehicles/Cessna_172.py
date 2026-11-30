@@ -15,7 +15,6 @@ from RCAIDE.Library.Methods.Powertrain.Propulsors.Internal_Combustion_Engine imp
 import os 
 
 # python imports 
-import numpy as np
 
 def vehicle_setup(): 
     

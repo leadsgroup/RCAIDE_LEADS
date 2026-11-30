@@ -5,12 +5,12 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-import RCAIDE
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching import (
     pack_turbojet_design_constants, pack_turbojet_reference_point, solve_turbojet_offdesign_kernel,
-    solve_turbojet_offdesign_robust, apply_turbojet_afterburner)
+    solve_turbojet_offdesign_robust, apply_turbojet_afterburner, TURBOJET_DESIGN_CONSTANT_FIELDS, TURBOJET_REFERENCE_POINT_FIELDS)
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.solve_turbojet_offdesign_jax import (
-    turbojet_matching_step, turbojet_matching_outputs, solve_turbojet_offdesign_jax)
+    turbojet_matching_step, turbojet_matching_outputs, solve_turbojet_offdesign_jax, STATE_FIELDS, STATE_SIZE)
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.solve_offdesign_matching_jax import robust_states_from_points
 import numpy as np
 import sys
 import os
@@ -26,6 +26,9 @@ def main():
 
     # the matching equations written for NumPy and JAX reproduce the numba kernel exactly
     check_step_matches_numba_kernel(turbojet)
+
+    # the callback that hands points the JAX iteration does not converge to the robust NumPy solver
+    check_robust_states(turbojet)
 
     try:
         import jax
@@ -80,9 +83,35 @@ def check_step_matches_numba_kernel(turbojet):
                              (outputs.fuel_mass_flow_rate, 15), (outputs.core_nozzle_exit_velocity, 20),
                              (outputs.core_nozzle_exit_static_temperature, 21)]:
             # equal to the last bits: numba may fuse multiply-adds on some platforms (seen on Linux x86)
-            assert abs(value[0] - kernel[index]) <= 1e-13 * abs(kernel[index]), \
-                f"xp matching differs from the numba kernel at output {index}: {value[0]} vs {kernel[index]}"
+            assert abs(value[0] - kernel[index]) <= 1e-13 * abs(kernel[index]), (
+                f"xp matching differs from the numba kernel at output {index}: {value[0]} vs {kernel[index]}")
     print('xp matching step and outputs equal the numba kernel to the last bits')
+
+
+def check_robust_states(turbojet):
+    design_constants = turbojet.offdesign_matching.design_constants
+    reference_point  = turbojet.offdesign_matching.reference_point
+    # the climb and cruise points and one with the combustor exit far too cold to match
+    points  = np.vstack([climb_and_cruise_points(), [[2.0, 216.65, 10287.5, 0.2, 0.0]]])
+    n       = len(points)
+    M0, T0, P0, Tt4, offtake = points[:, 0], points[:, 1], points[:, 2], points[:, 3] * reference_point.Tt4, points[:, 4]
+    design    = pack_turbojet_design_constants(design_constants)
+    reference = pack_turbojet_reference_point(reference_point)
+
+    robust_states = robust_states_from_points(solve_turbojet_offdesign_robust, TURBOJET_DESIGN_CONSTANT_FIELDS,
+                                              TURBOJET_REFERENCE_POINT_FIELDS, STATE_FIELDS, STATE_SIZE, n)
+    incoming = -np.ones(STATE_SIZE * n)
+    states   = robust_states(incoming, np.zeros(n, dtype=bool), M0, T0, P0, Tt4, offtake, design, reference).reshape(STATE_SIZE, n)
+
+    # matched points: the state the robust solver gives when called with the engine's own design and reference point
+    for i in range(n - 1):
+        result   = solve_turbojet_offdesign_robust(design_constants, reference_point, M0[i], T0[i], P0[i], Tt4[i], shaft_power_offtake=offtake[i])
+        expected = np.array([result[field] for field in STATE_FIELDS])
+        error    = np.max(np.abs(states[:, i] - expected) / np.abs(expected))
+        assert error <= 1e-12, f"point {i}: robust states differ from the robust solver by {error}"
+    # the unmatched point keeps the state it came in with
+    assert np.all(states[:, -1] == -1.0), "the unmatched point did not keep its incoming state"
+    print(f'robust states equal the robust solver at {n - 1} points; the unmatched point keeps its state')
 
 
 def check_jax_solve(turbojet, afterburner):

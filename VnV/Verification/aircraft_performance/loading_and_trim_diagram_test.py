@@ -16,7 +16,6 @@ from RCAIDE.Library.Plots import  *
 # python imports      
 import os
 import numpy as np  
-import pickle
 import sys 
 import numpy as np
 import matplotlib.pyplot as plt

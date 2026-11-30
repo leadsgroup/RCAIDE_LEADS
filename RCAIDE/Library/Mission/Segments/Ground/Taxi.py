@@ -7,6 +7,8 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, start_speed, time_profile, write_flight_path
+from RCAIDE.Framework.Core import set_at
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
@@ -47,33 +49,15 @@ def initialize_conditions(segment):
     (t = x/V), plus the rolling-friction ground conditions consumed by
     RCAIDE.Library.Mission.Common.Update.ground_forces.
     """
-    # unpack inputs
-    alt       = segment.altitude
-    xf        = segment.distance
-    air_speed = segment.air_speed
+    # the altitude and speed are those of the segment before when not set
+    air_speed = start_speed(segment, segment.air_speed)
+    altitude  = start_altitude(segment, segment.altitude)
 
-    # check for initial airspeed / altitude
-    if air_speed is None:
-        if not segment.state.initials: raise AttributeError('air_speed not set')
-        air_speed = np.linalg.norm(segment.state.initials.conditions.frames.inertial.velocity_vector[-1])
-
-    if alt is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-
-    # dimensionalize time
+    # along the ground at a constant speed: the time follows from the distance
+    time       = time_profile(segment, segment.distance / air_speed)
+    write_flight_path(segment, altitude=altitude, velocity=(air_speed, None, None), time=time)
     conditions = segment.state.conditions
-    t_initial  = conditions.frames.inertial.time[0,0]
-    t_final    = xf / air_speed + t_initial
-    t_nondim   = segment.state.numerics.dimensionless.control_points
-    time       = t_nondim * (t_final - t_initial) + t_initial
-
-    # pack conditions
-    conditions.freestream.altitude[:,0]             = alt
-    conditions.frames.inertial.position_vector[:,2] = -alt
-    conditions.frames.inertial.velocity_vector[:,0] = air_speed
-    conditions.frames.inertial.time[:,0]            = time[:,0]
-    conditions.ground.incline[:,0]                  = segment.ground_incline
-    conditions.ground.friction_coefficient[:,0]     = segment.friction_coefficient
-
+    conditions.ground.incline              = set_at(conditions.ground.incline, np.s_[:,0], segment.ground_incline)
+    conditions.ground.friction_coefficient = set_at(conditions.ground.friction_coefficient, np.s_[:,0], segment.friction_coefficient)
     return
+

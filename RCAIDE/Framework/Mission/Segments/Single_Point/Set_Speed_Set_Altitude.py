@@ -14,7 +14,6 @@ from RCAIDE.Library.Mission                          import Common,Segments
 from RCAIDE.Library.Methods.skip                     import skip 
 
 # package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Set_Speed_Set_Altitude
@@ -72,6 +71,7 @@ class Set_Speed_Set_Altitude(Evaluate):
         initialize.conditions                     = Segments.Single_Point.Set_Speed_Set_Altitude.initialize_conditions
         iterate                                   = self.process.iterate
         iterate.initials.energy                   = skip
+        iterate.conditions.differentials          = skip
         iterate.conditions.planet_position        = skip
         iterate.conditions.acceleration           = skip
         iterate.conditions.angular_acceleration   = skip

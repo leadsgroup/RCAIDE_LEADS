@@ -11,7 +11,6 @@
 # RCAIDE imports
 import  RCAIDE 
 from RCAIDE.Framework.Core   import orientation_product, orientation_transpose, array_namespace  
-import  numpy as  np 
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Update Forces

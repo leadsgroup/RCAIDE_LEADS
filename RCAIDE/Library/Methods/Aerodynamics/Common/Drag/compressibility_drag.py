@@ -13,7 +13,6 @@ from RCAIDE.Library.Components.Wings          import Main_Wing
 import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace
-from scipy.interpolate import RegularGridInterpolator
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Compressibility Drag Total
 # ----------------------------------------------------------------------------------------------------------------------  

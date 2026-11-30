@@ -8,13 +8,12 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports
-from RCAIDE.Framework.Core     import Data, Units
+from RCAIDE.Framework.Core     import Units
 from .                         import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.append_turbofan_conditions     import append_turbofan_conditions , append_turbofan_segment_conditions
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.compute_turbofan_performance   import compute_turbofan_performance, reuse_stored_turbofan_data
 
 # python imports 
-import numpy as np
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Turbofan

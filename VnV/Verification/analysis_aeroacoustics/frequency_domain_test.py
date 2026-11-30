@@ -6,7 +6,6 @@ from RCAIDE.Framework.Core import Units, Data
 from RCAIDE.Library.Methods.Aeroacoustics.Physics_Based_Frequency_Domain.Rotor                     import compute_rotor_noise
 from RCAIDE.Framework.Mission.Common                                              import Results  
 from RCAIDE.Framework.Mission.Segments.Segment                                    import Segment 
-from RCAIDE.Framework.Mission.Common                                              import Conditions
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_performance import compute_rotor_performance 
 from RCAIDE.Library.Plots import * 
 

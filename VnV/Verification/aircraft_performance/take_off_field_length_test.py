@@ -8,7 +8,6 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core   import Data,Units 
 from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
 
 # package imports
@@ -16,8 +15,6 @@ import numpy as np
 import pylab as plt 
 import sys
 import os
-import numpy as np
-from  copy import  deepcopy
 
 # import vehicle file
 base_dir = os.path.dirname(os.path.abspath(__file__))

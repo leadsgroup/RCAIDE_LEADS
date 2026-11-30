@@ -36,8 +36,8 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
                 Blade twist distribution [radians]
             - chord_distribution : array_like
                 Blade chord distribution [m]
-            - sweep_distribution : array_like
-                Blade sweep distribution [m]
+            - mid_chord_alignment : array_like
+                Mid-chord offset from the root mid-chord, toward the trailing edge [m]
             - radius_distribution : array_like
                 Radial station positions [m]
             - thickness_to_chord : array_like
@@ -164,14 +164,17 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     R                     = rotor.tip_radius
     beta_0                = rotor.twist_distribution
     c                     = rotor.chord_distribution
-    sweep                 = rotor.sweep_distribution     
+    MCA                   = rotor.mid_chord_alignment
     r_1d                  = rotor.radius_distribution
     tc                    = rotor.thickness_to_chord
     a_loc                 = rotor.airfoil_polar_stations
     airfoils              = rotor.airfoils 
     Na                    = rotor.number_azimuthal_stations
     nonuniform_freestream = rotor.nonuniform_freestream
-    use_2d_analysis       = rotor.use_2d_analysis
+    # the wing's induced velocities, once its vortex strengths exist (NaN until the segment's first aerodynamics evaluation)
+    wing_coupled          = wing_vortex_distribution is not None and 'gamma' in conditions.aerodynamics and bool(np.all(np.isfinite(conditions.aerodynamics.gamma)))
+    # the azimuthal (2D) analysis is decided once, before any step that depends on it
+    use_2d_analysis       = rotor.use_2d_analysis or nonuniform_freestream or wing_coupled
  
     # Unpack freestream conditions
     rho     = conditions.freestream.density[:,0,None]
@@ -182,7 +185,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     nu      = mu/rho
     rho_0   = rho 
     xp      = array_namespace(commanded_TV, pitch_c, eta, omega, rho, Vv, conditions.frames.body.transform_to_inertial,
-                              r_1d, c, beta_0, R, sweep)
+                              r_1d, c, beta_0, R, MCA)
 
     # Number of radial stations and segment control points
     Nr       = len(c)
@@ -227,14 +230,13 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
  
     total_blade_pitch = beta_0  +  pitch_c
     
-    # apply blade sweep to azimuthal position
-    # nonzero sweep switches to the azimuthal (2D) analysis, a different code path: decided from the concrete sweep;
-    # when the sweep is itself a JAX input, the rotor's use_2d_analysis setting decides
-    if array_namespace(sweep) is np and np.any(np.array([sweep])!=0):
-        use_2d_analysis     = True
-        sweep_2d            = np.repeat(sweep[:, None], (1,Na))
-        sweep_offset_angles = np.tan(sweep_2d/r_dim_2d)
-        psi_2d             += sweep_offset_angles
+    # blade sweep: each section's loads act at its quarter chord, offset from the root quarter chord toward the trailing
+    # edge, so the section trails the blade by the angle that offset subtends at its radius. Only the azimuthal (2D)
+    # analysis represents it; the 1D analysis has no azimuth.
+    if use_2d_analysis:
+        quarter_chord_offset = MCA - c/4 + c[0]/4
+        sweep_offset_angles  = xp.arctan2(xp.reshape(quarter_chord_offset * xp.ones(Nr), (1, Nr, 1)), r_dim_2d)
+        psi_2d               = psi_2d - sweep_offset_angles
 
     # Starting with uniform freestream
     ua       = 0
@@ -260,10 +262,10 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
         Vz  = xp.repeat(Vz, Na,axis=2)
 
         # compute resulting radial and tangential velocities in polar frame
-        utz =  -Vz*np.sin(psi_2d)
-        urz =   Vz*np.cos(psi_2d)
-        uty =  -Vy*np.cos(psi_2d)
-        ury =  -Vy*np.sin(psi_2d)
+        utz =  -Vz*xp.sin(psi_2d)
+        urz =   Vz*xp.cos(psi_2d)
+        uty =  -Vy*xp.cos(psi_2d)
+        ury =  -Vy*xp.sin(psi_2d)
 
         ut =  ut + (utz + uty)  # tangential velocity in direction of rotor rotation
         ur =  ur + (urz + ury)  # radial velocity (positive toward tip)
@@ -271,17 +273,13 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
     
     # Include external velocities introduced by user
     if nonuniform_freestream:
-        use_2d_analysis   = True
-
         # include additional influences specified at rotor sections, shape=(ctrl_pts,Nr,Na)
         ua = ua + rotor.axial_velocities_2d
         ut = ut + rotor.tangential_velocities_2d
         ur = ur + rotor.radial_velocities_2d
 
     # Include velocities induced by the wing at the rotor disc
-    # (vortex strengths are NaN until the segment's first aerodynamics evaluation)
-    if wing_vortex_distribution is not None and 'gamma' in conditions.aerodynamics and np.all(np.isfinite(conditions.aerodynamics.gamma)):
-        use_2d_analysis           = True
+    if wing_coupled:
         ua_wing, ut_wing, ur_wing = compute_wing_induced_rotor_velocity(rotor, conditions, wing_vortex_distribution, T_body2thrust, r_dim_2d, psi_2d)
 
         ua = ua + ua_wing
@@ -417,7 +415,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
         dL_2d    = 0.5*rho*c_2d*Cd*omegar**2*deltar
         dD_2d    = 0.5*rho*c_2d*Cl*omegar**2*deltar
 
-        rotor_drag_distribution = xp.mean(dL_2d*np.sin(psi_2d) + dD_2d*np.cos(psi_2d),axis=2)
+        rotor_drag_distribution = xp.mean(dL_2d*xp.sin(psi_2d) + dD_2d*xp.cos(psi_2d),axis=2)
 
     else:
         Va_2d   = xp.repeat(Wa[ :, :, None], Na, axis=2)
@@ -445,7 +443,7 @@ def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None)
         dD    = 0.5*rho*c*Cl*omegar**2*deltar
         dD_2d = xp.repeat(dD[:, :, None], Na, axis=2)
 
-        rotor_drag_distribution = xp.mean(dL_2d*np.sin(psi_2d) + dD_2d*np.cos(psi_2d),axis=2)
+        rotor_drag_distribution = xp.mean(dL_2d*xp.sin(psi_2d) + dD_2d*xp.cos(psi_2d),axis=2)
 
     # forces
     thrust                  = B * xp.sum(blade_T_distribution, axis = 1)[:, None]

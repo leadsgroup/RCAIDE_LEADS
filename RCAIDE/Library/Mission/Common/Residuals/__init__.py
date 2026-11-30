@@ -15,4 +15,5 @@ RCAIDE.Library.Mission.Segments : Mission segment definitions that may use these
 #  IMPORT
 # -----------------------------------------------------------------------------------------------------------------------Common
    
-from .flight_dynamics import flight_dynamics  
+from .flight_dynamics import flight_dynamics
+from .altitude        import altitude

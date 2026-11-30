@@ -7,15 +7,11 @@
 # ----------------------------------------------------------------------
 
 import RCAIDE
-from RCAIDE.Framework.Core                                            import Units, Data
-from RCAIDE.Framework.External_Interfaces.OpenVSP.import_vsp_vehicle import import_vsp_vehicle
+from RCAIDE.Framework.Core                                            import Units
 from RCAIDE.Library.Methods.Performance                               import aircraft_aerodynamic_analysis
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan            import design_turbofan
 from RCAIDE.Library.Plots   import plot_aircraft_aerodynamics
 
-from copy   import deepcopy
 from io     import StringIO
-import pickle
 import os
 import sys
 import matplotlib.pyplot as plt

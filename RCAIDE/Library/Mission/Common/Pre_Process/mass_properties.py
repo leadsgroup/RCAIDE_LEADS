@@ -161,22 +161,19 @@ def mass_properties_preprocess_routine(segment, i = 0):
         prescribed_takeoff = analyses.vehicle.mass_properties.takeoff
         if i == 0 and analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:
             print('Warning: Prescribed payload weight is greater than maximum payload weight')
-        if i != 0:
-            # every segment flies the same vehicle, so the weights estimated for the first segment hold
-            pass
-        elif weights_analysis.settings.iterate_mtow:
+        # every segment flies the same vehicle, so the weights estimated for the first segment hold
+        if i == 0 and weights_analysis.settings.iterate_mtow:
             solve_for_mtow(analyses, weights_analysis, i)
 
-        else:
+        elif i == 0:
             if analyses.vehicle.mass_properties.max_zero_fuel == None:
                 # Before proceeding to the weight buildups, the buildups need either the max fuel capacity or the max zero fuel to compute OEW 
-                if i == 0:
-                    print('\n Warning: Max Fuel or Max Zero Fuel not defined. Iterating to find these values.')
-                    iterate_max_fuel_and_max_zero_fuel(analyses)  
+                print('\n Warning: Max Fuel or Max Zero Fuel not defined. Iterating to find these values.')
+                iterate_max_fuel_and_max_zero_fuel(analyses)  
             
             _ = weights_analysis.evaluate(analyses.vehicle) 
 
-            if i == 0 and analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:
+            if analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:
                 print('Warning: Computed payload weight is greater than maximum payload weight')        
             
             # Compute OEW

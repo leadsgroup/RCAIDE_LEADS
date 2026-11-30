@@ -8,9 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports 
 import RCAIDE  
-from RCAIDE.Framework.Core                                    import Units, Data  
 from RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Aluminum_Air import * 
-from RCAIDE.Framework.Mission.Common                          import Conditions
 from RCAIDE.Library.Plots                                     import * 
 
 # package imports  

@@ -10,7 +10,7 @@
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.pack_fields import pack_fields
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching import (
-    mfp, compressor_pressure_ratio, nozzle_state, OffDesignMatchingError, njit, constant_efficiency_pressure_ratio_kernel,
+    OffDesignMatchingError, njit, constant_efficiency_pressure_ratio_kernel,
     nozzle_state_kernel, mass_flow_parameter_kernel)
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_actuator_disk_propeller_thrust import actuator_disk_propeller_thrust
 
@@ -53,8 +53,7 @@ def pack_turboprop_reference_point(reference_point):
     """Reference point as a float array in TURBOPROP_REFERENCE_POINT_FIELDS order (for the compiled kernel)."""
     return pack_fields([reference_point[field] for field in TURBOPROP_REFERENCE_POINT_FIELDS])
 
-# not cached: numba's cache does not notice changes to the compiled functions it calls from other files, so a cached
-# copy could keep running an old version of them; compiling takes about half a second per process
+# not cached: numba's cache misses changes to the compiled functions it calls from other files
 @njit
 def free_turbine_mass_flow_residual(pi_tL, gas_generator_pressure_ratio, gamma_t, Rt, eta_tL, pi_tLR, tau_tLR, mfp_ref_M9):
     """
@@ -373,8 +372,8 @@ def solve_turboprop_offdesign_robust(design_constants, reference_point, mach_num
     design    = pack_turboprop_design_constants(design_constants) if packed_design_constants is None else packed_design_constants
     reference = pack_turboprop_reference_point(reference_point)  if packed_reference_point  is None else packed_reference_point
     M0, T0, P0, Tt4 = float(mach_number), float(static_temperature), float(static_pressure), float(combustor_exit_temperature)
-    offtake_design = design[TURBOPROP_DESIGN_CONSTANT_FIELDS.index('shaft_work_specific_design')] * \
-                     reference[TURBOPROP_REFERENCE_POINT_FIELDS.index('m0')]
+    offtake_design = (design[TURBOPROP_DESIGN_CONSTANT_FIELDS.index('shaft_work_specific_design')]
+                      * reference[TURBOPROP_REFERENCE_POINT_FIELDS.index('m0')])
     offtake        = offtake_design if shaft_power_offtake is None else float(shaft_power_offtake)
     output = solve_turboprop_offdesign_kernel(design, reference, M0, T0, P0, Tt4, tolerance, max_iterations,
                                               np.nan, np.nan, np.nan, offtake)

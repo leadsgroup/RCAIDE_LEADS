@@ -11,14 +11,11 @@ import RCAIDE
 from RCAIDE.Framework.Core import Units, Data           
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan    import design_turbofan      
 from RCAIDE.Library.Plots                                                 import *     
-import RCAIDE.Framework.External_Interfaces.OpenVSP as openvsp
 
 # python imports 
 import numpy as np  
 from copy import deepcopy
-import matplotlib.pyplot as plt  
 import os
-import sys
 
 def vehicle_setup(vehicle_name = 'Boeing_787-8') : 
 

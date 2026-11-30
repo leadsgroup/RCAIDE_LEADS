@@ -8,6 +8,8 @@
 # ----------------------------------------------------------------------------------------------------------------------  
 
 import numpy as np
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import start_altitude, altitude_profile, write_flight_path
+from RCAIDE.Framework.Core import array_namespace, set_at
 
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Initialize Conditions
@@ -89,76 +91,55 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """      
-    
-    # unpack
-    alt0        = segment.altitude_start 
-    altf        = segment.altitude_end 
+    """
+    alt0        = start_altitude(segment, segment.altitude_start)
+    altf        = segment.altitude_end
     climb_angle = segment.climb_angle
-    v0          = segment.air_speed_start 
-    beta        = segment.sideslip_angle    
-    ax          = segment.acceleration   
+    v0          = segment.air_speed_start
+    beta        = segment.sideslip_angle
+    ax          = segment.acceleration
     T0          = segment.pitch_initial
-    Tf          = segment.pitch_final     
+    Tf          = segment.pitch_final
     t_nondim    = segment.state.numerics.dimensionless.control_points
-    conditions  = segment.state.conditions 
-    
-    # check for climb angle     
+    conditions  = segment.state.conditions
+
     if climb_angle is None:
         raise AttributeError('set climb')
-    
-    if ax is None: 
-        raise AttributeError('set acceleration') 
-    
-    # check for initial and final altitude 
-    if alt0 is None:
-        if not segment.state.initials: raise AttributeError('altitude not set')
-        alt0 = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2] 
-    
+    if ax is None:
+        raise AttributeError('set acceleration')
     if altf is None:
         raise AttributeError('final altitude not set')
-        
-    # check for initial pitch
+
+    # the start pitch and velocity are those of the segment before when not set
     if T0 is None:
-        T0  =  segment.state.initials.conditions.frames.body.inertial_rotations[-1,1] 
-        
-    # check for initial velocity vector
+        T0 = segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
     if v0 is None:
         if not segment.state.initials: raise AttributeError('initial airspeed not set')
-        v0  =  segment.state.initials.conditions.frames.inertial.velocity_vector[-1,:] 
+        v0 = segment.state.initials.conditions.frames.inertial.velocity_vector[-1,:]
         segment.velocity_vector = v0
-    
-    elif len(np.shape(v0)) == 0:
-        v0 = np.array([v0, 0, 0]) 
-         
-    # discretize on altitude
-    v0_mag          = np.linalg.norm(v0)
-    alt             = t_nondim * (altf-alt0) + alt0   
-    ground_distance = (altf-alt0)/np.tan(climb_angle)
-    true_distance   = np.sqrt((altf-alt0)**2 + ground_distance**2)
-    t_initial       = conditions.frames.inertial.time[0,0]    
-    elapsed_time    = (-v0_mag + np.sqrt(v0_mag**2 + 2*ax*true_distance))/(ax)   
-    vf_mag          = v0_mag + ax*(elapsed_time)   
-    
-    # dimensionalize time        
-    t_final   = t_initial + elapsed_time
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = t_nondim * (t_final-t_initial)
-    
-    # Figure out vx
-    V  = (vf_mag-v0_mag) 
-    vx = t_nondim *  V  * np.cos(beta) * np.cos(climb_angle) + v0[0] * np.cos(climb_angle) 
-    vy = t_nondim *  V  * np.sin(beta) * np.cos(climb_angle) + v0[1] * np.cos(climb_angle) 
-    vz = t_nondim *  V  * np.sin(climb_angle) + v0[2] * np.sin(climb_angle)  
-    
-    # set the body angle
+    xp = array_namespace(v0, alt0, altf, climb_angle, ax, T0, Tf, beta)
+    if len(np.shape(v0)) == 0:
+        v0 = xp.stack([v0 * 1., 0. * v0, 0. * v0])
+
+    # a constant acceleration over the straight path from the start to the end altitude
+    v0_mag          = xp.linalg.norm(v0)
+    alt             = altitude_profile(segment, alt0, altf)
+    ground_distance = (altf-alt0)/xp.tan(climb_angle)
+    true_distance   = xp.sqrt((altf-alt0)**2 + ground_distance**2)
+    t_initial       = conditions.frames.inertial.time[0,0]
+    elapsed_time    = (-v0_mag + xp.sqrt(v0_mag**2 + 2*ax*true_distance))/(ax)
+    vf_mag          = v0_mag + ax*(elapsed_time)
+    t_final         = t_initial + elapsed_time
+    time            = t_nondim * (t_final-t_initial)
+    V  = (vf_mag-v0_mag)
+    vx = t_nondim *  V  * xp.cos(beta) * xp.cos(climb_angle) + v0[0] * xp.cos(climb_angle)
+    vy = t_nondim *  V  * xp.sin(beta) * xp.cos(climb_angle) + v0[1] * xp.cos(climb_angle)
+    vz = t_nondim *  V  * xp.sin(climb_angle) + v0[2] * xp.sin(climb_angle)
+
+    # the pitch varies linearly in time from its start to its end
     pitch_angle = time*(Tf-T0)/(t_final-t_initial) + T0
-    segment.state.conditions.frames.body.inertial_rotations[:,1] = pitch_angle[:,0]     
-    
-    # pack
-    segment.state.conditions.freestream.altitude[:,0]             = alt[:,0]
-    segment.state.conditions.frames.inertial.position_vector[:,2] = -alt[:,0] # z points down
-    segment.state.conditions.frames.inertial.velocity_vector[:,0] = vx[:,0] 
-    segment.state.conditions.frames.inertial.velocity_vector[:,1] = vy[:,0] 
-    segment.state.conditions.frames.inertial.velocity_vector[:,2] = -vz[:,0] 
-    segment.state.conditions.frames.inertial.time[:,0]            = time[:,0]
+    body        = conditions.frames.body
+    body.inertial_rotations = set_at(body.inertial_rotations, np.s_[:,1], pitch_angle[:,0])
+    write_flight_path(segment, altitude=alt, velocity=(vx, vy, -vz), time=time)
+    return
+

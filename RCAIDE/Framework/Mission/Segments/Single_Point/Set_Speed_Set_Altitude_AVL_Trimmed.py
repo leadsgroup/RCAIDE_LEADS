@@ -8,16 +8,13 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE imports  
-from RCAIDE.Framework.Core                           import Units  
 from RCAIDE.Framework.Mission.Segments               import Segment
 from RCAIDE.Framework.Mission.Common.Results         import Results
 from RCAIDE.Library.Mission                          import Common , Segments
 from RCAIDE.Framework.Analyses                       import Process   
-from RCAIDE.Library.Mission                          import Common,Segments
 from RCAIDE.Library.Methods.skip                     import skip 
 
 # package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Set_Speed_Set_Altitude
@@ -85,7 +82,7 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         # -------------------------------------------------------------- 
         initialize                         = self.process.initialize 
         initialize.expand_state            = skip 
-        initialize.differentials           = Common.Initialize.differentials_dimensionless 
+        initialize.differentials           = skip
         initialize.conditions              = Segments.Single_Point.Set_Speed_Set_Altitude_AVL_Trimmed.initialize_conditions  
         
         # --------------------------------------------------------------          
@@ -106,7 +103,7 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         
         # Update Conditions
         iterate.conditions = Process()
-        iterate.conditions.differentials            = Common.Update.differentials_time
+        iterate.conditions.differentials            = skip
         iterate.conditions.orientations             = Common.Update.orientations
         iterate.conditions.acceleration             = skip
         iterate.conditions.angular_acceleration     = skip

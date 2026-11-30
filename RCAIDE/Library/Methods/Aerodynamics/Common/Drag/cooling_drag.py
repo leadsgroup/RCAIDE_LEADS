@@ -7,10 +7,8 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------   
 import RCAIDE
-from RCAIDE.Framework.Core import Data
 
 # python
-import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace 
 

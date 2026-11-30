@@ -6,9 +6,10 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
 # RCAIDE Imports  
-import RCAIDE 
-import numpy as np 
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import write_flight_path
+from RCAIDE.Framework.Core import array_namespace, set_at
 
 # ----------------------------------------------------------------------------------------------------------------------
 # unpack unknowns
@@ -34,23 +35,15 @@ def initialize_conditions(segment):
     
     Properties Used:
     N/A
-    """  
+    """
+    # at rest on the stand at the set altitude, for the set time, with the set velocity through the engine
+    xp       = array_namespace(segment.time, segment.velocity, segment.altitude)
+    t_nondim = segment.state.numerics.dimensionless.control_points
+    time     = t_nondim * xp.max(segment.time) + segment.state.conditions.frames.inertial.time[0,0]
+    write_flight_path(segment, altitude=segment.altitude, velocity=(segment.velocity, None, None), time=time)
+    conditions = segment.state.conditions
+    conditions.weights.vehicle.mass = set_at(conditions.weights.vehicle.mass, np.s_[:,0], segment.analyses.vehicle.mass_properties.takeoff)
+    inertial                        = conditions.frames.inertial
+    inertial.position_vector        = set_at(inertial.position_vector, np.s_[:,:], inertial.position_vector[0,:][None,:])
+    return
 
-    # use the common initialization # unpack inputs
-    alt       = segment.altitude
-    time      = segment.time
-    v0        = segment.velocity   
-
-    t_initial = segment.state.conditions.frames.inertial.time[0,0]
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = np.max(time)
-    charging_time      = t_nondim * ( time ) + t_initial 
-    segment.state.conditions.frames.inertial.time[:,0] = charging_time[:,0]
-        
-    # pack conditions 
-    conditions = segment.state.conditions    
-    conditions.frames.inertial.velocity_vector[:,0] = v0  
-    conditions.freestream.altitude[:,0]             = alt
-    conditions.frames.inertial.position_vector[:,2] = -alt   
-    conditions.weights.vehicle.mass[:,0]            = segment.analyses.vehicle.mass_properties.takeoff
-    conditions.frames.inertial.position_vector[:,:] = conditions.frames.inertial.position_vector[0,:][None,:][:,:]

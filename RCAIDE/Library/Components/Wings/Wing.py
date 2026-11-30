@@ -125,7 +125,10 @@ class Wing(Component):
         
     segments : Container
         Collection of wing segments, initialized empty
-        
+
+    segments_from_planform : bool
+        If True, wing_planform sets the root and tip segments from area, aspect ratio and taper, defaults to False
+
     control_surfaces : Container
         Collection of control surfaces, initialized empty
         
@@ -208,7 +211,7 @@ class Wing(Component):
         self.airfoil                                = None 
         
         self.segments                               = Container()
-        self.segments_from_planform                 = False   # root and tip segments set by wing_planform from area, aspect ratio and taper
+        self.segments_from_planform                 = False
         self.control_surfaces                       = Container()
    
         self.structural                             = Data()  

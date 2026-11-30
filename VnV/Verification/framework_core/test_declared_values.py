@@ -21,19 +21,6 @@ def main():
     return
 
 
-def build_mission():
-    # a mission with one segment flying a vehicle with one main wing
-    vehicle      = RCAIDE.Vehicle()
-    wing         = RCAIDE.Library.Components.Wings.Main_Wing()
-    vehicle.append_component(wing)
-    segment      = RCAIDE.Framework.Mission.Segments.Cruise.Constant_Speed_Constant_Altitude()
-    segment.tag  = 'cruise'
-    segment.analyses.vehicle = vehicle
-    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
-    mission.append_segment(segment)
-    return mission, vehicle
-
-
 def check_declared_vehicle():
     # a vehicle holding only declared values has nothing to report
     mission, vehicle = build_mission()
@@ -73,6 +60,19 @@ def check_method_output_container():
     vehicle.mass_properties.weight_breakdown.structural = 100.0
     check_undeclared_values(mission)
     return
+
+
+def build_mission():
+    # a mission with one segment flying a vehicle with one main wing
+    vehicle      = RCAIDE.Vehicle()
+    wing         = RCAIDE.Library.Components.Wings.Main_Wing()
+    vehicle.append_component(wing)
+    segment      = RCAIDE.Framework.Mission.Segments.Cruise.Constant_Speed_Constant_Altitude()
+    segment.tag  = 'cruise'
+    segment.analyses.vehicle = vehicle
+    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
+    mission.append_segment(segment)
+    return mission, vehicle
 
 
 if __name__ == '__main__':

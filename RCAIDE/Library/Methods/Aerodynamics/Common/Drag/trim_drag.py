@@ -9,7 +9,6 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag.compute_flap_profile_drag import compute_flap_profile_drag
-import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace
 

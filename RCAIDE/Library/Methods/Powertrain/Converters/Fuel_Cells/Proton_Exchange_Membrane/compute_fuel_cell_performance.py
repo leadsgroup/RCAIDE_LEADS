@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
 from scipy.optimize import minimize_scalar
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data, array_namespace, fori_loop
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Compute Fuel Cell Performance
@@ -203,7 +203,6 @@ def evaluate_PEM(fuel_cell_stack, fc_conds, i):
         Power recovered by the expander [W].
     """
     fuel_cell        = fuel_cell_stack.fuel_cell
-    xp               = array_namespace(i)
     air_excess_ratio = fuel_cell.air_excess_ratio
 
     # Pressure drops across stack and humidifier
@@ -258,12 +257,10 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
     """
     Current density at which each cell delivers its net power demand, on the rising branch of the net power curve.
 
-    The net power rises from i_floor to a single maximum below the limiting current density. The maximum is found by
-    bisection on the sign of a central-difference slope (refined on JAX by Newton steps on the exact slope); a demand at or above it is held at the maximum, one at or below the power at i_floor at
-    i_floor, and otherwise the demand is met on [i_floor, maximum] by the Illinois false-position method, which keeps
-    a bracket and needs no derivative. The search is the same on NumPy and JAX; on JAX the result is differentiable
-    through the implicit function theorem on the power match, on the zero slope at the maximum, or on the floor
-    (jax.lax.custom_root, one independent equation per point).
+    The net power rises from i_floor to a single maximum below the limiting current density, found by bisection on the
+    slope. A demand above the maximum is held there, one below the power at i_floor is held at i_floor, and otherwise
+    it is met by Illinois false position on [i_floor, maximum]. On JAX the result is differentiable through the
+    implicit function theorem (jax.lax.custom_root).
 
     Inputs:
        fuel_cell_stack    PEM fuel cell stack
@@ -279,14 +276,6 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
     def net_power(i):
         return evaluate_PEM(fuel_cell_stack, fc_conds, i).net_power
 
-    def loop(steps, body, carry):
-        if xp is np:
-            for step in range(steps):
-                carry = body(step, carry)
-            return carry
-        import jax
-        return jax.lax.fori_loop(0, steps, body, carry)
-
     # maximum net power: bisection on the sign of the slope, which resolves the maximum far closer than comparing
     # power values, whose differences vanish into rounding near a flat maximum
     def bisect_slope(step, bracket):
@@ -294,7 +283,7 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
         middle = 0.5 * (a + b)
         rising = net_power(middle * (1 + PEAK_SLOPE_STEP)) > net_power(middle * (1 - PEAK_SLOPE_STEP))
         return xp.where(rising, middle, a), xp.where(rising, b, middle)
-    a, b  = loop(PEAK_BISECTION_STEPS, bisect_slope, (i_floor, i_ceiling))
+    a, b  = fori_loop(PEAK_BISECTION_STEPS, bisect_slope, (i_floor, i_ceiling), xp)
     peak  = 0.5 * (a + b)
     if xp is not np:
         # Newton steps on the exact slope place the maximum where the implicit-function residual below vanishes
@@ -321,7 +310,7 @@ def compute_current_density(fuel_cell_stack, fc_conds, P_cell, i_floor, i_ceilin
             a, fa   = xp.where(crossed, b, a), xp.where(crossed, fb, 0.5 * fa)
             return a, fa, c, fc
         bracket = (i_floor, P_floor - P_cell, peak, P_peak - P_cell)
-        a, fa, b, fb = loop(FALSE_POSITION_STEPS, false_position, bracket)
+        a, fa, b, fb = fori_loop(FALSE_POSITION_STEPS, false_position, bracket, xp)
         matched = xp.where(xp.abs(fa) < xp.abs(fb), a, b)
         return xp.where(saturated, peak, xp.where(at_floor, i_floor, matched))
 

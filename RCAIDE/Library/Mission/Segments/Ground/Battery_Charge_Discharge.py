@@ -4,7 +4,8 @@
 # Created:  Jul 2023, M. Clarke 
 import RCAIDE 
 from RCAIDE.Framework.Core import  Units
-import  numpy as  np 
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import time_profile, write_flight_path
+from RCAIDE.Framework.Core import array_namespace
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Initialize Conditions
 # ----------------------------------------------------------------------------------------------------------------------    
@@ -73,36 +74,29 @@ def initialize_conditions(segment):
     See Also
     --------
     RCAIDE.Framework.Mission.Segments
-    """    
-    t_nondim   = segment.state.numerics.dimensionless.control_points
-
-    vehicle = segment.analyses.vehicle 
-     
-    # handle recharging 
+    """
+    vehicle   = segment.analyses.vehicle
     if isinstance(segment, RCAIDE.Framework.Mission.Segments.Ground.Battery_Recharge):
+        # the time to charge every battery from its state of charge at the end of the segment before (or the set initial
+        # one) to the cutoff, plus the cooling time; the longest of those of the last network (as before: logged, since
+        # the batteries of the other networks are left out)
         for network in vehicle.networks:
             end_of_flight_soc = 1
-            time =  []  
-            for source in network.sources: 
-                if issubclass(type(source),RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):   
-                    t=0
-                    if segment.state.initials.keys():                    
-                        end_of_flight_soc = min(end_of_flight_soc,source.cell.state_of_charge[-1])
+            times = []
+            for source in network.sources:
+                if issubclass(type(source),RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
+                    if segment.state.initials.keys():
+                        last_soc          = segment.state.initials.conditions.energy.sources[source.tag].state_of_charge[-1, 0]
+                        end_of_flight_soc = array_namespace(last_soc).minimum(end_of_flight_soc, last_soc)
                     else:
-                        end_of_flight_soc =  segment.initial_battery_conditions.state_of_charge 
-                    
-                    t   =  max(((segment.cutoff_SOC-end_of_flight_soc) / source.charging_c_rate )*Units.hrs  , t) 
-                    t   += segment.cooling_time
-                    time.append(t)
-                
-        t_initial      = segment.state.conditions.frames.inertial.time[0,0]
-        t_nondim       = segment.state.numerics.dimensionless.control_points 
-        charging_time  = t_nondim *  np.max(time)+ t_initial 
-        segment.state.conditions.frames.inertial.time[:,0] = charging_time[:,0]
-
+                        end_of_flight_soc = segment.initial_battery_conditions.state_of_charge
+                    xp = array_namespace(end_of_flight_soc, segment.cutoff_SOC, source.charging_c_rate)
+                    t = xp.maximum(((segment.cutoff_SOC-end_of_flight_soc) / source.charging_c_rate)*Units.hrs, 0)
+                    times.append(t + segment.cooling_time)
+        xp   = array_namespace(*times)
+        duration = xp.max(xp.stack([xp.asarray(t) for t in times]))
     else:
+        duration = segment.time
+    write_flight_path(segment, time=time_profile(segment, duration))
+    return
 
-        t_initial = segment.state.conditions.frames.inertial.time[0,0]
-        t_nondim  = segment.state.numerics.dimensionless.control_points
-        time      = t_nondim * ( segment.time ) + t_initial
-        segment.state.conditions.frames.inertial.time[:,0] = time[:,0]

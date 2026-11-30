@@ -7,9 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import os
 import sys
-import numpy as np
 
-from RCAIDE.Framework.Core import Units, Data, base_vehicle
+from RCAIDE.Framework.Core import Data, base_vehicle
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
@@ -41,6 +40,7 @@ def main():
     check_finite_difference_method(problem, tolerance=1e-5)
     check_reverse_method(problem, tolerance=1e-5)
     check_repeated_design(problem, tolerance=1e-9)
+    check_mission_jacobian(tolerance=1e-7)
     check_optimization(define_problem())
 
     os.chdir(start_folder)
@@ -186,6 +186,66 @@ def check_reverse_method(problem, tolerance):
             error = abs(result[name][index] - exact[name][index]) / max(abs(exact[name][index]), 1e-300)
             print(f"  d({name})/d({variable[0]}): reverse {result[name][index]:.8e}, mission derivative {exact[name][index]:.8e}, relative difference {error:.1e}")
             assert error <= tolerance, f"d({name})/d({variable[0]}): reverse {result[name][index]} against {exact[name][index]}"
+    return
+
+
+def check_mission_jacobian(tolerance):
+    # with the mission derivative and the reverse method the root finder of every segment takes the Jacobian of the
+    # segment's compiled residual; with finite differences it differences the residual. The segments are set to the
+    # root finder here: the default 'optimize' solver does not read the setting. The path taken is counted, not
+    # assumed: the setting on every segment, the calls of the compiled Jacobian and the residual evaluations of the
+    # solve. The outputs of the compiled solve must be those of the finite-difference solve, the independent reference.
+    import sys
+    import RCAIDE.Library.Mission.Solver.solver
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+    solver          = sys.modules['RCAIDE.Library.Mission.Solver.solver']
+    build_jacobian  = solver.compiled_root_finder_jacobian
+    iterate         = solver.iterate_root_finder
+    counts          = Data(jacobians=0, residuals=0)
+
+    def counted_build(*arguments):
+        jacobian = build_jacobian(*arguments)
+        def counted_jacobian(x_scaled):
+            counts.jacobians += 1
+            return jacobian(x_scaled)
+        return counted_jacobian
+    def counted_iterate(*arguments):
+        counts.residuals += 1
+        return iterate(*arguments)
+
+    outputs, counted = {}, {}
+    solver.compiled_root_finder_jacobian, solver.iterate_root_finder = counted_build, counted_iterate
+    try:
+        for method, setting in (('finite_difference', 'finite_difference'), ('mission_derivative', 'compiled'), ('reverse', 'compiled')):
+            problem                   = define_problem()
+            problem.derivative_method = method
+            for segment in problem.missions.design.segments.values():
+                segment.state.numerics.mission_solver.type = 'root_finder'
+            design                    = {variable[0]: variable[1] for variable in problem.variables}
+            counts.jacobians, counts.residuals = 0, 0
+            outputs[method] = evaluate_design(problem, design, derivatives=False).outputs
+            counted[method] = (counts.jacobians, counts.residuals)
+            for segment in problem.missions.design.segments.values():
+                assert segment.state.numerics.mission_solver.jacobian == setting, f"{method}: {segment.tag} solved with {segment.state.numerics.mission_solver.jacobian}"
+            print(f"  {method}: every segment solved with the {setting} Jacobian; {counts.jacobians} compiled Jacobians, {counts.residuals} residual evaluations")
+    finally:
+        solver.compiled_root_finder_jacobian, solver.iterate_root_finder = build_jacobian, iterate
+
+    # the finite-difference solve against its stored values
+    truths = {'fuel_burn': 3.98303057459, 'range': 47817.8805924}
+    for name, truth in truths.items():
+        error = abs(outputs['finite_difference'][name] - truth) / abs(truth)
+        print(f"  {name}: finite-difference solve {outputs['finite_difference'][name]:.11e}, truth {truth:.11e}, relative difference {error:.1e}")
+        assert error <= 1e-9, f"{name}: {outputs['finite_difference'][name]} against the truth {truth}"
+
+    assert counted['finite_difference'][0] == 0, "the finite-difference solve called a compiled Jacobian"
+    for method in ('mission_derivative', 'reverse'):
+        assert counted[method][0] > 0, f"{method}: no compiled Jacobian was called"
+        assert counted[method][1] < counted['finite_difference'][1], f"{method}: the compiled solve took no fewer residual evaluations"
+        for name, reference in outputs['finite_difference'].items():
+            error = abs(outputs[method][name] - reference) / abs(reference)
+            print(f"  {name}: {method} {outputs[method][name]:.10e}, finite-difference solve {reference:.10e}, relative difference {error:.1e}")
+            assert error <= tolerance, f"{name}: {method} {outputs[method][name]} against the finite-difference solve {reference}"
     return
 
 

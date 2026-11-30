@@ -19,7 +19,7 @@ COMPILED_SEGMENTS = {}
 # ----------------------------------------------------------------------------------------------------------------------
 #  compile_segment
 # ----------------------------------------------------------------------------------------------------------------------
-def compile_segment(segment):
+def compile_segment(segment, setup=False):
     """
     The compiled residual of a segment and the segment's inputs for it.
 
@@ -28,8 +28,13 @@ def compile_segment(segment):
     Segments with the same signature (see segment_inputs) share one compiled function, so a new design with the same
     structure does not compile again.
 
+    With setup, the segment's initialize steps run before its iterate steps, so the state arrays are also a function of
+    the end state of the segment before it (the inputs at initials paths): the link between two segments.
+
     Inputs:
-       segment     an initialized segment (expand_state and initialize have run)
+       segment     an initialized segment (expand_state and initialize have run); with setup, a segment as the
+                   mission's initialize and its own expand_state left it, with its initials set
+       setup       True for the residual and state of the initialize steps followed by the iterate steps
 
     Outputs:
        compiled    Compiled_Segment (residual, jacobian, input_derivative, state_derivative)
@@ -37,11 +42,13 @@ def compile_segment(segment):
     """
     apply_configuration(segment.analyses.vehicle, segment.configuration)
     references, signature = segment_inputs(segment)
+    if setup:
+        signature += tuple(('setup step', describe(step)) for step in iterate_steps(segment.process.initialize))
     if signature not in COMPILED_SEGMENTS:
-        COMPILED_SEGMENTS[signature] = Compiled_Segment(segment, references)
+        COMPILED_SEGMENTS[signature] = Compiled_Segment(segment, references, setup)
     compiled = COMPILED_SEGMENTS[signature]
     compiled.segment = segment
-    by_path  = {reference[3]: reference for reference in references}
+    by_path  = {path: (container, key, kind, path) for container, key, kind, path in references}
     inputs   = tuple(np.asarray(read_input(by_path[path]), dtype=float) for path in compiled.paths)
     return compiled, inputs
 
@@ -57,25 +64,40 @@ class Compiled_Segment:
        state_derivative(x, inputs, x_direction, direction)
                                                 derivative of the state arrays (state_paths) along a direction of
                                                 the unknowns and the inputs
-       residual_transpose(x, inputs, weights)   weights of the residual times its derivative, with respect to x and
-                                                to the inputs (reverse mode)
-       state_transpose(x, inputs, weights)      weights of the state arrays (one per state_paths) times their
-                                                derivative, with respect to x and to the inputs (reverse mode)
+       residual_transpose(x, inputs, weights, paths)
+                                                weights of the residual times its derivative, with respect to x and
+                                                to the inputs at paths (reverse mode); compiled for each tuple of
+                                                paths, so the reverse pass to the other inputs drops out of the program
+       state_transpose(x, inputs, weights, paths, input_paths)
+                                                weights of the state arrays at paths (one weight per path) times their
+                                                derivative, with respect to x and to the inputs at input_paths (reverse
+                                                mode); compiled for each pair of tuples, so the arrays no weight reaches
+                                                and the reverse pass to the other inputs drop out of the program
+       state_shapes(x, inputs)                  (path, shape) of each state array, traced once without compiling
+       state_paths_reached(x, inputs, input_paths)
+                                                paths of the state arrays that depend on the inputs at input_paths,
+                                                by the structure of the trace
+    With setup, the initialize steps run before the iterate steps, and paths holds every input the residual or a
+    state array depends on.
     """
 
-    def __init__(self, segment, references):
+    def __init__(self, segment, references, setup=False):
         import jax
         import jax.numpy as jnp
 
         # the segment a trace runs on: any segment with this signature, set by compile_segment before each use
         self.segment = segment
+        self.setup   = setup
         self.traces  = 0
 
         # trace with every float input as an argument; the inputs the residual does not read drop out of the trace
         x      = unknowns_vector(segment.state.unknowns)
-        paths  = [reference[3] for reference in references]
+        paths  = [path for container, key, kind, path in references]
         values = [jnp.asarray(read_input(reference), dtype=float) for reference in references]
-        traced = jax.make_jaxpr(lambda x, values: residual_of_inputs(segment, x, paths, values))(jnp.asarray(x), values)
+        def traced_outputs(x, values):
+            residual, state_paths, arrays = evaluate_segment(segment, x, paths, values, setup)
+            return (residual, [jnp.asarray(array, dtype=float) for array in arrays]) if setup else residual
+        traced = jax.make_jaxpr(traced_outputs)(jnp.asarray(x), values)
         read   = set()
         for equation in traced.jaxpr.eqns:
             read.update(variable for variable in equation.invars if type(variable).__name__ != 'Literal')
@@ -86,46 +108,91 @@ class Compiled_Segment:
 
         def residual(x, inputs):
             self.traces += 1
-            return residual_of_inputs(self.segment, x, self.paths, list(inputs))
+            return residual_of_inputs(self.segment, x, self.paths, list(inputs), self.setup)
         def input_derivative(x, inputs, direction):
             return jax.jvp(lambda inputs: residual(x, inputs), (inputs,), (direction,))[1]
         def state(x, inputs):
-            self.state_paths, arrays = state_of_inputs(self.segment, x, self.paths, list(inputs))
+            self.state_paths, arrays = state_of_inputs(self.segment, x, self.paths, list(inputs), self.setup)
             return [jnp.asarray(array, dtype=float) for array in arrays]
         def state_derivative(x, inputs, x_direction, direction):
             return jax.jvp(state, (x, inputs), (x_direction, direction))[1]
-        def residual_transpose(x, inputs, weights):
-            return jax.vjp(residual, x, inputs)[1](weights)
-        def state_transpose(x, inputs, weights):
-            return jax.vjp(state, x, inputs)[1](weights)
+        def with_chosen(inputs, chosen, values):
+            # the inputs with those at the chosen positions replaced: these are differentiated, the others held
+            every = list(inputs)
+            for i, value in zip(chosen, values):
+                every[i] = value
+            return every
+        def residual_transpose(x, inputs, weights, paths):
+            chosen = [self.paths.index(path) for path in paths]
+            def residual_of_chosen(x, values):
+                return residual(x, with_chosen(inputs, chosen, values))
+            return jax.vjp(residual_of_chosen, x, [inputs[i] for i in chosen])[1](weights)
+        def state_transpose(x, inputs, weights, paths, input_paths):
+            chosen = [self.paths.index(path) for path in input_paths]
+            def weighted_state(x, values):
+                arrays  = state(x, with_chosen(inputs, chosen, values))
+                by_path = dict(zip(self.state_paths, arrays))
+                return [by_path[path] for path in paths]
+            return jax.vjp(weighted_state, x, [inputs[i] for i in chosen])[1](list(weights))
         self.residual           = jax.jit(residual)
         self.jacobian           = jax.jit(jax.jacfwd(residual))
         self.input_derivative   = jax.jit(input_derivative)
         self.state_derivative   = jax.jit(state_derivative)
-        self.residual_transpose = jax.jit(residual_transpose)
-        self.state_transpose    = jax.jit(state_transpose)
+        self.residual_transpose = jax.jit(residual_transpose, static_argnames='paths')
+        self.state_transpose    = jax.jit(state_transpose, static_argnames=('paths', 'input_paths'))
+        self.state_function     = state
+        self.shapes             = None
+        self.reached            = {}
+
+    def state_shapes(self, x, inputs):
+        """(path, shape) of each state array, in the order of state_paths and of state_derivative. The shapes are fixed
+        by the segment structure this object is compiled for, so they are traced once, without compiling."""
+        import jax
+        if self.shapes is None:
+            arrays      = jax.eval_shape(self.state_function, x, inputs)
+            self.shapes = [(path, array.shape) for path, array in zip(self.state_paths, arrays)]
+        return self.shapes
+
+    def state_paths_reached(self, x, inputs, input_paths):
+        """The paths of the state arrays that depend on the inputs at input_paths: every operation of the trace with
+        an argument that depends on them passes the dependence to its results. Structure, so found once per tuple of
+        paths, without compiling."""
+        import jax
+        import jax.numpy as jnp
+        if input_paths not in self.reached:
+            traced    = jax.make_jaxpr(self.state_function)(jnp.asarray(x), [jnp.asarray(value) for value in inputs])
+            variables = traced.jaxpr.invars[1:]
+            dependent = {variables[self.paths.index(path)] for path in input_paths}
+            for equation in traced.jaxpr.eqns:
+                if any(type(variable).__name__ != 'Literal' and variable in dependent for variable in equation.invars):
+                    dependent.update(equation.outvars)
+            self.reached[input_paths] = [path for path, variable in zip(self.state_paths, traced.jaxpr.outvars)
+                                         if type(variable).__name__ != 'Literal' and variable in dependent]
+        return self.reached[input_paths]
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  The residual as a function of the unknowns and the inputs
 # ----------------------------------------------------------------------------------------------------------------------
-def residual_of_inputs(segment, x, paths, values):
+def residual_of_inputs(segment, x, paths, values, setup=False):
     """
     Residual of the segment's iterate steps with unknowns x and the float inputs at paths replaced by values, on NumPy
-    or JAX. The steps run on a copy of the state, and the analyses are restored afterwards.
+    or JAX. The steps run on a copy of the state, and the analyses are restored afterwards. With setup, the
+    initialize steps run before them.
     """
-    return evaluate_segment(segment, x, paths, values)[0]
+    return evaluate_segment(segment, x, paths, values, setup)[0]
 
 
-def state_of_inputs(segment, x, paths, values):
+def state_of_inputs(segment, x, paths, values, setup=False):
     """
     The float arrays of the segment's state after its iterate steps and its position update, as (state paths, arrays):
     what the next segment and the mission outputs read. Same arguments as residual_of_inputs.
     """
-    return evaluate_segment(segment, x, paths, values)[1:]
+    return evaluate_segment(segment, x, paths, values, setup)[1:]
 
 
-def evaluate_segment(segment, x, paths, values):
-    """Runs the iterate steps and the position update on a copy of the state; residual, state paths and state arrays."""
+def evaluate_segment(segment, x, paths, values, setup=False):
+    """Runs the iterate steps (after the initialize steps with setup) and the position update on a copy of the state;
+    residual, state paths and state arrays."""
     state = segment.state
     fresh = copy_state(state, np.array)
     if state.initials:
@@ -135,7 +202,7 @@ def evaluate_segment(segment, x, paths, values):
     segment.state, segment.conditions = fresh, fresh.conditions
     apply_configuration(segment.analyses.vehicle, segment.configuration)
     references = segment_inputs(segment)[0]
-    by_path    = {reference[3]: reference for reference in references}
+    by_path    = {path: (container, key, kind, path) for container, key, kind, path in references}
     replaced   = [by_path[path] for path in paths]
     saved      = [read_input(reference) for reference in replaced]
     try:
@@ -144,7 +211,11 @@ def evaluate_segment(segment, x, paths, values):
             if isinstance(value, np.ndarray) and value.ndim == 0 and not isinstance(original, np.ndarray):
                 value = float(value)
             write_input(reference, value)
-        # after the inputs: the state's own unknowns are among them
+        if setup:
+            # without expand_state, which sizes the arrays: structure, which the segment handed in already has
+            for step in iterate_steps(segment.process.initialize, frozen_steps=('expand_state',)):
+                step(segment)
+        # after the inputs and the setup: the state's own unknowns are among them, and a setup writes starting guesses
         set_unknowns(fresh.unknowns, state.unknowns, x)
         for step in iterate_steps(segment.process.iterate):
             step(segment)
@@ -157,6 +228,16 @@ def evaluate_segment(segment, x, paths, values):
         segment.state, segment.conditions = state, state.conditions
         for reference, value in zip(replaced, saved):
             write_input(reference, value)
+
+
+def set_up_segment(segment, x):
+    """Sets up a segment in its own configuration and evaluates it once at the unknowns x, as the mission leaves it."""
+    apply_configuration(segment.analyses.vehicle, segment.configuration)
+    segment.process.initialize(segment)
+    set_unknowns(segment.state.unknowns, segment.state.unknowns, x)
+    segment.process.iterate(segment)
+    update_position(segment)
+    return
 
 
 def update_position(segment):
@@ -308,12 +389,12 @@ def describe(value, seen=None):
 
 
 def read_input(reference):
-    container, key, kind = reference[:3]
+    container, key, kind, path = reference
     return getattr(container, key) if kind == 'attribute' else container[key]
 
 
 def write_input(reference, value):
-    container, key, kind = reference[:3]
+    container, key, kind, path = reference
     if kind == 'attribute':
         setattr(container, key, value)
     elif isinstance(container, dict):
@@ -349,12 +430,13 @@ def float_leaves(tree):
 
 
 def unknown_entries(unknowns, path='unknowns'):
-    """One (container, key, path) per unknown, in a fixed order: float arrays and scalars (a segment time)."""
+    """One (container, key, path) per unknown, in a fixed order: float arrays, NumPy or JAX (a starting guess a traced
+    setup wrote), and scalars (a segment time)."""
     entries = []
     for key, value in dict.items(unknowns):
         if isinstance(value, dict):
             entries += unknown_entries(value, f"{path}.{key}")
-        elif isinstance(value, np.ndarray) and value.dtype.kind == 'f':
+        elif array_namespace(value) is not np or (isinstance(value, np.ndarray) and value.dtype.kind == 'f'):
             entries.append((unknowns, key, f"{path}.{key}"))
         elif isinstance(value, (int, float, np.number)) and not isinstance(value, bool):
             entries.append((unknowns, key, f"{path}.{key}"))
@@ -382,7 +464,8 @@ def set_unknowns(tree, numpy_tree, x):
 
 def copy_state(state, convert):
     """A copy of the state tree with its float arrays passed through convert; initials are shared, not copied."""
-    new = type(state)()
+    # made without __init__, which some state classes (expanded_array) take arguments for; the copy is filled below
+    new = type(state).__new__(type(state))
     dict.clear(new)
     # object attributes too (such as the conditions size), but not the binding to the preallocated layout
     new.__dict__.update({key: value for key, value in state.__dict__.items() if key != 'segment_layout'})

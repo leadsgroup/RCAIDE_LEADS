@@ -64,7 +64,6 @@ def RFMT_performance(ducted_fan,conditions):
     commanded_TV          = conditions.energy.converters[ducted_fan.tag].commanded_thrust_vector_angle
     omega                 = conditions.energy.converters[ducted_fan.tag].omega    
     Vv                    = conditions.frames.inertial.velocity_vector 
-    ctrl_pts              = len(Vv)
 
      # Velocity in the rotor frame
     T_body2inertial         = conditions.frames.body.transform_to_inertial

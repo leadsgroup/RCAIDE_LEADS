@@ -7,13 +7,11 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
 # RCAIDE import
-import RCAIDE
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag.compressible_turbulent_flat_plate import compressible_turbulent_flat_plate
 from RCAIDE.Library.Methods.Utilities         import Cubic_Spline_Blender   
 
 # python imports 
-import numpy as np
 
 from RCAIDE.Framework.Core import array_namespace
 

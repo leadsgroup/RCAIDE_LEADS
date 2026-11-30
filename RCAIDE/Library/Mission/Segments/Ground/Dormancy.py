@@ -4,6 +4,11 @@
 # Created: Aug 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Library.Mission.Common.Initialize.flight_path import time_profile, write_flight_path
+
+# ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Conditions
 # ----------------------------------------------------------------------------------------------------------------------
 def initialize_conditions(segment):
@@ -32,7 +37,7 @@ def initialize_conditions(segment):
     evolve over the held duration via the segment's normal network/energy
     update, the same as every other segment type.
     """
-    t_initial = segment.state.conditions.frames.inertial.time[0,0]
-    t_nondim  = segment.state.numerics.dimensionless.control_points
-    time      = t_nondim * segment.time + t_initial
-    segment.state.conditions.frames.inertial.time[:,0] = time[:,0]
+    # the set time from the segment's start time
+    write_flight_path(segment, time=time_profile(segment, segment.time))
+    return
+
