@@ -306,19 +306,18 @@ def evaluate_design(problem, design, derivatives=True):
 
 def set_mission_jacobian(problem):
     """
-    The Jacobian the root finder of each segment solves with: the segment's compiled residual gives it for the
-    derivative methods that compile that residual anyway ('mission_derivative' and 'reverse'), and finite differences
-    for 'finite_difference', which then runs without JAX from end to end. Only segments solved by the root finder
-    with their network take it: the 'optimize' solver does not read this setting, and a network solved apart from the
-    mission is not in the compiled residual.
+    The derivatives the solver of each segment takes: those of the segment's compiled residual for the derivative
+    methods that compile that residual anyway ('mission_derivative' and 'reverse'), and finite differences for
+    'finite_difference', which then runs without JAX from end to end. A segment whose solver cannot take compiled
+    derivatives (compiled_jacobian_unavailable) keeps finite differences.
     """
+    from RCAIDE.Library.Mission.Solver.solver import compiled_jacobian_unavailable
+
     compiled = problem.derivative_method in ('mission_derivative', 'reverse')
     for mission in problem.missions.values():
         for segment in mission.segments.values():
-            numerics = segment.state.numerics
-            if numerics.mission_solver.type == 'root_finder':
-                together = numerics.network_solver.type is None
-                numerics.mission_solver.jacobian = 'compiled' if compiled and together else 'finite_difference'
+            available = compiled_jacobian_unavailable(segment) == ""
+            segment.state.numerics.mission_solver.jacobian = 'compiled' if compiled and available else 'finite_difference'
     return
 
 
