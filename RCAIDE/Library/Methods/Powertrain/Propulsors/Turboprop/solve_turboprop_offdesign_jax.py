@@ -20,9 +20,6 @@ import numpy as np
 STATE_FIELDS = ['tau_c', 'pi_tL', 'mass_flow_rate']
 STATE_SIZE   = len(STATE_FIELDS)
 
-# the reference point values the iteration starts from, one per state field
-INITIAL_STATE_FIELDS = ['tau_c', 'pi_tL', 'm0']
-
 def unpack(design, reference):
     """Packed design constants and reference point as named floats."""
     d = dict(zip(TURBOPROP_DESIGN_CONSTANT_FIELDS, list(design)))
@@ -201,7 +198,9 @@ def solve_turboprop_offdesign_jax(design_constants, reference_point, mach_number
     robust_states = robust_states_from_points(solve_turboprop_offdesign_robust, TURBOPROP_DESIGN_CONSTANT_FIELDS, TURBOPROP_REFERENCE_POINT_FIELDS,
                                               STATE_FIELDS, STATE_SIZE, n)
 
-    initial       = jnp.concatenate([reference[TURBOPROP_REFERENCE_POINT_FIELDS.index(field)] * jnp.ones(n) for field in INITIAL_STATE_FIELDS])
+    # the reference point values the iteration starts from, one per state field
+    initial_fields = ['tau_c', 'pi_tL', 'm0']
+    initial       = jnp.concatenate([reference[TURBOPROP_REFERENCE_POINT_FIELDS.index(field)] * jnp.ones(n) for field in initial_fields])
     flat, matched = solve_offdesign_matching_jax(step, residual, initial, robust_states, inputs + (design, reference), STATE_SIZE, n)
 
     # as in the robust NumPy solver: a combustor exit temperature not above the inlet stagnation temperature has

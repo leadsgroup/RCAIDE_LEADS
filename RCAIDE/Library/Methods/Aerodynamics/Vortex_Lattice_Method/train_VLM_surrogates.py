@@ -26,12 +26,6 @@ import numpy  as np
 # angle of attack of the second set of high-lift induced drag cases
 HIGH_LIFT_TRAINING_ANGLE = 5.0 * Units.deg
 
-# speed of sound of the training flow cases
-TRAINING_SPEED_OF_SOUND = 343.
-
-# results of the vortex lattice that the surrogate training reads
-VLM_RESULT_KEYS = ('CLift', 'CDrag_induced', 'CX', 'CY', 'CZ', 'CL', 'CM', 'CN', 'sectional_CLift', 'gamma')
-
 SIDESLIP_AND_RATE_DERIVATIVES = ["dCY_dbeta", "dCL_dbeta", "dCN_dbeta", "dCZ_dq", "dCM_dq", "dCY_dp", "dCL_dp", "dCN_dp", "dCY_dr", "dCL_dr", "dCN_dr"]
 
 def train_VLM_surrogates(aerodynamics, vehicle):
@@ -406,8 +400,13 @@ def sideslip_and_rate_cases(training):
                      [0, 0, p[0], 0], [0, 0, p[1], 0], [0, 0, 0, r[0]], [0, 0, 0, r[1]]])
 
 
-def sideslip_and_rate_conditions(aerodynamics, Mach):
-    """The cases of sideslip_and_rate_cases at each training angle of attack and Mach."""
+def lattice_result_keys():
+    """The results of the vortex lattice that the surrogate training reads."""
+    return ('CLift', 'CDrag_induced', 'CX', 'CY', 'CZ', 'CL', 'CM', 'CN', 'sectional_CLift', 'gamma')
+
+
+def sideslip_and_rate_conditions(aerodynamics, Mach, speed_of_sound=343.):
+    """The cases of sideslip_and_rate_cases at each training angle of attack and Mach, at a speed of sound."""
     AoA      = aerodynamics.training.angle_of_attack
     cases    = sideslip_and_rate_cases(aerodynamics.training)
     n_alpha, n_Mach, n_cases = len(AoA), len(Mach), len(cases)
@@ -418,7 +417,7 @@ def sideslip_and_rate_conditions(aerodynamics, Mach):
     conditions                             = RCAIDE.Framework.Mission.Common.Results()
     conditions.expand_rows(len(Machs),override=False)
     conditions.freestream.mach_number      = Machs
-    conditions.freestream.velocity         = Machs * TRAINING_SPEED_OF_SOUND
+    conditions.freestream.velocity         = Machs * speed_of_sound
     conditions.aerodynamics.angles.alpha   = table[:, 0:1]
     conditions.aerodynamics.angles.beta    = table[:, 1:2]
     conditions.static_stability.pitch_rate = table[:, 2:3]
@@ -427,7 +426,7 @@ def sideslip_and_rate_conditions(aerodynamics, Mach):
     return conditions
 
 
-def sideslip_and_rate_derivatives(aerodynamics, Mach, vehicle, VLM_results):
+def sideslip_and_rate_derivatives(aerodynamics, Mach, vehicle, VLM_results, speed_of_sound=343.):
     """Sideslip and rate derivatives at each training angle of attack and Mach, shape (len(AoA), len(Mach)), from the
     cases of sideslip_and_rate_conditions; rates are about body axes (see compute_lateral_derivatives)."""
     training = aerodynamics.training
@@ -440,7 +439,7 @@ def sideslip_and_rate_derivatives(aerodynamics, Mach, vehicle, VLM_results):
         values = xp.reshape(VLM_results[key], (n_Mach, n_alpha, n_cases)).transpose(1, 0, 2)
         return values[:, :, case] - values[:, :, case + 1]
 
-    V       = Mach * TRAINING_SPEED_OF_SOUND
+    V       = Mach * speed_of_sound
     d_beta  = Beta[0] - Beta[1]
     d_q_hat = (q[0] - q[1]) * MAC / (2 * V)
     d_p_hat = (p[0] - p[1]) * b / (2 * V)
@@ -545,7 +544,8 @@ def call_VLM(full_conditions,settings,vehicle,lattice=None,layouts=None):
     # The geometry is fixed within this call, so the cases at one Mach number share an influence matrix: they are
     # solved together, one Mach number after another, and put back in the order they were given.
     mach   = np.asarray(full_conditions.freestream.mach_number)[:,0]
-    parts  = {key: [] for key in VLM_RESULT_KEYS}
+    keys   = lattice_result_keys()
+    parts  = {key: [] for key in keys}
     solved = []
     for value in np.unique(mach):
         cases                                  = np.flatnonzero(mach == value)
@@ -559,13 +559,13 @@ def call_VLM(full_conditions,settings,vehicle,lattice=None,layouts=None):
         conditions.static_stability.yaw_rate   = full_conditions.static_stability.yaw_rate[cases]
 
         VLM_results = VLM(conditions,settings,vehicle,VD=repeat_vortex_distribution(lattice,len(cases)))
-        for key in VLM_RESULT_KEYS:
+        for key in keys:
             parts[key].append(VLM_results[key])
         solved.append(cases)
 
     # the place of each given case among the solved ones
     place = np.argsort(np.concatenate(solved))
     RES   = Data()
-    for key in VLM_RESULT_KEYS:
+    for key in keys:
         RES[key] = xp.concatenate(parts[key], axis=0)[place]
     return RES

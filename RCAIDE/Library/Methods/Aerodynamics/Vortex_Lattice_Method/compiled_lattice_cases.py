@@ -16,7 +16,7 @@ from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vor
     write_wing_lattice_inputs)
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import (angle_of_attack_conditions, reference_conditions,
     sideslip_and_rate_conditions, control_surface_conditions, high_lift_angle_conditions, stack_conditions,
-    TRAINING_SPEED_OF_SOUND, VLM_RESULT_KEYS)
+    lattice_result_keys)
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Compiled_Lattice_Cases
@@ -77,7 +77,7 @@ class Compiled_Lattice_Cases():
         self.value        = {'clean'    : jax.jit(jax.checkpoint(lambda fields, references, mach: self.evaluate('clean', fields, references, mach))),
                              'deflected': jax.jit(jax.checkpoint(lambda fields, references, mach: self.evaluate('deflected', fields, references, mach)))}
 
-    def evaluate(self, name, fields, references, mach):
+    def evaluate(self, name, fields, references, mach, speed_of_sound=343.):
         """The results of every case of a set for the lattice fields, the reference values and center of gravity, and
         the Mach number (traced by JAX)."""
         import jax.numpy as jnp
@@ -90,7 +90,7 @@ class Compiled_Lattice_Cases():
 
         conditions                             = RCAIDE.Framework.Mission.Common.Results()
         conditions.freestream.mach_number      = jnp.ones((n_cases, 1)) * mach
-        conditions.freestream.velocity         = jnp.where(with_velocity, mach * TRAINING_SPEED_OF_SOUND, 1e-6)
+        conditions.freestream.velocity         = jnp.where(with_velocity, mach * speed_of_sound, 1e-6)
         conditions.aerodynamics.angles.alpha   = cases.aerodynamics.angles.alpha
         conditions.aerodynamics.angles.beta    = cases.aerodynamics.angles.beta
         conditions.static_stability.pitch_rate = cases.static_stability.pitch_rate
@@ -110,7 +110,7 @@ class Compiled_Lattice_Cases():
             vehicle.reference_area, vehicle.reference_chord, vehicle.reference_span = references[0], references[1], references[2]
             vehicle.mass_properties.center_of_gravity = [[references[3], references[4], references[5]]]
             results = VLM(conditions, self.settings, vehicle, VD=repeat_vortex_distribution(lattice, n_cases))
-            return {key: results[key] for key in VLM_RESULT_KEYS}
+            return {key: results[key] for key in lattice_result_keys()}
         finally:
             for (container, key), value in zip(places, stored):
                 container[key] = value
@@ -156,7 +156,7 @@ class Compiled_Lattice_Cases():
         Returns
         -------
         results : list of Data
-            One per block of the set, with VLM_RESULT_KEYS; the rows are the cases of the first Mach number, then those of
+            One per block of the set, with the keys of lattice_result_keys; the rows are the cases of the first Mach number, then those of
             the second, and so on. NumPy arrays unless a number of the vehicle is a JAX value.
         """
         import jax.numpy as jnp
@@ -178,7 +178,7 @@ class Compiled_Lattice_Cases():
         for block in self.blocks[name]:
             end  = start + len(block.freestream.mach_number)
             part = Data()
-            for key in VLM_RESULT_KEYS:
+            for key in lattice_result_keys():
                 rows      = jnp.concatenate([output[key][start:end] for output in outputs], axis=0)
                 part[key] = np.asarray(rows) if xp is np else rows
             results.append(part)

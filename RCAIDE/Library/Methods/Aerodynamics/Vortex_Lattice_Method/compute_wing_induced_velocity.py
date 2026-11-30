@@ -27,9 +27,6 @@ CASE_INDEXED_VD_FIELDS = [
 # entries of one working array of the influence calculation: 8 MB in double precision
 ROW_BLOCK_ENTRIES = 1000000
 
-# the supersonic cutoff hardcoded into VORLAX
-CUTOFF = 0.8
-
 def compute_wing_induced_velocity(VD,mach,compute_EW=False,delta=None,phi=None):
     """ This computes the induced velocities at each control point of the vehicle vortex lattice
 
@@ -317,7 +314,7 @@ def induced_velocity_rows(XC, YC, ZC, normals, DL_rows, DL, vortices, sub, sup, 
     # COMPUTATION FOR SUPERSONIC HORSESHOE VORTEX. some values computed in a preprocessing section in VLM
     if np.sum(sup)>0:
         wave_diagonal, sonic = supersonic_terms
-        U_sup, V_sup, W_sup  = supersonic(zobar,XSQ1,RO1,XSQ2,RO2,XTY,t,B2,ZSQ,TOLSQ,TOL,TOLSQ2,X1,Y1,X2,Y2,RTV1,RTV2,CUTOFF)
+        U_sup, V_sup, W_sup  = supersonic(zobar,XSQ1,RO1,XSQ2,RO2,XTY,t,B2,ZSQ,TOLSQ,TOL,TOLSQ2,X1,Y1,X2,Y2,RTV1,RTV2)
         W_sup                = apply_sonic_vortex_corrections(W_sup,rows,n_panels,wave_diagonal,sonic)
         U[sup], V[sup], W[sup] = U_sup[sup], V_sup[sup], W_sup[sup]
 
@@ -412,7 +409,7 @@ def subsonic(Z,XSQ1,RO1,XSQ2,RO2,XTY,T,B2,ZSQ,TOLSQ,X1,Y1,X2,Y2,RTV1,RTV2):
 
     return U, V, W
 
-def supersonic(Z,XSQ1,RO1,XSQ2,RO2,XTY,T,B2,ZSQ,TOLSQ,TOL,TOLSQ2,X1,Y1,X2,Y2,RTV1,RTV2,CUTOFF):
+def supersonic(Z,XSQ1,RO1,XSQ2,RO2,XTY,T,B2,ZSQ,TOLSQ,TOL,TOLSQ2,X1,Y1,X2,Y2,RTV1,RTV2,CUTOFF=0.8):
     """  This computes the induced velocities at each control point
     of the vehicle vortex lattice for supersonic mach numbers
 
@@ -442,7 +439,7 @@ def supersonic(Z,XSQ1,RO1,XSQ2,RO2,XTY,T,B2,ZSQ,TOLSQ,TOL,TOLSQ2,X1,Y1,X2,Y2,RTV
     Y2           Y coordinate of the right side of the vortex [m]
     RTV1         coefficient                                  [-]
     RTV2         coefficient                                  [-]
-    CUTOFF       coefficient                                  [-]
+    CUTOFF       coefficient, 0.8 in VORLAX                   [-]
 
 
 
