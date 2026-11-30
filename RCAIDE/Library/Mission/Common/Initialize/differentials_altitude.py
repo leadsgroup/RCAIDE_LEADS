@@ -10,6 +10,8 @@
 # package imports 
 import numpy as np
 
+from RCAIDE.Framework.Core import array_namespace, set_at
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Update Differentials Altitude
 # ---------------------------------------------------------------------------------------------------------------------- 
@@ -76,13 +78,15 @@ def differentials_altitude(segment):
     vz = v[:,2,None] # maintain column array
 
     # get overall time step
-    dt = np.dot( I[-1,:] * dz , 1/ vz[:,0] )
+    xp = array_namespace(r, v)
+    dt = xp.dot( I[-1,:] * dz , 1/ vz[:,0] )
 
     # rescale operators
     t = t * dt
 
-    # pack
-    t_initial = segment.state.conditions.frames.inertial.time[0,0]
-    segment.state.conditions.frames.inertial.time[:,0] = t_initial + t[:,0]
+    # pack: a new array on JAX, whose arrays are immutable
+    inertial      = segment.state.conditions.frames.inertial
+    t_initial     = inertial.time[0,0]
+    inertial.time = set_at(inertial.time, np.s_[:,0], t_initial + t[:,0])
 
     return
