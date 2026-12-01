@@ -66,9 +66,7 @@ def aerodynamics(mission):
     last_tag = None
     for tag,segment in mission.segments.items(): 
         apply_configuration(segment.analyses.vehicle, segment.configuration)
-        if type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Climb or  \
-           type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Hover or \
-           type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Descent:
+        if is_vertical_flight(segment):
             pass
         else:        
             if segment.analyses.aerodynamics != None:
@@ -90,3 +88,9 @@ def aerodynamics(mission):
                     last_tag = tag 
                 segment.analyses.aerodynamics.append_operating_conditions(segment)
     return 
+
+
+def is_vertical_flight(segment):
+    """True for a vertical climb, hover or vertical descent: its aerodynamic analysis is not initialized."""
+    Vertical_Flight = RCAIDE.Framework.Mission.Segments.Vertical_Flight
+    return type(segment) in (Vertical_Flight.Climb, Vertical_Flight.Hover, Vertical_Flight.Descent)

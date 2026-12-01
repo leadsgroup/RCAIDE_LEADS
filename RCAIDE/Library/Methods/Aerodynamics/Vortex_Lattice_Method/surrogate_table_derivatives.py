@@ -13,11 +13,13 @@ import numpy as np
 #  share of an adjoint, and the reverse pass of the training with respect to the numbers it is trained from
 # ----------------------------------------------------------------------------------------------------------------------
 def training_analysis(mission):
-    """The vortex lattice analysis that trains the surrogates the mission's segments share: the first segment's."""
+    """The vortex lattice analysis that trains the surrogates the mission's segments share: that of the first
+    segment the aerodynamics pre-process initializes (vertical flight segments are not)."""
     from RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method import Vortex_Lattice_Method
+    from RCAIDE.Library.Mission.Common.Pre_Process.aerodynamics import is_vertical_flight
     for segment in mission.segments.values():
         aerodynamics = segment.analyses.aerodynamics
-        if isinstance(aerodynamics, Vortex_Lattice_Method):
+        if isinstance(aerodynamics, Vortex_Lattice_Method) and not is_vertical_flight(segment):
             return aerodynamics
     return None
 
