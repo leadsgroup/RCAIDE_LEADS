@@ -342,6 +342,7 @@ def append_module_segment_conditions(module,battery,segment):
             module_conditions.battery_discharge_flag           = True      
 
         module_conditions.energy[:,0]                     = module_initials.energy[-1,0]
+        module_conditions.state_of_charge[:,0]            = module_initials.state_of_charge[-1,0]
         module_conditions.temperature[:,0]                = module_initials.temperature[-1,0]
         module_conditions.cell.temperature[:,0]           = module_initials.cell.temperature[-1,0]
         module_conditions.cell.cycle_in_day               = module_initials.cell.cycle_in_day      
