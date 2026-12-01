@@ -73,6 +73,9 @@ class Compiled_Segment:
                                                 derivative, with respect to x and to the inputs at input_paths (reverse
                                                 mode); compiled for each pair of tuples, so the arrays no weight reaches
                                                 and the reverse pass to the other inputs drop out of the program
+       state_gradient(x, inputs, function, paths)
+                                                derivative with respect to x of function(state arrays at paths), a
+                                                scalar; compiled for each function and tuple of paths
        state_shapes(x, inputs)                  (path, shape) of each state array, traced once without compiling
        state_paths_reached(x, inputs, input_paths)
                                                 paths of the state arrays that depend on the inputs at input_paths,
@@ -134,12 +137,19 @@ class Compiled_Segment:
                 by_path = dict(zip(self.state_paths, arrays))
                 return [by_path[path] for path in paths]
             return jax.vjp(weighted_state, x, [inputs[i] for i in chosen])[1](list(weights))
+        def state_gradient(x, inputs, function, paths):
+            def value(x):
+                arrays  = state(x, inputs)
+                by_path = dict(zip(self.state_paths, arrays))
+                return function(*[by_path[path] for path in paths])
+            return jax.grad(value)(x)
         self.residual           = jax.jit(residual)
         self.jacobian           = jax.jit(jax.jacfwd(residual))
         self.input_derivative   = jax.jit(input_derivative)
         self.state_derivative   = jax.jit(state_derivative)
         self.residual_transpose = jax.jit(residual_transpose, static_argnames='paths')
         self.state_transpose    = jax.jit(state_transpose, static_argnames=('paths', 'input_paths'))
+        self.state_gradient     = jax.jit(state_gradient, static_argnames=('function', 'paths'))
         self.state_function     = state
         self.shapes             = None
         self.reached            = {}

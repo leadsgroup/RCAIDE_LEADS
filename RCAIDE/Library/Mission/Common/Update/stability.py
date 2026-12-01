@@ -23,15 +23,14 @@ def stability(segment):
         N/A
                     
     """   
-    # unpack
-    stability_model    = segment.analyses.stability 
-
-    if type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Climb or  \
-       type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Hover or \
-       type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Descent:
-        pass
-    else: 
-        if stability_model != None: 
-            _ = stability_model(segment.state,segment.analyses.vehicle)
+    if evaluates_stability(segment): 
+        segment.analyses.stability(segment.state,segment.analyses.vehicle)
 
     return
+
+
+def evaluates_stability(segment):
+    """True when the segment has a stability analysis and is not a vertical flight segment."""
+    vertical_flight = RCAIDE.Framework.Mission.Segments.Vertical_Flight
+    vertical        = type(segment) in (vertical_flight.Climb, vertical_flight.Hover, vertical_flight.Descent)
+    return segment.analyses.stability != None and not vertical

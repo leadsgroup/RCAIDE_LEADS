@@ -190,63 +190,82 @@ def check_reverse_method(problem, tolerance):
 
 
 def check_mission_jacobian(tolerance):
-    # with the mission derivative and the reverse method the root finder of every segment takes the Jacobian of the
-    # segment's compiled residual; with finite differences it differences the residual. The segments are set to the
-    # root finder here: the default 'optimize' solver does not read the setting. The path taken is counted, not
-    # assumed: the setting on every segment, the calls of the compiled Jacobian and the residual evaluations of the
-    # solve. The outputs of the compiled solve must be those of the finite-difference solve, the independent reference.
-    import sys
-    import RCAIDE.Library.Mission.Solver.solver
-    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
-    solver          = sys.modules['RCAIDE.Library.Mission.Solver.solver']
-    build_jacobian  = solver.compiled_root_finder_jacobian
-    iterate         = solver.iterate_root_finder
-    counts          = Data(jacobians=0, residuals=0)
-
-    def counted_build(*arguments):
-        jacobian = build_jacobian(*arguments)
-        def counted_jacobian(x_scaled):
-            counts.jacobians += 1
-            return jacobian(x_scaled)
-        return counted_jacobian
-    def counted_iterate(*arguments):
-        counts.residuals += 1
-        return iterate(*arguments)
-
-    outputs, counted = {}, {}
-    solver.compiled_root_finder_jacobian, solver.iterate_root_finder = counted_build, counted_iterate
-    try:
+    # with the mission derivative and the reverse method the solver of every segment takes the derivatives of the
+    # segment's compiled residual; with finite differences it differences the residual. Both solvers are run: the
+    # default optimize solver, which takes the Jacobian of the residuals and the gradient of its objective, and the
+    # root finder, which takes the Jacobian. The path taken is counted, not assumed: the setting on every segment, the
+    # calls of the compiled derivatives and the residual evaluations of the solve. The outputs of the compiled solve
+    # must be those of the finite-difference solve, the independent reference, which is held to stored values. The
+    # two solvers converge the same square system, so one set of stored values holds for both.
+    truths = {'fuel_burn': 3.98303057459, 'range': 47817.8805924}
+    for solver_type in ('optimize', 'root_finder'):
+        outputs, counted = {}, {}
         for method, setting in (('finite_difference', 'finite_difference'), ('mission_derivative', 'compiled'), ('reverse', 'compiled')):
             problem                   = define_problem()
             problem.derivative_method = method
             for segment in problem.missions.design.segments.values():
-                segment.state.numerics.mission_solver.type = 'root_finder'
-            design                    = {variable[0]: variable[1] for variable in problem.variables}
-            counts.jacobians, counts.residuals = 0, 0
-            outputs[method] = evaluate_design(problem, design, derivatives=False).outputs
-            counted[method] = (counts.jacobians, counts.residuals)
+                segment.state.numerics.mission_solver.type = solver_type
+            outputs[method], counted[method] = evaluate_counted(problem)
             for segment in problem.missions.design.segments.values():
                 assert segment.state.numerics.mission_solver.jacobian == setting, f"{method}: {segment.tag} solved with {segment.state.numerics.mission_solver.jacobian}"
-            print(f"  {method}: every segment solved with the {setting} Jacobian; {counts.jacobians} compiled Jacobians, {counts.residuals} residual evaluations")
-    finally:
-        solver.compiled_root_finder_jacobian, solver.iterate_root_finder = build_jacobian, iterate
+            print(f"  {solver_type}, {method}: every segment solved with the {setting} setting; {counted[method].jacobians} compiled Jacobians, "
+                  f"{counted[method].gradients} compiled gradients, {counted[method].residuals} residual evaluations")
 
-    # the finite-difference solve against its stored values
-    truths = {'fuel_burn': 3.98303057459, 'range': 47817.8805924}
-    for name, truth in truths.items():
-        error = abs(outputs['finite_difference'][name] - truth) / abs(truth)
-        print(f"  {name}: finite-difference solve {outputs['finite_difference'][name]:.11e}, truth {truth:.11e}, relative difference {error:.1e}")
-        assert error <= 1e-9, f"{name}: {outputs['finite_difference'][name]} against the truth {truth}"
+        # the finite-difference solve against its stored values
+        for name, truth in truths.items():
+            error = abs(outputs['finite_difference'][name] - truth) / abs(truth)
+            print(f"  {solver_type}, {name}: finite-difference solve {outputs['finite_difference'][name]:.11e}, truth {truth:.11e}, relative difference {error:.1e}")
+            assert error <= 1e-9, f"{solver_type}, {name}: {outputs['finite_difference'][name]} against the truth {truth}"
 
-    assert counted['finite_difference'][0] == 0, "the finite-difference solve called a compiled Jacobian"
-    for method in ('mission_derivative', 'reverse'):
-        assert counted[method][0] > 0, f"{method}: no compiled Jacobian was called"
-        assert counted[method][1] < counted['finite_difference'][1], f"{method}: the compiled solve took no fewer residual evaluations"
-        for name, reference in outputs['finite_difference'].items():
-            error = abs(outputs[method][name] - reference) / abs(reference)
-            print(f"  {name}: {method} {outputs[method][name]:.10e}, finite-difference solve {reference:.10e}, relative difference {error:.1e}")
-            assert error <= tolerance, f"{name}: {method} {outputs[method][name]} against the finite-difference solve {reference}"
+        assert counted['finite_difference'].jacobians == 0, f"{solver_type}: the finite-difference solve called a compiled Jacobian"
+        assert counted['finite_difference'].gradients == 0, f"{solver_type}: the finite-difference solve called a compiled gradient"
+        for method in ('mission_derivative', 'reverse'):
+            assert counted[method].jacobians > 0, f"{solver_type}, {method}: no compiled Jacobian was called"
+            assert counted[method].gradients > 0 or solver_type == 'root_finder', f"{solver_type}, {method}: no compiled objective gradient was called"
+            assert counted[method].residuals < counted['finite_difference'].residuals, f"{solver_type}, {method}: the compiled solve took no fewer residual evaluations"
+            for name, reference in outputs['finite_difference'].items():
+                error = abs(outputs[method][name] - reference) / abs(reference)
+                print(f"  {solver_type}, {name}: {method} {outputs[method][name]:.10e}, finite-difference solve {reference:.10e}, relative difference {error:.1e}")
+                assert error <= tolerance, f"{solver_type}, {name}: {method} {outputs[method][name]} against the finite-difference solve {reference}"
     return
+
+
+def evaluate_counted(problem):
+    """The outputs of the problem at its initial design, and the calls its mission solves made: residual evaluations,
+    compiled Jacobians and compiled objective gradients."""
+    import sys
+    import RCAIDE.Library.Mission.Solver.solver
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+    solver = sys.modules['RCAIDE.Library.Mission.Solver.solver']
+    counts = Data(residuals=0, jacobians=0, gradients=0)
+
+    residual, optimizer_derivatives, root_finder_jacobian = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian
+    def counted_residual(*arguments):
+        counts.residuals += 1
+        return residual(*arguments)
+    def counted_optimizer_derivatives(*arguments):
+        gradient, jacobian, none = optimizer_derivatives(*arguments)
+        def counted_gradient(x_scaled):
+            counts.gradients += 1
+            return gradient(x_scaled)
+        def counted_jacobian(x_scaled):
+            counts.jacobians += 1
+            return jacobian(x_scaled)
+        return counted_gradient, counted_jacobian, none
+    def counted_root_finder_jacobian(*arguments):
+        jacobian = root_finder_jacobian(*arguments)
+        def counted_jacobian(x_scaled):
+            counts.jacobians += 1
+            return jacobian(x_scaled)
+        return counted_jacobian
+
+    design = {variable[0]: variable[1] for variable in problem.variables}
+    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = counted_residual, counted_optimizer_derivatives, counted_root_finder_jacobian
+    try:
+        outputs = evaluate_design(problem, design, derivatives=False).outputs
+    finally:
+        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = residual, optimizer_derivatives, root_finder_jacobian
+    return outputs, counts
 
 
 def check_repeated_design(problem, tolerance):

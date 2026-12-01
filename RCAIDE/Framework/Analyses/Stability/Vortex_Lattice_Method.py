@@ -90,8 +90,12 @@ class Vortex_Lattice_Method(Stability):
         # build the evaluation process
         compute                                                     = Process() 
         compute.static_stability                                    = evaluate
-        compute.dynamic_stability                                   = Common.compute_dynamic_flight_modes    
         self.process.compute                                        = compute 
+
+        # flight modes of a converged segment: no residual reads them
+        post_process                                                = Process() 
+        post_process.dynamic_stability                              = Common.compute_dynamic_flight_modes    
+        self.process.post_process                                   = post_process 
 
     def initialize(self, vehicle): 
         

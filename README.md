@@ -233,8 +233,17 @@ RCAIDE currently possesses the ability to perform various analyses at multiple f
   * Gradient-based methods
   * Non-gradient algorithms
   * Multi-fidelity approaches
+* **Compiled Mission Solves (JAX)**
+  * Exact derivatives for each segment's solver from a just-in-time compiled residual
+  * Segments with many unknowns (rotor speeds, blade pitch, tilt angles) solved whole
 * **Artificial Intelligence Integration**
 * **Model-Based Systems Engineering**
+
+#### Compiled mission solves
+
+With the optional JAX install (`pip install RCAIDE-LEADS[ad]`), setting `segment.state.numerics.mission_solver.jacobian = "compiled"` gives each segment's solver exact derivatives from a just-in-time compiled residual, in place of one residual evaluation per unknown. As an example, on an 11-segment tiltrotor mission with up to 112 unknowns per segment this cut the solve from about 80 s to 16 s after a one-time compile of about 60 s, and converged segments that finite differences could not.
+
+Without JAX, `segment.state.numerics.hp_decomposition.enabled = True` splits a large segment into smaller pieces so that finite-difference solves stay tractable. Segments with compiled derivatives are solved whole.
 
 ## Validation
 
@@ -306,7 +315,7 @@ The following capabilities are planned for future RCAIDE releases, organized by 
 
 ### Solver & Numerical Methods
 
-- [ ] **Just-in-Time Compilation and Automatic Differentiation** — Integration of JIT-compiled numerical backends (e.g., JAX) to provide exact analytic gradients across all solvers and optimizers, accelerating convergence and enabling substantially larger gradient-based design optimization problems
+- [ ] **Just-in-Time Compilation and Automatic Differentiation** — Compiled residuals and exact derivatives are available in the mission solvers and the design problem (JAX); remaining work extends them to every analysis and network
 - [ ] **Static Type Checking and RNumpy Integration** — Adoption of static type annotations throughout the codebase and integration of RNumpy-style array shape validation to improve code robustness, catch shape mismatches at development time, and support IDE-assisted development
 - [ ] **Time-Marching Solver** — An ODE-based numerical integration option for problems requiring continuous-state propagation, enabling flight controller logic design and hardware subsystem co-simulation
 
