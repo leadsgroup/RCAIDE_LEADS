@@ -84,9 +84,9 @@ def compute_battery_properties(battery,network):
     of cells, with series connections increasing voltage and parallel connections
     increasing capacity.
 
-    If a module's electrical_configuration.series/parallel is left unset (None), its cell
-    counts are instead sized from the pack's design_voltage/design_power/design_capacity,
-    divided down across battery.modules. Voltage is the only quantity that depends on wiring
+    If the pack has a design point (design_voltage and design_power set, design_capacity optional), the
+    cell counts of its modules are instead sized from it, divided down across battery.modules, and are
+    real numbers that are not rounded to whole cells. Voltage is the only quantity that depends on wiring
     mode: it divides across modules wired in series (the same current I flows through every
     module, so each only contributes a fraction V_pack/N of the pack voltage) and is shared
     by modules wired in parallel (each branch sees the full pack voltage, currents sum
@@ -115,8 +115,8 @@ def compute_battery_properties(battery,network):
     n_modules = len(battery.modules)
 
     for battery_module in battery.modules:
-        if battery_module.electrical_configuration.series is None or battery_module.electrical_configuration.parallel is None:
-            # size this module from the pack design point -- see function docstring Notes
+        if battery.design_voltage is not None and battery.design_power is not None:
+            # size this module from the pack design point, at every call so that a changed design point is followed
             if battery.battery_module_electric_configuration == 'Series':
                 module_voltage = battery.design_voltage / n_modules
             else:
@@ -133,6 +133,9 @@ def compute_battery_properties(battery,network):
 
         series_e           = battery_module.electrical_configuration.series
         parallel_e         = battery_module.electrical_configuration.parallel
+        if series_e is None or parallel_e is None:
+            raise ValueError(f"{battery_module.tag}: set the cell counts of the module (electrical_configuration.series and "
+                             f".parallel) or the design point of the pack (design_voltage and design_power)")
         normal_count       = battery_module.geometric_configuration.normal_count  
         parallel_count     = battery_module.geometric_configuration.parallel_count
         stacking_rows      = battery_module.geometric_configuration.stacking_rows
