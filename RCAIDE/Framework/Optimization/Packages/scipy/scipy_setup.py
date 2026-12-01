@@ -14,15 +14,17 @@
 import numpy as np
 import scipy as sp
 from RCAIDE.Framework.Optimization.Packages.particle_swarm import particle_swarm_optimization
+from RCAIDE.Framework.Optimization.Packages.scipy.parallel_fd import ParallelFDBatch
 from scipy.optimize import NonlinearConstraint
 from RCAIDE.Framework.Optimization.Common import helper_functions as help_fun
 
 # ----------------------------------------------------------------------
 #  Something that should become a class at some point
 # ---------------------------------------------------------------------- 
-def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, iter =200, tolerance = 1e-6, pop_size =  10 , prob_seed = None ):  
+def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, iter =200, tolerance = 1e-6, pop_size =  10 , prob_seed = None,
+                parallel_fd = False, max_fd_workers = None, x0_override = None):
     """ This converts your RCAIDE Nexus problem into a SciPy optimization problem and solves it
-        SciPy has many algorithms, they can be switched out by using the solver input. 
+        SciPy has many algorithms, they can be switched out by using the solver input.
 
         Assumptions:
         1.4901161193847656e-08 is SLSQP default FD step in scipy
@@ -34,6 +36,22 @@ def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, ite
         problem                   [nexus()]
         solver                    [str]
         sense_step                [float]
+        parallel_fd               [bool]   -- SLSQP only: evaluate the n+1 finite-difference points
+                                               of each major iteration's objective/constraint
+                                               gradients across a small pool of independent nexus
+                                               clones (ParallelFDBatch) instead of scipy's own
+                                               serial approx_derivative. Opt-in: identical FD math
+                                               and identical SLSQP options either way, just who
+                                               evaluates each point and in what order -- default
+                                               off so every other solver call keeps today's exact
+                                               behavior.
+        max_fd_workers            [int]    -- cap on how many clones ParallelFDBatch builds
+                                               (default: os.cpu_count()); ignored unless parallel_fd.
+        x0_override                [array]  -- scaled initial guess to start from instead of
+                                               problem.optimization_problem.inputs' own initial
+                                               values (e.g. a cheaper-fidelity warm start's
+                                               converged x; same scaling, since the unknown vector's
+                                               structure doesn't depend on fidelity).
 
         Outputs:
         outputs                   [list]
@@ -59,7 +77,7 @@ def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, ite
     bndu = inp[:,3] # Bounds
     scl  = inp[:,4] # Scale
     
-    x   = ini/scl
+    x   = ini/scl if x0_override is None else np.asarray(x0_override, dtype=float)
     bnds = np.zeros((len(inp),2))
     lb   = np.zeros(len(inp))
     ub   = np.zeros(len(inp))
@@ -74,8 +92,27 @@ def SciPy_Solve(problem,solver='SLSQP', sense_step = 1.4901161193847656e-08, ite
      
     # Finalize problem statement and run
     if solver=='SLSQP':
-        outputs = sp.optimize.fmin_slsqp(wrapper,x,f_eqcons=problem.equality_constraint,f_ieqcons=problem.inequality_constraint,bounds=bnds,\
-                                         iter=iter, epsilon = sense_step, acc  = tolerance, full_output=True,  iprint=0)
+        if not parallel_fd:
+            outputs = sp.optimize.fmin_slsqp(wrapper,x,f_eqcons=problem.equality_constraint,f_ieqcons=problem.inequality_constraint,bounds=bnds,\
+                                             iter=iter, epsilon = sense_step, acc  = tolerance, full_output=True,  iprint=0)
+        else:
+            # Same func/constraints/bounds/options fmin_slsqp itself builds (see its source: opts =
+            # {'maxiter': iter, 'ftol': acc, 'eps': epsilon, ...}, cons = ({'type':'eq', 'fun':
+            # f_eqcons, 'jac': fprime_eqcons}, {'type':'ineq', 'fun': f_ieqcons, 'jac':
+            # fprime_ieqcons})) -- only the gradient/Jacobian source changes, from scipy's own
+            # serial approx_derivative to ParallelFDBatch's pooled-clone evaluation.
+            fd = ParallelFDBatch(problem, n_workers=max_fd_workers, bounds=bnds)
+            res = sp.optimize.minimize(
+                wrapper, x, method='SLSQP',
+                jac    = lambda xx: fd.objective_grad(xx, sense_step),
+                bounds = bnds,
+                constraints = (
+                    {'type': 'eq',   'fun': problem.equality_constraint,   'jac': lambda xx: fd.equality_jac(xx, sense_step)},
+                    {'type': 'ineq', 'fun': problem.inequality_constraint, 'jac': lambda xx: fd.inequality_jac(xx, sense_step)},
+                ),
+                options = {'maxiter': iter, 'ftol': tolerance, 'eps': sense_step, 'iprint': 0, 'disp': False},
+            )
+            outputs = (res.x, res.fun, res.nit, res.status, res.message)
     elif solver == 'differential_evolution':
         # Define constraints as a tuple of nonlinear constraints 
         scaled_constraints = []

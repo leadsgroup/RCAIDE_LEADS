@@ -109,6 +109,41 @@ class Segment_Layout:
         """Whether v is one of this layout's single-path slot views."""
         return id(v) in self.owned
 
+    def clone_for(self, state):
+        """An independent Segment_Layout for `state`, a deep copy of the state this layout was built for (e.g.
+        from copy.deepcopy on the segment this layout is attached to), replaying this layout's exact per-leaf
+        wiring (offset, shape, order within the buffer) instead of re-deriving it from scratch.
+
+        Re-deriving via ``Segment_Layout(state)`` on an already-bound, freshly-deep-copied state is wrong:
+        every leaf that shared memory with this layout's buffer becomes its own independent array under
+        deepcopy (deepcopy materializes array views, it does not preserve the base relationship), so the
+        overlap detection ``__init__`` relies on sees a different structure and silently builds a wrong-sized
+        buffer. Replaying the proven-correct wiring instead keeps the clone's buffer, slices and per-leaf
+        views an exact structural match of this layout's, just backed by independent memory -- the two can
+        run (e.g. be iterated) fully independently, for parallel finite-difference evaluation of a mission
+        segment's optimizer at different unknowns.
+        """
+        new          = Segment_Layout.__new__(Segment_Layout)
+        new.buffer   = self.buffer.copy()
+        new.slices   = dict(self.slices)
+        new.excluded = dict(self.excluded)
+        new.views    = {}
+        base_addr    = self.buffer.__array_interface__['data'][0]
+        itemsize     = self.buffer.itemsize
+        for path, view in self.views.items():
+            offset   = (view.__array_interface__['data'][0] - base_addr) // itemsize
+            order    = "F" if view.flags.f_contiguous and not view.flags.c_contiguous else "C"
+            new_view = new.buffer[offset: offset + view.size].reshape(view.shape, order=order)
+            dict.__setitem__(parent(state, path), path[-1], new_view)
+            new.views[path] = new_view
+        counts    = collections.Counter(id(v) for v in new.views.values())
+        new.owned = {id(v) for v in new.views.values() if counts[id(v)] == 1}
+        for path in new.views:
+            node = parent(state, path)
+            if isinstance(node, Conditions):
+                object.__setattr__(node, 'segment_layout', new)
+        return new
+
     def __copy__(self):
         return self
 

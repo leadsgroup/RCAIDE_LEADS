@@ -84,7 +84,7 @@ def tiltrotor_transition_test(update_regression_values):
 
     # Set up configs
     configs  = TR_configs_setup(vehicle)
-    
+
     # vehicle analyses
     analyses = TR_analyses_setup(configs)
     
@@ -427,7 +427,10 @@ def TR_mission_setup(analyses):
     # finite-difference gradient costs ~(n_unknowns+1) objective evals per iteration, and
     # n_unknowns scales with control points, so this is a ~4x cut to gradient cost per
     # optimize-type segment (plus a cheaper per-eval trajectory integration on top).
+    # Reverted 32->8 (2026-11-27): capturing the Gamma_b outboard-rotor stall only needs one
+    # SLSQP eval to fire, not full decomposition -- 8 (2 pieces) is fastest to reach it.
     base_segment.state.numerics.number_of_control_points = 8
+    base_segment.state.numerics.hp_decomposition.enabled = True
 
 
     # ------------------------------------------------------------------
@@ -581,17 +584,29 @@ def TR_mission_setup(analyses):
     segment.flight_dynamics.force_x                       = True
     segment.flight_dynamics.force_z                       = True
 
-    # Widened on purpose (no bounds/guess below) -- tighter bounds tuned during earlier LL work
-    # stalled for 50+ min on the restored rotor under BEMT without going infeasible, just very
-    # slow. Wider bounds give SLSQP more room to move each iteration.
+    # Bounds restored (2026-11-27) -- the prior "widened on purpose" note was from earlier BEMT
+    # work where tight bounds just made it slow, not infeasible. Under full LL this segment's
+    # hp-decomposed middle/end pieces instead diverge outright: piece 3 hit mu=33.9 vs
+    # mu_max=10.0 (an unphysical trim -- very high forward speed against near-zero effective
+    # RPM) before SLSQP's QP subproblem went singular. Bounds/guesses mirror climb_2's (same
+    # segment type, same 'cruise' config, immediately downstream), shifted toward
+    # departure_transition_2's end state (~75deg nacelle, no explicit guess there) since
+    # climb_1 starts slower (90kts) than climb_2 (130mph).
     segment.assigned_control_variables.throttle.active               = True
     segment.assigned_control_variables.throttle.assigned_propulsors  = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                           'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
+    segment.assigned_control_variables.throttle.bounds               = [[0.1, 0.9]]
+    segment.assigned_control_variables.throttle.initial_guess_values = [[0.5]]
+
     segment.assigned_control_variables.pitch_angle.active               = True
+    segment.assigned_control_variables.pitch_angle.bounds               = [[-5.0 * Units.degrees, 20.0 * Units.degrees]]
+    segment.assigned_control_variables.pitch_angle.initial_guess_values = [[5.0 * Units.degrees]]
 
     segment.assigned_control_variables.thrust_vector_angle.active                     = True
     segment.assigned_control_variables.thrust_vector_angle.assigned_propulsors        = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
+    segment.assigned_control_variables.thrust_vector_angle.bounds                     = [[10.0 * Units.degrees, 90.0 * Units.degrees]]
+    segment.assigned_control_variables.thrust_vector_angle.initial_guess_values       = [[70.0 * Units.degrees]]
 
     segment.assigned_control_variables.blade_pitch_command.active                     = True
     segment.assigned_control_variables.blade_pitch_command.assigned_rotors            = [['front_port_rotor','front_starboard_rotor','outboard_port_rotor',
@@ -641,8 +656,6 @@ def TR_mission_setup(analyses):
     segment.assigned_control_variables.blade_pitch_command.initial_guess_values       = [[24.0 * Units.degrees]]
 
     mission.append_segment(segment)
-
-
     # ------------------------------------------------------------------
     #  Cruise Segment
     # ------------------------------------------------------------------
@@ -779,7 +792,6 @@ def TR_mission_setup(analyses):
     segment.assigned_control_variables.blade_pitch_command.initial_guess_values       = [[4.5 * Units.degrees]]
 
     mission.append_segment(segment)
-
     #------------------------------------------------------------------------------------------------------------------------------------
     # Circular approach pattern
     #------------------------------------------------------------------------------------------------------------------------------------
@@ -791,26 +803,63 @@ def TR_mission_setup(analyses):
     segment.true_course = 0 * Units.degree
     segment.turn_angle  = 90 * Units.degree
     segment.altitude    = 500 * Units.feet
+    # number_of_control_points override (2026-11-30): the base_segment default was halved
+    # 16->8 on 2026-11-27 for an unrelated Gamma_b stall debug, which also halves how finely
+    # hp_decomposition slices this 90deg turn (4 pieces of 22.5deg -> 2 pieces of 45deg). At
+    # commit eb690f5c3 (2026-08-29, "first working full Tiltrotor VTOL mission"), this exact
+    # segment -- same bounds, same -10deg bank_angle guess this session had flagged as wrong --
+    # converged fine running at the then-default of 16 points (4 pieces). Restoring 16 here
+    # only for this segment to get back the validated discretization without slowing down
+    # every other segment that relies on the global 8-point default for speed.
+    segment.state.numerics.number_of_control_points = 16
     segment.state.numerics.mission_solver.type = 'optimize'
+    # FD step raised from the 1E-8 framework default (2026-11-29): same bug diagnosed and fixed
+    # on climb_1/arriving_transition_1/arriving_transition_2 -- at 1E-8 the perturbation is
+    # smaller than the noise floor of this LL-coupled rotor model's own inner (outer-CT/
+    # free_wake) convergence, so SLSQP's finite-difference gradient is essentially noise.
+    # Confirmed directly this session: piece _1, warm-started from piece _0's converged trim (so
+    # starting CLOSE to its own optimum, where the true gradient is small relative to the FD
+    # noise floor), ran 37+ min of pure silent compute with zero progress, while piece _0 (cold-
+    # started far from optimum, so the true gradient dominates the same FD noise) converged in
+    # under 4 min using the same default step size.
+    # step_size raised again, 1E-2 -> 5E-2 (2026-11-29, same day): with bounds widened and the
+    # bank_angle sign fixed, piece _0 converged cleanly but piece _1 still hit max_evaluations
+    # unconverged, and its free_wake residual floor (~3e-3) was only ~3x below the 1E-2 FD step --
+    # still close enough that the FD gradient is plausibly still noise-corrupted. Pushing the step
+    # further above that noise floor to test directly.
+    segment.state.numerics.mission_solver.step_size = 5E-2
+    segment.state.numerics.mission_solver.tolerance = 1E-6
+    # Hard cap (2026-11-29): matches arriving_transition_2's cap. This is LL-fidelity, whose
+    # per-evaluation noise floor is plausibly worse than BEMT's, so step_size alone may not be
+    # enough -- capped so this segment can never again silently run for hours; hitting this cap
+    # unconverged is a real signal to revisit bounds/initial guess/hp_decomposition, not retry
+    # blindly.
+    segment.state.numerics.mission_solver.max_evaluations = 40
 
     segment.flight_dynamics.force_x                                             = True
     segment.flight_dynamics.force_z                                             = True
     segment.flight_dynamics.force_y                                             = True
 
+    # Bounds removed, bank_angle sign flipped (2026-11-29): Departure_Pattern_Curve is the exact
+    # same turn geometry (90deg, 4000ft radius, 90kts, 500ft) and converges fine with NO bounds
+    # on these three controls (its own comment calls them "placeholder wide-open... tighten once a
+    # real converged trim is found") and a +20deg bank_angle guess. This segment instead had
+    # specific tight bounds (throttle [0.05,0.9], pitch_angle [-5,20]deg, bank_angle [-45,45]deg)
+    # plus an OPPOSITE-signed bank_angle guess (-10deg) for the same-direction turn -- plausibly
+    # clipping out the true trim for piece _1 (the back half of the turn, where the state has
+    # rotated furthest and the required trim is most extreme) and/or steering piece _0 into a
+    # wrong-sign local trim that _1 then inherits and can't escape within the tight bounds.
+    # Matching Departure's approach to directly test that.
     segment.assigned_control_variables.throttle.active                          = True
     segment.assigned_control_variables.throttle.assigned_propulsors             = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    segment.assigned_control_variables.throttle.bounds                          = [[0.05, 0.9]]
     segment.assigned_control_variables.throttle.initial_guess_values        = [[0.33]]
     segment.assigned_control_variables.pitch_angle.active                        = True
-    segment.assigned_control_variables.pitch_angle.bounds                       = [[-5.0 * Units.degrees, 20.0 * Units.degrees]]
     segment.assigned_control_variables.pitch_angle.initial_guess_values         = [[4.5 * Units.degrees]]
     segment.assigned_control_variables.bank_angle.active                        = True
-    segment.assigned_control_variables.bank_angle.bounds                        = [[-45.0 * Units.degree, 45.0 * Units.degree]]
-    segment.assigned_control_variables.bank_angle.initial_guess_values          = [[-10.0 * Units.degree]]
+    segment.assigned_control_variables.bank_angle.initial_guess_values          = [[20.0 * Units.degree]]
 
     mission.append_segment(segment)
-
     # ------------------------------------------------------------------
     #  Arriving Transition 1
     # ------------------------------------------------------------------
@@ -823,9 +872,27 @@ def TR_mission_setup(analyses):
     segment.altitude_start             = 500.0 * Units.ft
     segment.altitude_end               = 50.0 * Units.ft
     segment.true_course                = 0 * Units.degree
+    # number_of_control_points override (2026-11-30), by analogy with Approach_Pattern_Curve's
+    # fix: this segment spans a large speed range (90kts -> 35mph) and altitude range
+    # (500ft -> 50ft) under the global 8-point default, same halved-for-debugging value that
+    # caused Approach_Pattern_Curve's coarse-piece failure. Unlike Approach_Pattern_Curve, this
+    # isn't confirmed via git history for this specific segment -- arriving_transition_1_0 hung
+    # silently (near-zero console output, but heavy CPU) for 44+ min with the 8-point default,
+    # a different failure mode than Approach_Pattern_Curve's old "Iteration limit reached," so
+    # this is a hypothesis to test, not a confirmed fix yet.
+    # Reverted 16->8 (2026-11-30): now 2-control root_finder (see below), same as
+    # arriving_transition_2 which never needed 16 -- fewer, bigger pieces, less total work.
+    segment.state.numerics.number_of_control_points = 8
+    # Solver strategy change (2026-11-30), same fix validated on arriving_transition_2: 3 free
+    # controls (throttle, thrust_vector_angle, blade_pitch_command) but only 2 constraints
+    # (force_x, force_z) -- underdetermined, paying SLSQP's full constrained-optimization
+    # overhead for a problem that's really just a system of equations. Dropping
+    # blade_pitch_command (falls back to the low_speed_transition config's prescribed value)
+    # makes this 2 controls x 2 constraints -- square, root_finder-solvable.
+    segment.state.numerics.mission_solver.type      = 'root_finder'
     segment.state.numerics.mission_solver.step_size = 1E-2
     segment.state.numerics.mission_solver.tolerance = 1E-6
-    segment.state.numerics.mission_solver.objective = None
+    segment.state.numerics.mission_solver.max_evaluations = 200
 
     segment.flight_dynamics.force_x                       = True
     segment.flight_dynamics.force_z                       = True
@@ -833,25 +900,14 @@ def TR_mission_setup(analyses):
     segment.assigned_control_variables.throttle.active                                = True
     segment.assigned_control_variables.throttle.assigned_propulsors                   = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    # BEMT-converged (prior full-mission run, solver-speedup branch): throttle 0.3924-0.5481, thrust_vector_angle
-    # 22.19-24.53 deg, blade_pitch_command 22.71-26.86 deg.
-    segment.assigned_control_variables.throttle.bounds                            = [[0.25, 0.7]]
-    segment.assigned_control_variables.throttle.initial_guess_values              = [[0.48]]
+    segment.assigned_control_variables.throttle.initial_guess_values              = [[0.40]]
 
     segment.assigned_control_variables.thrust_vector_angle.active                     = True
     segment.assigned_control_variables.thrust_vector_angle.assigned_propulsors        = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    segment.assigned_control_variables.thrust_vector_angle.bounds                     = [[5.0 * Units.degrees, 45.0 * Units.degrees]]
-    segment.assigned_control_variables.thrust_vector_angle.initial_guess_values       = [[23.75 * Units.degree]]
-
-    segment.assigned_control_variables.blade_pitch_command.active                     = True
-    segment.assigned_control_variables.blade_pitch_command.assigned_rotors            =  [['front_port_rotor','front_starboard_rotor','outboard_port_rotor',
-                                                                                        'outboard_starboard_rotor','rear_port_rotor','rear_starboard_rotor']]
-    segment.assigned_control_variables.blade_pitch_command.bounds                     = [[15.0 * Units.degrees, 32.0 * Units.degrees]]
-    segment.assigned_control_variables.blade_pitch_command.initial_guess_values       = [[24.6 * Units.degrees]]
+    segment.assigned_control_variables.thrust_vector_angle.initial_guess_values       = [[23.0 * Units.degree]]
 
     mission.append_segment(segment)
-
     # ------------------------------------------------------------------
     #  Arriving Transition 2 / Landing Transition
     # ------------------------------------------------------------------
@@ -863,22 +919,31 @@ def TR_mission_setup(analyses):
     segment.acceleration               = -1.0
     segment.true_course                = 0 * Units.degree
     segment.altitude                   = 50.0 * Units.ft
-    segment.state.numerics.mission_solver.type      = 'optimize'
-    segment.state.numerics.mission_solver.objective = None
-    # FD step raised from the 1E-8 framework default (2026-11-10): at 1E-8 the perturbation is
-    # smaller than the noise floor of BEMT's own inner convergence, so SLSQP's finite-difference
-    # gradient is essentially noise -- confirmed directly (instrumented eval log showed SLSQP
-    # probing the exact same point for 60+ evals with no visible movement). Matches
-    # arriving_transition_1's override.
+    # Solver strategy change (2026-11-30): this segment has 3 free controls (throttle,
+    # thrust_vector_angle, blade_pitch_command) but only 2 equality constraints (force_x,
+    # force_z) -- genuinely underdetermined, which is why it was 'optimize' with
+    # objective=None (no real objective, just constraint satisfaction, paying SLSQP's full
+    # constrained-optimization overhead -- merit function, line search, redundant-direction
+    # handling -- for a problem that's really just a system of equations). Under full LL
+    # coupling at this low-speed/tilted-disk/descending flight condition (the hardest regime
+    # for any free-wake method -- see Gamma_b/free_wake iteration-count investigation,
+    # 2026-11-30), every one of those extra SLSQP evaluations costs a full expensive Gamma_b/
+    # free_wake/CT pass, compounding badly. Dropping blade_pitch_command as a free control
+    # (falls back to the low_speed_transition config's already-prescribed value, same
+    # mechanism every other flight-phase config uses for pitch scheduling) makes this exactly
+    # 2 controls x 2 constraints -- a square, well-posed root-finding problem, matching
+    # Vertical_Descent's already-working pattern (1 control, 1 constraint, root_finder).
+    segment.state.numerics.mission_solver.type      = 'root_finder'
+    # fsolve (root_finder's backend) also reads step_size/tolerance/max_evaluations (as
+    # epsfcn/xtol/maxfev) -- same FD-noise-floor risk as SLSQP's gradient, so keeping the
+    # same override as before rather than falling back to the framework's 1E-8 default.
     segment.state.numerics.mission_solver.step_size = 1E-2
     segment.state.numerics.mission_solver.tolerance = 1E-6
-    # Hard cap (2026-11-10): even after the step_size fix and dropping pitch_angle (144 unknowns,
-    # matching arriving_transition_1), this flight condition (10kts, near-hover) still needed
-    # 2h47m+ of real SLSQP iteration without converging -- the framework default of 200 major
-    # iterations is unbounded in practice here. Capped so this segment can never again silently
-    # run for hours; if it hits this cap unconverged, that's a real signal to revisit the
-    # trim setup (bounds/initial guess), not a transient fluke.
-    segment.state.numerics.mission_solver.max_evaluations = 40
+    # Raised 40 -> 200 (2026-11-30): each eval now costs ~0.5s (vs multi-minute under the old
+    # 3-control/optimize setup -- only 6 free_wake calls in the whole first attempt), so a much
+    # bigger budget is cheap. Hit the old 40 cap without converging; this is a true test of
+    # whether fsolve converges at all now, not a time-safety cap.
+    segment.state.numerics.mission_solver.max_evaluations = 200
 
     segment.flight_dynamics.force_x                       = True
     segment.flight_dynamics.force_z                       = True
@@ -886,33 +951,15 @@ def TR_mission_setup(analyses):
     segment.assigned_control_variables.throttle.active                                = True
     segment.assigned_control_variables.throttle.assigned_propulsors                   = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    # BEMT-converged (prior full-mission run, solver-speedup branch): throttle 0.559-0.568, thrust_vector_angle 22.43-22.75 deg,
-    # blade_pitch_command 22.85-22.97 deg, pitch_angle 3.03-3.05 deg.
-    segment.assigned_control_variables.throttle.bounds                            = [[0.35, 0.75]]
+    # BEMT-converged (prior full-mission run, solver-speedup branch): throttle 0.559-0.568, thrust_vector_angle 22.43-22.75 deg.
     segment.assigned_control_variables.throttle.initial_guess_values              = [[0.56]]
 
     segment.assigned_control_variables.thrust_vector_angle.active                     = True
     segment.assigned_control_variables.thrust_vector_angle.assigned_propulsors        = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    segment.assigned_control_variables.thrust_vector_angle.bounds                     = [[5.0 * Units.degrees, 40.0 * Units.degrees]]
     segment.assigned_control_variables.thrust_vector_angle.initial_guess_values       = [[22.6 * Units.degree]]
 
-    segment.assigned_control_variables.blade_pitch_command.active                     = True
-    segment.assigned_control_variables.blade_pitch_command.assigned_rotors            = [['front_port_rotor','front_starboard_rotor','outboard_port_rotor',
-                                                                                        'outboard_starboard_rotor','rear_port_rotor','rear_starboard_rotor']]
-    segment.assigned_control_variables.blade_pitch_command.bounds                     = [[15.0 * Units.degrees, 30.0 * Units.degrees]]
-    segment.assigned_control_variables.blade_pitch_command.initial_guess_values       = [[22.9 * Units.degrees]]
-
-    # pitch_angle dropped as a free control (2026-11-10): this was the 4th control pushing this
-    # segment to 192 unknowns (16 ctrl pts x 4 controls) vs. arriving_transition_1's 144 (3
-    # controls) -- one SLSQP finite-difference gradient sweep here costs ~193 serial BEMT evals
-    # (~1.7s each, confirmed via instrumented eval log) = ~5.5 min PER major iteration, which was
-    # compounding into multi-hour runs even after the step_size fix above. arriving_transition_1
-    # trims fine with just throttle/thrust_vector_angle/blade_pitch_command and no pitch_angle
-    # control, so dropping it here too for consistency.
-
     mission.append_segment(segment)
-
     #------------------------------------------------------------------------------------------------------------------------------------
     # Vertical Descent
     #------------------------------------------------------------------------------------------------------------------------------------
@@ -933,7 +980,6 @@ def TR_mission_setup(analyses):
     segment.assigned_control_variables.throttle.initial_guess_values = [[0.48]]
 
     mission.append_segment(segment)
-
 
     return mission
 

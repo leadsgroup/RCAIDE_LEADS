@@ -2,9 +2,12 @@
 #
 # Created:  Jun 2026, H. Hussien
 # Modified: Oct 2026, H. Hussien -- multi-rotor: coupled Gamma_b solve with rotor-rotor
-#           interaction (prescribed wake only -- free_wake's multi-rotor extension is not
-#           wired in yet, so CT_iter mode always regenerates the prescribed wake geometry,
-#           regardless of wake_inputs.free_wake).
+#           interaction.
+# Modified: Nov 2026, H. Hussien -- corrected stale module docstring: free_wake's multi-rotor
+#           extension IS wired in (see the free_wake() call below, gated on wake_inputs.free_wake),
+#           has been since it was added. CT_iter mode regenerates the prescribed wake geometry as
+#           the starting shape every outer iteration, then free_wake() relaxes it further when any
+#           rotor's wake_inputs.free_wake is set.
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -115,10 +118,10 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
 
     Two iteration modes controlled by wake_inputs.CT_iter:
         False : inner Gamma_b loop only (simple, fast)
-        True  : outer CT loop + inner Gamma_b loop (self-consistent wake geometry). The wake
-                geometry regenerated each outer iteration is always the PRESCRIBED model
-                (initialize_wake_geometry) -- free_wake's multi-rotor extension is not wired
-                in yet, so wake_inputs.free_wake is ignored here.
+        True  : outer CT loop + inner Gamma_b loop (self-consistent wake geometry). Each outer
+                iteration regenerates the PRESCRIBED wake geometry (initialize_wake_geometry)
+                as a starting shape, then calls free_wake() to relax it further for every rotor
+                whose wake_inputs.free_wake is set.
 
     Coupling
     --------
@@ -239,8 +242,20 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
     # hoisted out of the loop below instead of rebuilt every outer pass.
     active_rotors_by_cp = [[i for i, s in enumerate(S) if s.valid_cp[cp]] for cp in range(ctrl_pts)]
 
-    for it in range(n_outer):
+    # Outer CT stall detection, same rationale/shape as the inner Gamma_b loop's (see that
+    # block's comment): the outer loop had no analogous early exit, so a CT residual that
+    # plateaus instead of diverging or converging burns every remaining outer iteration -- and
+    # each one re-regenerates the prescribed wake AND re-runs free_wake() across every coupled
+    # rotor (O(n_rot^2) Biot-Savart cost per outer iteration), so a stalled outer loop is far
+    # more expensive per wasted iteration than a stalled inner one. Purely a stopping-criterion
+    # change, inert for any case that actually converges (the tol check below always fires first).
+    CT_STALL_MIN_IT   = 10
+    CT_STALL_PATIENCE = 10
+    best_residual_CT  = float('inf')
+    best_it_CT        = -1
+    stalled_CT        = False
 
+    for it in range(n_outer):
       # -- K_wake[i][j]: wake of rotor j acting on rotor i. Rebuilt each outer iteration (wake
       #    geometry changes with CT); in simple mode there is a single outer pass so it's built once --
       K_wake = [[None]*n_rot for _ in range(n_rot)]
@@ -284,7 +299,6 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
       best_residual  = float('inf')
       best_it        = -1
       for it1 in range(max_inner):
-
           # Source strengths from the current Gamma_b of every rotor
           Gamma_bound_flat = [s.Gamma_b.reshape(s.ctrl_pts, (s.Nr-1)*s.B) for s in S]
           Gamma_wake_flat  = [None]*n_rot
@@ -397,6 +411,14 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
               conv = True
               break
 
+          overall_residual_CT = max((s.residual_CT for s in S if s.CT_iter), default=0.0)
+          if overall_residual_CT < best_residual_CT * 0.9:
+              best_residual_CT = overall_residual_CT
+              best_it_CT       = it
+          elif it >= CT_STALL_MIN_IT and it - best_it_CT >= CT_STALL_PATIENCE:
+              stalled_CT = True
+              break
+
           for s in S:
               if s.CT_iter and np.any(s.valid_cp):
                   old_CT           = np.broadcast_to(np.asarray(s.wake_inputs.thrust_coeff_initial_guess, dtype=float), s.Ct_rotor_new.shape).copy()
@@ -431,7 +453,11 @@ def evaluate_bound_vortex_circulation(rotor, wake_inputs, conditions):
     if not conv and CT_iter:
         for s in S:
             if s.CT_iter:
-                print(f"{s.tag}: CT did NOT converge after {n_outer} outer iteration(s). Residual =", s.residual_CT)
+                if stalled_CT:
+                    print(f"{s.tag}: CT stalled (no improvement in {CT_STALL_PATIENCE} outer iterations) after "
+                          f"{it+1} outer iteration(s). Residual =", s.residual_CT)
+                else:
+                    print(f"{s.tag}: CT did NOT converge after {n_outer} outer iteration(s). Residual =", s.residual_CT)
 
     # ------------------------------------------------------------------------------------------------------------------
     #  Store converged results -- per rotor

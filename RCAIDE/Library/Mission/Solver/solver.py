@@ -20,6 +20,7 @@ import scipy.optimize
 import numpy as np
 import sys
 import os
+from copy import deepcopy
 
 # ----------------------------------------------------------------------------------------------------------------------
 # converge 
@@ -60,18 +61,24 @@ def converge(segment):
         problem  = add_mission_variables(segment, Segment_Layout(segment.state))
         package  = getattr(numerics.mission_solver, 'package', 'scipy')
 
-        # Comment suppression of console window output.  
+        # Comment suppression of console window output.
         if numerics.mission_solver.verbose == False:
             devnull = open(os.devnull,'w')
             sys.stdout = devnull
 
         try:
             if package == "scipy":
+                warm_start_fidelity = getattr(numerics.mission_solver, 'warm_start_fidelity', None)
+                x0_override = _warm_start_x(segment, problem, numerics, warm_start_fidelity) if warm_start_fidelity else None
+
                 outputs  = scipy_setup.SciPy_Solve(problem,
-                                                   solver     = numerics.mission_solver.method,
-                                                   sense_step = numerics.mission_solver.step_size,
-                                                   iter       = numerics.mission_solver.max_evaluations,
-                                                   tolerance  = numerics.mission_solver.tolerance)
+                                                   solver         = numerics.mission_solver.method,
+                                                   sense_step     = numerics.mission_solver.step_size,
+                                                   iter           = numerics.mission_solver.max_evaluations,
+                                                   tolerance      = numerics.mission_solver.tolerance,
+                                                   parallel_fd    = getattr(numerics.mission_solver, 'parallel_fd', False),
+                                                   max_fd_workers = getattr(numerics.mission_solver, 'max_fd_workers', None),
+                                                   x0_override    = x0_override)
                 # leave the segment at the returned solution, not the optimizer's last evaluated point (as the pyopt branch does)
                 problem.evaluate(outputs[0])
 
@@ -178,6 +185,42 @@ def magnitude_scale(values, floor_exponent=-6):
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helper Functions
 # ----------------------------------------------------------------------------------------------------------------------
+def _rotors(segment):
+    """Every rotor component in the segment's vehicle, across every network."""
+    return [p.rotor for network in segment.analyses.vehicle.networks
+            for p in getattr(network, 'propulsors', []) if hasattr(p, 'rotor')]
+
+
+def _warm_start_x(segment, problem, numerics, warm_start_fidelity):
+    """Converged unknowns from solving this SAME problem once under a cheaper rotor fidelity, to use as the
+    real solve's initial guess instead of today's default. Fewer expensive major iterations are needed at
+    the real (e.g. Lifting_Line_Theory) fidelity if the cheaper fidelity's optimum already sits close to it
+    (BEMT and LL agreed within ~1 rpm at a converged cruise point). Opt-in via
+    numerics.mission_solver.warm_start_fidelity; every rotor's fidelity is restored before returning, and
+    problem.fidelity_level is bumped so the real solve re-evaluates at the restored fidelity instead of
+    reusing the warm stage's last cached point (Nexus.evaluate() skips re-evaluating when inputs AND
+    fidelity_level both match the last call). The warm stage's own iteration budget
+    (numerics.mission_solver.warm_start_max_evaluations, default 200) is independent of
+    max_evaluations, which is meant for the real (expensive) fidelity's solve -- capping that low for the
+    real stage must not also starve the cheap warm stage of the iterations it needs to actually converge.
+    """
+    rotors = _rotors(segment)
+    saved  = [r.fidelity for r in rotors]
+    for r in rotors:
+        r.fidelity = warm_start_fidelity
+    try:
+        warm_outputs = scipy_setup.SciPy_Solve(problem,
+                                               solver     = numerics.mission_solver.method,
+                                               sense_step = numerics.mission_solver.step_size,
+                                               iter       = getattr(numerics.mission_solver, 'warm_start_max_evaluations', 200),
+                                               tolerance  = numerics.mission_solver.tolerance)
+    finally:
+        for r, f in zip(rotors, saved):
+            r.fidelity = f
+        problem.fidelity_level += 1
+    return warm_outputs[0]
+
+
 def segment_soft_max_power(segment, sharpness=30.0):
     """Smooth upper bound on the segment's peak propulsive power by log-sum-exp. A hard max makes the
     finite-difference gradient jump when the peak moves between control points. The bound never understates
@@ -388,6 +431,26 @@ class Segment_Problem(Nexus):
         names     = np.array(outputs)[:, 0]
         return np.array([residuals[self.residual_index[n]] if n in self.residual_index else self.postprocess[n]
                          for n in names], dtype=float)
+
+    def clone(self):
+        """An independent Segment_Problem for the same optimization problem: its own deep-copied segment
+        and state, with a freshly-wired layout (Segment_Layout.clone_for) instead of the original's.
+        Fully independent of this nexus -- safe to evaluate at arbitrary unknowns from another thread,
+        for parallel finite-difference gradient/Jacobian evaluation of the segment's optimizer.
+
+        segment.process/optimization_problem describe the (stateless) mission pipeline and the
+        unknowns/constraints structure -- not mutated by evaluate(), so shared rather than copied.
+        """
+        clone                       = Segment_Problem()
+        clone.segment               = deepcopy(self.segment)
+        clone.layout                = self.layout.clone_for(clone.segment.state)
+        clone.unknown_slice         = self.unknown_slice
+        clone.residual_slice        = self.residual_slice
+        clone.residual_index        = self.residual_index
+        clone.procedure             = self.procedure
+        clone.optimization_problem  = self.optimization_problem
+        clone.fidelity_level        = self.fidelity_level
+        return clone
 
 
 def iterate_segment(): 

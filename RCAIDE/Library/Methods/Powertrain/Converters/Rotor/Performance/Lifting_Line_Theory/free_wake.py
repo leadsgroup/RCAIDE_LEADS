@@ -271,6 +271,20 @@ def free_wake(rotor, wake_inputs, conditions):
     anderson_damping = float(G[free_idx[0]].relax)
     history          = {'x': [], 'g': []}
 
+    # Stall detection, same rationale/shape as evaluate_bound_vortex_circulation.py's Gamma_b/
+    # outer-CT loops: a wake-position residual that plateaus instead of diverging or converging
+    # otherwise burns every remaining iteration up to max_iter for no further progress. Each
+    # free_wake() call is itself invoked once per outer CT iteration there, so a stalled free_wake
+    # loop compounds with that outer loop's own cost -- this is the cheaper of the two early exits
+    # to add, but still avoids wasted compute_V_ind() passes (each O(n_rot^2) across coupled
+    # rotors) once the wake geometry has stopped moving. Purely a stopping-criterion change,
+    # inert for any case that actually converges (the tol check above always fires first).
+    STALL_MIN_IT   = 5
+    STALL_PATIENCE = 5
+    best_residual  = float('inf')
+    best_it        = -1
+    stalled        = False
+
     converged = False
     for n in range(max_iter):
         V_ind1 = compute_V_ind(grids, grids)
@@ -308,9 +322,20 @@ def free_wake(rotor, wake_inputs, conditions):
             converged = True
             break
 
+        if residual < best_residual * 0.9:
+            best_residual = residual
+            best_it       = n
+        elif n >= STALL_MIN_IT and n - best_it >= STALL_PATIENCE:
+            stalled = True
+            break
+
+    tags = ', '.join(G[i].tag for i in free_idx)
     if not converged:
-        tags = ', '.join(G[i].tag for i in free_idx)
-        print(f"[free_wake] {tags}: did NOT converge after {max_iter} iteration(s), residual = {residual:.3e}")
+        if stalled:
+            print(f"[free_wake] {tags}: stalled (no improvement in {STALL_PATIENCE} iterations) after "
+                  f"{n+1} iteration(s), residual = {residual:.3e}")
+        else:
+            print(f"[free_wake] {tags}: did NOT converge after {max_iter} iteration(s), residual = {residual:.3e}")
 
     #-----------------------------------
     # feed back -- blade b's real filament is column j=0 of its own grid. r_wake_grid has

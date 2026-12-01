@@ -10,7 +10,7 @@ import math
 # identically (falling back to the pure-numpy path below) if it isn't installed. See the
 # fast-path dispatch at the bottom of biot_savart_velocity_induction() for how/when it's used.
 try:
-    from numba import njit
+    from numba import njit, prange
     _NUMBA_AVAILABLE = True
 except ImportError:
     _NUMBA_AVAILABLE = False
@@ -50,15 +50,25 @@ if _NUMBA_AVAILABLE:
     # The zero-length-filament degenerate case (s=|B-A|=0) hits this directly (s1=s2=.../s),
     # and the surrounding mask (rm_sq < tol, using a possibly-nan rm_sq) still zeros it out
     # correctly after the fact -- but only if the division itself doesn't raise first.
-    @njit(cache=True, error_model='numpy', nogil=True)
+    @njit(cache=True, error_model='numpy', nogil=True, fastmath={'arcp'})
     def _biot_savart_kernel_2d(P, A, B, rc_sq_arr, rc_qd_arr, vc_correction, tol):
-        """Bit-for-bit transcription of _biot_savart_velocity_induction_numpy's plain 2-D
+        """Bit-for-bit* transcription of _biot_savart_velocity_induction_numpy's plain 2-D
         (no batch dims) path into one fused (M,N) double loop -- same formula, same order
         of operations, same 0-guards, same mask semantics -- just without materializing
         ~25 separate (M,N)-shaped numpy temporaries for each elementwise pass (that
         function's own docstring notes it's memory-bandwidth-bound at this codebase's
         array sizes, not compute-bound, which is exactly what re-reading each temporary
         from RAM 25 times over costs).
+
+        *fastmath={'arcp'} (2026-11-21): same scoped flag already used on the SoA kernels
+        below (allow-reciprocal only, not full fastmath) -- lets LLVM use a reciprocal
+        instruction for this kernel's several divisions (s1/s, s2/s, bracket's two terms,
+        scalar_coeff/denom, combined_coeff/(four_pi*s)). Verified empirically
+        (scratchpad/check_fastmath_subsets.py) to be the one flag that stays this close to
+        bit-exact against the strict/no-fastmath kernel (~5e-15 max abs diff, i.e. machine
+        epsilon noise, 15+ orders of magnitude below every tol/tol_CT used anywhere in this
+        codebase) while giving a real ~30% speedup -- same tradeoff already accepted on the
+        SoA kernels, just never carried over to this one.
 
         nogil=True -- pure numeric loop (math/np scalar ops only, no Python objects), same
         reasoning as the SoA kernels below. Lets _influence() in
@@ -145,7 +155,7 @@ if _NUMBA_AVAILABLE:
         return cross
 
     @njit(cache=True, error_model='numpy')
-    def _contract_influence_tensor_batched(K, Gamma):
+    def _contract_influence_tensor_batched_serial(K, Gamma):
         """Bit-exact replica of np.einsum('cmnk,cn->cmk', K, Gamma) -- the batched (leading
         ctrl_pts axis) contraction of an ALREADY-BUILT influence tensor K against a circulation
         vector Gamma, used where K itself is reused across many different Gamma guesses (e.g.
@@ -178,6 +188,48 @@ if _NUMBA_AVAILABLE:
                 out[c, m, 1] = s1
                 out[c, m, 2] = s2
         return out
+
+    @njit(cache=True, error_model='numpy', parallel=True)
+    def _contract_influence_tensor_batched_parallel(K, Gamma):
+        """Same contraction as _contract_influence_tensor_batched_serial, parallelized over c
+        (2026-11-23). Only worth dispatching to above a size threshold (see
+        contract_influence_tensor below) -- measured on this machine (scratchpad/
+        validate_prange_speedup.py, validate_prange_speedup2.py, 2026-11-23): at small
+        (C=8,M,N<~150) shapes, launching numba's parallel region costs MORE than the serial
+        loop itself (up to ~50x SLOWER at C=8,M=20,N=20), only breaking even around
+        C=8,M~200,N~100 and reaching ~2.7-2.9x faster at C=8,M=400-1000,N=200-500. This call
+        site is invoked ~47k times per evaluate_bound_vortex_circulation call (once per Gamma_b
+        inner Anderson iteration per (i,j) rotor pair), so paying parallel-region launch
+        overhead on every call at a shape too small to benefit would make this call site net
+        SLOWER, not faster -- exactly the class of regression this dispatch avoids.
+
+        prange over c is bit-exact for the same reason the serial version is: each c's (M,)
+        output is an entirely independent n=0..N-1 reduction (no output element or accumulator
+        is ever shared across c's), so distributing different c's to different threads changes
+        nothing about any single c's summation order -- only WHICH thread performs it. Verified
+        bit-identical to the serial kernel (np.array_equal) across all shapes tested.
+        """
+        C, M, N, _ = K.shape
+        out = np.zeros((C, M, 3))
+        for c in prange(C):
+            for m in range(M):
+                s0 = 0.0
+                s1 = 0.0
+                s2 = 0.0
+                for n in range(N):
+                    g = Gamma[c, n]
+                    s0 += K[c, m, n, 0] * g
+                    s1 += K[c, m, n, 1] * g
+                    s2 += K[c, m, n, 2] * g
+                out[c, m, 0] = s0
+                out[c, m, 1] = s1
+                out[c, m, 2] = s2
+        return out
+
+    # Measured crossover (see _contract_influence_tensor_batched_parallel's docstring): the
+    # parallel kernel only wins once there's enough work to amortize numba's parallel-region
+    # launch overhead, roughly C*M*N >= 8*200*100 on this machine. Below that, serial wins.
+    _CONTRACT_PARALLEL_SIZE_THRESHOLD = 8 * 200 * 100
 
     @njit(cache=True, error_model='numpy')
     def _biot_savart_kernel_2d_contracted(P, A, B, rc_sq_arr, rc_qd_arr, vc_correction, tol, Gamma):
@@ -739,14 +791,18 @@ def contract_influence_tensor(K, Gamma):
     (not biot_savart_induced_velocity) where K is built once and reused across many different
     Gamma values -- e.g. evaluate_bound_vortex_circulation.py's K_bound/K_wake, cached per
     outer CT iteration and re-contracted every Gamma_b inner iteration. Dispatches to a fused
-    Numba kernel (bit-identical to plain np.einsum, see _contract_influence_tensor_batched's
-    docstring) when Numba is installed and K is the expected 4-D shape; falls back to
-    np.einsum directly otherwise.
+    Numba kernel (bit-identical to plain np.einsum, see _contract_influence_tensor_batched_serial's
+    docstring), serial or prange-parallel depending on C*M*N vs _CONTRACT_PARALLEL_SIZE_THRESHOLD
+    (see _contract_influence_tensor_batched_parallel's docstring), when Numba is installed and K
+    is the expected 4-D shape; falls back to np.einsum directly otherwise.
     """
     K_arr     = np.asarray(K, dtype=float)
     Gamma_arr = np.asarray(Gamma, dtype=float)
     if _NUMBA_AVAILABLE and K_arr.ndim == 4:
-        return _contract_influence_tensor_batched(K_arr, Gamma_arr)
+        C, M, N, _ = K_arr.shape
+        if C * M * N >= _CONTRACT_PARALLEL_SIZE_THRESHOLD:
+            return _contract_influence_tensor_batched_parallel(K_arr, Gamma_arr)
+        return _contract_influence_tensor_batched_serial(K_arr, Gamma_arr)
     return np.einsum('cmnk,cn->cmk', K_arr, Gamma_arr)
 
 

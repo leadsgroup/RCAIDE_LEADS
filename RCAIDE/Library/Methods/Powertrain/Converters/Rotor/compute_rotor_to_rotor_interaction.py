@@ -18,8 +18,9 @@ def compute_rotor_to_rotor_interaction(rotors, conditions, wing_vortex_distribut
     """Computes the performance of coupled rotors with mutual wake interaction.
 
     Lifting_Line_Theory rotors are solved together with the real cross-rotor K_bound[i][j]/
-    K_wake[i][j] Biot-Savart terms (see evaluate_bound_vortex_circulation), prescribed wake
-    only -- free_wake's multi-rotor extension is not wired in yet. Any other-fidelity rotor in
+    K_wake[i][j] Biot-Savart terms (see evaluate_bound_vortex_circulation); the prescribed wake
+    is regenerated each outer CT iteration as a starting shape and free_wake() further relaxes
+    it, multi-rotor, for every rotor with wake_inputs.free_wake set. Any other-fidelity rotor in
     the list is still solved independently (BEMT/Actuator_Disk rotor-on-rotor coupling is not
     built yet).
     """
