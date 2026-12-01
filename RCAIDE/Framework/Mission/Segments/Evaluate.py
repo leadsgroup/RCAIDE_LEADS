@@ -152,6 +152,7 @@ class Evaluate(Segment):
         post_process.energy             = Common.Update.energy 
         post_process.aeroacoustics      = Common.Update.aeroacoustics
         post_process.emissions          = Common.Update.emissions
+        post_process.dynamic_stability  = Common.Update.dynamic_stability
         
         return
 
