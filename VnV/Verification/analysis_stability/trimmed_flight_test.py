@@ -148,6 +148,8 @@ def main():
     assert np.abs((roll_subsistence_time_constant  - roll_subsistence_time_constant_true) / roll_subsistence_time_constant_true) < 5e-3
     assert np.abs((spiral_time_double_half         - spiral_time_double_half_true)        / spiral_time_double_half_true)        < 5e-3
 
+    check_spiral_criteria(results)
+
     # plt results
     plot_mission(results)
     
@@ -159,6 +161,23 @@ def main():
 # ----------------------------------------------------------------------
 #   Define the Vehicle Analyses
 # ----------------------------------------------------------------------
+
+def check_spiral_criteria(results):
+    # the spiral criteria stored for a segment is that of its converged conditions, not of the solver's first guess
+    checked = 0
+    for segment in results.segments.values():
+        stability   = segment.conditions.static_stability
+        derivatives = stability.derivatives
+        if np.all(stability.spiral_criteria == 0):
+            continue
+        expected = derivatives.CL_beta * derivatives.CN_r / (derivatives.CL_r * derivatives.CN_beta)
+        error    = np.max(np.abs(stability.spiral_criteria - expected) / np.abs(expected))
+        print(f'Spiral criteria of {segment.tag}: {stability.spiral_criteria[0,0]}, from the converged derivatives {expected[0,0]}')
+        assert error < 1e-12, f"{segment.tag}: spiral criteria differs from its converged derivatives by {error}"
+        checked += 1
+    assert checked > 0, "no segment stored a spiral criteria"
+    return
+
 
 def analyses_setup(configs):
 
