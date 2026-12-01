@@ -29,6 +29,9 @@ class Numerics(Conditions):
         - self.mission_solver.jacobian can be set to "finite_difference" or "compiled"
         (root_finder, or optimize with scipy SLSQP; needs JAX and the network solved with the mission)
 
+        - self.hp_decomposition.enabled splits a segment into pieces of at most max_dimension unknowns, for
+        solvers with finite-difference derivatives; a segment with jacobian = "compiled" is solved whole
+
         - aerodynamics-propulsion coupling, used only by networks with 
         aero_propulsion_coupling enabled, i.e. wing-to-propeller coupling is enabled
 

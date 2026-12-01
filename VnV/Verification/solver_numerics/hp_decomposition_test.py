@@ -26,6 +26,7 @@ def main():
     check_hp_decompose_segment_no_split_needed()
     check_hp_decompose_segment_unregistered_type_raises()
     check_hp_decompose_segment_pair_with_none_start_skips()
+    check_compiled_segment_is_solved_whole()
 
 
 # ----------------------------------------------------------------------
@@ -365,6 +366,34 @@ def check_hp_decompose_segment_pair_with_none_start_skips():
     assert segment.altitude_start is None  # untouched, not guessed at
 
     print("check_hp_decompose_segment_pair_with_none_start_skips: PASS")
+
+
+# ----------------------------------------------------------------------
+#   hp_decompose_mission -- a segment with compiled derivatives is not split
+# ----------------------------------------------------------------------
+def check_compiled_segment_is_solved_whole():
+    from RCAIDE.Library.Mission.Common.Pre_Process.hp_decompose_mission import is_decomposed
+    Segments = RCAIDE.Framework.Mission.Segments
+    segment  = Segments.Cruise.Constant_Acceleration_Constant_Altitude(Segments.Segment())
+
+    # off by default
+    assert not is_decomposed(segment)
+
+    # enabled, finite-difference derivatives: split
+    segment.state.numerics.hp_decomposition.enabled = True
+    assert segment.state.numerics.mission_solver.jacobian == "finite_difference"
+    assert is_decomposed(segment)
+
+    # enabled, compiled derivatives: solved whole
+    segment.state.numerics.mission_solver.jacobian = "compiled"
+    assert not is_decomposed(segment)
+
+    # a type that cannot be split stays whole in either setting
+    other = Segments.Segment()
+    other.state.numerics.hp_decomposition.enabled = True
+    assert not is_decomposed(other)
+
+    print("check_compiled_segment_is_solved_whole: PASS")
 
 
 if __name__ == '__main__':

@@ -32,11 +32,12 @@ def hp_decompose_mission(mission):
     hp_decomposition) to every eligible segment in the mission before the
     rest of process.initialize runs.
 
-    A segment is eligible when its class is registered in EXTENT_ATTRIBUTES
-    and segment.state.numerics.hp_decomposition.enabled is True (Numerics.py
-    default: True; set False on a segment to opt it out). Eligible segments
-    are replaced in mission.segments by their decomposed pieces, in order;
-    everything else passes through unchanged.
+    A segment is eligible when its class is registered in EXTENT_ATTRIBUTES,
+    segment.state.numerics.hp_decomposition.enabled is True and its solver
+    takes finite-difference derivatives. A segment with mission_solver.jacobian
+    = "compiled" is solved whole. Eligible segments are replaced in
+    mission.segments by their decomposed pieces, in order; everything else
+    passes through unchanged.
 
     Must run first in process.initialize, before geometry/energy/mass_
     properties/aero/stability/emissions/set_*_residuals_and_unknowns: those
@@ -77,8 +78,7 @@ def hp_decompose_mission(mission):
     new_container      = Process()
     any_split          = False
 
-    prototypes = {tag: copy.deepcopy(segment) for tag, segment in original_segments
-                  if segment.state.numerics.hp_decomposition.enabled and type(segment) in EXTENT_ATTRIBUTES}
+    prototypes = {tag: copy.deepcopy(segment) for tag, segment in original_segments if is_decomposed(segment)}
 
     if prototypes:
         geometry(SegmentListView(list(prototypes.values())))
@@ -116,3 +116,10 @@ def hp_decompose_mission(mission):
         mission.segments = new_container
 
     return
+
+
+def is_decomposed(segment):
+    """True when the mission splits the segment into pieces: decomposition is enabled on it, its type can be split,
+    and its solver takes finite-difference derivatives (with compiled derivatives a segment is solved whole)."""
+    numerics = segment.state.numerics
+    return bool(numerics.hp_decomposition.enabled) and type(segment) in EXTENT_ATTRIBUTES and numerics.mission_solver.jacobian != "compiled"
