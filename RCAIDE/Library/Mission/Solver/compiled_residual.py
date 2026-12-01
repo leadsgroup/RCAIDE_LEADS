@@ -324,8 +324,9 @@ def collect_inputs(item, path, references, static, seen, skip=()):
     seen.add(id(item))
     static.append((path, type(item).__qualname__))
 
-    # the unknowns are arguments of the residual; what the solve writes about itself (convergence, counters) is a result
-    if path in ('state.unknowns', 'state.numerics.mission_solver') or path in NOT_END_STATE:
+    # the unknowns are arguments of the residual; what the solve writes about itself (convergence, counters) is a result,
+    # as are the dynamic flight modes, which the post-process writes once the segment has converged
+    if path in ('state.unknowns', 'state.numerics.mission_solver') or path in NOT_END_STATE or path.endswith('conditions.dynamic_stability'):
         return
 
     if isinstance(item, Linear_Interpolator):
