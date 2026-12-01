@@ -6,6 +6,8 @@
 
 import numpy as np
 
+from RCAIDE.Framework.Core import set_at
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Vortex_Lattice
 # ---------------------------------------------------------------------------------------------------------------------- 
@@ -28,6 +30,7 @@ def evaluate(state,settings,vehicle):
     """  
     # update static margin 
     c_ref                                                = vehicle.reference_chord   
-    state.conditions.static_stability.static_margin      = np.atleast_2d((vehicle.neutral_point  - state.conditions.weights.vehicle.global_center_of_gravity[:,0]) / c_ref).T
-    state.conditions.static_stability.neutral_point[:,0] = vehicle.neutral_point  
+    stability                                            = state.conditions.static_stability
+    stability.static_margin                              = ((vehicle.neutral_point  - state.conditions.weights.vehicle.global_center_of_gravity[:,0]) / c_ref)[:,None]
+    stability.neutral_point                              = set_at(stability.neutral_point, np.s_[:,0], vehicle.neutral_point)
     return  
