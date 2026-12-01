@@ -103,10 +103,19 @@ def check_design_problem(problem):
        3. the value is a float (an integer is structure);
        4. update_vehicle adds no value that no class declares, changes no undeclared value and no variable;
        5. update_missions adds no value to a segment and changes only declared floats of the segments, not variables.
+       6. no segment is split by hp_decomposition (a segment with compiled derivatives never is).
     That the setup does not compute a variable, and that a variable changes something, is checked by the first
     evaluation.
     """
     from RCAIDE.Library.Mission.Common.Pre_Process import undeclared_vehicle_paths
+    from RCAIDE.Library.Mission.Common.Pre_Process.hp_decompose_mission import is_decomposed
+
+    # the pieces of a decomposed segment replace it in the mission, so paths to it would not resolve
+    for tag, mission in problem.missions.items():
+        for key, segment in mission.segments.items():
+            if is_decomposed(segment):
+                raise ValueError(f"missions.{tag}.segments.{key}: hp_decomposition splits this segment into pieces; "
+                                 f"set state.numerics.hp_decomposition.enabled = False on it")
 
     model = Data(vehicle=problem.vehicle, missions=problem.missions)
     for variable in problem.variables:
@@ -192,8 +201,8 @@ def segment_values(missions):
     """{path: copy of the value} of every value a mission's segments hold, outside their state, analyses and process."""
     values = {}
     for tag, mission in missions.items():
-        for segment in mission.segments.values():
-            path = f"missions.{tag}.segments.{segment.tag}"
+        for key, segment in mission.segments.items():
+            path = f"missions.{tag}.segments.{key}"
             collect_values(segment, path, values, set(), skip=('state', 'analyses', 'process', 'conditions'))
     return values
 
@@ -233,7 +242,9 @@ def write_value(model, path, value):
 
 
 def same_value(first, second):
-    """True when two values are equal, arrays element by element."""
+    """True when two values are equal, arrays element by element and dictionaries entry by entry."""
+    if isinstance(first, dict) and isinstance(second, dict):
+        return first.keys() == second.keys() and all(same_value(first[key], second[key]) for key in first)
     try:
         return bool(np.all(np.asarray(first) == np.asarray(second)))
     except Exception:
@@ -273,6 +284,8 @@ def evaluate_design(problem, design, derivatives=True):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
                          f"'mission_derivative', 'finite_difference' and 'reverse'.")
 
+    # set before the copies are made and before any setup: a segment with compiled derivatives is solved whole
+    set_mission_jacobian(problem)
     first_evaluation = problem.moved_models is None
     if first_evaluation:
         check_design_problem(problem)
@@ -288,7 +301,6 @@ def evaluate_design(problem, design, derivatives=True):
             if value_at(model, path) != value:
                 raise ValueError(f"{path}: the setup computes this value ({value} written, {value_at(model, path)} after the setup)")
 
-    set_mission_jacobian(problem)
     for mission in problem.missions.values():
         mission.evaluate()
     outputs = {name: float(value) for name, value in problem.outputs(problem.missions).items()}
