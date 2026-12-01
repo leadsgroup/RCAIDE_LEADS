@@ -37,6 +37,7 @@ modules = [
     'Verification/network_turbojet/test_solve_turbojet_offdesign_jax.py',
     'Verification/network_turboprop/test_solve_turboprop_offdesign_jax.py',
     'Verification/powertrain/test_compute_battery_properties.py',
+    'Verification/powertrain/test_battery_segment_continuity.py',
     'Verification/powertrain/test_compute_reformer_performance.py',
     'Verification/powertrain/test_design_optimal_motor.py',
     'Verification/powertrain/test_design_optimal_generator.py',
