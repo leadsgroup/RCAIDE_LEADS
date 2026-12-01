@@ -213,23 +213,26 @@ def magnitude_scale(values, floor_exponent=-6):
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helper Functions
 # ----------------------------------------------------------------------------------------------------------------------
-def segment_soft_max_power(segment, sharpness=30.0):
-    """Smooth upper bound on the segment's peak propulsive power by log-sum-exp. A hard max makes the
-    finite-difference gradient jump when the peak moves between control points. The bound never understates
-    the peak and exceeds it by at most log(n_points)/p. sharpness is in e-foldings across the segment's power
-    spread; a segment at constant power is scaled by its peak instead.
+def segment_soft_max_power(segment, sharpness=30.0, spread_floor=1e-3):
+    """Smooth upper bound on the segment's peak propulsive power by log-sum-exp. A hard max makes the gradient jump
+    when the peak moves between control points. The bound never understates the peak and exceeds it by at most
+    log(n_points)/p. sharpness is in e-foldings across the spread of the power, its standard deviation.
+
+    Assumptions:
+    spread_floor, the smallest spread as a fraction of the mean power, keeps the spread and its derivative defined
+    on a segment flown at one power. Its value is chosen, not sourced.
     """
-    return float(soft_max_power(segment.state.conditions.energy.outputs.power.propulsive, sharpness))
+    return float(soft_max_power(segment.state.conditions.energy.outputs.power.propulsive, sharpness, spread_floor))
 
 
-def soft_max_power(power, sharpness=30.0):
+def soft_max_power(power, sharpness=30.0, spread_floor=1e-3):
     """segment_soft_max_power of the propulsive power array, on NumPy or JAX."""
     xp     = array_namespace(power)
     power  = xp.ravel(power)
+    mean   = xp.mean(power)
+    spread = (xp.mean((power - mean)**2) + spread_floor**2 * (mean**2 + 1.))**0.5    # the 1 W^2 keeps it above zero at no power
+    p      = sharpness / spread
     peak   = xp.max(power)
-    spread = peak - xp.min(power)
-    scale  = xp.where(spread > 0, spread, xp.maximum(xp.abs(peak), 1.0))
-    p      = sharpness / scale
     return peak + xp.log(xp.sum(xp.exp(p * (power - peak)))) / p
 
 
