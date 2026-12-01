@@ -66,6 +66,7 @@ modules = [
     'Verification/analysis_weights/cg_and_moi_test.py',
     'Verification/analysis_weights/test_mass_properties_repeatable.py',
     'Verification/analysis_weights/test_flap_ratio_default.py',
+    'Verification/analysis_weights/test_evtol_operating_empty_weight.py',
     'Verification/geometry/airfoil_import_test.py',
     'Verification/external_interfaces/test_openvsp_import_scaling.py',
     'Verification/geometry/airfoil_interpolation_test.py',
