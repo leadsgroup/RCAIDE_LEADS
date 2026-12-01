@@ -134,6 +134,7 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         post_process.energy             = skip
         post_process.aeroacoustics      = Common.Update.aeroacoustics
         post_process.emissions          = skip 
+        post_process.dynamic_stability  = Common.Update.dynamic_stability
                 
         return
 
