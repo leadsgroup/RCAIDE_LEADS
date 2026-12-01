@@ -7,6 +7,7 @@
 # RCAIDE
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Framework.Mission.Common import Conditions
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 
@@ -84,7 +85,7 @@ def energy(mission):
             topology = analyze_topology(network,seg_i,verbose=verbose)
             phi, psi_by_distributor = resolve_hybridization(segment, topology, seg_i,verbose=verbose)
 
-            psi_conditions = Data()
+            psi_conditions = Conditions()
             for dist_tag, psi_value in psi_by_distributor.items():
                 psi_conditions[dist_tag] = psi_value * segment.state.ones_row(1)
 
