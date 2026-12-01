@@ -439,6 +439,8 @@ def segment_energy_consumed(segment):
     if type(segment) in single_point_types:
         return 0.0
 
-    power = segment.state.conditions.energy.outputs.power.propulsive
-    I     = segment.state.numerics.time.integrate
-    return float(np.dot(I, power)[-1][0])  
+    # every control point counted: the integration operator gives the first point no weight
+    state      = segment.state
+    power      = state.conditions.energy.outputs.power.propulsive
+    time       = state.conditions.frames.inertial.time
+    return float((time[-1, 0] - time[0, 0]) * np.sum(state.numerics.dimensionless.quadrature * power))  
