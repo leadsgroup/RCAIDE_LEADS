@@ -53,6 +53,7 @@ modules = [
     'Verification/analysis_stability/test_lift_carries_weight.py',
     'Verification/analysis_weights/operating_empty_weight_test.py',
     'Verification/analysis_weights/cg_and_moi_test.py',
+    'Verification/analysis_weights/test_evtol_operating_empty_weight.py',
     'Verification/geometry/airfoil_import_test.py',
     'Verification/external_interfaces/test_openvsp_import_scaling.py',
     'Verification/geometry/airfoil_interpolation_test.py',
