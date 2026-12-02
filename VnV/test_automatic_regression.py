@@ -27,6 +27,7 @@ modules = [
     'Verification/network_turbofan/test_turbofan_offtake.py',
     'Verification/powertrain/test_compute_battery_properties.py',
     'Verification/powertrain/test_battery_segment_continuity.py',
+    'Verification/powertrain/test_battery_recharge_segment.py',
     'Verification/powertrain/test_compute_reformer_performance.py',
     'Verification/powertrain/test_design_optimal_motor.py',
     'Verification/powertrain/test_design_optimal_generator.py',
