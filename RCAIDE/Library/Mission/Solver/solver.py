@@ -153,7 +153,7 @@ def converge(segment):
                 residual      = np.max(np.abs(infodict['fvec']))
                 if residual <= tolerance or residual >= last_residual:
                     break
-            scaled_iterate(x_scaled)
+            scaled_iterate(x_scaled)   # leaves the segment at the solution, mirrored into the bounds
 
         if ier != 1:
             mission_converge = False
@@ -193,17 +193,18 @@ def magnitude_scale(values, floor_exponent=-6):
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helper Functions
 # ----------------------------------------------------------------------------------------------------------------------
-def segment_soft_max_power(segment, sharpness=30.0):
+def segment_soft_max_power(segment, sharpness=30.0, spread_floor=1e-3):
     """Smooth upper bound on the segment's peak propulsive power by log-sum-exp. A hard max makes the
     finite-difference gradient jump when the peak moves between control points. The bound never understates
-    the peak and exceeds it by at most log(n_points)/p. sharpness is in e-foldings across the segment's power
-    spread; a segment at constant power is scaled by its peak instead.
+    the peak and exceeds it by at most log(n_points)/p. sharpness is in e-foldings across the spread of the
+    power, taken as its standard deviation with a floor of spread_floor times its mean, so that the spread is
+    smooth in the power and never zero when the power is constant.
     """
     power  = np.ravel(segment.state.conditions.energy.outputs.power.propulsive)
+    mean   = np.mean(power)
+    spread = (np.mean((power - mean)**2) + spread_floor**2 * (mean**2 + 1.))**0.5    # the 1 W^2 keeps it above zero at no power
+    p      = sharpness / spread
     peak   = np.max(power)
-    spread = peak - np.min(power)
-    scale  = spread if spread > 0 else max(abs(peak), 1.0)
-    p      = sharpness / scale
     return float(peak + np.log(np.sum(np.exp(p * (power - peak)))) / p)
 
 
@@ -211,11 +212,10 @@ def iterate_root_finder(unknowns, segment, layout):
     """Residuals of the segment at the given unknowns, written to and read from the segment's layout.
 
     Assumptions:
-    fsolve has no native bounds support, unlike the "optimize"/SLSQP
-    path -- without this, a proposed unknown (e.g. a [0,1] power split
-    ratio or bounded control variable) can wander outside its declared
-    bounds mid-iteration. Clip to the same bounds the SLSQP path
-    enforces natively before evaluating the residual.
+    fsolve has no bounds, so a proposed unknown (e.g. a [0,1] power split ratio or a bounded control variable)
+    can leave its declared bounds mid-iteration. It is mirrored back inside (reflect_into_bounds) before the
+    residual is evaluated. Clipping it to the bound instead would make the residual flat beyond the bound, so the
+    finite-difference Jacobian would lose that unknown and the solve would stall at the bound.
 
     Source:
     N/A
@@ -239,9 +239,24 @@ def iterate_root_finder(unknowns, segment, layout):
         upper = np.concatenate([upper, segment.state.unknowns_upper_bounds.network.pack_array()])
 
     unknown_slice, residual_slice = solver_slices(layout, network)
-    layout.buffer[unknown_slice]  = np.clip(unknowns, lower, upper)
+    layout.buffer[unknown_slice]  = reflect_into_bounds(unknowns, lower, upper)
     iterate_in_layout(segment, layout)
     return layout.buffer[residual_slice].copy()
+
+
+def reflect_into_bounds(x, lower, upper):
+    """x with every entry outside [lower, upper] mirrored back inside at the bound it crossed, e.g. 0.1 below a
+    lower bound becomes 0.1 above it. Entries within their bounds are returned unchanged. With both bounds finite
+    the mirroring repeats, so any value maps into the interval."""
+    both     = np.isfinite(lower) & np.isfinite(upper)
+    width    = np.where(both, upper - lower, 1.)
+    folded   = np.mod(x - np.where(both, lower, 0.), 2.*width)          # position along one mirrored period
+    in_both  = np.where(both, lower, 0.) + np.where(folded <= width, folded, 2.*width - folded)
+    in_lower = 2.*lower - x                                              # mirrored at a lower bound only
+    in_upper = 2.*upper - x                                              # mirrored at an upper bound only
+    mirrored = np.where(both, in_both, np.where(x < lower, in_lower, in_upper))
+    outside  = (x < lower) | (x > upper)
+    return np.where(outside, mirrored, x)
 
 
 def iterate_in_layout(segment, layout):
@@ -440,6 +455,8 @@ def segment_energy_consumed(segment):
     if type(segment) in single_point_types:
         return 0.0
 
-    power = segment.state.conditions.energy.outputs.power.propulsive
-    I     = segment.state.numerics.time.integrate
-    return float(np.dot(I, power)[-1][0])  
+    # every control point counted: the integration operator gives the first point no weight
+    state      = segment.state
+    power      = state.conditions.energy.outputs.power.propulsive
+    time       = state.conditions.frames.inertial.time
+    return float((time[-1, 0] - time[0, 0]) * np.sum(state.numerics.dimensionless.quadrature * power))  
