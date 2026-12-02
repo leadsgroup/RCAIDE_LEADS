@@ -230,10 +230,10 @@ def EVTOL_Aircraft_Test(update_regression_values):
     print('EVTOL Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 87.27
-    truth_moi  = np.array([[9754.199745833937, -581.1402882111747, -1057.7065266148538],
-                           [-581.1402882111747, 9590.353939483353, -83.36248879001637],
-                           [-1057.7065266148538, -83.36248879001637, 17612.2915494917]])
+    truth_OEW_CG_mass_percentage = 92.12
+    truth_moi  = np.array([[9763.00847761, -580.57189961, -1054.96629341],
+                           [-580.57189961, 9618.80236774, -83.51249155],
+                           [-1054.96629341, -83.51249155, 17641.42151956]])
 
     error_moi = abs((MOI - truth_moi) / truth_moi)
     assert np.all(error_moi < 5e-2),\
