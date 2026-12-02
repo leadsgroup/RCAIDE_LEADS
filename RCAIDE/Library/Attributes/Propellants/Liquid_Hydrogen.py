@@ -273,7 +273,8 @@ def load_hydrogen_properties():
 
     Notes
     -----
-    Assumes hydrogen behaves as an ideal gas for the stored properties.  
+    Saturated liquid and vapor of para-hydrogen (stored LH2 is essentially all para), from the
+    Leachman et al. (2009) equation of state; written by scripts/generate_cryogen_property_tables.py.
 
     Source
     ------
