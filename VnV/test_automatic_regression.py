@@ -14,6 +14,7 @@ modules = [
     'Verification/analysis_aerodynamics/airfoil_panel_method_test.py',    
     'Verification/analysis_aerodynamics/airfoil_panel_method_convergence.py', 
     'Verification/analysis_aerodynamics/VLM_moving_surface_test.py',   
+    'Verification/analysis_aerodynamics/test_transonic_lift_wave_drag.py',
     'Verification/analysis_aerodynamics/AVL_test.py',  
     'Verification/analysis_aerodynamics/VLM_aerodynamics_test.py',
     'Verification/analysis_aerodynamics/compound_control_surfaces_test.py',

@@ -1,0 +1,95 @@
+# VnV/Verification/analysis_aerodynamics/test_transonic_lift_wave_drag.py
+#
+# Created: Dec 2026, M. Clarke
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
+
+from RCAIDE.Framework.Core import Data
+from RCAIDE.Library.Methods.Aerodynamics.Common.Drag.compressibility_drag import transonic_lift_wave_drag
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  main
+# ----------------------------------------------------------------------------------------------------------------------
+def main():
+    # Wave drag of one spanwise strip that covers the whole reference area. The pressure ahead of the shock comes
+    # from the strip's lift coefficient, the Mach number ahead of the shock from that pressure, and the drag from
+    # Lock's shock drag formula, which is derived for a Mach number ahead of the shock above one. So a strip whose
+    # Mach number ahead of the shock is below one has no wave drag, at any lift coefficient, and the wave drag
+    # starts from zero where that Mach number passes one.
+    check_no_wave_drag_in_subsonic_flow()
+    check_wave_drag_where_the_flow_is_supersonic()
+    check_wave_drag_starts_from_zero()
+    check_against_the_formula()
+    print('test_transonic_lift_wave_drag passed')
+    return
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Checks
+# ----------------------------------------------------------------------------------------------------------------------
+def check_no_wave_drag_in_subsonic_flow():
+    for mach, lift_coefficient in ((0.60, 0.35), (0.60, 0.65), (0.70, 0.35)):
+        ahead = mach_ahead_of_shock(mach, lift_coefficient)
+        drag  = strip_wave_drag(mach, lift_coefficient)
+        assert ahead < 1. and drag == 0., f"Mach {mach}, CL {lift_coefficient}: wave drag {drag} with Mach {ahead} ahead of the shock"
+    print('  no wave drag where the Mach number ahead of the shock is below one')
+    return
+
+
+def check_wave_drag_where_the_flow_is_supersonic():
+    # the second case has a pressure coefficient above -0.6, the threshold the method once used
+    for mach, lift_coefficient in ((0.80, 0.50), (0.90, 0.25)):
+        ahead = mach_ahead_of_shock(mach, lift_coefficient)
+        drag  = strip_wave_drag(mach, lift_coefficient)
+        assert ahead > 1. and drag > 0., f"Mach {mach}, CL {lift_coefficient}: wave drag {drag} with Mach {ahead} ahead of the shock"
+        print(f"  Mach {mach:.2f}, lift coefficient {lift_coefficient:.2f}: Mach {ahead:.3f} ahead of the shock, wave drag {1e4 * drag:.3f} counts")
+    return
+
+
+def check_wave_drag_starts_from_zero():
+    # across the Mach number at which the flow ahead of the shock turns supersonic, the wave drag rises from zero without a step
+    lift_coefficient = 0.5
+    mach             = np.linspace(0.60, 0.80, 2001)
+    drag             = np.array([strip_wave_drag(m, lift_coefficient) for m in mach])
+    onset            = int(np.argmax(drag > 0.))
+    assert drag[onset - 1] == 0. and 0. < drag[onset] < 1e-12, f"wave drag starts at {drag[onset]} at Mach {mach[onset]}"
+    assert np.all(np.diff(drag[onset:]) > 0.), "wave drag does not rise with Mach number after its onset"
+    print(f"  at lift coefficient {lift_coefficient}, the wave drag starts from zero at Mach {mach[onset]:.4f} (Mach {mach_ahead_of_shock(mach[onset], lift_coefficient):.4f} ahead of the shock)")
+    return
+
+def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.23):
+    # Lock's shock drag written out here, with its freestream factor ((1 + 0.2 M^2)/M)^3 as quoted in Ogawa and
+    # Babinsky, Aerospace Science and Technology 10 (2006), Eq. (2), at the Mach number normal to the sweep. The
+    # constant 0.243, the half and the cos^4 of the sweep are those of the method and are not checked here.
+    for mach, lift_coefficient in ((0.75, 0.65), (0.80, 0.50), (0.85, 0.35)):
+        ahead    = mach_ahead_of_shock(mach, lift_coefficient, sweep)
+        normal   = mach * np.cos(sweep)
+        expected = (0.5 * 0.243 * np.cos(sweep)**4 / curvature * ((1. + 0.2 * normal**2) / normal)**3
+                    * (ahead - 1.)**4 * (2. - ahead) / (ahead * (1. + 0.2 * ahead**2)))
+        drag     = strip_wave_drag(mach, lift_coefficient, sweep)
+        assert abs(drag - expected) <= 1e-12 * expected, f"Mach {mach}, CL {lift_coefficient}: wave drag {drag} against {expected}"
+    print('  the wave drag equals the formula with the freestream factor ((1 + 0.2 M^2)/M)^3')
+    return
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Strip
+# ----------------------------------------------------------------------------------------------------------------------
+def strip_wave_drag(mach, lift_coefficient, sweep=25. * np.pi / 180.):
+    conditions = Data()
+    conditions.freestream = Data(mach_number=np.array([[mach]]))
+    conditions.aerodynamics = Data(coefficients=Data(lift=Data(spanwise=np.array([[lift_coefficient]]))))
+    lattice    = Data(strip_chord_lengths=np.array([[2.]]), leading_edge_sweeps=np.array([[sweep]]), chord_widths=np.array([[5.]]))
+    geometry   = Data(reference_area=10., wings=Data(main_wing=Data(areas=Data(projected=10.))))
+    return float(transonic_lift_wave_drag(conditions, lattice, geometry)[0, 0])
+
+
+def mach_ahead_of_shock(mach, lift_coefficient, sweep=25. * np.pi / 180.):
+    """From the isentropic relation between the pressure coefficient and the local Mach number normal to the sweep."""
+    pressure_coefficient = 0.9825 * lift_coefficient**2 - 2.5132 * lift_coefficient + 0.0279
+    return float(np.sqrt((5. + mach**2 * np.cos(sweep)**2) / (1. + 0.7 * mach**2 * pressure_coefficient)**(2. / 7.) - 5.))
+
+
+if __name__ == '__main__':
+    main()
