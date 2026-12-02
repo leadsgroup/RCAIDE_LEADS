@@ -22,8 +22,11 @@ def main():
     # the state of charge, energy and temperature at the first control point of each segment must equal those at the
     # last control point of the segment before, for the pack, for each module and for its cells. The reference is
     # the solved mission itself: the end of one segment and the start of the next are the same instant.
+    # The power and current reported for the pack must also be those of its modules: the sum of the module powers,
+    # and for modules in series the module current.
     mission = solved_mission()
     check_continuity(mission, tolerance=1e-9)
+    check_pack_power_and_current(mission, tolerance=1e-9)
     print('test_battery_segment_continuity passed')
     return
 
@@ -50,6 +53,20 @@ def check_continuity(mission, tolerance):
                     assert error <= tolerance, (f"{segment.tag}: {name} {quantity} starts at {first} but the segment before "
                                                 f"({previous.tag}) ended at {last}")
         print(f"  {segment.tag}: battery state continuous with the end of {previous.tag}")
+    return
+
+def check_pack_power_and_current(mission, tolerance):
+    for segment in mission.segments.values():
+        for battery_tag, battery in segment.conditions.energy.sources.items():
+            if 'power_draw' not in battery:
+                continue
+            modules = [value for key, value in battery.items() if hasattr(value, 'keys') and 'cell' in value]
+            power   = sum(np.asarray(module.power_draw, dtype=float) for module in modules)
+            assert np.all(power > 0.), f"{segment.tag}: the modules draw no power"
+            assert np.allclose(battery.power_draw, power, rtol=tolerance), f"{segment.tag}: pack power is not the sum of the module powers"
+            assert np.allclose(battery.current_draw, modules[0].current, rtol=tolerance), f"{segment.tag}: pack current is not the module current"
+            print(f"  {segment.tag}: pack power {float(np.min(power)) / 1e3:.1f} to {float(np.max(power)) / 1e3:.1f} kW, "
+                  f"current {float(np.min(battery.current_draw)):.1f} to {float(np.max(battery.current_draw)):.1f} A")
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
