@@ -22,6 +22,7 @@ def main():
     check_no_wave_drag_in_subsonic_flow()
     check_wave_drag_where_the_flow_is_supersonic()
     check_wave_drag_starts_from_zero()
+    check_against_the_formula()
     print('test_transonic_lift_wave_drag passed')
     return
 
@@ -56,6 +57,20 @@ def check_wave_drag_starts_from_zero():
     assert drag[onset - 1] == 0. and 0. < drag[onset] < 1e-12, f"wave drag starts at {drag[onset]} at Mach {mach[onset]}"
     assert np.all(np.diff(drag[onset:]) > 0.), "wave drag does not rise with Mach number after its onset"
     print(f"  at lift coefficient {lift_coefficient}, the wave drag starts from zero at Mach {mach[onset]:.4f} (Mach {mach_ahead_of_shock(mach[onset], lift_coefficient):.4f} ahead of the shock)")
+    return
+
+def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.23):
+    # Lock's shock drag written out here, with its freestream factor ((1 + 0.2 M^2)/M)^3 as quoted in Ogawa and
+    # Babinsky, Aerospace Science and Technology 10 (2006), Eq. (2), at the Mach number normal to the sweep. The
+    # constant 0.243, the half and the cos^4 of the sweep are those of the method and are not checked here.
+    for mach, lift_coefficient in ((0.75, 0.65), (0.80, 0.50), (0.85, 0.35)):
+        ahead    = mach_ahead_of_shock(mach, lift_coefficient, sweep)
+        normal   = mach * np.cos(sweep)
+        expected = (0.5 * 0.243 * np.cos(sweep)**4 / curvature * ((1. + 0.2 * normal**2) / normal)**3
+                    * (ahead - 1.)**4 * (2. - ahead) / (ahead * (1. + 0.2 * ahead**2)))
+        drag     = strip_wave_drag(mach, lift_coefficient, sweep)
+        assert abs(drag - expected) <= 1e-12 * expected, f"Mach {mach}, CL {lift_coefficient}: wave drag {drag} against {expected}"
+    print('  the wave drag equals the formula with the freestream factor ((1 + 0.2 M^2)/M)^3')
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

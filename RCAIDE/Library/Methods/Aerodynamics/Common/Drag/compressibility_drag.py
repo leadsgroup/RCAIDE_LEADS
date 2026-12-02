@@ -339,7 +339,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     :math:`C_{D,wave} = \\sum_{i=1}^{n} C_{D,wave,i} \\cdot \\frac{S_i}{S_{ref}}`
 
     where each segment's wave drag is:
-    :math:`C_{D,wave,i} = \\frac{\\cos^4(\\Lambda)}{\\kappa} \\cdot 0.243 \\cdot \\left(\\frac{1+0.2M\\cos(\\Lambda)}{M\\cos(\\Lambda)}\\right)^3 \\cdot (M_1^* - 1)^4 \\cdot \\frac{2-M_1^*}{M_1^*(1+0.2M_1^{*2})} \\cdot 0.5`
+    :math:`C_{D,wave,i} = \\frac{\\cos^4(\\Lambda)}{\\kappa} \\cdot 0.243 \\cdot \\left(\\frac{1+0.2M^2\\cos^2(\\Lambda)}{M\\cos(\\Lambda)}\\right)^3 \\cdot (M_1^* - 1)^4 \\cdot \\frac{2-M_1^*}{M_1^*(1+0.2M_1^{*2})} \\cdot 0.5`
 
     The local Mach number before shock is:
     :math:`M_1^* = \\sqrt{\\frac{5+M^2\\cos^2(\\Lambda)}{(1+0.7M^2C_p)^{2/7}} - 5}`
@@ -394,7 +394,9 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     M1_0_star      = np.sqrt(np.where(shock, M1_squared, 1.))
     
     # Calculate the wave drag coefficient
-    constant = (np.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*Mach*np.cos(delta[0]))/(Mach*np.cos(delta[0])))**3 # note, delta is assumed to remain constant across all conditions. 
+    # the freestream factor of Lock's formula, ((1 + 0.2 M^2)/M)^3, at the Mach number normal to the sweep
+    normal_mach = Mach*np.cos(delta[0])   # note, delta is assumed to remain constant across all conditions.
+    constant    = (np.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*normal_mach**2)/normal_mach)**3
     CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2)) * 0.5
     
     # no wave drag without a shock
