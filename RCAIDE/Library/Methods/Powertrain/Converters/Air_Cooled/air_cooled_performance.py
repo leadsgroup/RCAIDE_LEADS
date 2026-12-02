@@ -103,7 +103,7 @@ def air_cooled_performance(HAS,battery_module,coolant_line, Q_heat_gen,T_cell,st
         Q_convec              = heat_transfer_efficiency*h*np.pi*D_cell*H_cell*n_total_module*dT_lm
         Q_convec[Tw_Ti == 0.] = 0.
         Q_heat_gen_tot        = Q_heat_gen*n_total_module
-        T_outlet              = T_ambient + Tw_To
+        T_outlet              = T_wall - Tw_To    # Tw_To is the wall temperature less the outlet temperature
 
     Q_net                     = Q_heat_gen_tot - Q_convec
     dT_dt                     = Q_net/(cell_mass*n_total_module*Cp)

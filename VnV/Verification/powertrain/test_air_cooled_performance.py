@@ -20,6 +20,7 @@ def main():
     # Applications", Journal of Aircraft 58(6), 2021 (after Zukauskas, and Incropera et al. Chapter 7): the Nusselt
     # number with the wall Prandtl number at the cell surface, the temperature difference at the outlet from the
     # exponential decay along the bank, and the log-mean temperature difference, with the wall at the cell temperature.
+    # The effectiveness reported is the rise of the air temperature over the most it could rise.
     check_heat_removed(cell_temperature=320.)
     check_heat_removed(cell_temperature=300.)
     check_no_heat_removed_at_ambient_temperature()
@@ -55,6 +56,13 @@ def check_heat_removed(cell_temperature):
     error = float(np.max(np.abs(Q_convec - Q) / Q))
     print(f"  cell at {cell_temperature:.0f} K in air at {float(f.temperature[0, 0]):.0f} K: heat removed {float(Q_convec[0, 0]):.2f} W, by the correlation {float(Q[0, 0]):.2f} W, relative difference {error:.1e}")
     assert error <= 1e-12, f"heat removed {Q_convec[0, 0]} W against {Q[0, 0]} W by the correlation"
+
+    # the effectiveness is the rise of the air temperature over the most it could rise, 1 - (T_w - T_o)/(T_w - T_i)
+    effectiveness = state.conditions.energy.distributors[line.tag][system.tag].effectiveness
+    expected      = 1. - outlet / inlet
+    assert np.all((effectiveness > 0.) & (effectiveness < 1.)), f"effectiveness {effectiveness[0, 0]} is not between 0 and 1"
+    assert np.allclose(effectiveness, expected, rtol=1e-12), f"effectiveness {effectiveness[0, 0]} against {expected[0, 0]}"
+    print(f"     effectiveness {float(effectiveness[0, 0]):.4f}, 1 - (T_w - T_o)/(T_w - T_i) = {float(expected[0, 0]):.4f}")
     return
 
 
