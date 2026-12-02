@@ -197,7 +197,8 @@ def stationwise_newton(PSI, wake_inputs, rotor, max_iterations=50, max_step=0.2,
     root outside the scanned interval; those stations take the sign change closest to the initial guess and bisect
     it (bracketing as in Ning, "A simple solution method for the blade element momentum equations with guaranteed
     convergence", Wind Energy 17(9), 2014). Assumption: the physical root lies in [-pi/2, pi] and is the one closest
-    to the initial guess. A warning reports stations left unconverged.
+    to the initial guess. A sign change where bisection does not reduce the residual is a jump, not a root, and the
+    next closest one is tried. A warning reports stations left unconverged.
     """
     tol        = rotor.sol_tolerance
     h          = 1e-7
@@ -227,27 +228,49 @@ def stationwise_newton(PSI, wake_inputs, rotor, max_iterations=50, max_step=0.2,
     change = np.sign(R_scan[:-1]) != np.sign(R_scan[1:])
     middle = (0.5*(scan[:-1] + scan[1:])).reshape((-1,) + (1,)*PSI.ndim)   # one scan interval per row, any station shape
     dist   = np.where(change, np.abs(middle - PSI_0[None]), np.inf)
-    k      = np.argmin(dist, axis=0)
-    found  = active & np.isfinite(np.min(dist, axis=0))
-    lo     = np.where(found, scan[k], PSI)
-    hi     = np.where(found, scan[k + 1], PSI)
-    R_lo   = residual(lo, wake_inputs, rotor)
+    rows   = np.arange(n_scan - 1).reshape((-1,) + (1,)*PSI.ndim)
+    found  = np.zeros(PSI.shape, dtype=bool)
+    jump   = None
 
-    # bisection on the bracketed stations
-    while np.any(found & (hi - lo > tol*(np.abs(lo) + tol))):
-        mid      = 0.5*(lo + hi)
-        R_mid    = residual(np.where(found, mid, PSI), wake_inputs, rotor)
-        same     = np.sign(R_mid) == np.sign(R_lo)
-        lo       = np.where(found & same, mid, lo)
-        R_lo     = np.where(found & same, R_mid, R_lo)
-        hi       = np.where(found & ~same, mid, hi)
-    PSI = np.where(found, 0.5*(lo + hi), PSI)
+    # a sign change can also be a jump of the residual (in reverse flow, the angle of attack jumps by 2 pi where the
+    # axial velocity changes sign); bisection then ends with a large residual, and the next closest sign change is tried
+    for attempt in range(n_scan - 1):
+        bracketed = active & ~found & np.isfinite(np.min(dist, axis=0))
+        if not np.any(bracketed):
+            break
+        k        = np.argmin(dist, axis=0)
+        lo       = np.where(bracketed, scan[k], PSI)
+        hi       = np.where(bracketed, scan[k + 1], PSI)
+        R_ends   = np.maximum(np.abs(np.take_along_axis(R_scan, k[None], 0)[0]), np.abs(np.take_along_axis(R_scan, k[None] + 1, 0)[0]))
+        PSI_b    = bisection(lo, hi, bracketed, PSI, wake_inputs, rotor, tol)
+        R_b      = residual(PSI_b, wake_inputs, rotor)
+        root     = bracketed & (np.abs(R_b) <= 1e-3*R_ends)
+        PSI      = np.where(root, PSI_b, PSI)
+        found    = found | root
+        if jump is None:
+            jump = np.where(bracketed & ~root, PSI_b, np.nan)   # the jump, kept where no root is found
+        dist     = np.where((rows == k[None]) & (bracketed & ~root)[None], np.inf, dist)
 
     unconverged = active & ~found
     if np.any(unconverged):
+        if jump is not None:
+            PSI = np.where(unconverged & np.isfinite(jump), jump, PSI)
         warnings.warn(f"{rotor.tag}: BEMT inflow angle not converged at {np.sum(unconverged)} of {PSI.size} stations "
-                      f"(no sign change of the residual in [-pi/2, pi])", RuntimeWarning)
+                      f"(no root of the residual in [-pi/2, pi])", RuntimeWarning)
     return PSI
+
+
+def bisection(lo, hi, bracketed, PSI, wake_inputs, rotor, tol):
+    """Bisects the residual on [lo, hi] at the bracketed stations; the other stations keep PSI."""
+    R_lo = residual(lo, wake_inputs, rotor)
+    while np.any(bracketed & (hi - lo > tol*(np.abs(lo) + tol))):
+        mid   = 0.5*(lo + hi)
+        R_mid = residual(np.where(bracketed, mid, PSI), wake_inputs, rotor)
+        same  = np.sign(R_mid) == np.sign(R_lo)
+        lo    = np.where(bracketed & same, mid, lo)
+        R_lo  = np.where(bracketed & same, R_mid, R_lo)
+        hi    = np.where(bracketed & ~same, mid, hi)
+    return np.where(bracketed, 0.5*(lo + hi), PSI)
 
 def residual(PSI, wake_inputs, rotor):
     """
