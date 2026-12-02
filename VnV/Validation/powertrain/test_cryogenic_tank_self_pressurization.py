@@ -49,6 +49,7 @@ def main():
     check_energy_conservation(results)
     check_rcaide_rate_near_homogeneous_and_below_measured(results)
     check_regression(results)
+    check_mixer_follows_lin_equation_7()
     plot_rates(results)
     return
 
@@ -56,9 +57,10 @@ def main():
 # ----------------------------------------------------------------------------------------------------------------------
 #  One test case
 # ----------------------------------------------------------------------------------------------------------------------
-def run_case(heat_flux, fill, pressure_window, measured_rate, nasa_homogeneous_rate, source):
+def run_case(heat_flux, fill, pressure_window, measured_rate, nasa_homogeneous_rate, source, mixer_power=0.0):
     lh2         = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
     tank        = build_tank(lh2, heat_flux, fill)
+    tank.mixer_power = mixer_power
 
     # run long enough for the homogeneous rate to carry the tank past the top of the pressure window
     hours       = 1.5 * (pressure_window[1] - START_PRESSURE / 1e3) / nasa_homogeneous_rate
@@ -86,7 +88,7 @@ def run_case(heat_flux, fill, pressure_window, measured_rate, nasa_homogeneous_r
     liquid_energy = conditions.fuel_mass[:, 0] * lh2.cryogen_properties(conditions.fuel_temperature[:, 0], "Internal Energy (kJ/kg)", phase='liquid') * 1e3
     ullage_energy = conditions.ullage_mass[:, 0] * lh2.vapor_properties(conditions.ullage_temperature[:, 0],
                     conditions.ullage_mass[:, 0] / conditions.ullage_volume[:, 0], ("Internal Energy (kJ/kg)",))[0] * 1e3
-    heat_input    = heat_leak + conditions.heater_power[:, 0]
+    heat_input    = heat_leak + conditions.heater_power[:, 0] + conditions.mixer_power[:, 0]
     seconds       = np.ravel(state.numerics.time.control_points)
     energy_ratio  = (liquid_energy[-1] + ullage_energy[-1] - liquid_energy[0] - ullage_energy[0]) / np.sum(0.5 * (heat_input[1:] + heat_input[:-1]) * np.diff(seconds))
 
@@ -131,7 +133,8 @@ def build_tank(fuel, heat_flux, fill):
 
 
 def build_state(n_nodes, duration):
-    """Sea-level ground hold: no fuel draw, sea-level standard air outside the insulation (the sizing environment)."""
+    """Stationary sea-level ground hold: no fuel draw, sea-level standard air outside the insulation (the sizing
+    environment)."""
     state       = State()
     state._size = n_nodes
     x, D, I     = chebyshev_data(n_nodes, integration=True)
@@ -157,6 +160,7 @@ def build_state(n_nodes, duration):
     state.conditions.freestream.kinematic_viscosity  = float(np.ravel(atmo.kinematic_viscosity)[0]) * state.ones_row(1)
     state.conditions.freestream.prandtl_number       = float(np.ravel(atmo.prandtl_number)[0])       * state.ones_row(1)
     state.conditions.freestream.thermal_conductivity = float(np.ravel(atmo.thermal_conductivity)[0]) * state.ones_row(1)
+    state.conditions.freestream.velocity             = 0. * state.ones_row(1)   # a stationary ground tank
     return state
 
 
@@ -218,6 +222,20 @@ def check_rcaide_rate_near_homogeneous_and_below_measured(results):
     for r in results:
         assert abs(r['rcaide'] / r['homogeneous'] - 1.) < 0.10, f"q {r['heat_flux']} fill {r['fill']}: not near the homogeneous rate"
         assert r['rcaide'] < 1.10 * r['measured'], f"q {r['heat_flux']} fill {r['fill']}: above the measured rate"
+    return
+
+
+def check_mixer_follows_lin_equation_7():
+    """A continuously mixed tank pressurizes at the homogeneous rate times (1 + W_mix / Q_w) (Lin, Van Dresar and
+    Hasan, J. Propulsion and Power 20(3), 2004, Eq. 7). A mixer as strong as the heat leak doubles the rate."""
+    case        = NASA_CASES[5]                                     # 2.0 W/m^2, 83 percent fill
+    without    = run_case(*case)
+    heat_leak   = without['applied_flux'] * np.pi * 2.1**2           # about the heat leak of the near-spherical tank
+    with_mixer  = run_case(*case, mixer_power=heat_leak)
+    ratio       = with_mixer['rcaide'] / without['rcaide']
+    print(f"mixer of {heat_leak:.1f} W on a {heat_leak:.1f} W heat leak: pressure rise rate x {ratio:.3f} (Lin Eq. 7: x 2)")
+    assert abs(ratio - 2.0) < 0.10, f"mixer heating does not follow Lin et al. Eq. 7 (ratio {ratio:.3f})"
+    assert abs(with_mixer['energy_ratio'] - 1.) < 0.05, 'energy not conserved with the mixer on'
     return
 
 

@@ -61,7 +61,7 @@ def build_tank_case(geometry='cylindrical', symmetric=False):
     t      = np.ravel(state.numerics.time.control_points)
     ones   = np.ones_like(t)
     inputs = np.ascontiguousarray(np.vstack([2.0e5 * ones, fs.temperature[:,0], fs.kinematic_viscosity[:,0],
-                                             fs.prandtl_number[:,0], fs.thermal_conductivity[:,0], 0.0 * ones]))
+                                             fs.prandtl_number[:,0], fs.thermal_conductivity[:,0], 0.0 * ones, 0.0 * ones]))
     y0     = np.array([tank_conditions.ullage_mass[0,0], tank_conditions.fuel_mass[0,0],
                        tank_conditions.ullage_temperature[0,0], tank_conditions.fuel_temperature[0,0]])
     return tank, R, bounds, tables, t, inputs, y0
@@ -246,3 +246,34 @@ def test_soft_temperature_barrier():
     assert abs(barrier(35.0, 15.0, 30.0, 0.1) + 4.95) < 1e-12   # above: pulls down by the excess less eps/2
     assert abs(barrier(10.0, 15.0, 30.0, 0.1) - 4.95) < 1e-12   # below: pushes up by the deficit less eps/2
     assert abs(barrier(30.05, 15.0, 30.0, 0.1) + 0.05**2 / 0.2) < 1e-15   # quadratic inside the first eps
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Stationary tank with a mixer
+# ----------------------------------------------------------------------------------------------------------------------
+def stationary_rates(mixer_power, stationary=1.0):
+    """Kernel and Python rates of a tank with the given mixer power, stationary or airborne."""
+    tank, R, bounds, tables, t, inputs, y0 = build_tank_case()
+    tank.mixer_power = mixer_power
+    tables    = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)
+    inputs[6] = stationary
+    t_i       = 0.5 * (t[2] + t[3])
+    rates, diagnostics, status = python_version(cryogenic_tank_rates)(t_i, y0, t, inputs, *tables)
+    expected, diag             = python_rates(tank, R, bounds, t_i, y0, t, inputs)
+    return rates, diagnostics, status, expected
+
+
+@pytest.mark.parametrize("mixer_power, stationary", [(0.0, 1.0), (200.0, 1.0), (200.0, 0.0)])
+def test_mixer_matches_python_model(mixer_power, stationary):
+    rates, diagnostics, status, expected = stationary_rates(mixer_power, stationary)
+    assert status == 0
+    np.testing.assert_allclose(rates, expected, rtol=1e-9, atol=1e-14)
+    assert diagnostics[DIAGNOSTICS.index('mixer_power')] == pytest.approx(mixer_power * stationary)
+
+
+def test_mixer_warms_the_liquid_only_while_stationary():
+    without   = stationary_rates(0.0)[0]
+    with_it   = stationary_rates(200.0)[0]
+    airborne  = stationary_rates(200.0, stationary=0.0)[0]
+    assert with_it[3] > without[3]
+    np.testing.assert_allclose(airborne, without, rtol=1e-12)

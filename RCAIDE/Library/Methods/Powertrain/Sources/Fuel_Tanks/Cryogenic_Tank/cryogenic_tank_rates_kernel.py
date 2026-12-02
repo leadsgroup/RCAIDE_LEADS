@@ -25,7 +25,8 @@ VAPOR_COLUMNS  = ("Compressibility", "Cp (J/g*K)", "Cv (J/g*K)", "Viscosity (Pa*
                   "Enthalpy (kJ/kg)", "Internal Energy (kJ/kg)")
 # Order of the diagnostics returned by cryogenic_tank_rates (as tank_state_rates' diagnostics dict)
 DIAGNOSTICS    = ("P", "m_dot_vent", "m_dot_bo_final", "heater_power", "m_dot_l_engine", "Q_e_l", "Q_e_g", "V_l", "V_g",
-                  "T_out_of_range", "m_l_thermal_floored", "m_dot_deficit", "m_dot_avail", "heater_saturated", "m_dot_return")
+                  "T_out_of_range", "m_l_thermal_floored", "m_dot_deficit", "m_dot_avail", "heater_saturated", "m_dot_return",
+                  "mixer_power")
 MPA            = 1e6
 EPS4           = 4 * np.finfo(float).eps
 DELTA_T        = 0.1  # K, interface temperature-difference smoothing (as Q_liq_to_int/Q_gas_to_int)
@@ -67,7 +68,7 @@ def cryogenic_tank_rates_tables(tank, R_specific, T_g_lo, T_g_hi, T_l_lo, T_l_hi
                        tank.heater_direct_boiloff_fraction, tank.minimum_operating_pressure,
                        tank.vent_time_constant if tank.vent_time_constant is not None else tank.pressure_regulation_time_constant,
                        tank.surface_emissivity, tank.ullage_interface_convection_coefficient,
-                       tank.liquid_interface_convection_coefficient], dtype=float)
+                       tank.liquid_interface_convection_coefficient, tank.mixer_power], dtype=float)
     return TL, LQ, TG, SG, RREF, VG, PS, liquid["Temperature (K)"], params, geometry
 
 
@@ -211,6 +212,7 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TG, SG, RREF, VG, PS, TS, pa
     Pr_air         = np.interp(t_i, t, inputs[3])
     k_air          = np.interp(t_i, t, inputs[4])
     m_dot_refuel   = np.interp(t_i, t, inputs[5])
+    stationary     = np.interp(t_i, t, inputs[6])
 
     kind, n_sides, gross_volume, R_specific, LHV = int(params[0]), params[1], params[2], params[3], params[4]
     T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi   = params[5], params[6], params[7], params[8], params[9], params[10]
@@ -285,6 +287,9 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TG, SG, RREF, VG, PS, TS, pa
     Q_e_l = n_sides * Q_env_liq * A_wet_frac
     Q_e_g = n_sides * Q_env_gas * (1 - A_wet_frac)
 
+    # A mixer run while stationary dissipates its power into the liquid
+    mixer_power = stationary * params[24]
+
     m_dot_bo    = (Q_l_i + Q_g_i) / (h_g - h_l)
     m_l_floor   = 1e-3 * m_full
     m_avail_eps = 5e-4 * m_full
@@ -321,7 +326,7 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TG, SG, RREF, VG, PS, TS, pa
     m_l_thermal = max(m_l_c, m_l_floor)
     A_thermal   = m_l_thermal * cp_liq
     B_coupling  = P * m_l_c / rho_l**2 * drho_l_dT_l
-    RHS0        = -Q_l_i + Q_e_l + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
+    RHS0        = -Q_l_i + Q_e_l + mixer_power + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
     dT_l        = RHS0 / (A_thermal - B_coupling)
     dV_l        = dm_l / rho_l - (m_l_c / rho_l**2) * drho_l_dT_l * dT_l
     dV_g        = -dV_l
@@ -367,6 +372,7 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TG, SG, RREF, VG, PS, TS, pa
     diagnostics[12] = m_dot_avail
     diagnostics[13] = 1.0 if heater_power_uncapped > max_heater_power else 0.0
     diagnostics[14] = m_dot_return
+    diagnostics[15] = mixer_power
     return rates, diagnostics, 0
 
 

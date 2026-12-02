@@ -29,7 +29,8 @@ SOLVED_FIELDS = ('ullage_mass', 'fuel_mass', 'ullage_volume', 'fuel_volume', 'ul
                  'pressure', 'vent_rate', 'boil_off_flow_rate', 'heater_power', 'refuel_mass_flow_rate',
                  'environmental_heat_leak_liquid', 'environmental_heat_leak_ullage', 'temperature_out_of_range',
                  'liquid_thermal_floor_active', 'fuel_deficit_rate', 'liquid_availability_gate',
-                 'heater_saturated', 'refuel_volume_capped', 'mass_flow_rate', 'refuel_return_rate', 'energy_balance_error')
+                 'heater_saturated', 'refuel_volume_capped', 'mass_flow_rate', 'refuel_return_rate', 'energy_balance_error',
+                 'mixer_power')
 
 def store_tank_solve(tank_conditions, cache_key, result):
     """Caches a tank solve together with every condition array it wrote."""
@@ -93,6 +94,9 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     Pr_air_pts  = state.conditions.freestream.prandtl_number[:,0]
     k_air_pts   = state.conditions.freestream.thermal_conductivity[:,0]
     refuel_pts  = tank_conditions.refuel_mass_flow_rate[:,0]
+    # stationary on the ground (no sloshing to mix the liquid); without a freestream speed the tank is taken as airborne
+    speed       = state.conditions.freestream.get('velocity', None)
+    stationary_pts = (np.abs(speed[:,0]) < 1.0).astype(float) if speed is not None else np.zeros_like(t)
 
     y0 = np.array([
         tank_conditions.ullage_mass[0,0],
@@ -102,7 +106,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     ])
 
     refuel_target_arr = tank_conditions.refuel_target_mass[:,0]
-    cache_key = (t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, refuel_target_arr, y0)
+    cache_key = (t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts, refuel_target_arr, y0)
     cached    = getattr(tank_conditions, '_boil_off_solve_cache', None)
     if cached is not None and cache_key_matches(cached[0], cache_key):
         restore_tank_solve(tank_conditions, cached[2])
@@ -129,7 +133,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
 
         _, diag = tank_state_rates(
             tank, fuel, R_specific, m_g0, m_l0, T_g0, T_l0,
-            chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts,
+            chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts,
             T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
 
         tank_conditions.ullage_volume[:,0]      = diag['V_g']
@@ -150,6 +154,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
         tank_conditions.heater_saturated[:,0]          = diag['heater_saturated']
         tank_conditions.refuel_volume_capped[:,0]      = 0.0
         tank_conditions.energy_balance_error[:,0]      = 0.0
+        tank_conditions.mixer_power[:,0]               = diag['mixer_power']
 
         result = tank_conditions.inputs, tank_conditions.outputs, True, tank.tag
         return store_tank_solve(tank_conditions, cache_key, result)
@@ -166,7 +171,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     t_nodes     = np.ascontiguousarray(t, dtype=float)
 
     def build_rhs(refuel_pts_local):
-        inputs = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_local]), dtype=float)
+        inputs = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_local, stationary_pts]), dtype=float)
         def rhs(t_i, y):
             rates, _, status = cryogenic_tank_rates(t_i, np.asarray(y, dtype=float), t_nodes, inputs, *rate_tables)
             if status == 0:
@@ -178,10 +183,12 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
             Pr_air         = np.interp(t_i, t, Pr_air_pts)
             k_air          = np.interp(t_i, t, k_air_pts)
             refuel         = np.interp(t_i, t, refuel_pts_local)
+            stationary     = np.interp(t_i, t, stationary_pts)
             (dm_g, dm_l, dT_g, dT_l), _ = tank_state_rates(
                 tank, fuel, R_specific,
                 np.array([m_g]), np.array([m_l]), np.array([T_g]), np.array([T_l]),
                 np.array([chemical_power]), np.array([T_env]), np.array([nu_air]), np.array([Pr_air]), np.array([k_air]), np.array([refuel]),
+                np.array([stationary]),
                 T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
             return [dm_g[0], dm_l[0], dT_g[0], dT_l[0]]
         return rhs
@@ -266,12 +273,12 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
 
     # Recover diagnostic outputs (pressure, vent/boil-off split, heater power) at
     # the collocation points, using their own real (not re-interpolated) inputs.
-    inputs_eff = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff]), dtype=float)
+    inputs_eff = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff, stationary_pts]), dtype=float)
     diag       = cryogenic_tank_node_diagnostics(t_nodes, m_g, m_l, T_g, T_l, inputs_eff, rate_tables)
     if diag is None:
         _, diag = tank_state_rates(
             tank, fuel, R_specific, m_g, m_l, T_g, T_l,
-            chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff,
+            chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff, stationary_pts,
             T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
 
     # ------------------------------------------------------------------
@@ -301,6 +308,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     tank_conditions.refuel_volume_capped[:,0]           = float(volume_capped)
 
     tank_conditions.refuel_return_rate[:,0]             = diag['m_dot_return']
+    tank_conditions.mixer_power[:,0]                    = diag['mixer_power']
 
     # Net mass leaving the tank system (engine offtake + vented boil-off + refuel vapor return - refuel inflow)
     tank_conditions.mass_flow_rate[:,0]         = diag['m_dot_l_engine'] + diag['m_dot_vent'] + diag['m_dot_return'] - refuel_pts_eff
@@ -317,7 +325,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
 
 
 def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
-                     chemical_power, T_env, nu_air, Pr_air, k_air, m_dot_refuel,
+                     chemical_power, T_env, nu_air, Pr_air, k_air, m_dot_refuel, stationary,
                      T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power):
     """Tank ODE right-hand side and diagnostics (pressure, volumes, boil-off and vent flows, heater power).
     State and input arguments are 1-D arrays of equal length: one value for an integrator call, one per node
@@ -429,6 +437,9 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     Q_e_l = n_sides * Q_env_liq * A_wet_frac
     Q_e_g = n_sides * Q_env_gas * (1 - A_wet_frac)
 
+    # A mixer run while stationary dissipates its power into the liquid (Lin, Van Dresar and Hasan 2004, Eq. 7)
+    mixer_power = np.atleast_1d(stationary) * tank.mixer_power
+
     # Natural boil-off from interfacial heat transfer
     m_dot_bo = (Q_l_i + Q_g_i) / (h_g - h_l)
 
@@ -486,7 +497,7 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     m_l_thermal = np.maximum(m_l_c, m_l_floor)
     A_thermal   = m_l_thermal * cp_liq
     B_coupling  = P * m_l_c / rho_l**2 * drho_l_dT_l
-    RHS0        = -Q_l_i + Q_e_l + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
+    RHS0        = -Q_l_i + Q_e_l + mixer_power + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
     dT_l = RHS0 / (A_thermal - B_coupling)
 
     dV_l = dm_l / rho_l - (m_l_c / rho_l**2) * drho_l_dT_l * dT_l
@@ -545,14 +556,14 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
                         # Observability of where a run is leaning on a floor/cap/barrier:
                         T_out_of_range=T_out_of_range, m_l_thermal_floored=m_l_thermal_floored,
                         m_dot_deficit=m_dot_deficit, m_dot_avail=m_dot_avail,
-                        heater_saturated=heater_saturated, m_dot_return=m_dot_return)
+                        heater_saturated=heater_saturated, m_dot_return=m_dot_return, mixer_power=mixer_power)
     return derivatives, diagnostics
 
 
 def compute_tank_energy_balance_error(fuel, tank_conditions, diag, m_dot_refuel, integrate, T_g_range, T_l_range):
     """
     First-law check of a solved segment: the change of the tank's internal energy against the heat and enthalpy
-    that crossed its boundary (heat leak and heater power in; engine draw out as liquid, vent and refuel return
+    that crossed its boundary (heat leak, heater and mixer power in; engine draw out as liquid, vent and refuel return
     out as vapor, refuel in as liquid at the bulk temperature). The tank volume is fixed, so no boundary work.
 
     Returns
@@ -570,7 +581,7 @@ def compute_tank_energy_balance_error(fuel, tank_conditions, diag, m_dot_refuel,
     u_g, h_g = (v * 1000. for v in fuel.vapor_properties(T_g, rho_g, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)")))
 
     energy     = m_l * u_l + m_g * u_g
-    heat_in    = diag['Q_e_l'] + diag['Q_e_g'] + diag['heater_power']
+    heat_in    = diag['Q_e_l'] + diag['Q_e_g'] + diag['heater_power'] + diag['mixer_power']
     enthalpy   = (m_dot_refuel - diag['m_dot_l_engine']) * h_l - (diag['m_dot_vent'] + diag['m_dot_return']) * h_g
     heat_total = (integrate @ heat_in[:, None])[:, 0]
     balance    = energy - energy[0] - heat_total - (integrate @ enthalpy[:, None])[:, 0]
