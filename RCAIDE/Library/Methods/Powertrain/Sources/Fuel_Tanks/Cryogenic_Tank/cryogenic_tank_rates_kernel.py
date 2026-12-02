@@ -66,7 +66,8 @@ def cryogenic_tank_rates_tables(tank, R_specific, T_g_lo, T_g_hi, T_l_lo, T_l_hi
                        tank.pressure_regulation_time_constant, tank.design_pressure,
                        tank.heater_direct_boiloff_fraction, tank.minimum_operating_pressure,
                        tank.vent_time_constant if tank.vent_time_constant is not None else tank.pressure_regulation_time_constant,
-                       tank.surface_emissivity], dtype=float)
+                       tank.surface_emissivity, tank.ullage_interface_convection_coefficient,
+                       tank.liquid_interface_convection_coefficient], dtype=float)
     return TL, LQ, TG, SG, RREF, VG, PS, liquid["Temperature (K)"], params, geometry
 
 
@@ -156,11 +157,11 @@ def environment_heat_leak(kind, t_ins, T_env, T_cold, k_mat, k_ins, k_air, nu, a
 
 
 @njit(cache=True)
-def interface_heat(T_bulk, T_int, A_int, L_int, rho, cp, mu, k):
+def interface_heat(T_bulk, T_int, A_int, L_int, rho, cp, mu, k, C):
     """Natural-convection heat from a bulk region to the interface (Q_liq_to_int / Q_gas_to_int)."""
     dT    = T_bulk - T_int
     GrPr  = (L_int**3 * rho**2 * 9.81 * (1.0 / T_bulk) * np.sqrt(dT**2 + DELTA_T**2) * cp) / (mu * k + 1e-12)
-    alpha = 0.27 * (k / L_int) * (GrPr**0.25)
+    alpha = C * (k / L_int) * (GrPr**0.25)
     return alpha * A_int * dT
 
 
@@ -271,8 +272,8 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TG, SG, RREF, VG, PS, TS, pa
         A_wet_frac = min(max(h / H_in, 0.0), 1.0)
     A_int = A_int * n_sides
 
-    Q_l_i = interface_heat(T_l_c, T_int, A_int, L_int, rho_l, cp_liq, mu_liq, k_liq)
-    Q_g_i = interface_heat(T_g_c, T_int, A_int, L_int, rho_g, cp_g, mu_g, k_g)
+    Q_l_i = interface_heat(T_l_c, T_int, A_int, L_int, rho_l, cp_liq, mu_liq, k_liq, params[23])
+    Q_g_i = interface_heat(T_g_c, T_int, A_int, L_int, rho_g, cp_g, mu_g, k_g, params[22])
 
     alpha_air = nu_air / Pr_air
     Q_env_liq, status = environment_heat_leak(kind, t_ins, T_env, T_l_c, k_mat, k_ins, k_air, nu_air, alpha_air, Pr_air, emissivity, geometry)

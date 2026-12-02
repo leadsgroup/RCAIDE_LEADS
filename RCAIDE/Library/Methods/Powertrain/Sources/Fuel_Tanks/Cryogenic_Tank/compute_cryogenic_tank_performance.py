@@ -373,8 +373,8 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     # and exits as gas at h_g/u_g(T_g); T_int drives only the interface heat transfer below.
 
     # Interface heat transfer (natural convection, bulk liquid/gas -> interface)
-    Q_l_i = Q_liq_to_int(T_l_c, T_int, A_int, L_int, rho_l, cp_liq, mu_liq, k_liq)
-    Q_g_i = Q_gas_to_int(T_g_c, T_int, A_int, L_int, rho_g, cp_g,  mu_g,  k_g)
+    Q_l_i = Q_liq_to_int(T_l_c, T_int, A_int, L_int, rho_l, cp_liq, mu_liq, k_liq, C=tank.liquid_interface_convection_coefficient)
+    Q_g_i = Q_gas_to_int(T_g_c, T_int, A_int, L_int, rho_g, cp_g,  mu_g,  k_g, C=tank.ullage_interface_convection_coefficient)
 
     # Environment heat leak through the sized wall + insulation, at actual flight
     # ambient conditions, split liquid/ullage by current wetted-area fraction

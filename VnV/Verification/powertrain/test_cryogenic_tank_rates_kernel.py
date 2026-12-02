@@ -233,8 +233,9 @@ def test_environment_heat_leak_reports_solver_failure(monkeypatch):
 
 def test_interface_heat_matches_python():
     args = (21.0, 20.3, 3.0, 1.5, 70.0, 9.7e3, 1.3e-5, 0.1)
-    assert python_version(interface_heat)(*args) == pytest.approx(Q_liq_to_int(*args), rel=1e-12)
-    assert interface_heat(*args) == pytest.approx(Q_liq_to_int(*args), rel=1e-12)
+    for C in (0.27, 0.05):
+        assert python_version(interface_heat)(*args, C) == pytest.approx(Q_liq_to_int(*args, C=C), rel=1e-12)
+        assert interface_heat(*args, C) == pytest.approx(Q_liq_to_int(*args, C=C), rel=1e-12)
 
 
 def test_soft_temperature_barrier():
