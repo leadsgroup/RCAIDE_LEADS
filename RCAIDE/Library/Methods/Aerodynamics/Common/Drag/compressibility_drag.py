@@ -284,7 +284,7 @@ def subsonic_compressibility_drag(state,settings,geometry):
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  transonic_wave_drag
 # ----------------------------------------------------------------------------------------------------------------------
-def transonic_lift_wave_drag(conditions, vortex_distribution, geometry): 
+def transonic_lift_wave_drag(conditions, vortex_distribution, geometry, surface_curvature=0.46): 
     """
     Computes transonic lift wave drag coefficient using empirical correlations.
 
@@ -315,6 +315,10 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
             - reference_area : float
                 Reference area [m²]
 
+    surface_curvature : float, optional
+        Non-dimensional airfoil surface curvature at the foot of the shock, c kappa_w [unitless]. Lock [1] (p. 212)
+        gives 1/4 to 1/2 for a typical wing section; 0.46 reproduces the wind tunnel cruise drag of the NASA CRM.
+
     Returns
     -------
     CD_wave_transonic : float
@@ -329,7 +333,8 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     **Major Assumptions**
         * Surrogate model is valid for Mach 0.7-0.95 range
         * A shock forms where the local Mach number from the pressure coefficient exceeds one
-        * Normalized curvature factor is constant (0.23)
+        * The non-dimensional surface curvature at the shock foot is the same for every strip (surface_curvature)
+        * The sweep of each strip's leading edge stands in for the shock sweep of Lock [1] Eq. 22
         * Spanwise analysis accounts for sweep effects
     
     **Theory**
@@ -375,7 +380,6 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     dy       = vortex_distribution.chord_widths
     
     CD_wave_transonic = xp.zeros_like(Mach)
-    c_kappa           = 0.23 # normalized curvature of the airfoil. This can eventually be calcualted using airfoil shape data. 
 
     # ------------------------------------------------------------------
     # Cp Data (as function of CL) from "The Prediciton of the Drag of Aerofoils and Wings at High Subsonic Speeds" by R.C. Lock, 1986, Aeronautical journal and NASA TP 2969, NASA Supercritical Airfoils by Charles D. Harris
@@ -402,7 +406,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     # the freestream factor of Lock's formula, ((1 + 0.2 M^2)/M)^3 (Lock [1] Eq. 12a and Figure 1; the square is missing
     # from Eq. 16 as printed), at the Mach number normal to the sweep (Eq. 22)
     normal_mach = Mach*xp.cos(delta[0])   # note, delta is assumed to remain constant across all conditions.
-    constant    = (xp.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*normal_mach**2)/normal_mach)**3
+    constant    = (xp.cos(delta[0])**4)/surface_curvature * 0.243*((1+0.2*normal_mach**2)/normal_mach)**3
     CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2))
     
     # no wave drag without a shock

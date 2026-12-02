@@ -60,7 +60,7 @@ def check_wave_drag_starts_from_zero():
     print(f"  at lift coefficient {lift_coefficient}, the wave drag starts from zero at Mach {mach[onset]:.4f} (Mach {mach_ahead_of_shock(mach[onset], lift_coefficient):.4f} ahead of the shock)")
     return
 
-def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.23):
+def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.46):
     # Lock's shock drag written out here (Lock, The Aeronautical Journal 90, 1986): the freestream factor
     # (2/1.4) ((1 + 0.2 M^2)/M)^3 of Eq. (12a), which with the polynomial of Eq. (13a) gives the constant 0.243 of
     # Eq. (16), and the swept wing form of Eq. (22), cos^4 of the sweep at the Mach number normal to it. Eq. (16)
@@ -76,7 +76,7 @@ def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.23):
     return
 
 
-def check_against_the_strip_integral(sweep=25. * np.pi / 180., curvature=0.23, semi_span=10., root_chord=4., tip_chord=1., strips=40, mach=0.80):
+def check_against_the_strip_integral(sweep=25. * np.pi / 180., curvature=0.46, semi_span=10., root_chord=4., tip_chord=1., strips=40, mach=0.80):
     # Lock's Eq. (24) for the whole wing, written out here over one half of a tapered wing with a lift coefficient
     # that falls toward the tip: the integral over eta = y/s of (c/c_bar) C_Dw, with s the semi-span and
     # c_bar = S/(2s) the mean chord. The method is given the strips of both halves.
