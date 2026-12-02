@@ -178,17 +178,18 @@ def magnitude_scale(values, floor_exponent=-6):
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helper Functions
 # ----------------------------------------------------------------------------------------------------------------------
-def segment_soft_max_power(segment, sharpness=30.0):
+def segment_soft_max_power(segment, sharpness=30.0, spread_floor=1e-3):
     """Smooth upper bound on the segment's peak propulsive power by log-sum-exp. A hard max makes the
     finite-difference gradient jump when the peak moves between control points. The bound never understates
-    the peak and exceeds it by at most log(n_points)/p. sharpness is in e-foldings across the segment's power
-    spread; a segment at constant power is scaled by its peak instead.
+    the peak and exceeds it by at most log(n_points)/p. sharpness is in e-foldings across the spread of the
+    power, taken as its standard deviation with a floor of spread_floor times its mean, so that the spread is
+    smooth in the power and never zero when the power is constant.
     """
     power  = np.ravel(segment.state.conditions.energy.outputs.power.propulsive)
+    mean   = np.mean(power)
+    spread = (np.mean((power - mean)**2) + spread_floor**2 * (mean**2 + 1.))**0.5    # the 1 W^2 keeps it above zero at no power
+    p      = sharpness / spread
     peak   = np.max(power)
-    spread = peak - np.min(power)
-    scale  = spread if spread > 0 else max(abs(peak), 1.0)
-    p      = sharpness / scale
     return float(peak + np.log(np.sum(np.exp(p * (power - peak)))) / p)
 
 
