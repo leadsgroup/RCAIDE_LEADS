@@ -319,25 +319,19 @@ def wing_planform(wing):
 
         segment_properties(wing) 
       
-    # control surface  
-    taper = wing.taper 
-    Sw    = wing.areas.reference                
-    bw    = wing.spans.projected               
-    for cs in  wing.control_surfaces:    
-        cs_span                 = (cs.span_fraction_end - cs.span_fraction_start) * bw
-        chord_root              = 2*Sw/bw/(1+taper) 
-        chord_tip               = taper * chord_root
-        delta_chord             = chord_tip - chord_root 
-        wing_chord_cs_start     = chord_root + delta_chord * cs.span_fraction_start 
-        wing_chord_cs_end       = chord_root + delta_chord * cs.span_fraction_end
-        cs_chord_start          = wing_chord_cs_start* cs.chord_fraction 
-        cs_chord_end            = wing_chord_cs_end* cs.chord_fraction   
-        cf                      = (cs_chord_start +cs_chord_end) /2  
-        Sf                      = cs_span * cf
-        cs.area                 = Sf 
-        cs.span                 = cs_span
-        cs.root_chord           = cs_chord_start
-        cs.tip_chord            = cs_chord_end 
+    # control surfaces: span, end chords and area over the wing's piecewise-linear chord distribution (exact for
+    # straight-tapered segments); span fractions are of the projected span, so a symmetric wing's surfaces count both sides
+    span_locations = np.array([segment.percent_span_location for segment in wing.segments])
+    segment_chords = np.array([segment.root_chord_percent for segment in wing.segments]) * wing.chords.root
+    bw             = wing.spans.projected
+    for cs in wing.control_surfaces:
+        start, end = cs.span_fraction_start, cs.span_fraction_end
+        eta        = np.concatenate([[start], span_locations[(span_locations > start) & (span_locations < end)], [end]])
+        chord      = np.interp(eta, span_locations, segment_chords)
+        cs.span       = (end - start) * bw
+        cs.root_chord = cs.chord_fraction * chord[0]
+        cs.tip_chord  = cs.chord_fraction * chord[-1]
+        cs.area       = cs.chord_fraction * bw * np.sum(0.5 * (chord[1:] + chord[:-1]) * np.diff(eta))
 
     seg_keys = list(wing.segments.keys())  
     for tag, segment in enumerate(wing.segments): 
