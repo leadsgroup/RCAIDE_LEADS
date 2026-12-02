@@ -55,7 +55,6 @@ def read_vsp_rotor(prop_id, units_type='SI',write_airfoil_file=True):
     		twist_distribution			[deg]
     		chord_distribution			[m]
     		radius_distribution			[m]
-    		sweep_distribution			[deg]
     		mid_chord_alignment			[m]
     		max_thickness_distribution		[m]
     		thickness_to_chord			[-]
@@ -152,8 +151,8 @@ def read_vsp_rotor(prop_id, units_type='SI',write_airfoil_file=True):
 
     rotor.chord_distribution           = np.array(vsp.GetDoubleResults(rid, "Chord" ))[start:]  * rotor.tip_radius # vsp gives c/R
     rotor.twist_distribution           = np.array(vsp.GetDoubleResults(rid, "Twist" ))[start:]  * Units.degrees
-    rotor.sweep_distribution           = np.array(vsp.GetDoubleResults(rid, "Sweep" ))[start:]
-    rotor.mid_chord_alignment          = np.tan(rotor.sweep_distribution*Units.degrees)  * rotor.radius_distribution
+    sweep                              = np.array(vsp.GetDoubleResults(rid, "Sweep" ))[start:] * Units.degrees
+    rotor.mid_chord_alignment          = np.tan(sweep) * rotor.radius_distribution
     rotor.thickness_to_chord           = np.array(vsp.GetDoubleResults(rid, "Thick" ))[start:]
     rotor.max_thickness_distribution   = rotor.thickness_to_chord*rotor.chord_distribution * units_factor
     rotor.Cl_distribution              = np.array(vsp.GetDoubleResults(rid, "CLi" ))[start:]
