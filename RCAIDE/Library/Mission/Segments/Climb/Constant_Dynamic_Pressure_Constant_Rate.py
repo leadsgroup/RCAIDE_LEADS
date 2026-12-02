@@ -89,11 +89,6 @@ def initialize_conditions(segment):
     t_nondim   = segment.state.numerics.dimensionless.control_points
     conditions = segment.state.conditions
     beta       = segment.sideslip_angle
-    rho        = conditions.freestream.density[:,0]
-    
-    # Update freestream to get density
-    atmosphere(segment)
-    rho = conditions.freestream.density[:,0]   
 
     # check for initial altitude
     if alt0 is None:
@@ -102,7 +97,11 @@ def initialize_conditions(segment):
 
     # discretize on altitude
     alt = t_nondim * (altf-alt0) + alt0
-    
+
+    # the density at the altitudes of this segment, written before the atmosphere is evaluated
+    conditions.freestream.altitude[:,0] = alt[:,0]
+    atmosphere(segment)
+    rho = conditions.freestream.density[:,0]
 
     # check for initial velocity
     if q is None: 

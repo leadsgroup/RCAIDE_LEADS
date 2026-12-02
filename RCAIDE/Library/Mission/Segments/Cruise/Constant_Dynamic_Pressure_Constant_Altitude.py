@@ -87,15 +87,16 @@ def initialize_conditions(segment):
     beta       = segment.sideslip_angle
     conditions = segment.state.conditions   
     
-    # Update freestream to get density
-    RCAIDE.Library.Mission.Common.Update.atmosphere(segment)
-    rho        = conditions.freestream.density[:,0]   
-    
     # check for initial altitude
     if alt is None:
         if not segment.state.initials: raise AttributeError('altitude not set')
-        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]      
-    
+        alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
+
+    # the density at the altitude of this segment, written before the atmosphere is evaluated
+    conditions.freestream.altitude[:,0] = alt
+    RCAIDE.Library.Mission.Common.Update.atmosphere(segment)
+    rho        = conditions.freestream.density[:,0]
+
     # check for initial velocity
     if q is None: 
         if not segment.state.initials: raise AttributeError('dynamic pressure not set')

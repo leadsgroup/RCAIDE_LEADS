@@ -55,6 +55,7 @@ modules = [
     'Verification/analysis_weights/cg_and_moi_test.py',
     'Verification/geometry/airfoil_import_test.py',
     'Verification/geometry/test_wing_planform_one_sided.py',
+    'Verification/mission_segments/test_dynamic_pressure_segments.py',
     'Verification/external_interfaces/test_openvsp_import_scaling.py',
     'Verification/geometry/airfoil_interpolation_test.py',
     'Verification/geometry/fuselage_planform_compute.py',

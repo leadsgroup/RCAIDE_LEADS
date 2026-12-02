@@ -546,7 +546,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_1" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 11. * Units.km    
-    segment.dynamic_pressure                                         = 28000 * Units.pascals   
+    # q giving the 213.8 m/s this cruise has flown: its density was once taken at sea level, where 28000 Pa
+    # gives that speed; at 11 km 28000 Pa is Mach 1.33
+    segment.dynamic_pressure                                         = 8340 * Units.pascals
     segment.distance                                                 = 500 * Units.km  
                
     # define flight dynamics to model            
@@ -774,7 +776,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_4" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -796,7 +800,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_5" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -926,7 +932,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_non_converged" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
     segment.state.numerics.number_of_control_points                  = 2
     segment.state.numerics.mission_solver.max_evaluations            = 10  
                 
