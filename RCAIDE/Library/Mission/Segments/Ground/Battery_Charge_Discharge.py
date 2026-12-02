@@ -87,7 +87,7 @@ def initialize_conditions(segment):
                 if issubclass(type(source),RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):   
                     t=0
                     if segment.state.initials.keys():                    
-                        end_of_flight_soc = min(end_of_flight_soc,source.cell.state_of_charge[-1])
+                        end_of_flight_soc = min(end_of_flight_soc, segment.state.initials.conditions.energy.sources[source.tag].state_of_charge[-1, 0])
                     else:
                         end_of_flight_soc =  segment.initial_battery_conditions.state_of_charge 
                     

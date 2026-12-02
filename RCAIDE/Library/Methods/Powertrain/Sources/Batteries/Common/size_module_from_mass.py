@@ -44,10 +44,10 @@ def size_module_from_mass(battery_module):
                 Maximum power output of the battery module [W]
             - initial_maximum_energy : float
                 Initial maximum energy capacity (same as maximum_energy) [J]
-            - electrical_configuration.series : int
-                Number of cells in series
-            - electrical_configuration.parallel : int
-                Number of cells in parallel
+            - electrical_configuration.series : float
+                Number of cells in series, not rounded to whole cells
+            - electrical_configuration.parallel : float
+                Number of cells in parallel, not rounded to whole cells
     
     Notes
     -----
@@ -59,9 +59,9 @@ def size_module_from_mass(battery_module):
     contribution of the battery management system (BMS). It then uses this mass along with
     the specific energy and power values to determine the module's capabilities.
     
-    If the cell mass is provided, the function calculates the number of cells that can fit
-    within the module mass and arranges them in a series-parallel configuration based on
-    the voltage requirements. If cell mass is not provided, a default configuration of
+    If the cell mass is provided, the function calculates the number of cells that make up
+    the module mass and arranges them in a series-parallel configuration based on the voltage
+    requirements. The counts are real numbers: round them to whole cells after sizing. If cell mass is not provided, a default configuration of
     1 series × 1 parallel is used.
     
     **Major Assumptions**
@@ -79,9 +79,9 @@ def size_module_from_mass(battery_module):
         n_series   = 1
         n_parallel = 1
     else:
-        n_series   = int(np.ceil(battery_module.maximum_voltage/battery_module.cell.maximum_voltage))
-        n_cells    = int(np.ceil(mass/battery_module.cell.mass))
-        n_parallel = int(np.ceil(n_cells/n_series))
+        # real numbers, not rounded to whole cells: the module then varies smoothly with its mass and voltage
+        n_series   = battery_module.maximum_voltage/battery_module.cell.maximum_voltage
+        n_parallel = mass/battery_module.cell.mass/n_series
 
     battery_module.maximum_energy                          = mass*battery_module.cell.specific_energy
     battery_module.maximum_power                           = mass*battery_module.cell.specific_power
