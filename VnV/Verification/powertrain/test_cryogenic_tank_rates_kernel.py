@@ -239,6 +239,9 @@ def test_interface_heat_matches_python():
 
 def test_soft_temperature_barrier():
     barrier = python_version(soft_temperature_barrier)
-    assert abs(barrier(20.0, 15.0, 30.0, 0.1)) < 1e-3     # inside the range: negligible
-    assert barrier(35.0, 15.0, 30.0, 0.1) < -4.9         # above: pulls down by the excess
-    assert barrier(10.0, 15.0, 30.0, 0.1) > 4.9          # below: pushes up by the deficit
+    assert barrier(20.0, 15.0, 30.0, 0.1) == 0.0          # inside the range: exactly zero, so it adds no heat
+    assert barrier(15.0, 15.0, 30.0, 0.1) == 0.0          # at the edges: zero
+    assert barrier(30.0, 15.0, 30.0, 0.1) == 0.0
+    assert abs(barrier(35.0, 15.0, 30.0, 0.1) + 4.95) < 1e-12   # above: pulls down by the excess less eps/2
+    assert abs(barrier(10.0, 15.0, 30.0, 0.1) - 4.95) < 1e-12   # below: pushes up by the deficit less eps/2
+    assert abs(barrier(30.05, 15.0, 30.0, 0.1) + 0.05**2 / 0.2) < 1e-15   # quadratic inside the first eps

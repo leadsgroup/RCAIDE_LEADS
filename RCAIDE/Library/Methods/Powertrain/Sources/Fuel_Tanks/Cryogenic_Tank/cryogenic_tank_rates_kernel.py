@@ -182,9 +182,11 @@ def vapor_properties(T, rho, TG, SG, RREF, VG):
 
 @njit(cache=True)
 def soft_temperature_barrier(T, T_lo, T_hi, eps):
-    above = -0.5 * ((T - T_hi) + np.sqrt((T - T_hi)**2 + eps**2))
-    below = 0.5 * ((T_lo - T) + np.sqrt((T_lo - T)**2 + eps**2))
-    return above + below
+    """Restoring temperature excess outside [T_lo, T_hi]: exactly zero inside the range, quadratic over the first eps
+    of the excess and linear beyond it (continuous slope). A smooth form with a tail inside the range adds heat."""
+    above = np.minimum(np.maximum(T - T_hi, 0.0), eps)**2 / (2 * eps) + np.maximum(T - T_hi - eps, 0.0)
+    below = np.minimum(np.maximum(T_lo - T, 0.0), eps)**2 / (2 * eps) + np.maximum(T_lo - T - eps, 0.0)
+    return below - above
 
 
 @njit(cache=True)
