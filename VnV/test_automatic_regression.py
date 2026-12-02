@@ -13,6 +13,7 @@ sys.path.append(os.path.join(sys.path[0], 'Vehicles', 'Rotors'))
 modules = [ 
     'Verification/analysis_aerodynamics/airfoil_panel_method_test.py',    
     'Verification/analysis_aerodynamics/test_flat_plate_skin_friction.py',
+    'Verification/analysis_aerodynamics/test_transonic_lift_wave_drag.py',
     'Verification/analysis_aerodynamics/airfoil_panel_method_convergence.py', 
     'Verification/analysis_aerodynamics/VLM_moving_surface_test.py',   
     'Verification/analysis_aerodynamics/AVL_test.py',  

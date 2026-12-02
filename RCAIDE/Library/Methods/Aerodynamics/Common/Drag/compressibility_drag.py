@@ -326,7 +326,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     
     **Major Assumptions**
         * Surrogate model is valid for Mach 0.7-0.95 range
-        * Shock wave formation depends on local pressure coefficient
+        * A shock forms where the local Mach number from the pressure coefficient exceeds one
         * Normalized curvature factor is constant (0.23)
         * Spanwise analysis accounts for sweep effects
     
@@ -359,6 +359,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     ----------
     [1] Lock, R. C. (1986). "The Prediction of the Drag of Aerofoils and Wings at High Subsonic Speeds." Aeronautical Journal.
     [2] Harris, C. D. (1990). "NASA Supercritical Airfoils." NASA TP 2969.
+    [3] Anderson, J. D. Modern Compressible Flow, Sec. 3.6: a normal shock requires a supersonic Mach number ahead of it.
 
     """
     Mach              = conditions.freestream.mach_number  
@@ -382,15 +383,22 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     # Wave Drag Calculation
     # ------------------------------------------------------------------
 
-    # Calculate the local mach number right before the shock wave
-    M1_0_star = np.sqrt((5+Mach**2*np.cos(delta[0])**2)/(1+0.7*Mach**2*Cp_shock)**(2/7) - 5)
+    # Local Mach number right before the shock wave, from the local pressure (isentropic, normal to the sweep).
+    # Lock's shock drag is derived for a supersonic Mach number ahead of the shock, falling to one at the sonic line;
+    # a normal shock cannot stand in subsonic flow (Anderson, Modern Compressible Flow, Sec. 3.6). Where M1 <= 1, or
+    # where the local to freestream pressure ratio 1 + 0.7 M^2 Cp is not positive, there is no shock and no wave drag.
+    pressure_ratio = 1+0.7*Mach**2*Cp_shock
+    physical       = pressure_ratio > 0
+    M1_squared     = (5+Mach**2*np.cos(delta[0])**2)/np.where(physical, pressure_ratio, 1.)**(2/7) - 5
+    shock          = physical & (M1_squared > 1)
+    M1_0_star      = np.sqrt(np.where(shock, M1_squared, 1.))
     
     # Calculate the wave drag coefficient
     constant = (np.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*Mach*np.cos(delta[0]))/(Mach*np.cos(delta[0])))**3 # note, delta is assumed to remain constant across all conditions. 
     CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2)) * 0.5
     
-    # Set the wave drag coefficient to 0 if there is no shock wave
-    CD_wave_segment[Cp_shock > -0.6] = 0.0 # If the Cp > -0.6 then there is likely no shock wave
+    # no wave drag without a shock
+    CD_wave_segment = np.where(shock, CD_wave_segment, 0.0)
 
     S_segment        = chords[0]*dy[0]
     CD_wave_transonic = np.sum(CD_wave_segment*S_segment/S_ref, axis=1, keepdims=True) 
