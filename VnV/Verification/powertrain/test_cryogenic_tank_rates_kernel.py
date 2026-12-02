@@ -52,7 +52,7 @@ def build_tank_case(geometry='cylindrical', symmetric=False):
     fuel            = tank.fuel
     tank_conditions = state.conditions.energy.sources[tank.tag]
     (T_l_lo, T_l_hi), (P_lo, P_hi) = fuel.property_table_range(phase='liquid')
-    (T_g_lo, T_g_hi), _            = fuel.property_table_range(phase='vapor')
+    T_g_lo, T_g_hi                 = fuel.vapor_temperature_range()
     bounds = (T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi)
     R      = UNIVERSAL_GAS_CONSTANT / fuel.molecular_weight
     tables = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)
@@ -179,7 +179,7 @@ def test_node_diagnostics_match_python_model():
 def test_tables_vent_time_constant_defaults_to_regulation():
     tank, R, bounds, tables, t, inputs, y0 = build_tank_case()
     tank.vent_time_constant = None
-    params = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)[6]
+    params = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)[-2]
     assert params[20] == tank.pressure_regulation_time_constant
     assert params[0]  == CYLINDER
 

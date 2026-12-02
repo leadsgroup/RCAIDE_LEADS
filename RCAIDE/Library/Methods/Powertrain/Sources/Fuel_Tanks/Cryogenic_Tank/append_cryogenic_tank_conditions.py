@@ -7,7 +7,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.append_fuel_tank_conditions import append_fuel_tank_conditions
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.compute_fuel_tank_capacity  import compute_fuel_tank_capacity
-from RCAIDE.Framework.Core.Physical_Constants import UNIVERSAL_GAS_CONSTANT
 from RCAIDE.Framework.Core import Units
 import numpy as np
 
@@ -57,9 +56,7 @@ def append_cryogenic_tank_conditions(tank, segment):
 
     V_g_0 = tank.volume_properties.gross_volume - V_l_0
 
-    R_specific = UNIVERSAL_GAS_CONSTANT / tank.fuel.molecular_weight
-    Z_0        = tank.fuel.compressibility_factor(T_g_0, phase='vapor')
-    m_g_0      = P_0 * V_g_0 / (Z_0 * R_specific * T_g_0)
+    m_g_0 = tank.fuel.cryogen_properties(T_g_0, "Density (kg/m3)", phase='vapor') * V_g_0
 
     tank_conditions.ullage_mass             = m_g_0 * ones_row(1)
     tank_conditions.fuel_mass               = m_l_0 * ones_row(1)
