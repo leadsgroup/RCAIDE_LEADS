@@ -60,9 +60,11 @@ def check_wave_drag_starts_from_zero():
     return
 
 def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.23):
-    # Lock's shock drag written out here, with its freestream factor ((1 + 0.2 M^2)/M)^3 as quoted in Ogawa and
-    # Babinsky, Aerospace Science and Technology 10 (2006), Eq. (2), at the Mach number normal to the sweep. The
-    # constant 0.243, the half and the cos^4 of the sweep are those of the method and are not checked here.
+    # Lock's shock drag written out here (Lock, The Aeronautical Journal 90, 1986): the freestream factor
+    # (2/1.4) ((1 + 0.2 M^2)/M)^3 of Eq. (12a), which with the polynomial of Eq. (13a) gives the constant 0.243 of
+    # Eq. (16), and the swept wing form of Eq. (22), cos^4 of the sweep at the Mach number normal to it. Eq. (16)
+    # as printed lacks the square on the freestream Mach number; Eq. (12a) and the values of Figure 1 have it.
+    # The half is that of the method and has no counterpart in the paper.
     for mach, lift_coefficient in ((0.75, 0.65), (0.80, 0.50), (0.85, 0.35)):
         ahead    = mach_ahead_of_shock(mach, lift_coefficient, sweep)
         normal   = mach * np.cos(sweep)

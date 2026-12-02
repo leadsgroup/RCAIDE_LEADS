@@ -394,7 +394,8 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     M1_0_star      = np.sqrt(np.where(shock, M1_squared, 1.))
     
     # Calculate the wave drag coefficient
-    # the freestream factor of Lock's formula, ((1 + 0.2 M^2)/M)^3, at the Mach number normal to the sweep
+    # the freestream factor of Lock's formula, ((1 + 0.2 M^2)/M)^3 (Lock [1] Eq. 12a and Figure 1; the square is missing
+    # from Eq. 16 as printed), at the Mach number normal to the sweep (Eq. 22)
     normal_mach = Mach*np.cos(delta[0])   # note, delta is assumed to remain constant across all conditions.
     constant    = (np.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*normal_mach**2)/normal_mach)**3
     CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2)) * 0.5
