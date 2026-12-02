@@ -68,7 +68,6 @@ modules = [
     'Verification/analysis_weights/cg_and_moi_test.py',
     'Verification/analysis_weights/test_evtol_operating_empty_weight.py',
     'Verification/analysis_weights/test_mass_properties_repeatable.py',
-    'Verification/analysis_weights/test_flap_ratio_default.py',
     'Verification/geometry/airfoil_import_test.py',
     'Verification/geometry/test_wing_planform_one_sided.py',
     'Verification/mission_segments/test_dynamic_pressure_segments.py',

@@ -169,7 +169,6 @@ class Wing(Component):
         self.aerodynamic_center                     = [0.0,0.0,0.0]
         self.percent_span_unexposed                 = 0.0
         self.total_length                           = 0.0 
-        self.flap_ratio                             = None
              
         self.spans                                  = Data()
         self.spans.projected                        = 0.0

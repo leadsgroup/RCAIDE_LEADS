@@ -25,8 +25,11 @@ def compute_operating_empty_weight(vehicle, settings=None):
     if vehicle.flight_envelope.design_mach_number  == None: # Added design mach number
         raise ValueError("FLOPS requires a design mach number for sizing!")
     
-    # the FLOPS flapped fraction of the wing area, for the main wings that do not set their own
-    default_flap_ratio = 0.33
+    if not hasattr(vehicle, 'flap_ratio'):
+        flap_ratio = 0.33
+        for wing in vehicle.wings:
+            if isinstance(wing, Wings.Main_Wing):
+                wing.flap_ratio = flap_ratio 
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -44,7 +47,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##-------------------------------------------------------------------------------
     # System Weight
     ##------------------------------------------------------------------------------- 
-    W_systems = FLOPS.compute_systems_weight(vehicle, default_flap_ratio)
+    W_systems = FLOPS.compute_systems_weight(vehicle)
 
     ##-------------------------------------------------------------------------------
     # Propulsion Weight 
@@ -148,7 +151,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing) or isinstance(wing, Wings.Blended_Wing_Body): # Main wing
             fidelity = settings.FLOPS.fidelity
-            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings, default_flap_ratio)
+            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
             if np.isnan(W_wing):
                 W_wing = 0.
             # Pack and sum

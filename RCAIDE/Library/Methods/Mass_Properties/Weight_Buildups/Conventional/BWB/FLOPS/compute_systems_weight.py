@@ -14,7 +14,7 @@ import  numpy as  np
 # ----------------------------------------------------------------------------------------------------------------------
 # Systems Weight
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_systems_weight(vehicle, default_flap_ratio):
+def compute_systems_weight(vehicle):
     """
     Calculate the system weight of the aircraft using the FLOPS methodology.
     Parameters
@@ -65,9 +65,6 @@ def compute_systems_weight(vehicle, default_flap_ratio):
             Number of tourist/economy class passengers
         - reference_area : float
             Aircraft reference area [m²]
-    default_flap_ratio : float
-        Flap area over wing area of the main wings whose flap_ratio is None
-
     Returns
     -------
     output : Data
@@ -133,8 +130,7 @@ def compute_systems_weight(vehicle, default_flap_ratio):
     ref_wing = None
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-            flap_ratio = wing.flap_ratio if wing.flap_ratio is not None else default_flap_ratio
-            SFLAP  += wing.areas.reference * flap_ratio / Units.ft ** 2
+            SFLAP  += wing.areas.reference * wing.flap_ratio / Units.ft ** 2
             ref_wing  =  wing
     
     S = 0
