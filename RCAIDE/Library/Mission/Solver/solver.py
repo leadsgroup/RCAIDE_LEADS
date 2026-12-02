@@ -135,16 +135,31 @@ def converge(segment):
             def scaled_iterate(x_scaled):
                 return iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
 
-            x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
-                                                 unknowns / unknown_scale,
-                                                 xtol   = numerics.mission_solver.tolerance,
-                                                 maxfev = numerics.mission_solver.max_evaluations,
-                                                 epsfcn = numerics.mission_solver.step_size,
-                                                 full_output = 1) 
+            tolerance   = numerics.mission_solver.tolerance
+            x_scaled    = unknowns / unknown_scale
+            evaluations = 0
+            residual    = np.inf
+            # fsolve stops when its steps are small, which a stale Jacobian can reach before the residual is small, so
+            # it is restarted from its result while the residual is above the tolerance and still falling
+            while evaluations < numerics.mission_solver.max_evaluations:
+                x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
+                                                     x_scaled,
+                                                     xtol   = tolerance,
+                                                     maxfev = numerics.mission_solver.max_evaluations - evaluations,
+                                                     epsfcn = numerics.mission_solver.step_size,
+                                                     full_output = 1)
+                evaluations  += infodict['nfev']
+                last_residual = residual
+                residual      = np.max(np.abs(infodict['fvec']))
+                if residual <= tolerance or residual >= last_residual:
+                    break
             scaled_iterate(x_scaled)
 
-        if ier !=1:
+        if ier != 1:
             mission_converge = False
+        elif residual > tolerance:
+            mission_converge = False
+            error_message    = f"the steps converged but the scaled residual {residual:.3e} is above the tolerance {tolerance:.1e}"
         else:
             mission_converge = True
             
