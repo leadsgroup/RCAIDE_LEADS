@@ -77,6 +77,7 @@ def append_cryogenic_tank_conditions(tank, segment):
     tank_conditions.liquid_availability_gate    = 1 * ones_row(1)
     tank_conditions.heater_saturated            = 0 * ones_row(1)
     tank_conditions.refuel_volume_capped        = 0 * ones_row(1)
+    tank_conditions.energy_balance_error        = 0 * ones_row(1)
 
     tank_conditions.refuel_target_mass      = np.nan * ones_row(1)
 

@@ -29,7 +29,7 @@ SOLVED_FIELDS = ('ullage_mass', 'fuel_mass', 'ullage_volume', 'fuel_volume', 'ul
                  'pressure', 'vent_rate', 'boil_off_flow_rate', 'heater_power', 'refuel_mass_flow_rate',
                  'environmental_heat_leak_liquid', 'environmental_heat_leak_ullage', 'temperature_out_of_range',
                  'liquid_thermal_floor_active', 'fuel_deficit_rate', 'liquid_availability_gate',
-                 'heater_saturated', 'refuel_volume_capped', 'mass_flow_rate', 'refuel_return_rate')
+                 'heater_saturated', 'refuel_volume_capped', 'mass_flow_rate', 'refuel_return_rate', 'energy_balance_error')
 
 def store_tank_solve(tank_conditions, cache_key, result):
     """Caches a tank solve together with every condition array it wrote."""
@@ -149,6 +149,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
         tank_conditions.liquid_availability_gate[:,0]  = diag['m_dot_avail']
         tank_conditions.heater_saturated[:,0]          = diag['heater_saturated']
         tank_conditions.refuel_volume_capped[:,0]      = 0.0
+        tank_conditions.energy_balance_error[:,0]      = 0.0
 
         result = tank_conditions.inputs, tank_conditions.outputs, True, tank.tag
         return store_tank_solve(tank_conditions, cache_key, result)
@@ -304,6 +305,10 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     # Net mass leaving the tank system (engine offtake + vented boil-off + refuel vapor return - refuel inflow)
     tank_conditions.mass_flow_rate[:,0]         = diag['m_dot_l_engine'] + diag['m_dot_vent'] + diag['m_dot_return'] - refuel_pts_eff
     tank_conditions.outputs.power.chemical[:,0] = diag['m_dot_l_engine'] * fuel.lower_heating_value
+
+    # Diagnostic: the first law over the segment, which the model's own energy balances should satisfy
+    tank_conditions.energy_balance_error[:,0]   = compute_tank_energy_balance_error(fuel, tank_conditions, diag, refuel_pts_eff,
+                                                    state.numerics.time.integrate, (T_g_lo, T_g_hi), (T_l_lo, T_l_hi))
 
     stored_results_flag = True
     stored_source_tag    = tank.tag
@@ -542,6 +547,34 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
                         m_dot_deficit=m_dot_deficit, m_dot_avail=m_dot_avail,
                         heater_saturated=heater_saturated, m_dot_return=m_dot_return)
     return derivatives, diagnostics
+
+
+def compute_tank_energy_balance_error(fuel, tank_conditions, diag, m_dot_refuel, integrate, T_g_range, T_l_range):
+    """
+    First-law check of a solved segment: the change of the tank's internal energy against the heat and enthalpy
+    that crossed its boundary (heat leak and heater power in; engine draw out as liquid, vent and refuel return
+    out as vapor, refuel in as liquid at the bulk temperature). The tank volume is fixed, so no boundary work.
+
+    Returns
+    -------
+    error : ndarray
+        Running energy imbalance at each control point over the heat that has entered so far [-]. A few percent
+        come from the model's own energy balances (cp form of the liquid node on saturated-liquid properties).
+    """
+    m_l, m_g = tank_conditions.fuel_mass[:, 0], tank_conditions.ullage_mass[:, 0]
+    T_l      = np.clip(tank_conditions.fuel_temperature[:, 0],   *T_l_range)
+    T_g      = np.clip(tank_conditions.ullage_temperature[:, 0], *T_g_range)
+    rho_g    = m_g / np.clip(tank_conditions.ullage_volume[:, 0], 1e-9, None)
+
+    u_l, h_l = (v * 1000. for v in fuel.cryogen_property_set(T_l, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)"), phase='liquid'))
+    u_g, h_g = (v * 1000. for v in fuel.vapor_properties(T_g, rho_g, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)")))
+
+    energy     = m_l * u_l + m_g * u_g
+    heat_in    = diag['Q_e_l'] + diag['Q_e_g'] + diag['heater_power']
+    enthalpy   = (m_dot_refuel - diag['m_dot_l_engine']) * h_l - (diag['m_dot_vent'] + diag['m_dot_return']) * h_g
+    heat_total = (integrate @ heat_in[:, None])[:, 0]
+    balance    = energy - energy[0] - heat_total - (integrate @ enthalpy[:, None])[:, 0]
+    return balance / np.maximum(np.abs(heat_total), 1e-12)
 
 
 def Q_liq_to_int(T_liq, T_int, A_int, L_int, rho_l, cp_l, mu_l, k_l, C=0.27, n=0.25):
