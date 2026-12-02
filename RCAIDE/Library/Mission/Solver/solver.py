@@ -347,7 +347,7 @@ def compiled_optimizer_derivatives(segment, problem):
     # the objective as a function of the state arrays it reads
     power = 'state.conditions.energy.outputs.power.propulsive'
     if objective_name == 'energy_consumed':
-        function, paths = energy_consumed, ('state.numerics.time.integrate', power)
+        function, paths = energy_consumed, ('state.numerics.dimensionless.quadrature', 'state.conditions.frames.inertial.time', power)
     elif objective_name == 'maximum_power':
         function, paths = soft_max_power, (power,)
     else:
@@ -600,13 +600,14 @@ def segment_energy_consumed(segment):
     """
     if is_single_point(segment):
         return 0.0
-    return float(energy_consumed(segment.state.numerics.time.integrate, segment.state.conditions.energy.outputs.power.propulsive))
+    state = segment.state
+    return float(energy_consumed(state.numerics.dimensionless.quadrature, state.conditions.frames.inertial.time, state.conditions.energy.outputs.power.propulsive))
 
 
-def energy_consumed(integrate, power):
-    """The propulsive power integrated to the last control point, on NumPy or JAX."""
-    xp = array_namespace(integrate, power)
-    return xp.dot(integrate, power)[-1][0]
+def energy_consumed(quadrature, time, power):
+    """The propulsive power integrated over the segment with every control point counted, on NumPy or JAX."""
+    xp = array_namespace(quadrature, time, power)
+    return (time[-1, 0] - time[0, 0]) * xp.sum(quadrature * power)
 
 
 def is_single_point(segment):

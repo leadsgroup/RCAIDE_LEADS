@@ -161,6 +161,7 @@ def merge_hp_decomposed_segments(mission):
         merged_numerics.dimensionless.control_points = np.empty([0,0])
         merged_numerics.dimensionless.differentiate  = np.empty([0,0])
         merged_numerics.dimensionless.integrate      = np.empty([0,0])
+        merged_numerics.dimensionless.quadrature     = np.empty([0,0])
         merged_numerics.time.control_points          = np.empty([0,0])
         merged_numerics.time.differentiate           = np.empty([0,0])
         merged_numerics.time.integrate               = np.empty([0,0])
