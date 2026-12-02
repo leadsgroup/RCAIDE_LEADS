@@ -339,7 +339,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     :math:`C_{D,wave} = \\sum_{i=1}^{n} C_{D,wave,i} \\cdot \\frac{S_i}{S_{ref}}`
 
     where each segment's wave drag is:
-    :math:`C_{D,wave,i} = \\frac{\\cos^4(\\Lambda)}{\\kappa} \\cdot 0.243 \\cdot \\left(\\frac{1+0.2M^2\\cos^2(\\Lambda)}{M\\cos(\\Lambda)}\\right)^3 \\cdot (M_1^* - 1)^4 \\cdot \\frac{2-M_1^*}{M_1^*(1+0.2M_1^{*2})} \\cdot 0.5`
+    :math:`C_{D,wave,i} = \\frac{\\cos^4(\\Lambda)}{\\kappa} \\cdot 0.243 \\cdot \\left(\\frac{1+0.2M^2\\cos^2(\\Lambda)}{M\\cos(\\Lambda)}\\right)^3 \\cdot (M_1^* - 1)^4 \\cdot \\frac{2-M_1^*}{M_1^*(1+0.2M_1^{*2})}`
 
     The local Mach number before shock is:
     :math:`M_1^* = \\sqrt{\\frac{5+M^2\\cos^2(\\Lambda)}{(1+0.7M^2C_p)^{2/7}} - 5}`
@@ -398,11 +398,12 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     # from Eq. 16 as printed), at the Mach number normal to the sweep (Eq. 22)
     normal_mach = Mach*np.cos(delta[0])   # note, delta is assumed to remain constant across all conditions.
     constant    = (np.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*normal_mach**2)/normal_mach)**3
-    CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2)) * 0.5
+    CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2))
     
     # no wave drag without a shock
     CD_wave_segment = np.where(shock, CD_wave_segment, 0.0)
 
+    # strip sum over both wing halves, Lock [1] Eq. (24)
     S_segment        = chords[0]*dy[0]
     CD_wave_transonic = np.sum(CD_wave_segment*S_segment/S_ref, axis=1, keepdims=True) 
         

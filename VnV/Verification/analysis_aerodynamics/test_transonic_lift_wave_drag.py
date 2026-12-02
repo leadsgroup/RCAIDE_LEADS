@@ -23,6 +23,7 @@ def main():
     check_wave_drag_where_the_flow_is_supersonic()
     check_wave_drag_starts_from_zero()
     check_against_the_formula()
+    check_against_the_strip_integral()
     print('test_transonic_lift_wave_drag passed')
     return
 
@@ -64,15 +65,42 @@ def check_against_the_formula(sweep=25. * np.pi / 180., curvature=0.23):
     # (2/1.4) ((1 + 0.2 M^2)/M)^3 of Eq. (12a), which with the polynomial of Eq. (13a) gives the constant 0.243 of
     # Eq. (16), and the swept wing form of Eq. (22), cos^4 of the sweep at the Mach number normal to it. Eq. (16)
     # as printed lacks the square on the freestream Mach number; Eq. (12a) and the values of Figure 1 have it.
-    # The half is that of the method and has no counterpart in the paper.
     for mach, lift_coefficient in ((0.75, 0.65), (0.80, 0.50), (0.85, 0.35)):
         ahead    = mach_ahead_of_shock(mach, lift_coefficient, sweep)
         normal   = mach * np.cos(sweep)
-        expected = (0.5 * 0.243 * np.cos(sweep)**4 / curvature * ((1. + 0.2 * normal**2) / normal)**3
+        expected = (0.243 * np.cos(sweep)**4 / curvature * ((1. + 0.2 * normal**2) / normal)**3
                     * (ahead - 1.)**4 * (2. - ahead) / (ahead * (1. + 0.2 * ahead**2)))
         drag     = strip_wave_drag(mach, lift_coefficient, sweep)
         assert abs(drag - expected) <= 1e-12 * expected, f"Mach {mach}, CL {lift_coefficient}: wave drag {drag} against {expected}"
     print('  the wave drag equals the formula with the freestream factor ((1 + 0.2 M^2)/M)^3')
+    return
+
+
+def check_against_the_strip_integral(sweep=25. * np.pi / 180., curvature=0.23, semi_span=10., root_chord=4., tip_chord=1., strips=40, mach=0.80):
+    # Lock's Eq. (24) for the whole wing, written out here over one half of a tapered wing with a lift coefficient
+    # that falls toward the tip: the integral over eta = y/s of (c/c_bar) C_Dw, with s the semi-span and
+    # c_bar = S/(2s) the mean chord. The method is given the strips of both halves.
+    eta              = (np.arange(strips) + 0.5) / strips
+    chord            = root_chord + (tip_chord - root_chord) * eta
+    lift_coefficient = 0.65 - 0.25 * eta
+    reference_area   = (root_chord + tip_chord) * semi_span
+    mean_chord       = reference_area / (2. * semi_span)
+    normal           = mach * np.cos(sweep)
+    ahead            = np.array([mach_ahead_of_shock(mach, cl, sweep) for cl in lift_coefficient])
+    local            = (0.243 * np.cos(sweep)**4 / curvature * ((1. + 0.2 * normal**2) / normal)**3
+                        * (ahead - 1.)**4 * (2. - ahead) / (ahead * (1. + 0.2 * ahead**2)))
+    assert np.all(ahead > 1.), "a strip of the check has no shock"
+    expected         = np.sum(chord / mean_chord * local) / strips
+
+    # the same strips on the left and the right half
+    conditions = Data()
+    conditions.freestream   = Data(mach_number=np.array([[mach]]))
+    conditions.aerodynamics = Data(coefficients=Data(lift=Data(spanwise=np.tile(lift_coefficient, 2)[None, :])))
+    lattice    = Data(strip_chord_lengths=np.tile(chord, 2)[None, :], leading_edge_sweeps=np.tile(np.full(strips, sweep), 2)[None, :], chord_widths=np.tile(np.full(strips, semi_span / strips), 2)[None, :])
+    geometry   = Data(reference_area=reference_area, wings=Data(main_wing=Data(areas=Data(projected=reference_area))))
+    drag       = float(transonic_lift_wave_drag(conditions, lattice, geometry)[0, 0])
+    assert abs(drag - expected) <= 1e-12 * expected, f"wave drag of the wing {drag} against {expected} from the strip integral"
+    print(f"  the wave drag of a tapered wing, {1e4 * drag:.3f} counts, equals the strip integral of Eq. (24)")
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
