@@ -87,6 +87,9 @@ def compute_landing_gear_weight(vehicle):
             l_f = main_fuselage.lengths.total
             w_f = main_fuselage.width
         
+    # extended main gear length [in]: the largest over the wing-mounted propulsors, else 0.75 times the fuselage length
+    # (FLOPS XMLG default, as in Aviary flops_based geometry landing_gear.py)
+    XMLG = 0.0
     for network in vehicle.networks:
         for propulsor in  network.propulsors:
             if propulsor.wing_mounted:
@@ -100,12 +103,10 @@ def compute_landing_gear_weight(vehicle):
                     FNAC    = propulsor.ducted_fan.tip_radius * 2 / Units.ft                          
                 if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor): 
                     FNAC    = propulsor.rotor.tip_radius * 2 / Units.ft                          
-                DIH     = main_wing.dihedral
-                YEE     = np.max(np.abs(np.array(propulsor.origin)[:, 1])) / Units.inches
-                WF      = w_f/ Units.ft
-                XMLG    = 12 * FNAC + (0.26 - np.tan(DIH)) * (YEE - 6 * WF)  # length of extended main landing gear
-            else:
-                XMLG    = 0.75 * l_f / Units.ft  # length of extended nose landing gear
+                YEE  = np.max(np.abs(np.array(propulsor.origin)[:, 1])) / Units.inches
+                XMLG = max(XMLG, 12 * FNAC + (0.26 - np.tan(main_wing.dihedral)) * (YEE - 6 * w_f / Units.ft))
+    if XMLG < 12:
+        XMLG = 0.75 * l_f / Units.ft
     XNLG = 0.7 * XMLG
     WLGM = (0.0117) * WLDG ** 0.95 * XMLG ** 0.43
     WLGN = (0.048) * WLDG ** 0.67 * XNLG ** 0.43
