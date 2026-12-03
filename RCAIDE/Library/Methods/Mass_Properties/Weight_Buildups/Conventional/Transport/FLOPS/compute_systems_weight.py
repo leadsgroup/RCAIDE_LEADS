@@ -171,9 +171,9 @@ def compute_systems_weight(vehicle):
             (1. + 0.044 * NFLCR + 0.0015 * NPASS)  # electrical system weight
     DESRNG  = vehicle.flight_envelope.design_range / Units.nmi
     WAVONC  = 15.8 * DESRNG ** 0.1 * NFLCR ** 0.7 * FPAREA ** 0.43  # avionics weight
-    # FLOPS passenger compartment length XLP [ft]: the cabins laid out on the fuselage (LOPA), else the FLOPS
-    # estimate from fuselage length (NASA Aviary flops_based geometry)
-    XLP     = sum(cabin.length for cabin in ref_fuselage.cabins) / Units.ft
+    # FLOPS passenger compartment length XLP [ft]: the longest cabin laid out on the fuselage (LOPA; side cabins sit
+    # beside it), else the FLOPS estimate from fuselage length (NASA Aviary flops_based geometry)
+    XLP     = max([cabin.length for cabin in ref_fuselage.cabins], default=0) / Units.ft
     if XLP == 0:
         XLP = 0.6085 * XL * np.arctan(XL / 59.0) ** 1.1
     DF      = ref_fuselage.heights.maximum / Units.ft # D stands for depth
