@@ -104,16 +104,6 @@ def compute_operating_empty_weight(vehicle,settings=None):
         raise ValueError("FLOPS requires a design range for sizing!")
     if vehicle.flight_envelope.design_cruise_altitude == None:
         raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    if not hasattr(vehicle, 'flap_ratio'):
-        if vehicle.systems.accessories == None:
-            raise ValueError("FLOPS requires systems accessories!")
-        if vehicle.systems.accessories == "sst":
-            flap_ratio = 0.22
-        else:
-            flap_ratio = 0.33
-        for wing in vehicle.wings:
-            if isinstance(wing, Wings.Main_Wing):
-                wing.flap_ratio = flap_ratio 
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight

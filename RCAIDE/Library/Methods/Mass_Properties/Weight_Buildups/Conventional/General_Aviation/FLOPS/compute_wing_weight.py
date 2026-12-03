@@ -56,8 +56,6 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                 Wing twist at root [deg]
             - twists.tip : float
                 Wing twist at tip [deg]
-            - flap_ratio : float
-                Flap area to wing area ratio
     WPOD : float
         Weight of engine pod including nacelle [kg]
     fidelity   : str
@@ -353,7 +351,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
     PCTL    = 1/num_main_wings  # Fraction of load carried by this wing
     W1NIR   = A[0] * BT * (1 + np.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
-    SFLAP   = wing.flap_ratio * SX
+    # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area (0 when none are modeled)
+    SFLAP   = sum(cs.area for cs in wing.control_surfaces) / wing.areas.reference * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
     W3 = A[5] * (1 - 0.3 * FCOMP) * SW ** (A[6])  # miscellaneous items weight

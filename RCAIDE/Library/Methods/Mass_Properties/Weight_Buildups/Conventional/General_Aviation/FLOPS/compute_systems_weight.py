@@ -36,8 +36,6 @@ def compute_systems_weight(vehicle):
                         Wing reference area [m^2]
                     - spans.projected : float
                         Wing projected span [m]
-                    - flap_ratio : float
-                        Flap area to wing area ratio
             - fuselages : list
                 List of fuselage components containing:
                     - lengths.total : float
@@ -168,7 +166,7 @@ def compute_systems_weight(vehicle):
     ref_wing = None 
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing)  or isinstance(wing,RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-            SFLAP  += wing.areas.reference * wing.flap_ratio / Units.ft ** 2
+            SFLAP  += sum(cs.area for cs in wing.control_surfaces) / Units.ft ** 2   # area of all movable surfaces on the wing
             ref_wing  =  wing
     
     SW = 0

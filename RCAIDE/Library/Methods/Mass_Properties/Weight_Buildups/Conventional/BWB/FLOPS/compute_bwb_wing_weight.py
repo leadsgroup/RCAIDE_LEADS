@@ -51,7 +51,7 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                     -.tip.root: tip chord                                       [m]
                     -.twists.root: twist of wing at root                        [deg]
                     -.twists.tip: twist of wing at tip                          [deg]
-                    -.flap_ratio: flap surface area over wing surface area
+                    -.control_surfaces: movable surfaces, each with its area (wing_planform)
                  -.networks: data dictionary containing all propulsion properties
                     -.number_of_engines: number of engines
                     -.sealevel_static_thrust: thrust at sea level               [N]
@@ -254,7 +254,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
     for wing in  vehicle.wings:
             if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                SFLAP   = wing.flap_ratio * SX
+                # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area (0 when none are modeled)
+                SFLAP   = sum(cs.area for cs in wing.control_surfaces) / wing.areas.reference * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
     W3 = A[5] * (1 - 0.3 * FCOMP) * SW ** (A[6])  # miscellaneous items weight

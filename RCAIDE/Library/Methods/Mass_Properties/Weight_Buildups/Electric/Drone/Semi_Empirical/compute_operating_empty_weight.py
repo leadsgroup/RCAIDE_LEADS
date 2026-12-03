@@ -83,11 +83,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
     if vehicle.flight_envelope.design_mach_number  == None: # Added design mach number
         raise ValueError("FLOPS requires a design mach number for sizing!")
     
-    if not hasattr(vehicle, 'flap_ratio'):
-        flap_ratio = 0.33
-        for wing in vehicle.wings:
-            if isinstance(wing, Wings.Main_Wing):
-                wing.flap_ratio = flap_ratio
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight

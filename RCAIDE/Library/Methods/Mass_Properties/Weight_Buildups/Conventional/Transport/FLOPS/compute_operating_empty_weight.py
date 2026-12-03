@@ -32,7 +32,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
                 -.fuselages: data dictionary with the fuselage properties of the vehicle
                 -.wings: data dictionary with all the wing properties of the vehicle, including horzinotal and vertical stabilizers
                 -.wings['main_wing']: data dictionary with main wing properties
-                    -.flap_ratio: flap surface area over wing surface area
                 -.mass_properties: data dictionary with all the main mass properties of the vehicle including MTOW, ZFW, EW and OEW
 
             method_type - weight estimation method chosen, available:
@@ -100,16 +99,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
         raise ValueError("FLOPS requires a design range for sizing!")
     if vehicle.flight_envelope.design_cruise_altitude == None:
         raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    if not hasattr(vehicle, 'flap_ratio'):
-        if vehicle.systems.accessories == None:
-            raise ValueError("FLOPS requires systems accessories!")
-        if vehicle.systems.accessories == "sst":
-            flap_ratio = 0.22
-        else:
-            flap_ratio = 0.33
-        for wing in vehicle.wings:
-            if isinstance(wing, Wings.Main_Wing):
-                wing.flap_ratio = flap_ratio 
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight

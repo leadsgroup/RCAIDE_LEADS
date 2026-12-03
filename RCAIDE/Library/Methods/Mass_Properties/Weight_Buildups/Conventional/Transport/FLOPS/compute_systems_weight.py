@@ -35,8 +35,6 @@ def compute_systems_weight(vehicle):
             List of wing objects
             - areas.reference : float
                 Wing reference area [m²]
-            - flap_ratio : float
-                Flap surface area over wing surface area
             - spans.projected : float
                 Projected span of wing [m]
             - sweeps.quarter_chord : float
@@ -129,7 +127,7 @@ def compute_systems_weight(vehicle):
     ref_wing = None
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            SFLAP  += wing.areas.reference * wing.flap_ratio / Units.ft ** 2
+            SFLAP  += sum(cs.area for cs in wing.control_surfaces) / Units.ft ** 2   # area of all movable surfaces on the wing
             ref_wing  =  wing
     S = 0
     if ref_wing == None:
