@@ -369,9 +369,10 @@ def check_propulsion_system(vehicle, rows):
 
     # Aircraft.Propulsion.TOTAL_ENGINE_MASS = 16143 lbm, LSA2 line 347, from the user engine mass
     # Aircraft.Engine.REFERENCE_MASS = 8071.35 lbm (line 163) scaled by (thrust ratio)^1.15 (Aviary engine.py:63-65)
-    # RCAIDE always uses the FLOPS default baseline weight THRSO / 5.5 and has no engine mass input
+    # this vehicle gives no propulsor mass, so RCAIDE uses the FLOPS default baseline weight THRSO / 5.5; a propulsor
+    # mass set on the vehicle would replace the engine, reverser, starter and controls of each engine
     compare(rows, 'engines (2)', W.W_engine / Units.lbs, 16143.0, 'differs',
-            2 * 27301.0 / 5.5, 'engine weight fixed at THRSO/5.5 = 4964 lb each, user 8071 lb ignored')
+            2 * 27301.0 / 5.5, 'FLOPS default THRSO/5.5 = 4964 lb each; Aviary inputs 8071 lb')
 
     # Aircraft.Propulsion.TOTAL_THRUST_REVERSERS_MASS = 1856.4 lbm, LSA2 line 355
     compare(rows, 'thrust reversers', W.W_thrust_reverser / Units.lbs, 1856.4, 'match')

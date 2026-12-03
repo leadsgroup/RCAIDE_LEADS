@@ -248,20 +248,17 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing): 
             fidelity = settings.FLOPS.fidelity
-            try:
+            if settings.method == 'FLOPS':
                 W_wing = Method.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
-            except:
+            else:
                 W_wing = Method.compute_main_wing_weight(vehicle, wing, settings)
-
-            if np.isnan(W_wing):
-                W_wing = 0.
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):
-            try:
-                W_tail = Method.compute_horizontal_tail_weight(vehicle, wing, settings)
-            except:
+            if settings.method == 'FLOPS':
                 W_tail = Method.compute_horizontal_tail_weight(vehicle, wing)
+            else:
+                W_tail = Method.compute_horizontal_tail_weight(vehicle, wing, settings)
             if type(W_tail) == np.ndarray:
                 W_tail = sum(W_tail)
 
@@ -269,9 +266,9 @@ def compute_operating_empty_weight(vehicle, settings=None):
             wing.mass_properties.mass = W_tail
             W_tail_horizontal += W_tail
         if isinstance(wing, Wings.Vertical_Tail):
-            try:
+            if settings.method == 'FLOPS':
                 W_tail = Method.compute_vertical_tail_weight(vehicle, wing)
-            except:
+            else:
                 W_tail = Method.compute_vertical_tail_weight(vehicle, wing, settings)
             # Pack and sum
             wing.mass_properties.mass = W_tail
@@ -282,9 +279,9 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##------------------------------------------------------------------------------- 
     W_fuselage_total = 0
     for fuse in vehicle.fuselages:
-        try:
+        if settings.method == 'FLOPS':
             W_fuselage = Method.compute_fuselage_weight(vehicle)
-        except:
+        else:
             W_fuselage = Method.compute_fuselage_weight(vehicle, fuse, settings)
         fuse.mass_properties.mass = W_fuselage
         W_fuselage_total += W_fuselage
