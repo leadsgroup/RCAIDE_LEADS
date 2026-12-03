@@ -37,7 +37,7 @@ def vehicle_setup():
     vehicle.flight_envelope.design_cruise_altitude   = 40000 * Units.feet 
     vehicle.flight_envelope.design_dynamic_pressure  = 55169 
     vehicle.flight_envelope.design_mach_number       = 2.05 
-    vehicle.flight_envelope.ultimate_load            = 5.7
+    vehicle.flight_envelope.ultimate_load            = 3.75   # 2.5 g limit manoeuvre load times the 1.5 factor of safety (CS 25.337, 25.303)
     vehicle.flight_envelope.limit_load               = 3.8       
     vehicle.flight_envelope.positive_limit_load      = 2.5  
     vehicle.flight_envelope.design_range             = 4488  * Units.nmi   
@@ -145,7 +145,7 @@ def vehicle_setup():
     segment.tag                   = 'section_2'
     segment.percent_span_location = 0.480  
     segment.twist                 = wing.twists.root - (wing.twists.root - wing.twists.tip) * segment.percent_span_location
-    segment.root_chord_percent    = 0.4082 
+    segment.root_chord_percent    = 0.3117   # interior chords scaled (x0.764) so the planform area is the 358.25 m^2 gross wing area (Heritage Concorde)
     segment.dihedral_outboard     = -5 * Units.deg
     segment.sweeps.quarter_chord  = 48. * Units.deg
     segment.thickness_to_chord    = 0.03
@@ -158,7 +158,7 @@ def vehicle_setup():
     segment.tag                   = 'section_3'
     segment.percent_span_location = 0.945 
     segment.twist                 = wing.twists.root - (wing.twists.root - wing.twists.tip) * segment.percent_span_location 
-    segment.root_chord_percent    = 0.1301  
+    segment.root_chord_percent    = 0.0994   # see section_2
     segment.dihedral_outboard     = -5 * Units.deg
     segment.sweeps.quarter_chord  = 71. * Units.deg  
     segment.append_airfoil(wing_airfoil)
@@ -181,7 +181,7 @@ def vehicle_setup():
     flap.span_fraction_end        = 0.62  
     flap.deflection               = 0.0 * Units.degrees
     flap.configuration_type       = 'single_slotted'
-    flap.chord_fraction           = 0.14
+    flap.chord_fraction           = 0.1724   # elevons total 32.00 m^2 (Heritage Concorde airframe dimensions)
     wing.append_control_surface(flap)
 
     aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
@@ -189,7 +189,7 @@ def vehicle_setup():
     aileron.span_fraction_start   = 0.62
     aileron.span_fraction_end     = 0.83 
     aileron.deflection            = 0.0 * Units.degrees
-    aileron.chord_fraction        = 0.22 
+    aileron.chord_fraction        = 0.2710   # elevons total 32.00 m^2 (Heritage Concorde airframe dimensions)
     wing.append_control_surface(aileron)
         
     elevator                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
@@ -197,7 +197,7 @@ def vehicle_setup():
     elevator.span_fraction_start   = 0.08
     elevator.span_fraction_end     = 0.24
     elevator.deflection            = 0.0 * Units.degrees
-    elevator.chord_fraction        = 0.1
+    elevator.chord_fraction        = 0.1232   # elevons total 32.00 m^2 (Heritage Concorde airframe dimensions)
     wing.append_control_surface(elevator) 
     
     # add to vehicle
@@ -276,6 +276,15 @@ def vehicle_setup():
     wing.append_segment(segment)    
 
     # add to vehicle
+    # rudder 10.40 m^2 (Heritage Concorde airframe dimensions); full fin span assumed, chord fraction fitted to the area
+    rudder                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder()
+    rudder.tag                   = 'rudder'
+    rudder.span_fraction_start   = 0.0
+    rudder.span_fraction_end     = 1.0
+    rudder.deflection            = 0.0 * Units.deg
+    rudder.chord_fraction        = 0.2324
+    wing.append_control_surface(rudder)
+
     vehicle.append_component(wing)    
 
 
