@@ -97,6 +97,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
     RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common
     """
     
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     Wings = RCAIDE.Library.Components.Wings  
 
     if vehicle.flight_envelope.design_mach_number  == None: # Added design mach number

@@ -153,6 +153,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
             calculated aircraft weight from correlations created per component of historical aircraft
         
     """     
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     # Unpack inputs
     Nult        = vehicle.flight_envelope.ultimate_load 
     TOW         = vehicle.mass_properties.max_takeoff 

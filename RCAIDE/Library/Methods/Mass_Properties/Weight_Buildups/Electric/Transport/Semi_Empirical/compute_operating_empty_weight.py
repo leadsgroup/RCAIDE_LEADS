@@ -96,6 +96,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
         Properties Used:
             N/A
     """
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     if settings.method == 'Raymer':
         import RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transport.Raymer as Method
     elif settings.method == 'FLOPS':
