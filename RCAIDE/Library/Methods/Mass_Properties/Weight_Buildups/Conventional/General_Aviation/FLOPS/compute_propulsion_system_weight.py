@@ -133,8 +133,8 @@ def compute_propulsion_system_weight(vehicle,network,settings):
     output                      = Data()
     output.W_prop               = WENG + WFSYS + WTHR + WSTART + WEC
     output.W_thrust_reverser    = WTHR
-    output.W_starter            = WSTART*JNENG
-    output.W_engine_controls    = WEC*JNENG
+    output.W_starter            = WSTART   # already for all engines (compute_misc_propulsion_system_weight)
+    output.W_engine_controls    = WEC
     output.W_fuel_system        = WFSYS
     output.W_nacelle            = WNAC
     output.W_engine             = WENG
