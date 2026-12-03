@@ -9,6 +9,7 @@
 # RCAIDE
 import  RCAIDE 
 from RCAIDE.Framework.Core    import Units
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 
 # python imports 
 import  numpy as  np
@@ -296,10 +297,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
     PCTL    = 1/num_main_wings  # Fraction of load carried by this wing
     W1NIR   = A[0] * BT * (1 + np.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
-    # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area (0 when none are modeled)
-    if any(cs.area == 0 for cs in wing.control_surfaces):
-        raise ValueError(f"control surfaces of {wing.tag} have no area: run the geometry pre-processing (wing_planform) before the weights")
-    SFLAP   = sum(cs.area for cs in wing.control_surfaces) / wing.areas.reference * SX
+    # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area
+    SFLAP   = compute_control_surface_area(vehicle, wing) / wing.areas.reference * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
     W3 = A[5] * (1 - 0.3 * FCOMP) * SW ** (A[6])  # miscellaneous items weight

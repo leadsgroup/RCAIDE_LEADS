@@ -8,6 +8,7 @@
 # RCAIDE
 import  RCAIDE
 from RCAIDE.Framework.Core    import Units, Data
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components   import Component   
 # python imports
 import  numpy as  np
@@ -128,9 +129,7 @@ def compute_systems_weight(vehicle):
     ref_wing = None
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-            if any(cs.area == 0 for cs in wing.control_surfaces):
-                raise ValueError(f"control surfaces of {wing.tag} have no area: run the geometry pre-processing (wing_planform) before the weights")
-            SFLAP  += sum(cs.area for cs in wing.control_surfaces) / Units.ft ** 2   # area of all movable surfaces on the wing
+            SFLAP  += compute_control_surface_area(vehicle, wing) / Units.ft ** 2   # area of all movable surfaces on the wing
             ref_wing  =  wing
     
     S = 0
