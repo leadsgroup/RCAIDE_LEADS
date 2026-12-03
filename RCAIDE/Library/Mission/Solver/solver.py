@@ -139,8 +139,6 @@ def converge(segment):
             x_scaled    = unknowns / unknown_scale
             evaluations = 0
             residual    = np.inf
-            # fsolve stops when its steps are small, which a stale Jacobian can reach before the residual is small, so
-            # it is restarted from its result while the residual is above the tolerance and still falling
             while evaluations < numerics.mission_solver.max_evaluations:
                 x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
                                                      x_scaled,

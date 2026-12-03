@@ -91,7 +91,6 @@ def initialize_conditions(segment):
         if not segment.state.initials: raise AttributeError('altitude not set')
         alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
 
-    # the density at the altitude of this segment, written before the atmosphere is evaluated
     conditions.freestream.altitude[:,0] = alt
     RCAIDE.Library.Mission.Common.Update.atmosphere(segment)
     rho        = conditions.freestream.density[:,0]
