@@ -20,6 +20,7 @@ def main():
     check_rectangular_wing()
     check_tapered_wing()
     check_cranked_wing()
+    check_slotted_flaps()
     print('test_control_surface_area passed')
     return
 
@@ -56,6 +57,22 @@ def check_cranked_wing():
     wing_planform(wing)
     assert np.isclose(cs.area, 9.8, rtol=1e-12), cs.area
     assert np.isclose(cs.root_chord, 0.2 * 4.0) and np.isclose(cs.tip_chord, 0.2 * 5.0 / 3.0)
+    return
+
+
+def check_slotted_flaps():
+    # the rectangular wing's 2 m^2 flap: single slotted keeps 2 m^2; double and triple slotted add the nested
+    # elements, total over stowed chord (0.15 + 0.295)/0.325 = 1.37 and (0.15 + 0.235 + 0.12)/0.325 = 1.55
+    # (Omar et al., NASA CR-2214, 1973), so 2.74 m^2 and 3.10 m^2. An aileron is never scaled.
+    for configuration_type, area in [('single_slotted', 2.0), ('double_slotted', 2.74), ('triple_slotted', 3.10)]:
+        wing = wing_with_segments(root_chord=2.0, span=10.0, stations=[(0.0, 1.0), (1.0, 1.0)])
+        flap = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+        flap.configuration_type = configuration_type
+        add_control_surface(wing, flap, 0.2, 0.6, 0.25)
+        aileron = add_control_surface(wing, RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron(), 0.6, 1.0, 0.25)
+        wing_planform(wing)
+        assert np.isclose(flap.area, area, rtol=1e-12), (configuration_type, flap.area)
+        assert np.isclose(aileron.area, 2.0, rtol=1e-12), aileron.area
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

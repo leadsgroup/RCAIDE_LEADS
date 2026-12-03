@@ -17,22 +17,29 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 #  Wing Segmented Planform
 # ----------------------------------------------------------------------------------------------------------------------    
-def wing_planform(wing):
+def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_flap_area_factor=1.55):
     """Computes standard wing planform values.
-    
+
     Assumptions:
-    Multisegmented wing. There is no unexposed wetted area, ie wing area that 
+    Multisegmented wing. There is no unexposed wetted area, ie wing area that
     intersects inside a fuselage. Aerodynamic center is at 25% mean aerodynamic chord.
-    
+    A slotted flap's area is its stowed planform area times a factor for the elements nested under the wing.
+
     Source:
-    None
-    
-    Inputs: 
+    Flap area factors: total element chord over stowed flap chord of the double (0.15c + 0.295c) and triple
+    (0.15c + 0.235c + 0.12c) slotted flaps with a 0.325c stowed chord in Omar, Zierten and Mahal, NASA CR-2214, 1973,
+    pp. 9-10. Rudolph, NASA CR-4746, 1996, Table 4.1, gives flap weight per stowed area 1.06 to 1.48 (double) and
+    1.69 (triple) times that of a single-slotted flap.
+
+    Inputs:
     wing.
       chords.root              [m]
       spans.projected          [m]
       symmetric                <boolean> Determines if wing is symmetric
-    
+      control_surfaces         flaps use configuration_type ('double_slotted', 'triple_slotted', else one element)
+    double_slotted_flap_area_factor  [-] total over stowed area of a double slotted flap
+    triple_slotted_flap_area_factor  [-] total over stowed area of a triple slotted flap
+
     Outputs:
     wing.
       spans.total                [m]
@@ -332,6 +339,10 @@ def wing_planform(wing):
         cs.root_chord = cs.chord_fraction * chord[0]
         cs.tip_chord  = cs.chord_fraction * chord[-1]
         cs.area       = cs.chord_fraction * bw * np.sum(0.5 * (chord[1:] + chord[:-1]) * np.diff(eta))
+        if isinstance(cs, RCAIDE.Library.Components.Wings.Control_Surfaces.Flap) and cs.configuration_type == 'double_slotted':
+            cs.area *= double_slotted_flap_area_factor
+        elif isinstance(cs, RCAIDE.Library.Components.Wings.Control_Surfaces.Flap) and cs.configuration_type == 'triple_slotted':
+            cs.area *= triple_slotted_flap_area_factor
 
     seg_keys = list(wing.segments.keys())  
     for tag, segment in enumerate(wing.segments): 
