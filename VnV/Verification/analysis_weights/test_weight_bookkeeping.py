@@ -21,6 +21,7 @@ from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties_correction_factor
 sys.path.append(os.path.join(os.path.split(os.path.split(sys.path[0])[0])[0], 'Vehicles'))
 from Boeing_737  import vehicle_setup as boeing_737_setup
 from Embraer_190 import vehicle_setup as embraer_190_setup
+from Concorde    import vehicle_setup as concorde_setup
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
@@ -31,6 +32,7 @@ def main():
     check_operational_items_factor()
     check_wing_without_control_surfaces()
     check_cabin_layout_is_required()
+    check_supersonic_transport_wing()
     print('test_weight_bookkeeping passed')
     return
 
@@ -138,6 +140,17 @@ def check_cabin_layout_is_required():
     except ValueError:
         raised = True
     assert raised, 'the weights ran without the cabin layout'
+    return
+
+def check_supersonic_transport_wing():
+    # the wing of a supersonic transport comes from the General Dynamics fighter wing equation (Roskam, Part V,
+    # Eq. 5.9). For the Concorde (3,856 ft^2, aspect ratio 1.83, 3% thick, 67.8 deg leading edge sweep, ultimate
+    # load factor 3.75, 408,000 lb) it gives 22,170 kg, 12.0% of the takeoff weight, where the Mach 2.2 transport of
+    # NASA TM X-73936 has 12.2% (Roskam, Part V, Table A12.1a) and the subsonic transport equations give about 7%
+    vehicle, weights = evaluate_weights(concorde_setup(), 'FLOPS')
+    wing_weight      = vehicle.mass_properties.weight_breakdown.empty.structural.wings
+    assert abs(wing_weight - 22167.) < 0.005 * 22167., f'supersonic transport wing weight is {wing_weight:.0f} kg'
+    assert 0.11 < wing_weight / vehicle.mass_properties.max_takeoff < 0.13
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
