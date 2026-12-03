@@ -58,17 +58,11 @@ def compute_operating_items_weight(vehicle):
         Properties Used:
             N/A
     """ 
-    NENG =  0 
     NPF  = vehicle.number_of_first_class_seats      
     NPB  = vehicle.number_of_business_class_seats   
     NPE  = vehicle.number_of_economy_class_seats  
-    for network in  vehicle.networks:
-        for propulsor in network.propulsors:
-            if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or  isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet):
-                ref_propulsor = propulsor  
-                NENG  += 1   
-    
-    THRUST          = ref_propulsor.sealevel_static_thrust * 1 / Units.lbf
+    engine_thrusts  = [propulsor.sealevel_static_thrust / Units.lbf for network in vehicle.networks for propulsor in network.propulsors
+                       if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet)]  # one per engine
     SW              = vehicle.reference_area / Units.ft ** 2
     FMXTOT          = vehicle.mass_properties.max_fuel / Units.lbs   # maximum fuel capacity (NASA/TM-2017-219627, Eq. 121)
     DESRNG          = vehicle.flight_envelope.design_range / Units.nmi
@@ -83,8 +77,8 @@ def compute_operating_items_weight(vehicle):
                 else:
                     number_of_tanks += 1
     
-    WUF   = 11.5 * NENG * THRUST ** 0.2 + 0.07 * SW + 1.6 * number_of_tanks * FMXTOT ** 0.28  # unusable fuel weight
-    WOIL  = 0.082 * NENG * THRUST ** 0.65  # engine oil weight 
+    WUF   = 11.5 * sum(THRUST ** 0.2 for THRUST in engine_thrusts) + 0.07 * SW + 1.6 * number_of_tanks * FMXTOT ** 0.28  # unusable fuel weight
+    WOIL  = 0.082 * sum(THRUST ** 0.65 for THRUST in engine_thrusts)  # engine oil weight 
     WSRV  = (5.164 * NPF + 3.846 * NPB + 2.529 * NPE) * (DESRNG / VMAX) ** 0.225  # passenger service weight
 
     NPASS = vehicle.number_of_seats or vehicle.number_of_passengers
