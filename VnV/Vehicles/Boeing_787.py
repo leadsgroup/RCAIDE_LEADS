@@ -192,7 +192,7 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     flap.span_fraction_end        = 0.7
     flap.deflection               = 0.0 * Units.degrees
     flap.configuration_type       = 'double_slotted'
-    flap.chord_fraction           = 0.14
+    flap.chord_fraction           = 0.25   # stowed flap chord of most transports is 0.20 to 0.35 of local wing chord (Rudolph, NASA CR-4746, 1996, p. 37)
     wing.append_control_surface(flap)
 
     aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
