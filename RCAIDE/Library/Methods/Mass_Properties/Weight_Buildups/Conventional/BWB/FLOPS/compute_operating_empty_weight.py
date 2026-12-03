@@ -221,7 +221,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
             sym_wing = generate_represenative_main_wing(wing, vehicle) 
             W_wing = compute_wing_weight(vehicle, sym_wing, WPOD, fidelity, settings, num_main_wings)
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):

@@ -231,7 +231,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
             # Apply weight factor
             W_wing = W_wing 
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):

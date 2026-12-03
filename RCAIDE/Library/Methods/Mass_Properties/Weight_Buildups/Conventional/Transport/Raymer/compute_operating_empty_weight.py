@@ -112,7 +112,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
         if isinstance(wing, Wings.Main_Wing) or isinstance(wing, Wings.Blended_Wing_Body):  
             W_wing = Raymer.compute_main_wing_weight(vehicle, wing, settings) 
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):
