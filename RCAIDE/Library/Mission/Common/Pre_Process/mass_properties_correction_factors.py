@@ -32,7 +32,8 @@ def apply_correction_factors(analyses):
         analyses.vehicle.mass_properties.weight_breakdown
 
     Outputs:
-        analyses.vehicle.mass_properties.weight_breakdown, .operating_empty and the component masses, updated
+        analyses.vehicle.mass_properties.weight_breakdown and the component masses, updated; .operating_empty is set
+        to the breakdown total unless settings.overwrite_operating_empty_weight is False
     """
     settings        = analyses.weights.settings
     vehicle         = analyses.vehicle
@@ -66,7 +67,6 @@ def apply_correction_factors(analyses):
             breakdown.empty[group][item]     += change
             breakdown.empty[group].total     += change
             breakdown.empty.total            += change
-            mass_properties.operating_empty  += change
 
             # the components that carry this weight
             if group == 'structural':
@@ -129,7 +129,6 @@ def apply_correction_factors(analyses):
         breakdown.empty.systems[name]     = breakdown.empty.systems.get(name, 0.0) + change
         breakdown.empty.systems.total    += change
         breakdown.empty.total            += change
-        mass_properties.operating_empty  += change
 
     # ------------------------------------------------------------------------------------------------------------------
     #  additions to the empty weight
@@ -139,7 +138,6 @@ def apply_correction_factors(analyses):
             breakdown.empty[group][item]      = breakdown.empty[group].get(item, 0.0) + addition
             breakdown.empty[group].total     += addition
             breakdown.empty.total            += addition
-            mass_properties.operating_empty  += addition
 
     # ------------------------------------------------------------------------------------------------------------------
     #  operational items: factors, then additions, spread over the operational items of the cabins
@@ -152,14 +150,16 @@ def apply_correction_factors(analyses):
         breakdown.operational_items[item]  += change
         breakdown.operational_items.total  += change
         breakdown.empty.total              += change
-        mass_properties.operating_empty    += change
     for item, addition in settings.weight_correction_additions.operational_items.items():
         breakdown.operational_items[item]   = breakdown.operational_items.get(item, 0.0) + addition
         breakdown.operational_items.total  += addition
         breakdown.empty.total              += addition
-        mass_properties.operating_empty    += addition
     if operational_items_before > 0:
         hosts = list(vehicle.fuselages) + [wing for wing in vehicle.wings if isinstance(wing, Wings.Blended_Wing_Body)]
         for host in hosts:
             host.operational_items.mass_properties.mass *= breakdown.operational_items.total / operational_items_before
+
+    # the operating empty weight follows the breakdown unless the user prescribes it
+    if settings.overwrite_operating_empty_weight:
+        mass_properties.operating_empty = breakdown.empty.total
     return
