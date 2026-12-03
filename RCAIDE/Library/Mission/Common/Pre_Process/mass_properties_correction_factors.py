@@ -71,7 +71,8 @@ def apply_component_weights(analyses):
                 for propulsor in network.propulsors:
                     if propulsor.nacelle is not None:
                         propulsor.nacelle.mass_properties.mass *= structural.get('nacelle', 1.0)
-                    propulsor.mass_properties.mass *= propulsion.get('engines', 1.0)
+                    if propulsor.mass_properties.calculated_flag:   # a user-given mass is used as given, as for systems
+                        propulsor.mass_properties.mass *= propulsion.get('engines', 1.0)
         elif key == 'landing_gears':
             for landing_gear in analyses.vehicle.landing_gears:
                 landing_gear.mass_properties.mass *= structural.get('landing_gear', 1.0)
