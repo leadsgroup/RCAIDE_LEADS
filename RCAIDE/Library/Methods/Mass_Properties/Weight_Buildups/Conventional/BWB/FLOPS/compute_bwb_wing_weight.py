@@ -105,6 +105,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
 
     PCTL = 1 / num_main_wings  # Fraction of load carried by this wing
 
+    if fidelity not in ['Simple', 'Complex']:
+        raise ValueError(f"FLOPS wing weight fidelity is 'Simple' or 'Complex', not '{fidelity}'")
     if fidelity   == 'Simple': 
         EMS  = 1 - 0.25 * FSTRT  # Wing strut bracing factor
         TLAM = np.tan(wing.sweeps.quarter_chord) \
