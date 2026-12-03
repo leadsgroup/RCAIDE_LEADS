@@ -701,16 +701,19 @@ def base_analysis(vehicle):
     #   wing pylon weight over engine thrust 0.0309, 0.0428, 0.0446, 0.0462, mean 0.0411
     #   furnishings per all-coach seat 110.4, 115.4, 107.5, 99.5 lb, mean 108.2 lb, times the 359 all-economy seats of
     #     the 787-8 (D6-58333) is 17,617 kg, 1.29 times the FLOPS estimate
-    #   electrical system over takeoff weight 0.0068, 0.0125, 0.0094, 0.0128, mean 0.0104, or 2,363 kg, 1.83 times the
-    #     FLOPS estimate
-    # The composite factor, paint, ETOPS and battery values have no published source.
+    #   electrical system over takeoff weight 0.0068, 0.0125, 0.0094, 0.0128: FLOPS (0.0057) is below all four
+    # The 787 is a more-electric aircraft, so its electrical factor is the 2.67 of the JetZero AACES final report
+    # (Sec. 3, from the generating capacity data of Moir and Seabridge, Aircraft Systems, 3rd ed.). The ETOPS equipment
+    # allowance of 7.7 kg per passenger is from Waddington, CHEETA Aircraft Sizing, Performance, and Sensitivity,
+    # University of Illinois, https://hdl.handle.net/2142/117727. The 450 kg of paint is the upper value the AACES
+    # report gives for a 787. The composite factor and the battery have no published source.
     weights.settings.FLOPS.composite_utilization_factor                      = 0.0
     weights.settings.weight_correction_additions.empty.structural.pylons     = 0.0411 * 2 * 298000. / 9.80665
     weights.settings.weight_correction_additions.empty.structural.paint      = 450 
     weights.settings.weight_correction_additions.operational_items.ETOPS     = 7.7 * vehicle.number_of_passengers
     weights.settings.weight_correction_additions.empty.propulsion.battery    = 150 
     weights.settings.weight_correction_factors.empty.systems.furnishings     = 1.29
-    weights.settings.weight_correction_factors.empty.systems.electrical      = 1.83
+    weights.settings.weight_correction_factors.empty.systems.electrical      = 2.67
     analyses.append(weights)
 
     # ------------------------------------------------------------------
