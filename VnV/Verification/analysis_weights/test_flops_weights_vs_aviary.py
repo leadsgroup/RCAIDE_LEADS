@@ -16,6 +16,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+import copy
 import numpy as np
 
 import RCAIDE
@@ -42,6 +43,11 @@ def main():
 
     print_table(rows)
     print_operating_mass(rows)
+
+    # the detailed wing is a second Aviary case, kept out of the operating mass sum above
+    detailed_rows = []
+    check_wing_detailed(vehicle, detailed_rows)
+    print_table(detailed_rows)
     print('test_flops_weights_vs_aviary passed')
     return
 
@@ -143,6 +149,52 @@ def check_wing(vehicle, rows):
     settings = RCAIDE.Framework.Analyses.Weights.Conventional_Transport().settings
     W_wing   = FLOPS.compute_wing_weight(vehicle, vehicle.wings.main_wing, 0.0, 'Simple', settings, 1)
     compare(rows, 'wing (simple FLOPS)', W_wing / Units.lbs, 6016.9 + 7552.6 + 1718.7, 'match')
+    return
+
+
+def check_wing_detailed(vehicle, rows):
+    # Aviary's detailed-wing variant of the same aircraft,
+    #   aviary/validation_cases/validation_data/test_data/large_single_aisle_2_detailwing_FLOPS_data.py   (LSA2DW)
+    # gives three wing stations: eta [0, 0.3238, 1.0] (Aircraft.Wing.INPUT_STATION_DISTRIBUTION, line 201), chord over
+    # semispan [0.4441, 0.2313, 0.0729] (CHORD_PER_SEMISPAN_DISTRIBUTION, line 196), t/c [0.145, 0.115, 0.104]
+    # (THICKNESS_TO_CHORD_DISTRIBUTION, line 218) and load path sweeps [0, 22] deg (LOAD_PATH_SWEEP_DISTRIBUTION,
+    # line 204), with the engines at eta 0.28131 (Aircraft.Engine.WING_LOCATIONS, line 159) and a 10350 lbm engine
+    # pod (Aircraft.Engine.POD_MASS, line 354). Its outputs are a bending material factor 9.0236 (line 374), a pod
+    # inertia factor 0.959104 (line 378), bending material 6276.3 lbm (line 375), shear and control 7552.6 lbm
+    # (line 381), miscellaneous 1718.7 lbm (line 380) and a wing mass of 15548 lbm (Aircraft.Wing.MASS, line 221).
+    # The FLOPS detailed wing is Aviary wing_detailed.py:145-313 with wing_common.py:44-91.
+    vehicle   = copy.deepcopy(vehicle)
+    wing      = vehicle.wings.main_wing
+    semispan  = 112.57 / 2                                         # Aircraft.Wing.SPAN, LSA2DW line 209
+    wing.chords.root = 0.4441 * semispan * Units.ft
+    stations  = [0.0, 0.3238, 1.0]
+    chords    = [0.4441, 0.2313, 0.0729]
+    tcs       = [0.145, 0.115, 0.104]
+    # RCAIDE segments take quarter chord sweeps; the FLOPS load path sweeps are given here, the closest RCAIDE input
+    sweeps    = [0.0, 22.0, 22.0]
+    for i in range(3):
+        segment                       = RCAIDE.Library.Components.Wings.Segments.Segment()
+        segment.tag                   = 'section_' + str(i)
+        segment.percent_span_location = stations[i]
+        segment.root_chord_percent    = chords[i] / chords[0]
+        segment.thickness_to_chord    = tcs[i]
+        segment.sweeps.quarter_chord  = sweeps[i] * Units.deg
+        wing.append_segment(segment)
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            side = np.sign(propulsor.origin[0][1])
+            propulsor.origin = [[0.0, side * 0.28131 * semispan * Units.ft, 0.0]]
+
+    # the pod weight is passed in kg, as RCAIDE's operating empty weight does; LSA2DW uses 100 integration stations
+    # (Aircraft.Wing.NUM_INTEGRATION_STATIONS, line 207)
+    settings = RCAIDE.Framework.Analyses.Weights.Conventional_Transport().settings
+    W_wing   = FLOPS.compute_wing_weight(vehicle, wing, 10350.0 * Units.lbs, 'Complex', settings, 1,
+                                         number_of_integration_stations=100) / Units.lbs
+
+    # the shear/control and miscellaneous terms are the simple-wing equations checked in check_wing, so the rest of
+    # the wing is its bending material
+    compare(rows, 'wing bending (detailed)', W_wing - 7552.6 - 1718.7, 6276.3, 'match')
+    compare(rows, 'wing (detailed FLOPS)', W_wing, 15548.0, 'match')
     return
 
 
