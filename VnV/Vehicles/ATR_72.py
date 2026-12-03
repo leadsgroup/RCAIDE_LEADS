@@ -526,6 +526,7 @@ def vehicle_setup():
     starboard_propulsor.working_fluid                = RCAIDE.Library.Attributes.Gases.Air()               
     starboard_propulsor.gearbox.efficiency           = 0.99                                             
     starboard_propulsor.rated_takeoff_power          = 2051 * Units.kW # PW127M maximum take-off power, EASA TCDS IM.E.041
+    starboard_propulsor.mass_properties.mass         = (481.7 + 360.9 * 0.45359237) * Units.kg # PW127M dry 481.7 kg (EASA TCDS IM.E.041) + 568F-1 propeller 360.9 lb (FAA TCDS P8BO Rev 13, ATR72-212A)
     starboard_propulsor.design_altitude              = 25000*Units.ft
     starboard_propulsor.design_freestream_velocity   = 270 * Units.kts
     starboard_propulsor.length                       = 2.0
