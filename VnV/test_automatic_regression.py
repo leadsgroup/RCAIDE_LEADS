@@ -69,6 +69,7 @@ modules = [
     'Verification/analysis_weights/test_evtol_operating_empty_weight.py',
     'Verification/analysis_weights/test_mass_properties_repeatable.py',
     'Verification/analysis_weights/test_flops_weights_vs_aviary.py',
+    'Verification/analysis_weights/test_weight_bookkeeping.py',
     'Verification/geometry/test_control_surface_area.py',
     'Verification/geometry/airfoil_import_test.py',
     'Verification/geometry/test_wing_planform_one_sided.py',

@@ -48,6 +48,7 @@ def main():
     # the detailed wing is a second Aviary case, kept out of the operating mass sum above
     detailed_rows = []
     check_wing_detailed(vehicle, detailed_rows)
+    check_wing_detailed_variations(detailed_rows)
     check_bwb_wing_detailed(detailed_rows)
     check_bwb_wing_simple(detailed_rows)
     print_table(detailed_rows)
@@ -199,6 +200,76 @@ def check_wing_detailed(vehicle, rows):
     compare(rows, 'wing bending (detailed)', W_wing - 7552.6 - 1718.7, 6276.3, 'match')
     compare(rows, 'wing (detailed FLOPS)', W_wing, 15548.0, 'match')
     return
+
+
+def check_wing_detailed_variations(rows):
+    # The LSA2DW wing above with its inputs varied, to cover the parts of the detailed wing that one benchmark does
+    # not: other station counts, four engines, the strut, aeroelastic tailoring and composite factors, the 0.84 floor
+    # of the engine inertia relief and two main wings. The reference values are not in the Aviary data files: they were
+    # computed with the Aviary components themselves (DetailedWingBendingFact, WingBendingMass, WingShearControlMass
+    # and WingMiscMass of aviary/subsystems/mass/flops_based, commit f76c97f0d) given the same inputs, with a control
+    # surface area of 446.553 ft^2 (0.333 times the LSA2DW wing area) and 50 integration stations.
+    base  = dict(span=112.57, area=1341.0, control_surface_area=446.553, pod=10350.0, engines=[0.28131], stations=[0.0, 0.3238, 1.0], chords=[0.4441, 0.2313, 0.0729],
+                 tcs=[0.145, 0.115, 0.104], sweeps=[0.0, 22.0], strut=0.0, tailoring=0.0, composite=0.0, main_wings=1)
+    cases = [['wing, two stations',     dict(base, stations=[0.0, 1.0], chords=[0.40, 0.08], tcs=[0.14, 0.10], sweeps=[27.0]), 15962.54],
+             ['wing, four engines',     dict(base, stations=[0.0, 0.1, 0.35, 1.0], chords=[0.45, 0.40, 0.22, 0.06], tcs=[0.15, 0.14, 0.11, 0.09],
+                                             sweeps=[5.0, 30.0, 35.0], engines=[0.3, 0.6]), 16358.36],
+             ['wing, strut+composite',  dict(base, span=150.0, area=1875.0, stations=[0.0, 0.08, 0.3, 0.7, 1.0], chords=[0.3, 0.3, 0.2, 0.12, 0.05],
+                                             tcs=[0.16, 0.15, 0.12, 0.10, 0.09], sweeps=[0.0, 12.0, 18.0, 25.0], strut=1.0, tailoring=0.6, composite=0.4), 13606.60],
+             ['wing, relief floor',     dict(base, engines=[0.9], pod=30000.0), 14717.38],
+             ['wing, two main wings',   dict(base, main_wings=2), 12470.13]]
+    for name, case, aviary_wing in cases:
+        W_wing = detailed_wing_weight(case)
+        compare(rows, name, W_wing, aviary_wing, 'match', tolerance=1e-5)
+
+    # with no wing engines RCAIDE gives no engine inertia relief, the same wing as with a weightless pod. Aviary applies
+    # its 0.84 floor there (14721 lbm for the LSA2DW wing), relief for engines that are not on the wing
+    no_wing_engines = detailed_wing_weight(dict(base, engines=[]))
+    weightless_pod  = detailed_wing_weight(dict(base, pod=0.0))
+    compare(rows, 'wing, no wing engines', no_wing_engines, weightless_pod, 'match', tolerance=1e-9)
+    return
+
+
+def detailed_wing_weight(case):
+    # a vehicle with only what the detailed wing reads: gross weight, load factor, one fuselage, the wing stations,
+    # one control surface and a turbofan on each side at every engine station
+    vehicle                               = RCAIDE.Vehicle()
+    vehicle.mass_properties.max_takeoff   = 174200.0 * Units.lbs
+    vehicle.flight_envelope.ultimate_load = 3.75
+    vehicle.append_component(RCAIDE.Library.Components.Fuselages.Fuselage())
+    semispan               = case['span'] / 2
+    wing                   = RCAIDE.Library.Components.Wings.Main_Wing()
+    wing.tag               = 'main_wing'
+    wing.areas.reference   = case['area'] * Units.ft ** 2
+    wing.spans.projected   = case['span'] * Units.ft
+    wing.chords.root       = case['chords'][0] * semispan * Units.ft
+    sweeps                 = case['sweeps'] + [0.0]   # the tip station starts no panel
+    for i in range(len(case['stations'])):
+        segment                       = RCAIDE.Library.Components.Wings.Segments.Segment()
+        segment.tag                   = 'section_' + str(i)
+        segment.percent_span_location = case['stations'][i]
+        segment.root_chord_percent    = case['chords'][i] / case['chords'][0]
+        segment.thickness_to_chord    = case['tcs'][i]
+        segment.sweeps.quarter_chord  = sweeps[i] * Units.deg
+        wing.append_segment(segment)
+    flap      = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+    flap.area = case['control_surface_area'] * Units.ft ** 2
+    wing.append_control_surface(flap)
+    vehicle.append_component(wing)
+    network = RCAIDE.Framework.Networks.Fuel()
+    for i, station in enumerate(case['engines']):
+        for side in [1, -1]:
+            turbofan        = RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan()
+            turbofan.tag    = 'turbofan_' + str(i) + ('_right' if side == 1 else '_left')
+            turbofan.origin = [[0.0, side * station * semispan * Units.ft, 0.0]]
+            network.propulsors.append(turbofan)
+    vehicle.networks.append(network)
+
+    settings = RCAIDE.Framework.Analyses.Weights.Conventional_Transport().settings
+    settings.FLOPS.strut_braced_wing_factor     = case['strut']
+    settings.FLOPS.aeroelastic_tailoring_factor = case['tailoring']
+    settings.FLOPS.composite_utilization_factor = case['composite']
+    return FLOPS.compute_wing_weight(vehicle, wing, case['pod'] * Units.lbs, 'Complex', settings, case['main_wings']) / Units.lbs
 
 
 def check_bwb_wing_detailed(rows):
