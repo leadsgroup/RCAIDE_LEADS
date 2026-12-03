@@ -99,6 +99,9 @@ def induced_drag(state,settings,geometry):
 
     :math:`C_{D,i,total} = C_{D,i,inviscid} + C_{D,i,viscous}`
 
+    The parasite drag here is that of the whole airplane: K (about 0.38) was fitted to DC-8 and DC-9 flight test data
+    with the airplane parasite drag and lumps the lift-dependent viscous drag of every component [1].
+
     The effective Oswald efficiency factor is back-calculated as:
 
     :math:`e_{osw} = \\frac{C_L^2}{\\pi AR \\cdot C_{D,i,total}}`
