@@ -139,6 +139,24 @@ def vehicle_setup():
     wing.append_segment(segment)    
     
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    flap                          = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+    flap.tag                      = 'flap'
+    flap.span_fraction_start      = 0.1
+    flap.span_fraction_end        = 0.727
+    flap.deflection               = 0.0 * Units.degrees
+    flap.configuration_type       = 'double_slotted'
+    flap.chord_fraction           = 0.25
+    wing.append_control_surface(flap)
+
+    aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
+    aileron.tag                   = 'aileron'
+    aileron.span_fraction_start   = 0.727
+    aileron.span_fraction_end     = 1
+    aileron.deflection            = 0.0 * Units.degrees
+    aileron.chord_fraction        = 0.4
+    wing.append_control_surface(aileron)
+
     vehicle.append_component(wing)
 
     # ------------------------------------------------------------------
@@ -165,6 +183,15 @@ def vehicle_setup():
     wing.dynamic_pressure_ratio  = 1.0 
 
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    elevator                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
+    elevator.tag                   = 'elevator'
+    elevator.span_fraction_start   = 0.1
+    elevator.span_fraction_end     = 0.9
+    elevator.deflection            = 0.0  * Units.deg
+    elevator.chord_fraction        = 0.3
+    wing.append_control_surface(elevator)
+
     vehicle.append_component(wing)
 
     # ------------------------------------------------------------------
@@ -245,6 +272,15 @@ def vehicle_setup():
     wing.append_segment(segment)   
     
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    rudder                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder()
+    rudder.tag                   = 'rudder'
+    rudder.span_fraction_start   = 0.09
+    rudder.span_fraction_end     = 1
+    rudder.deflection            = 0.0  * Units.deg
+    rudder.chord_fraction        = 0.3
+    wing.append_control_surface(rudder)
+
     vehicle.append_component(wing)
 
      
