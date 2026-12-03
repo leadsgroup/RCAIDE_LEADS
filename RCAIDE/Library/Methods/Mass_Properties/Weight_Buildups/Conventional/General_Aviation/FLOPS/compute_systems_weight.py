@@ -10,7 +10,6 @@
 # RCAIDE
 import  RCAIDE 
 from RCAIDE.Framework.Core    import Units, Data 
-from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components import Component
 
 # python imports 
@@ -163,19 +162,13 @@ def compute_systems_weight(vehicle):
                 FNEF += 1              
             
     VMAX     = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
-    SFLAP    = 0
-    ref_wing = None 
-    for wing in  vehicle.wings:
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing)  or isinstance(wing,RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-            SFLAP  += compute_control_surface_area(vehicle, wing) / Units.ft ** 2   # area of all movable surfaces on the wing
-            ref_wing  =  wing
-    
-    SW = 0
-    if ref_wing == None:
-        for wing in  vehicle.wings:
-            if SW < wing.areas.reference / Units.ft ** 2:
-                ref_wing = wing
-                SW = ref_wing.areas.reference / Units.ft ** 2
+    # FLOPS SW: area of the main wings, of the largest wing when there is no main wing
+    main_wing_areas = [wing.areas.reference for wing in vehicle.wings
+                       if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body)]
+    if len(main_wing_areas) > 0:
+        SW = sum(main_wing_areas) / Units.ft ** 2
+    else:
+        SW = max([wing.areas.reference for wing in vehicle.wings], default=0) / Units.ft ** 2
     DELTA  = 0.85 # Pressure Ratio (cruise to sea level) is assumed to be 0.85
     ULF    = vehicle.flight_envelope.ultimate_load   
     QDIVE  = 1481.35*DELTA*VMAX**2
