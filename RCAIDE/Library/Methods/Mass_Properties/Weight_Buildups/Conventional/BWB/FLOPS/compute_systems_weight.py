@@ -172,7 +172,7 @@ def compute_systems_weight(vehicle):
     APUs          = [system for network in vehicle.networks for system in network.systems if isinstance(system, Systems.Auxiliary_Power_Unit)]
     computed_APUs = [apu for apu in APUs if apu.mass_properties.mass == 0 or apu.mass_properties.calculated_flag]
     WAPU_each     = WAPU / len(computed_APUs) if computed_APUs else 0.0
-    if NPASS >= 150:
+    if NPASS > 150:   # FLOPS: three flight crew and galley crew above 150 passengers (Aviary preprocessors.py)
         NFLCR = 3  # number of flight crew
     else:
         NFLCR = 2
