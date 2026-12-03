@@ -112,7 +112,10 @@ def compute_operating_empty_weight(vehicle, settings=None):
     
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing) or isinstance(wing, Wings.Blended_Wing_Body):  
-            W_wing = Raymer.compute_main_wing_weight(vehicle, wing, settings) 
+            if vehicle.systems.accessories == "sst":   # thin low aspect ratio wing of a supersonic transport
+                W_wing = RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transport.Common.compute_supersonic_wing_weight(vehicle, wing, num_main_wings)
+            else:
+                W_wing = Raymer.compute_main_wing_weight(vehicle, wing, settings) 
             if np.isnan(W_wing):
                 raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             wing.mass_properties.mass = W_wing
