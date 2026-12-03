@@ -1,7 +1,7 @@
 {
     "empty": {
         "propulsion": {
-            "total": 7544.214961177978,
+            "total": 7544.214961177736,
             "engines": 0,
             "thrust_reversers": 0,
             "miscellaneous": 0,
@@ -11,30 +11,30 @@
             "thermal_management": 0,
             "battery": 6870.527999999999,
             "motors": 409.1225625328257,
-            "propellers": 264.56439864515227
+            "propellers": 264.5643986449096
         },
         "structural": {
-            "wings": 2955.103391384856,
-            "empennage": 425.05049594225716,
+            "wings": 2553.8444889743296,
+            "empennage": 463.15215974528667,
             "fuselage": 3378.3023704867546,
             "landing_gear": 616.6217147675065,
             "nacelle": 0,
             "booms": 0,
             "paint": 0,
-            "total": 7375.0779725813745
+            "total": 7011.920733973877
         },
         "systems": {
-            "control_systems": 259.75876026935214,
+            "control_systems": 250.11569907361812,
             "apu": 0.0,
             "electrical": 667.324940838775,
             "avionics": 421.96502469941265,
-            "hydraulics": 217.53786333421496,
-            "furnishings": 1298.3691204740912,
-            "air_conditioner": 285.24929175730335,
+            "hydraulics": 217.44691652251214,
+            "furnishings": 2907.153317395988,
+            "air_conditioner": 285.26829132078143,
             "instruments": 115.08381265702921,
-            "total": 3265.288814030179
+            "total": 4864.358002508116
         },
-        "total": 18529.311948989533
+        "total": 20225.511647269523
     },
     "payload": {
         "total": 7348.1963940000005,
@@ -46,9 +46,9 @@
         "container": 0.0,
         "flight_crew": 204.1165665,
         "flight_attendants": 140.6136347,
-        "passenger_service": 0.0,
-        "total": 344.7302012
+        "passenger_service": 460.28774840979156,
+        "total": 805.0179496097916
     },
-    "zero_fuel_weight": 25877.50834298953,
+    "zero_fuel_weight": 27573.70804126952,
     "max_takeoff": 23000
 }

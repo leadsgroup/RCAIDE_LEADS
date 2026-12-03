@@ -160,8 +160,8 @@ def compute_wing_integral_tank_volume(fuel_tank,wing,n_points = 101,scale_factor
     # Reflect across the YZ plane (mirror X)
     Ry = np.diag([1, -1, 1])   # reflection matrix
 
-    # Compute centroid
-    centroid = combinde_mesh.centroid
+    # volume centroid of the tank: the fuel fills the volume (mesh.centroid is the centroid of the surface area)
+    centroid = combinde_mesh.center_mass
 
     # scale_factor is the usable fraction of the tank volume, so each dimension scales by its cube root
     T = trimesh.transformations.scale_matrix(
@@ -184,7 +184,7 @@ def compute_wing_integral_tank_volume(fuel_tank,wing,n_points = 101,scale_factor
         combined_mesh_full         = trimesh.util.concatenate([combinde_mesh, combined_mesh_sym]) 
     else:
         combined_mesh_full = combinde_mesh
-    centroid = combined_mesh_full.centroid
+    centroid = combined_mesh_full.center_mass
     cg_x     = centroid[0]
     cg_y     = centroid[1]
     cg_z     = centroid[2]

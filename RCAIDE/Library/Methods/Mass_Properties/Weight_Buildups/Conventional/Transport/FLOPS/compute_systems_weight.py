@@ -8,6 +8,7 @@
 # RCAIDE
 import  RCAIDE
 from RCAIDE.Framework.Core    import Units, Data
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components import Component
 # python imports
 import  numpy as  np
@@ -35,8 +36,6 @@ def compute_systems_weight(vehicle):
             List of wing objects
             - areas.reference : float
                 Wing reference area [m²]
-            - flap_ratio : float
-                Flap surface area over wing surface area
             - spans.projected : float
                 Projected span of wing [m]
             - sweeps.quarter_chord : float
@@ -124,12 +123,12 @@ def compute_systems_weight(vehicle):
                 FNAC    = nacelle.diameter / Units.ft
             else:
                 FNAC    = 0
-    VMAX     = vehicle.flight_envelope.design_mach_number
+    VMAX     = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     SFLAP    = 0
     ref_wing = None
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            SFLAP  += wing.areas.reference * wing.flap_ratio / Units.ft ** 2
+            SFLAP  += compute_control_surface_area(vehicle, wing) / Units.ft ** 2   # area of all movable surfaces on the wing
             ref_wing  =  wing
     S = 0
     if ref_wing == None:
@@ -143,6 +142,7 @@ def compute_systems_weight(vehicle):
     L_fus = 0
     for fuselage in vehicle.fuselages:
         if L_fus < fuselage.lengths.total:
+            L_fus = fuselage.lengths.total
             ref_fuselage = fuselage
             XL  = fuselage.lengths.total / Units.ft
             WF  = fuselage.width / Units.ft
@@ -155,7 +155,7 @@ def compute_systems_weight(vehicle):
                      if isinstance(system, RCAIDE.Library.Components.Powertrain.Systems.Auxiliary_Power_Unit)]
     computed_APUs = [apu for apu in APUs if apu.mass_properties.mass == 0 or apu.mass_properties.calculated_flag]
     WAPU_each     = WAPU / len(computed_APUs) if computed_APUs else 0.0
-    if NPASS >= 150:
+    if NPASS > 150:   # FLOPS: three flight crew and galley crew above 150 passengers (Aviary preprocessors.py)
         NFLCR = 3  # number of flight crew
     else:
         NFLCR = 2
@@ -170,7 +170,11 @@ def compute_systems_weight(vehicle):
             (1. + 0.044 * NFLCR + 0.0015 * NPASS)  # electrical system weight
     DESRNG  = vehicle.flight_envelope.design_range / Units.nmi
     WAVONC  = 15.8 * DESRNG ** 0.1 * NFLCR ** 0.7 * FPAREA ** 0.43  # avionics weight
-    XLP     = 0.6085 * XL * np.arctan(XL / 59.0) ** 1.1  # FLOPS passenger compartment length [ft] (NASA Aviary flops_based geometry)
+    # FLOPS passenger compartment length XLP [ft]: the longest cabin laid out on the fuselage (LOPA; side cabins sit
+    # beside it), else the FLOPS estimate from fuselage length (NASA Aviary flops_based geometry)
+    XLP     = max([cabin.length for cabin in ref_fuselage.cabins], default=0) / Units.ft
+    if XLP == 0:
+        XLP = 0.6085 * XL * np.arctan(XL / 59.0) ** 1.1
     DF      = ref_fuselage.heights.maximum / Units.ft # D stands for depth
     WFURN   = 127 * NFLCR + 112 * NPF + 78 * NPB + 44 * NPE \
                 + 2.6 * XLP * (WF + DF) * NFUSE  # furnishing weight

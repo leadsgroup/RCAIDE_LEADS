@@ -14,7 +14,7 @@ from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_ve
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.compute_fuel_mass import compute_fuel_mass
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.set_vehicle_fuel_mass import set_vehicle_fuel_mass
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.compute_fuel_tank_capacity import compute_fuel_tank_capacity
-from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties_correction_factors   import apply_correction_factors, apply_component_weights
+from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties_correction_factors   import apply_correction_factors
 from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties_report import print_mass_report, write_mass_report   
 from scipy.optimize import brentq
 import numpy as np
@@ -189,8 +189,6 @@ def mass_properties_preprocess_routine(segment, i = 0):
                             
             # Apply correction factors  if any
             apply_correction_factors(analyses)
-            if i == 0:
-                apply_component_weights(analyses)
  
 
         # Fuel the user did not define is computed and capped; prescribed masses are kept and only checked
@@ -370,7 +368,6 @@ def iterate_max_fuel_and_max_zero_fuel(analyses, max_iterations=100):
                         
         # Apply Correction Factors if any
         apply_correction_factors(analyses)
-        apply_component_weights(analyses)
 
         analyses.vehicle.mass_properties.takeoff         = analyses.vehicle.mass_properties.operating_empty + analyses.vehicle.mass_properties.payload + analyses.vehicle.mass_properties.fuel                    
         mew_max_zero_fuel                                = analyses.vehicle.mass_properties.operating_empty + analyses.vehicle.mass_properties.max_payload
@@ -428,8 +425,6 @@ def solve_for_mtow(analyses, weights_analysis, i, max_bracket_expansions=10):
         _ = weights_analysis.evaluate(analyses.vehicle)
         analyses.vehicle.mass_properties.operating_empty = analyses.vehicle.mass_properties.weight_breakdown.empty.total
         apply_correction_factors(analyses)
-        if i == 0:
-            apply_component_weights(analyses)
         oew         = analyses.vehicle.mass_properties.operating_empty
         max_fuel    = analyses.vehicle.mass_properties.max_fuel
         max_payload = analyses.vehicle.mass_properties.max_payload
@@ -464,7 +459,8 @@ def solve_for_mtow(analyses, weights_analysis, i, max_bracket_expansions=10):
             f"(e.g. tank-derived) max_fuel rather than copied from another vehicle."
         )
 
-    mtow_converged = brentq(_mtow_residual, lo, hi, xtol=1.0)
+    # converged to round-off, so a repeated estimate gives the same takeoff weight
+    mtow_converged = brentq(_mtow_residual, lo, hi, xtol=1e-8)
 
     # Final evaluation to leave vehicle in correct state
     _mtow_residual(mtow_converged)

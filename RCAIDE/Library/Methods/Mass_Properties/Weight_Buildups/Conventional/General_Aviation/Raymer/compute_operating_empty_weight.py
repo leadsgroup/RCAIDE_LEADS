@@ -153,6 +153,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
             calculated aircraft weight from correlations created per component of historical aircraft
         
     """     
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     # Unpack inputs
     Nult        = vehicle.flight_envelope.ultimate_load 
     TOW         = vehicle.mass_properties.max_takeoff 
@@ -163,6 +164,9 @@ def compute_operating_empty_weight(vehicle, settings=None):
     V_fuel                      =  0
     V_fuel_int                  =  0
     W_energy_network_cumulative =  0
+    W_engines                   =  0
+    W_batteries                 =  0
+    W_motors                    =  0
     number_of_engines           =  0
  
     for network in vehicle.networks:
@@ -181,14 +185,15 @@ def compute_operating_empty_weight(vehicle, settings=None):
 
         for propulsor in network.propulsors:
             if 'motor' in propulsor:
-                motor_mass = propulsor.motor.mass_properties.mass
-                W_energy_network_cumulative  += motor_mass                
+                W_motors += propulsor.motor.mass_properties.mass
         
         # Fuel network
         W_propulsion = Raymer.compute_propulsion_system_weight(network, settings)      
                 
-        W_energy_network_cumulative = W_propulsion.W_prop
-        number_of_engines           =  W_propulsion.number_of_engines
+        W_engines                  += W_propulsion.W_prop
+        W_batteries                += W_energy_network_total
+        number_of_engines          += W_propulsion.number_of_engines
+    W_energy_network_cumulative = W_engines + W_batteries + W_motors
         
     # Main
     for wing in vehicle.wings:
@@ -260,16 +265,16 @@ def compute_operating_empty_weight(vehicle, settings=None):
                                                      + output.empty.structural.paint + output.empty.structural.nacelle
           
     output.empty.propulsion                   = Data()
-    output.empty.propulsion.total             = W_energy_network_cumulative
-    output.empty.propulsion.engines           = 0
+    output.empty.propulsion.total             = W_energy_network_cumulative + W_systems.W_fuel_system   # the fuel system is booked under propulsion
+    output.empty.propulsion.engines           = W_engines
     output.empty.propulsion.thrust_reversers  = 0
     output.empty.propulsion.miscellaneous     = 0
     output.empty.propulsion.fuel_system       = W_systems.W_fuel_system
     output.empty.propulsion.fuel_tanks        = 0
     output.empty.propulsion.electrical_cabling = 0
     output.empty.propulsion.thermal_management = 0
-    output.empty.propulsion.battery           = 0
-    output.empty.propulsion.motors            = 0
+    output.empty.propulsion.battery           = W_batteries
+    output.empty.propulsion.motors            = W_motors
   
     output.empty.systems                      = Data()
     output.empty.systems.control_systems      = W_systems.W_flight_control
