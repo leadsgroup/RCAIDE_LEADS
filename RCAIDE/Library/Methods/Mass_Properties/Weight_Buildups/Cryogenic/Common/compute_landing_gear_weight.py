@@ -52,6 +52,8 @@ def compute_landing_gear_weight(vehicle):
     DFTE    = 0
     CARBAS  = 0
     WLDG    = (vehicle.mass_properties.max_takeoff - 0.65 * vehicle.mass_properties.max_fuel)/ Units.lbs
+    if vehicle.mass_properties.max_landing is not None:   # FLOPS WLDG input: the design landing weight when given
+        WLDG = vehicle.mass_properties.max_landing / Units.lbs
 
     l_f =  0
     w_f =  0

@@ -71,6 +71,8 @@ def compute_landing_gear_weight(vehicle):
     
     DESRNG  = vehicle.flight_envelope.design_range / Units.nmi  # Design range in nautical miles
     WLDG    = vehicle.mass_properties.max_takeoff / Units.lbs * (1 - RFACT * DESRNG)
+    if vehicle.mass_properties.max_landing is not None:   # FLOPS WLDG input: the design landing weight when given
+        WLDG = vehicle.mass_properties.max_landing / Units.lbs
      
     l_f =  0
     w_f =  0
