@@ -98,6 +98,12 @@ def apply_correction_factors(analyses):
                                 propulsor.nacelle.mass_properties.mass *= factor
             elif group == 'propulsion' and item in ['engines', 'thrust_reversers', 'miscellaneous']:
                 engine_group_change += change
+            elif group == 'propulsion' and item == 'fuel_system':   # carried by the integral and non-integral tanks
+                Fuel_Tanks = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks
+                for network in vehicle.networks:
+                    for source in network.sources:
+                        if isinstance(source, Fuel_Tanks.Fuel_Tank) and not isinstance(source, Fuel_Tanks.Cryogenic_Tank) and not isinstance(source, Fuel_Tanks.Pressurized_Tank):
+                            source.mass_properties.mass *= factor
 
     estimated_engine_mass = sum(propulsor.mass_properties.mass for propulsor in estimated_engines)
     if estimated_engine_mass > 0:

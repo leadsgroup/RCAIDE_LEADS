@@ -77,6 +77,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     # propulsion of the whole vehicle, computed once over every network: engines, thrust reversers, starters,
     # controls, fuel system and nacelles; each estimated propulsor gets its own engine group as its mass
     W_propulsion                         = FLOPS.compute_propulsion_system_weight(vehicle, settings)
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_fuel_system_weight(vehicle, W_propulsion.W_fuel_system)
     W_energy_network.W_engine            = W_propulsion.W_engine
     W_energy_network.W_thrust_reverser   = W_propulsion.W_thrust_reverser
     W_energy_network.W_engine_controls   = W_propulsion.W_engine_controls
