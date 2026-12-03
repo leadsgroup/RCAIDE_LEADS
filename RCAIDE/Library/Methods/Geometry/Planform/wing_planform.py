@@ -61,6 +61,9 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
     N/A
     """ 
     sym  = wing.xz_plane_symmetric
+    span_fractions = np.array([segment.percent_span_location for segment in wing.segments])
+    if len(span_fractions) > 1 and (np.any(np.diff(span_fractions) < 0) or span_fractions[0] < 0 or span_fractions[-1] > 1):
+        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location between 0 and 1")
     if len(wing.segments) > 1: 
         # Unpack
         RC       = wing.chords.root
@@ -333,6 +336,10 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
     bw             = wing.spans.projected
     for cs in wing.control_surfaces:
         start, end = cs.span_fraction_start, cs.span_fraction_end
+        if not 0 <= start <= end <= 1:
+            raise ValueError(f"control surface {cs.tag} of {wing.tag} needs 0 <= span_fraction_start <= span_fraction_end <= 1")
+        if isinstance(cs, RCAIDE.Library.Components.Wings.Control_Surfaces.Flap) and cs.configuration_type not in ['plain', 'split', 'fowler', 'single_slotted', 'double_slotted', 'triple_slotted']:
+            raise ValueError(f"flap {cs.tag} of {wing.tag} has an unknown configuration_type '{cs.configuration_type}'")
         eta        = np.concatenate([[start], span_locations[(span_locations > start) & (span_locations < end)], [end]])
         chord      = np.interp(eta, span_locations, segment_chords)
         cs.span       = (end - start) * bw
