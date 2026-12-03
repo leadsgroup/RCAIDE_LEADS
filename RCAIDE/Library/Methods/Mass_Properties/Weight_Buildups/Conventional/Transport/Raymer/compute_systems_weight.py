@@ -97,7 +97,7 @@ def compute_systems_weight(vehicle):
     fuse_h         = ref_fuselage.heights.maximum / Units.ft   
     cargo_weight   = vehicle.mass_properties.payload / Units.lbs
     
-    if num_pax >= 150:
+    if num_pax > 150:   # FLOPS: three flight crew above 150 passengers (Aviary preprocessors.py)
         flight_crew = 3 # number of flight crew
     else:
         flight_crew = 2
