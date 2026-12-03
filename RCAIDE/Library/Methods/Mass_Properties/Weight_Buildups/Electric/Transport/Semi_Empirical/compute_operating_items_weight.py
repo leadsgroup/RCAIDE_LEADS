@@ -62,12 +62,12 @@ def compute_operating_items_weight(vehicle):
     NPE  = vehicle.number_of_economy_class_seats   
 
     DESRNG          = vehicle.flight_envelope.design_range / Units.nmi
-    VMAX            = vehicle.flight_envelope.design_mach_number   
+    VMAX            = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
             
     WSRV        = (5.164 * NPF + 3.846 * NPB + 2.529 * NPE) * (DESRNG / VMAX) ** 0.225  # passenger service weight
 
     NPASS = vehicle.number_of_seats or vehicle.number_of_passengers
-    if NPASS >= 150:
+    if NPASS > 150:   # FLOPS: three flight crew and galley crew above 150 passengers (Aviary preprocessors.py)
         NFLCR = 3  # number of flight crew
         NGALC = 1 + np.floor(NPASS / 250.)  # number of galley crew
     else:

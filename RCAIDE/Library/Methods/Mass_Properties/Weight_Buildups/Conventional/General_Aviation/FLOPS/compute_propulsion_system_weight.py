@@ -17,7 +17,7 @@ import  numpy as  np
 # ----------------------------------------------------------------------------------------------------------------------
 #  Propulsion Systems Weight 
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_propulsion_system_weight(vehicle,network,settings):
+def compute_propulsion_system_weight(vehicle, settings):
     """
     Calculate the weight of the complete propulsion system using FLOPS methodology.
 
@@ -30,8 +30,8 @@ def compute_propulsion_system_weight(vehicle,network,settings):
             - design_mach_number : float
                 Design cruise Mach number 
                 Maximum zero fuel weight [kg]
-    network : RCAIDE.Network()
-        Network data structure
+    settings : Data()
+        Weights analysis settings
 
     Returns
     -------
@@ -66,29 +66,44 @@ def compute_propulsion_system_weight(vehicle,network,settings):
         * Piston engines have no thrust reversers, engine controls, or starters
         * All engines of same type are identical
         * All nacelles are identical
+        * Computed once for the whole vehicle; each estimated engine gets its own engine group as its mass
     """
      
+    Propulsors = RCAIDE.Library.Components.Powertrain.Propulsors
     JNENG  =  0 
     PNENG  =  0
+    JNENG_user = 0  # turbine engines whose mass is given by the user
     WENG   = 0.0
     WTHR   = 0.0
     WEC    = 0.0
     WSTART = 0.0
     WNAC   = 0.0
     number_of_tanks =  0
-    ref_nacelle =  None
+    ref_nacelle     = None
+    ref_turbine     = None  # the last turbine engine, which sets the thrust of the reverser, starter and controls estimates
+    engine_weights  = []    # (propulsor, its engine weight, turbine or not, user-given or not)
     for network in  vehicle.networks:
         for propulsor in network.propulsors:
-            if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or\
-               isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet) or \
-               isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turboprop): 
-                WENG          += compute_turbine_engine_weight(vehicle,propulsor)
+            user_mass = propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag
+            if isinstance(propulsor, Propulsors.Turbofan) or isinstance(propulsor, Propulsors.Turbojet) or isinstance(propulsor, Propulsors.Turboprop): 
+                if user_mass:  # a user-given mass
+                    W_engine    = propulsor.mass_properties.mass
+                    JNENG_user += 1
+                else:
+                    W_engine    = compute_turbine_engine_weight(vehicle,propulsor)
+                WENG   += W_engine
                 JNENG  += 1 
+                ref_turbine = propulsor
+                engine_weights.append([propulsor, W_engine, True, user_mass])
 
-            if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Internal_Combustion_Engine) or\
-               isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Constant_Speed_Internal_Combustion_Engine):
-                WENG          += compute_piston_engine_weight(propulsor)
+            if isinstance(propulsor, Propulsors.Internal_Combustion_Engine) or isinstance(propulsor, Propulsors.Constant_Speed_Internal_Combustion_Engine):
+                if user_mass:  # a user-given mass
+                    W_engine = propulsor.mass_properties.mass
+                else:
+                    W_engine = compute_piston_engine_weight(propulsor)
+                WENG   += W_engine
                 PNENG  += 1
+                engine_weights.append([propulsor, W_engine, False, user_mass])
             
             if propulsor.nacelle !=  None:                    
                 ref_nacelle =  propulsor.nacelle                   
@@ -97,16 +112,25 @@ def compute_propulsion_system_weight(vehicle,network,settings):
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):      
                 number_of_tanks +=  1
     
-    # nacelle weight
-    if ref_nacelle != None: 
-        WNAC = compute_nacelle_weight(propulsor,ref_nacelle,JNENG)
+    if ref_turbine != None:
+        # nacelle weight
+        if ref_nacelle != None: 
+            WNAC = compute_nacelle_weight(ref_turbine,ref_nacelle,JNENG)
+            
+        # thrust reverser weight 
+        WTHR = compute_thrust_reverser_weight(ref_turbine,JNENG)
         
-    # thrust reverser weight 
-    WTHR = compute_thrust_reverser_weight(propulsor,JNENG)
-    
-    # engine starter and controls weight
-    if ref_nacelle != None: 
-        WEC, WSTART = compute_misc_propulsion_system_weight(vehicle,propulsor,ref_nacelle,JNENG )
+        # engine starter and controls weight
+        if ref_nacelle != None: 
+            WEC, WSTART = compute_misc_propulsion_system_weight(vehicle,ref_turbine,ref_nacelle,JNENG )
+
+    # an engine mass given on the propulsor (engine, thrust reverser, starter and engine controls of one engine, as
+    # RCAIDE reports it, with the propeller for a propeller engine) replaces those FLOPS estimates for that engine;
+    # the nacelle and fuel system stay FLOPS
+    if JNENG_user > 0:
+        WTHR   = WTHR * (JNENG - JNENG_user) / JNENG
+        WEC    = WEC * (JNENG - JNENG_user) / JNENG
+        WSTART = WSTART * (JNENG - JNENG_user) / JNENG
     
     # total number of engines 
     NENG = JNENG + PNENG
@@ -117,19 +141,31 @@ def compute_propulsion_system_weight(vehicle,network,settings):
     output                      = Data()
     output.W_prop               = WENG + WFSYS + WTHR + WSTART + WEC
     output.W_thrust_reverser    = WTHR
-    output.W_starter            = WSTART*JNENG
-    output.W_engine_controls    = WEC*JNENG
+    output.W_starter            = WSTART   # already for all engines (compute_misc_propulsion_system_weight)
+    output.W_engine_controls    = WEC
     output.W_fuel_system        = WFSYS
     output.W_nacelle            = WNAC
     output.W_engine             = WENG
     output.number_of_engines    = NENG 
     output.number_of_fuel_tanks = number_of_tanks
 
-    # append nacelle weight to object: 
-    for network in  vehicle.networks:
-        for propulsor in network.propulsors:
-            if propulsor.nacelle != None:
-                propulsor.nacelle.mass_properties.mass = WNAC    
+    # each estimated engine gets its own engine group: a piston engine its engine, a turbine its engine and its share
+    # of the reverser, starter and controls of the estimated turbines
+    JNENG_estimated = JNENG - JNENG_user
+    for propulsor, W_engine, turbine, user_mass in engine_weights:
+        if not user_mass:
+            if turbine:
+                propulsor.mass_properties.mass = (W_engine * JNENG_estimated + WTHR + WSTART + WEC) / JNENG_estimated
+            else:
+                propulsor.mass_properties.mass = W_engine
+            propulsor.mass_properties.calculated_flag = True
+
+    # nacelle weight shared over the engines
+    if NENG > 0:
+        for network in  vehicle.networks:
+            for propulsor in network.propulsors:
+                if propulsor.nacelle != None:
+                    propulsor.nacelle.mass_properties.mass = WNAC / NENG
     return output
 
 def compute_piston_engine_weight(ref_propulsor):
@@ -367,7 +403,7 @@ def compute_misc_propulsion_system_weight(vehicle,ref_propulsor,ref_nacelle,NENG
     THRUST  = ref_propulsor.sealevel_static_thrust * 1 / Units.lbf
     WEC     = 0.26 * NENG * THRUST ** 0.5
     FNAC    = ref_nacelle.diameter / Units.ft
-    VMAX    = vehicle.flight_envelope.design_mach_number
+    VMAX    = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     WSTART  = 11.0 * NENG * VMAX ** 0.32 * FNAC ** 1.6
     return WEC * Units.lbs, WSTART * Units.lbs
 

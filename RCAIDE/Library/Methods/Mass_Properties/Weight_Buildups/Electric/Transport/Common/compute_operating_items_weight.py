@@ -68,7 +68,7 @@ def compute_operating_items_weight(vehicle):
     else:
         operitems_wt = 28.0 * num_seats * Units.lb
 
-    if num_seats >= 150:
+    if num_seats > 150:   # FLOPS: three flight crew above 150 passengers (Aviary preprocessors.py)
         flight_crew = 3  # FLOPS: NFLCR
     else:
         flight_crew = 2

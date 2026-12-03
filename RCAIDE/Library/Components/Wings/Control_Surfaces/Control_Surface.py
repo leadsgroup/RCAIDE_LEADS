@@ -38,7 +38,14 @@ class Control_Surface(Component):
         
     chord_fraction : float
         Fraction of wing chord occupied by control surface, defaults to 0.0
-        
+
+    root_chord, tip_chord : float
+        Control surface chord at its inboard and outboard ends in meters, set by wing_planform, defaults to 0.0
+
+    area : float
+        Surface area of the control surface in square meters, set by wing_planform; for a slotted flap it includes
+        the elements nested under the wing, defaults to 0.0
+
     sign_duplicate : float
         Sign convention for duplicate control surface deflection (1.0 or -1.0), 
         defaults to 1.0
@@ -102,6 +109,9 @@ class Control_Surface(Component):
         """
         self.tag                   = 'control_surface' 
         self.span                  = 0.0
+        self.root_chord            = 0.0
+        self.tip_chord             = 0.0
+        self.area                  = 0.0
         self.span_fraction_start   = 0.0
         self.span_fraction_end     = 0.0 
         self.hinge_fraction        = 0.0

@@ -536,7 +536,7 @@ def vehicle_setup():
     turbofan                                       = RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan() 
     turbofan.tag                                   = 'propulsor_1'
     turbofan.identical_propulsors                  = True
-    turbofan.origin                                = [[14.8, 4.86,-1.1]] 
+    turbofan.origin                                = [[14.8, 4.83,-1.1]]   # engine centerline 15 ft 10 in from the fuselage centerline (APM D6-58325-7 Rev C, 2.2.6)
     turbofan.length                                = 2.71     
     turbofan.bypass_ratio                          = 5.4          
     turbofan.diameter                              = 1.5494
@@ -635,7 +635,7 @@ def vehicle_setup():
     nacelle.length                              = 2.71
     nacelle.tag                                 = 'nacelle_1'
     nacelle.inlet_diameter                      = 2.0
-    nacelle.origin                              = [[13.8,4.38,-1.5]] 
+    nacelle.origin                              = [[13.8,4.83,-1.5]] 
     nacelle.areas.wetted                        = 1.1*np.pi*nacelle.diameter*nacelle.length 
     nacelle_airfoil                             = RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil()
     nacelle_airfoil.NACA_4_Series_code          = '2410'
@@ -650,8 +650,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------   
     turbofan_2                                  = deepcopy(turbofan) 
     turbofan_2.tag                              = 'propulsor_2' 
-    turbofan_2.origin                           = [[14.8,-4.38,-1.1]]   
-    turbofan_2.nacelle.origin                   = [[13.8,-4.38,-1.5]]
+    turbofan_2.origin                           = [[14.8,-4.83,-1.1]]   
+    turbofan_2.nacelle.origin                   = [[13.8,-4.83,-1.5]]
          
     # append propulsor to network
     net.propulsors.append(turbofan_2)
