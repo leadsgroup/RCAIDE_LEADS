@@ -117,6 +117,9 @@ def compute_propulsion_system_weight(vehicle,network, settings):
 
     NENG            =  0 
     WENG            =  0
+    NENG_user       =  0  # engines whose mass is given by the user
+    WENG_user       =  0  # their given masses
+    WENG_estimated  =  0  # Raymer dry weight of the other engines
     number_of_tanks =  0
     ref_nacelle     = None
     for network in  vehicle.networks:
@@ -125,13 +128,20 @@ def compute_propulsion_system_weight(vehicle,network, settings):
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank): 
                 number_of_tanks +=  1
         for propulsor in network.propulsors:
+            W_dry = None
             if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or  isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet): 
-                NENG  += 1
                 BPR    =  propulsor.bypass_ratio
-                WENG   += 0.084 *  (propulsor.sealevel_static_thrust/Units.lbf)**1.1 * np.exp(-0.045*BPR) * Units.lbs # Raymer 3rd Edition eq. 10.4 
+                W_dry  = 0.084 *  (propulsor.sealevel_static_thrust/Units.lbf)**1.1 * np.exp(-0.045*BPR) * Units.lbs # Raymer 3rd Edition eq. 10.4 
             if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turboprop):
+                W_dry  =  0.1448/(9.81)*(propulsor.sealevel_static_thrust/2)**1.1*np.e**(-0.045*5) 
+            if W_dry is not None:
                 NENG  += 1
-                WENG   +=  0.1448/(9.81)*(propulsor.sealevel_static_thrust/2)**1.1*np.e**(-0.045*5) 
+                WENG  += W_dry
+                if propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag:  # a user-given mass
+                    NENG_user += 1
+                    WENG_user += propulsor.mass_properties.mass
+                else:
+                    WENG_estimated += W_dry
             if propulsor.nacelle != None:
                 ref_nacelle =  propulsor.nacelle 
                     
@@ -141,6 +151,12 @@ def compute_propulsion_system_weight(vehicle,network, settings):
         WNAC = compute_nacelle_weight(vehicle,ref_nacelle, NENG, WENG)
     WEC, WSTART     = compute_misc_engine_weight(vehicle,NENG, WENG)
     WTHR            = 0
+    # an engine mass given on the propulsor (engine, starter and engine controls of one engine, as RCAIDE reports it)
+    # replaces those Raymer estimates for that engine; the nacelle and fuel system stay Raymer
+    if NENG_user > 0:
+        WEC    = WEC * (NENG - NENG_user) / NENG
+        WSTART = WSTART * (NENG - NENG_user) / NENG
+        WENG   = WENG_estimated + WENG_user
     WPRO            = WENG + WFSYS + WEC + WSTART + WTHR
 
     output                      = Data()

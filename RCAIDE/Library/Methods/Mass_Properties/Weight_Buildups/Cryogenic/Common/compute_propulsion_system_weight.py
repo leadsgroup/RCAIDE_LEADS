@@ -49,6 +49,8 @@ def compute_propulsion_system_weight(vehicle,ref_propulsor, settings):
                 -.length: length of complete engine assembly                    [meters]
             ref_propulsor.
                 -.sealevel_static_thrust: thrust at sea level                   [N]
+                -.mass_properties.mass: engine, thrust reverser, starter and controls of one engine when given
+                                        by the user (calculated_flag False)                       [kg]
 
 
         Outputs:
@@ -91,6 +93,10 @@ def compute_propulsion_system_weight(vehicle,ref_propulsor, settings):
     if ref_nacelle is not None:
         WEC, WSTART = compute_misc_propulsion_system_weight(vehicle,ref_propulsor,ref_nacelle,NENG)
     WTHR            = compute_thrust_reverser_weight(ref_propulsor,NENG)
+    # an engine mass given on the propulsor (engine, thrust reverser, starter and engine controls of one engine, as
+    # RCAIDE reports it) replaces those FLOPS estimates; the nacelle and fuel system stay as computed
+    if NENG > 0 and ref_propulsor.mass_properties.mass > 0 and not ref_propulsor.mass_properties.calculated_flag:
+        WENG, WTHR, WSTART, WEC = ref_propulsor.mass_properties.mass, 0.0, 0.0, 0.0
     WPRO            = NENG * WENG + WTANK + WLINE + WPUMP + WFC + WEC + WSTART + WTHR # Nacelle weight is not included in the propulsion system weight. it is included in the structural weight.
 
     output                      = Data()

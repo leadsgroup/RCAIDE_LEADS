@@ -86,8 +86,10 @@ def compute_operating_empty_weight(vehicle, settings=None):
         number_of_tanks                     += W_propulsion.number_of_fuel_tanks 
 
         for propulsor in network.propulsors:
-            propulsor.mass_properties.mass = (W_propulsion.W_engine + W_propulsion.W_thrust_reverser + W_propulsion.W_starter \
-                                            + W_propulsion.W_engine_controls) / W_propulsion.number_of_engines
+            if propulsor.mass_properties.mass == 0 or propulsor.mass_properties.calculated_flag:  # a user-given mass is kept
+                propulsor.mass_properties.mass = (W_propulsion.W_engine + W_propulsion.W_thrust_reverser + W_propulsion.W_starter \
+                                                + W_propulsion.W_engine_controls) / W_propulsion.number_of_engines
+                propulsor.mass_properties.calculated_flag = True
             propulsor.nacelle.mass_properties.mass = W_propulsion.W_nacelle / W_propulsion.number_of_engines
 
     W_energy_network_cumulative += W_energy_network_total

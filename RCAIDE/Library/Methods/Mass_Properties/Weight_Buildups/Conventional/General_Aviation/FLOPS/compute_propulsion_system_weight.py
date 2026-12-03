@@ -70,6 +70,7 @@ def compute_propulsion_system_weight(vehicle,network,settings):
      
     JNENG  =  0 
     PNENG  =  0
+    JNENG_user = 0  # turbine engines whose mass is given by the user
     WENG   = 0.0
     WTHR   = 0.0
     WEC    = 0.0
@@ -82,12 +83,19 @@ def compute_propulsion_system_weight(vehicle,network,settings):
             if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or\
                isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet) or \
                isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turboprop): 
-                WENG          += compute_turbine_engine_weight(vehicle,propulsor)
+                if propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag:  # a user-given mass
+                    WENG       += propulsor.mass_properties.mass
+                    JNENG_user += 1
+                else:
+                    WENG       += compute_turbine_engine_weight(vehicle,propulsor)
                 JNENG  += 1 
 
             if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Internal_Combustion_Engine) or\
                isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Constant_Speed_Internal_Combustion_Engine):
-                WENG          += compute_piston_engine_weight(propulsor)
+                if propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag:  # a user-given mass
+                    WENG       += propulsor.mass_properties.mass
+                else:
+                    WENG       += compute_piston_engine_weight(propulsor)
                 PNENG  += 1
             
             if propulsor.nacelle !=  None:                    
@@ -107,6 +115,14 @@ def compute_propulsion_system_weight(vehicle,network,settings):
     # engine starter and controls weight
     if ref_nacelle != None: 
         WEC, WSTART = compute_misc_propulsion_system_weight(vehicle,propulsor,ref_nacelle,JNENG )
+
+    # an engine mass given on the propulsor (engine, thrust reverser, starter and engine controls of one engine, as
+    # RCAIDE reports it, with the propeller for a propeller engine) replaces those FLOPS estimates for that engine;
+    # the nacelle and fuel system stay FLOPS
+    if JNENG_user > 0:
+        WTHR   = WTHR * (JNENG - JNENG_user) / JNENG
+        WEC    = WEC * (JNENG - JNENG_user) / JNENG
+        WSTART = WSTART * (JNENG - JNENG_user) / JNENG
     
     # total number of engines 
     NENG = JNENG + PNENG
