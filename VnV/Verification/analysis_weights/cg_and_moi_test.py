@@ -120,10 +120,10 @@ def BWB_Test():
     print('BWB  OEW CG Mass Percentage: ' + str(mission_vehicle.mass_properties.OEW_CG_mass_percentage) + ' %')
     print('BWB  Moment of Inertia')
     print(computed_moi)
-    truth_OEW_CG_mass_percentage = 100.76
-    truth_moi = np.array([[1178624.9384380195, 57573.518201039005, -142061.25896003222],
-                          [57573.518201039005, 3355864.331287301, 11634.746416897728],
-                          [-142061.25896003222, 11634.746416897728, 4310289.110110592]])
+    truth_OEW_CG_mass_percentage = 100.0
+    truth_moi = np.array([[1103885.3596780477, 54055.526582375634, -142914.7317007475],
+                          [54055.526582375634, 3319896.254071639, 11488.43589595783],
+                          [-142914.7317007475, 11488.43589595783, 4200205.91053572]])
 
     error_moi = abs((computed_moi - truth_moi) / truth_moi)
     assert np.all(error_moi < 1e-2),\
@@ -157,10 +157,10 @@ def Transport_Aircraft_Test():
     print('Transport Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 99.46
-    truth_moi  = np.array([[12608684.349565869, -10713.197935158481, -1363517.3443781016],
-                           [-10713.197935158481, 31748190.178547211, 88720.793429483601],
-                           [-1363517.3443781016, 88720.793429483601, 40113755.985886320]])
+    truth_OEW_CG_mass_percentage = 100.0
+    truth_moi  = np.array([[12700110.930636968, -6155.1715851182526, -1651774.5121937557],
+                           [-6155.1715851182526, 33282912.165901463, 90869.359250178095],
+                           [-1651774.5121937557, 90869.359250178095, 41557156.196378581]])
 
     error_moi = abs((MOI - truth_moi) / np.where(truth_moi != 0, truth_moi, 1))
     assert np.all(error_moi < 1e-6),\
@@ -195,10 +195,10 @@ def General_Aviation_Test():
     print('GA Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 98.83
-    truth_moi  = np.array([[1673.3263273156592, -9.10346811421294e-15, -50.21258015442855],
-                           [-9.10346811421294e-15,3390.339665013296, -3.588447395482367e-15],
-                           [-50.21258015442855, -3.588447395482367e-15, 4403.743245910043]])
+    truth_OEW_CG_mass_percentage = 100.0
+    truth_moi  = np.array([[1518.9336807893123, -9.1034681142129392e-15, -36.514751340452804],
+                           [-9.1034681142129392e-15, 3429.4760052493639, -3.5884473954823670e-15],
+                           [-36.514751340452804, -3.5884473954823670e-15, 4291.8054177361319]])
 
     error_moi = abs(MOI - truth_moi)
     assert np.all(error_moi < 1e-5),\
@@ -230,10 +230,10 @@ def EVTOL_Aircraft_Test(update_regression_values):
     print('EVTOL Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 87.27
-    truth_moi  = np.array([[9754.199745833937, -581.1402882111747, -1057.7065266148538],
-                           [-581.1402882111747, 9590.353939483353, -83.36248879001637],
-                           [-1057.7065266148538, -83.36248879001637, 17612.2915494917]])
+    truth_OEW_CG_mass_percentage = 92.12
+    truth_moi  = np.array([[9763.00847761, -580.57189961, -1054.96629341],
+                           [-580.57189961, 9618.80236774, -83.51249155],
+                           [-1054.96629341, -83.51249155, 17641.42151956]])
 
     error_moi = abs((MOI - truth_moi) / truth_moi)
     assert np.all(error_moi < 5e-2),\

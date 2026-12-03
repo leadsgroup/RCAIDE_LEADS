@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Mass_Properties/Weight_Buildups/Convetional/BWB/FLOPS/compute_main_wing_weight.py
+# RCAIDE/Library/Methods/Mass_Properties/Weight_Buildups/Conventional/BWB/FLOPS/compute_bwb_wing_weight.py
 # 
 # 
 # Created:  Sep 2024, M. Clarke
@@ -10,16 +10,16 @@
 # RCAIDE
 import  RCAIDE 
 from RCAIDE.Framework.Core    import Units
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 
 # python imports 
 import  numpy as  np
-import  copy 
  
 # ----------------------------------------------------------------------------------------------------------------------
 # Main Wing Weight 
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wings):
-    """ Calculate the wing weight based on the flops method. The wing weight consists of:
+def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wings, number_of_integration_stations=50):
+    """ Calculate the wing weight of a blended wing body based on the flops method. The wing weight consists of:
         - Total Wing Shear Material and Control Surface Weight
         - Total Wing Miscellaneous Items Weight
         - Total Wing Bending Material Weight
@@ -29,34 +29,31 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
             Gloved wing area is 0
             Load between multiple main wings is distributed equally
             Wing sweep is fixed
+            Detailed wing: the outer wing starts at the outermost fuselage segment (the cabin side) and each
+            segment's quarter chord sweep is the load path sweep of the panel outboard of it
 
         Source:
             The Flight Optimization System Weight Estimation Method
+            Detailed wing: NASA Aviary, aviary/subsystems/mass/flops_based/wing_detailed.py (BWBDetailedWingBendingFact),
+            outboard load fraction from aviary/subsystems/geometry/flops_based/wing_detailed_bwb.py (BWBWingPrelim)
 
        Inputs:
             vehicle - data dictionary with vehicle properties                   [dimensionless]
-                -.reference_area: wing surface area                             [m^2]
                 -.mass_properties.max_takeoff: MTOW                             [kilograms]
                 -.flight_envelope.ultimate_load: ultimate load factor (default: 3.75)
-                -.systems.accessories: type of aircraft (short-range, commuter
-                                                        medium-range, long-range,
-                                                        sst, cargo)
-                -.fuselages.fuselage.width: width of the fuselage               [m]
-             -wing: data dictionary with wing properties
+                -.wings[wing.tag]: the full blended wing body, used by the detailed wing
+                -.networks: wing mounted engines and their origins
+             -wing: data dictionary with wing properties (the outer wing representation for the simple method)
                     -.taper: taper ratio
-                    -.sweeps.quarter_chord: quarter chord sweep angle           [deg]
+                    -.sweeps.quarter_chord: quarter chord sweep angle           [rad]
                     -.thickness_to_chord: thickness to chord
                     -.spans.projected: wing span                                [m]
                     -.chords.root: root chord                                   [m]
-                    -.tip.root: tip chord                                       [m]
-                    -.twists.root: twist of wing at root                        [deg]
-                    -.twists.tip: twist of wing at tip                          [deg]
-                    -.flap_ratio: flap surface area over wing surface area
-                 -.networks: data dictionary containing all propulsion properties
-                    -.number_of_engines: number of engines
-                    -.sealevel_static_thrust: thrust at sea level               [N]
+                    -.segments: spanwise segments, fuselage segments first
+                    -.control_surfaces: movable surfaces, each with its area (wing_planform)
             WPOD - weight of engine pod including the nacelle                   [kilograms]
-            fidelity   - "simple" or "complex" depending on the wing weight method chosen
+            fidelity   - "Simple" or "Complex" depending on the wing weight method chosen
+            number_of_integration_stations - spanwise stations of the detailed wing (Aviary default 50)
 
        Outputs:
             WWING - wing weight                                          [kilograms]
@@ -64,6 +61,9 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
         Properties Used:
             N/A
     """
+    # the full blended wing body; the operating empty weight passes an outer wing representation with the same tag
+    bwb_wing = vehicle.wings[wing.tag] if wing.tag in vehicle.wings else wing
+
     SW          = wing.areas.reference / (Units.ft ** 2)  # Reference wing area, ft^2
     GLOV        = 0 
     SX          = SW - GLOV  # Wing trapezoidal area
@@ -98,14 +98,16 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
                         
     DG              = vehicle.mass_properties.max_takeoff / Units.lbs  # Design gross weight in lb
 
-
-   
     NFUSE = 0
+    for vehicle_wing in vehicle.wings:
+        if isinstance(vehicle_wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
+            NFUSE += 1
+
+    PCTL = 1 / num_main_wings  # Fraction of load carried by this wing
+
+    if fidelity not in ['Simple', 'Complex']:
+        raise ValueError(f"FLOPS wing weight fidelity is 'Simple' or 'Complex', not '{fidelity}'")
     if fidelity   == 'Simple': 
-        for wing in  vehicle.wings:
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                NFUSE   += 1
-                
         EMS  = 1 - 0.25 * FSTRT  # Wing strut bracing factor
         TLAM = np.tan(wing.sweeps.quarter_chord) \
                - 2 * (1 - TR) / (AR * (1 + TR))  # Tangent of the 3/4 chord sweep angle
@@ -117,131 +119,90 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
         TCA  = wing.thickness_to_chord
         BT   = 0.215 * (0.37 + 0.7 * TR) * (SPAN ** 2 / SW) ** EMS / (CAYL * TCA)  # Bending factor
         CAYE = 1 - 0.03 * NEW
+        W3_area = SW  # miscellaneous items area
 
     else:
-        NSD             = 500
-        N2              = int(NEW / 2) 
-        for wing in  vehicle.wings:
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                NFUSE   += 1
-            width = 0
-            for segment in wing.segments:
-                if isinstance(segment, RCAIDE.Library.Components.Wings.Segments.Blended_Wing_Body_Fuselage_Segment):
-                    width    += segment.percent_span_location * wing.spans.projected  / Units.ft     
+        # FLOPS BWB detailed wing (Aviary BWBDetailedWingBendingFact, elliptical load): bending material and engine
+        # inertia relief integrated over the outer wing, from the cabin side to the tip, eta = y / full semispan
+        SPAN     = bwb_wing.spans.projected / Units.ft
+        SEMISPAN = SPAN / 2
+        SX       = bwb_wing.areas.reference / (Units.ft ** 2)  # control surfaces are taken on the full wing
 
-        ETA, C, T, SWP  = generate_wing_stations(width, copy.deepcopy(wing))
-        NS, Y           = generate_int_stations(NSD, ETA)
-        EETA            = get_spanwise_engine(vehicle.networks,SEMISPAN)
-        P0              = calculate_load(ETA[-1])
-        ASW             = 0
-        EM              = 0
-        EL              = 0
-        C0              = C[-1]
-        S               = 0
-        EEL             = 0
-        EEM             = 0
-        EA0             = 0
-        EW              = 0
-        
-        
-        # Replaced FOR LOOP
-        # Reverse Order
-        Y  = np.flip(Y)
-        
-        # DY distance
-        DY = np.diff(Y)
-        
-        # Trim the vectors away from the tip and center
-        Y  = Y[1:-2]
-        DY = -DY[0:-2]
-        
-        # Get normalized pressure loading across the wing
-        P1     = calculate_load(Y)
-        P0     = np.zeros_like(P1)
-        P0[1:] = P1[0:-1]
-        
-        # Get local chord length
-        C1     = np.interp(Y, ETA, C)
-        C0     = np.zeros_like(C1)
-        C0[0]  = C[-1]
-        C0[1:] = C1[0:-1]
-        
-        # Calculate local pressure load and moments (DELP and DELM)
-        T1   = np.interp(Y, ETA, T)
-        SWP1 = find_sweep(Y,ETA,SWP)
-        DELP = DY / 6 * (C0 * (2 * P0 + P1) + C1 * (2 * P1 + P0))
-        DELM = DY ** 2 * (C0 * (3.0 * P0 + P1) + C1 * (P1 + P0)) / 12.
-        
-        # Sum loads
-        EL     = np.zeros_like(DELP) 
-        EL[1:] = np.cumsum(DELP[0:-1])
-        
-        # Sum moments
-        EM     = np.cumsum((DELM + DY * EL) * 1 / np.cos(SWP1))
-        
-        # Calculate required bending material area
-        BMA1     = EM * 1 / np.cos(SWP1) * 1 / (C1 * T1)
-        
-        BMA0     = np.zeros_like(BMA1)
-        BMA0[1:] = BMA1[0:-1]
-        
-        # Compute segment values
-        ASW  = np.cumsum((DY + 2 * Y) * DY * SWP1)
-        PM   = np.cumsum((BMA0 + BMA1) * DY / 2.)
-        S    = np.cumsum((C0 + C1) * DY / 2.)
+        # outer wing stations: the outermost fuselage segment (the cabin side) and every segment outboard of it
+        segments = list(bwb_wing.segments.values())
+        root     = 0
+        for i in range(len(segments)):
+            if isinstance(segments[i], RCAIDE.Library.Components.Wings.Segments.Blended_Wing_Body_Fuselage_Segment):
+                root = i
+        stations = []
+        for segment in segments[root:]:
+            if len(stations) > 0 and segment.percent_span_location <= stations[-1].percent_span_location:
+                stations[-1] = segment  # a wing segment at the cabin side replaces the fuselage segment there
+            else:
+                stations.append(segment)
+        eta      = np.array([segment.percent_span_location for segment in stations])
+        chord    = np.array([segment.root_chord_percent for segment in stations]) * bwb_wing.chords.root / Units.ft / SEMISPAN
+        t_c      = np.array([segment.thickness_to_chord if segment.thickness_to_chord > 0 else bwb_wing.thickness_to_chord
+                             for segment in stations])
+        sweep    = np.array([segment.sweeps.quarter_chord for segment in stations[:-1]])  # load path sweep of each panel
 
+        # integration stations: about the same spacing in every panel, the tip included
+        stations_per_panel     = np.floor(np.abs(np.diff(eta) / ((eta[-1] - eta[0]) / number_of_integration_stations) + 0.5)).astype(int)
+        stations_per_panel[-1] += 1
+        Y   = np.concatenate([np.linspace(eta[i], eta[i + 1], stations_per_panel[i], endpoint=(i == len(eta) - 2))
+                              for i in range(len(eta) - 1)])
+        SWP = np.concatenate([sweep[i] * np.ones(stations_per_panel[i]) for i in range(len(eta) - 1)])
+        DY  = np.diff(Y)
+        C   = np.interp(Y, eta, chord)
+        T   = np.interp(Y, eta, t_c)
+        P   = np.sqrt(1. - Y ** 2)
 
-        # Adjust for engine loads
-        if N2>0: # If there are engines
-            EEL   = np.zeros_like(Y)
-            DELM2 = np.zeros_like(Y)
-            
-            # Do a for loop over engine stations
-            for ii in range(len(EETA)):
-                # Find the station closest to the engine but inboard
-                distances              = EETA[ii]-Y
-                distances[distances<0] = np.inf
-                distance               = np.min(distances)
-                loc                    = np.argmin(distances)
-                DELM2[loc]             = DELM2[loc] + distance
-                EEL[loc+1:]            = EEL[loc+1:] + 1
+        # load, moment and bending material area from the tip inward
+        DELP   = DY * (C[:-1] * (2 * P[:-1] + P[1:]) + C[1:] * (2 * P[1:] + P[:-1])) / 6
+        DELM   = DY ** 2 * (C[:-1] * (P[:-1] + P[1:]) + C[1:] * (3 * P[1:] + P[:-1])) / 12
+        EL     = np.sum(DELP)
+        EL_out = np.flip(np.append(0, np.cumsum(np.flip(DELP)[:-1])))  # load outboard of each interval
+        CSW    = 1 / np.cos(SWP[:-1])
+        EM     = np.cumsum(((DELM + DY * EL_out) * CSW)[::-1])[::-1]
+        BMA    = EM * CSW / (C[:-1] * T[:-1])
+        PM     = np.sum((BMA[:-1] + BMA[1:]) * DY[:-1] * 0.5)
+        SA     = np.sin(np.sum((DY + 2 * Y[:-1]) * DY * SWP[:-1]))  # sine of the span-weighted sweep, root interval included
 
-            DELM2 = DELM2 + EEL*DY
+        # the aspect ratio of the outer wing area extended to the full span sets the sweep term and the misc items area
+        AR_outer = 2 / np.sum((C[:-1] + C[1:]) * DY * 0.5)
+        CAYA     = AR_outer - 5 if AR_outer > 5 else 0
+        DEN      = AR_outer ** (.25 * FSTRT) * (1.0 + (.50 * FAERT - .160 * FSTRT) * SA ** 2 + .03 * CAYA * (1.0 - .50 * FAERT) * SA)
+        BT       = 4 * PM / EL / DEN
+        W3_area  = SPAN ** 2 / AR_outer
 
-            EEM = np.cumsum(DELM2/np.cos(SWP1))
-            EA1 = EEM * 1 / np.cos(SWP1) * 1 / (C1 * T1)
-            
-            EA0 = np.zeros_like(Y)
-            EA0[1:] = EA1[0:-1]
-            
-            EW  = np.sum((EA0 + EA1) * DY / 2)
-            
-        # Finalize properties
-        EL = EL[-1] + DELP[-1]    
-        EM = EM[-1] / EL
-        PM = 4. * PM[-1] / EL
-        EW = 8. * EW
-        SA = np.sin(ASW[-1])
-        AR = 2 / S[-1]       
-                
-        
-        CAYA = 0
-        if AR >= 5:
-            CAYA = AR - 5
-        DEN = AR ** (.25 * FSTRT) * (1.0 + (.50 * FAERT - .160 * FSTRT) * SA ** 2 /
-                                     + .03 * CAYA * (1.0 - .50 * FAERT) * SA)
-        BT = PM / DEN
-        BTE = EW
-        CAYE = 1
-        if NEW > 0:
-            CAYE = 1 - BTE / BT * WPOD / DG
+        # FLOPS outboard wing load fraction, (1 - cabin width / span)^2
+        PCTL     = (1 - eta[0]) ** 2 / num_main_wings
+
+        # engine inertia relief from the innermost wing engine, bounded below by 0.84
+        CAYE = 1.0
+        EETA = [abs(propulsor.origin[0][1]) / Units.ft / SEMISPAN for network in vehicle.networks for propulsor in network.propulsors
+                if propulsor.wing_mounted and (isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or
+                                              isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet))]
+        if NEW > 1:
+            EETA = min(EETA)
+            if EETA >= Y[-1]:
+                CAYE = 0.84
+            elif EETA > Y[0]:
+                inboard        = np.where(Y < EETA)[0]
+                EEL            = np.zeros(len(Y))
+                EEL[inboard]   = 1.0
+                DELME          = DY * EEL[1:]
+                DELME[inboard[-1]] = EETA - Y[inboard[-1]]
+                EEM            = np.cumsum((DELME * CSW)[::-1])[::-1]
+                EA             = EEM * CSW / (C[:-1] * T[:-1])
+                BTE            = 8 * np.sum((EA[:-1] + EA[1:]) * DY[:-1] * 0.5)
+                CAYE           = max(1 - BTE / BT * (WPOD / Units.lbs) / DG, 0.84)
 
     A       = wing_weight_constants_FLOPS()  # Wing weight constants
     # Composite utilization factor [0 no composite, 1 full composite]
     FCOMP   = composite_utilization_factor  
     ULF     = vehicle.flight_envelope.ultimate_load
 
-            
     if NFUSE == 1:
         CAYF    = 1  # Multiple fuselage factor [1 one fuselage, 0.5 multiple fuselages]
     elif NFUSE > 1:
@@ -249,225 +210,17 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
     else:
         raise NotImplementedError
     VFACT   = 1  # Variable sweep factor, TODO: add equation to allow variable sweep penalty
-    PCTL    = 1/num_main_wings  # Fraction of load carried by this wing
     W1NIR   = A[0] * BT * (1 + np.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
-    for wing in  vehicle.wings:
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                SFLAP   = wing.flap_ratio * SX
+    # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area
+    SFLAP   = compute_control_surface_area(vehicle, bwb_wing) / bwb_wing.areas.reference * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
-    W3 = A[5] * (1 - 0.3 * FCOMP) * SW ** (A[6])  # miscellaneous items weight
+    W3 = A[5] * (1 - 0.3 * FCOMP) * W3_area ** (A[6])  # miscellaneous items weight
     W1 = (DG * CAYE * W1NIR + W2 + W3) / (1 + W1NIR) - W2 - W3  # bending material weight
     WWING = W1 + W2 + W3  # Total wing weight
 
     return WWING * Units.lbs
-
-
-def generate_wing_stations(fuselage_width, wing):
-    """ Divides half the wing in sections, using the defined sections
-        and adding a section at the intersection of wing and fuselage
-
-        Assumptions:
-
-        Source:
-            The Flight Optimization System Weight Estimation Method
-
-        Inputs:
-            fuselage_width: fuselage width                                      [m]
-            wing: data dictionary with wing properties
-                    -.taper: taper ration wing
-                    -.sweeps.quarter_chord: quarter chord sweep angle           [deg]
-                    -.thickness_to_chord: thickness to chord
-                    -.spans.projected: wing span                                [m]
-                    -.chords.root: root chord                                   [m]
-                    -.tip.root: tip chord                                       [m]
-                    -.twists.root: twist of wing at root                        [deg]
-                    -.twists.tip: twist of wing at tip                          [deg]
-                    -.Segments: trapezoidal segments of the wing
-
-       Outputs:
-           ETA: spanwise location of the sections normalized by half span
-           C: chord lengths at every spanwise location in ETA normalized by half span
-           T: thickness to chord ratio at every span wise location in ETA
-           SWP: quarter chord sweep angle at every span wise location in ETA
-
-        Properties Used:
-            N/A
-    """
-    SPAN        = wing.spans.projected / Units.ft  # Wing span, ft
-    SEMISPAN    = SPAN / 2
-    root_chord  = wing.chords.root / Units.ft
-    num_seg     = len(wing.segments.keys())
-
-    if num_seg == 0:
-        segment                         = RCAIDE.Library.Components.Wings.Segments.Segment()
-        segment.tag                     = 'root'
-        segment.percent_span_location   = 0.
-        segment.twist                   = wing.twists.root
-        segment.root_chord_percent      = 1
-        segment.dihedral_outboard       = 0.
-        segment.sweeps.quarter_chord    = wing.sweeps.quarter_chord
-        segment.thickness_to_chord      = wing.thickness_to_chord
-        wing.segments.append(segment)
-
-        segment                         = RCAIDE.Library.Components.Wings.Segments.Segment()
-        segment.tag                     = 'tip'
-        segment.percent_span_location   = 1.
-        segment.twist                   = wing.twists.tip
-        segment.root_chord_percent      = wing.chords.tip / wing.chords.root
-        segment.dihedral_outboard       = 0.
-        segment.sweeps.quarter_chord    = wing.sweeps.quarter_chord
-        segment.thickness_to_chord      = wing.thickness_to_chord
-        wing.segments.append(segment)
-        num_seg = len(wing.segments.keys())
-        
-    ETA    = np.zeros(num_seg + 1)
-    C      = np.zeros(num_seg + 1)
-    T      = np.zeros(num_seg + 1)
-    SWP    = np.zeros(num_seg + 1)
-
-    segment_keys  = list(wing.segments.keys())     
-    ETA[0] = wing.segments[segment_keys[0]].percent_span_location
-    C[0]   = root_chord * wing.segments[segment_keys[0]].root_chord_percent * 1 / SEMISPAN
-    SWP[0] = 0
-    
-    if hasattr(wing.segments[segment_keys[0]], 'thickness_to_chord'):
-        T[0] = wing.segments[segment_keys[0]].thickness_to_chord
-    else:
-        T[0] = wing.thickness_to_chord
-    ETA[1] = fuselage_width / 2 * 1 / Units.ft * 1 / SEMISPAN
-    C[1] = determine_fuselage_chord(fuselage_width, wing) * 1 / SEMISPAN
-
-    if hasattr(wing.segments[segment_keys[0]], 'thickness_to_chord'):
-        T[1] = wing.segments[segment_keys[0]].thickness_to_chord
-    else:
-        T[1] = wing.thickness_to_chord
-    for i in range(1, num_seg):
-        ETA[i + 1] = wing.segments[segment_keys[i]].percent_span_location
-        C[i + 1] = root_chord * wing.segments[segment_keys[i]].root_chord_percent * 1 / SEMISPAN
-        if hasattr(wing.segments[segment_keys[i]], 'thickness_to_chord'):
-            T[i + 1] = wing.segments[segment_keys[i]].thickness_to_chord
-        else:
-            T[i + 1] = wing.thickness_to_chord
-        SWP[i] = np.arctan(np.tan(wing.segments[segment_keys[i-1]].sweeps.quarter_chord) - (C[i - 1] - C[i]))
-    SWP[-1] = np.arctan(np.tan(wing.segments[segment_keys[-2]].sweeps.quarter_chord) - (C[-2] - C[-1]))
-    return ETA, C, T, SWP
-
-
-def generate_int_stations(NSD, ETA):
-    """ Divides half of the wing in integration stations
-
-        Assumptions:
-
-        Source:
-            The Flight Optimization System Weight Estimation Method
-
-        Inputs:
-            NSD: number of integration stations requested
-            ETA: list of spanwise locations of all sections of the wing
-
-       Outputs:
-           NS: actual number of integration stations
-           Y: spanwise locations of the integrations stations normalized by half span
-
-        Properties Used:
-            N/A
-    """
-    Y           = [ETA[1]]
-    desired_int = (ETA[-1] - ETA[1]) / NSD
-    NS          = 0
-    for i in range(2, len(ETA)):
-        NP = int((ETA[i] - ETA[i - 1]) / desired_int + 0.5)
-        if NP < 1:
-            NP = 1
-        AINT = (ETA[i] - ETA[i - 1]) / NP
-        for j in range(NP):
-            NS = NS + 1
-            Y.append(Y[-1] + AINT)
-    return NS, Y
-
-
-def calculate_load(ETA):
-    """ Returns load factor assuming elliptical load distribution
-
-        Assumptions:
-
-        Source:
-            The Flight Optimization System Weight Estimation Method
-
-        Inputs:
-            ETA: list of spanwise locations of all sections of the wing
-
-       Outputs:
-           PS: load factor at every location in ETA assuming elliptical load distribution
-
-        Properties Used:
-            N/A
-    """
-    PS = np.sqrt(1. - ETA ** 2)
-    return PS
-
-
-def find_sweep(y, lst_y, swp):
-    """ Finds sweep angle for a certain y-location along the wing
-
-        Assumptions:
-
-        Source:
-            The Flight Optimization System Weight Estimation Method
-
-        Inputs:
-            y: spanwise location
-            lst_y: list of spanwise stations where sweep is known (eg sections)
-            swp: list of quarter chord sweep angles at the locations listed in lst_y
-
-       Outputs:
-           swps: sweep angle at y
-
-        Properties Used:
-            N/A
-    """
-    
-    # All initial sweeps are the root chord sweep
-    swps = np.ones_like(y)*swp[0]
-    
-    for i in range(len(lst_y)-1):
-        e       = lst_y[i]
-        swps[y>=e] = swp[i]
-        
-
-    return swps
-
-
-def get_spanwise_engine(networks, SEMISPAN):
-    """ Returns EETA for the engine locations along the wing
-
-        Assumptions:
-
-        Source:
-            The Flight Optimization System Weight Estimation Method
-
-        Inputs:
-            networks: data dictionary with all the engine properties
-                -.wing_mounted: list of boolean if engine is mounted to wing
-                -.number_of_engines: number of engines
-                -.origin: origin of the engine
-            SEMISPAN: half span                                 [m]
-       Outputs:
-           EETA: span wise locations of the engines mounted to the wing normalized by the half span
-
-        Properties Used:
-            N/A
-    """
-    EETA =  []
-    for network in  networks:
-        for propulsor in network.propulsors:
-            if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan) or  isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet):
-                if propulsor.wing_mounted and propulsor.origin[0][1] > 0:  
-                    EETA.append((propulsor.origin[0][1] / Units.ft) * 1 / SEMISPAN) 
-    EETA =  np.array(EETA)
-    return EETA
 
 
 def wing_weight_constants_FLOPS():
@@ -479,43 +232,3 @@ def wing_weight_constants_FLOPS():
     """
     A = [8.8, 6.25, 0.68, 0.34, 0.6, 0.035, 1.5]
     return A
-
-
-def determine_fuselage_chord(fuselage_width, wing):
-    """ Determine chord at wing and fuselage intersection
-
-        Assumptions:
-            Fuselage side of body is between first and second wing segments.
-
-        Source:
-            The Flight Optimization System Weight Estimation Method
-
-        Inputs:
-            fuselage_width: width of fuselage                                   [m]
-            wing: data dictionary with wing properties
-                    -.taper: taper ratio
-                    -.sweeps.quarter_chord: quarter chord sweep angle           [deg]
-                    -.thickness_to_chord: thickness to chord
-                    -.spans.projected: wing span                                [m]
-                    -.chords.root: root chord                                   [m]
-                -.fuselages.fuselage.width: fuselage width                      [m]
-       Outputs:
-           chord: chord length of wing where wing intersects the fuselage wall [ft]
-
-        Properties Used:
-            N/A
-    """
-
-    segment_keys    = list(wing.segments.keys())      
-    root_chord      = wing.chords.root / Units.ft
-    SPAN            = wing.spans.projected / Units.ft  # Wing span, ft
-    SEMISPAN        = SPAN / 2
-    c1              = root_chord * wing.segments[segment_keys[0]].root_chord_percent
-    c2              = root_chord * wing.segments[segment_keys[-1]].root_chord_percent
-    y1              = wing.segments[segment_keys[0]].percent_span_location
-    y2              = wing.segments[segment_keys[1]].percent_span_location
-    b               = (y2 - y1) * SEMISPAN
-    taper           = c2 / c1
-    y               = fuselage_width / 2 * 1 / Units.ft
-    chord           = c1 * (1 - (1 - taper) * 2 * y / b)
-    return chord

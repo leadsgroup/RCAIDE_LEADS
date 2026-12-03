@@ -40,9 +40,6 @@ class Rotor(Converter):
     twist_distribution : float
         Blade twist angle distribution [rad]. Default is 0.0.
         
-    sweep_distribution : float
-        Quarter chord sweep distribution [m]. Default is 0.0.
-        
     chord_distribution : float
         Blade chord length distribution [m]. Default is 0.0.
         
@@ -56,7 +53,8 @@ class Rotor(Converter):
         Radial stations along blade [m]. Default is None.
         
     mid_chord_alignment : float
-        Mid-chord line alignment [m]. Default is 0.0.
+        Mid-chord offset from the root mid-chord, toward the trailing edge [m]; the quarter-chord offset it gives
+        sweeps the blade in the azimuthal (2D) analysis. Default is 0.0.
         
     blade_solidity : float
         Ratio of total blade area to rotor disk area. Default is 0.0.
@@ -173,7 +171,6 @@ class Rotor(Converter):
         self.tip_radius                        = 0.0
         self.hub_radius                        = 0.0
         self.twist_distribution                = 0.0
-        self.sweep_distribution                = 0.0         # quarter chord offset from quarter chord of root airfoil
         self.chord_distribution                = 0.0
         self.thickness_to_chord                = 0.0
         self.max_thickness_distribution        = 0.0

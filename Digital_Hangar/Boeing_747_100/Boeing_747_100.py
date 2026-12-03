@@ -220,7 +220,7 @@ def vehicle_setup():
     flap.span_fraction_start      = 0.1
     flap.span_fraction_end        = 0.67
     flap.deflection               = 0.0 * Units.degrees
-    flap.configuration_type       = 'Double_slotted'
+    flap.configuration_type       = 'double_slotted'
     flap.chord_fraction           = 0.20
     wing.append_control_surface(flap)
 

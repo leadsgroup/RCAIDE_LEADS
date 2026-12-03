@@ -36,14 +36,16 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     vehicle.mass_properties.max_takeoff               = 227930
     vehicle.mass_properties.takeoff                   = 227930 
     vehicle.mass_properties.max_zero_fuel             = 161025.0 * Units.kilogram   
+    vehicle.mass_properties.max_landing               = 172365.0 * Units.kilogram # maximum design landing weight (Boeing D6-58333 Rev L, Sec. 2.1.1)
     vehicle.mass_properties.max_fuel                  = 101323 * Units.kilogram    
     vehicle.mass_properties.fuel                      = 57500 *Units.kilogram
-    vehicle.mass_properties.max_payload               = 44000
+    vehicle.mass_properties.max_payload               = 41075.0 * Units.kilogram # maximum zero fuel weight less the 119,950 kg operating empty weight (Boeing D6-58333 Rev L, Sec. 2.1.1)
     vehicle.mass_properties.center_of_gravity         = [[27.0, 0, 0]]
     vehicle.flight_envelope.ultimate_load             = 3.75 # 1.5 x limit load (14 CFR 25.303)
     vehicle.flight_envelope.positive_limit_load       = 2.5  
     vehicle.flight_envelope.negative_limit_load       = 1
     vehicle.flight_envelope.design_mach_number        = 0.85  
+    vehicle.flight_envelope.maximum_mach_operational  = 0.90 # MMO (EASA TCDS IM.A.115, Issue 30)
     vehicle.flight_envelope.design_cruise_altitude    = 35000.0*Units.feet 
     vehicle.flight_envelope.design_range              = 7305.0 * Units.nmi
     vehicle.reference_area                            = 395.0 * Units['meters**2']    
@@ -192,7 +194,7 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     flap.span_fraction_end        = 0.7
     flap.deflection               = 0.0 * Units.degrees
     flap.configuration_type       = 'double_slotted'
-    flap.chord_fraction           = 0.14
+    flap.chord_fraction           = 0.25   # stowed flap chord of most transports is 0.20 to 0.35 of local wing chord (Rudolph, NASA CR-4746, 1996, p. 37)
     wing.append_control_surface(flap)
 
     aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
@@ -376,8 +378,8 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     fuselage.lengths.total                      = 56.7 * Units.meter  
     fuselage.lengths.fore_space                 = 1.    * Units.meter
     fuselage.lengths.aft_space                  = 10.    * Units.meter
-    fuselage.width                              = 5.9  * Units.meter
-    fuselage.heights.maximum                    = 5.9  * Units.meter
+    fuselage.width                              = 5.77 * Units.meter # Boeing D6-58333 Rev L, Sec. 2.2.1
+    fuselage.heights.maximum                    = 5.94 * Units.meter # Boeing D6-58333 Rev L, Sec. 2.2.1
     fuselage.effective_diameter                 = 5.9     * Units.meter
     fuselage.areas.side_projected               = fuselage.heights.maximum * fuselage.lengths.total * Units['meters**2'] 
     fuselage.areas.wetted                       = np.pi*fuselage.width/2*(fuselage.width/2+ np.sqrt( fuselage.lengths.nose **2 +(fuselage.width/2)**2)) + \
@@ -657,8 +659,12 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     # Propulsor: Starboard Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------         
     turbofan1                                    = RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan()   
-    turbofan1.origin                             = [[18, 10.000,-0.953 ]]
+    turbofan1.origin                             = [[18, 9.905,-0.953 ]]
     turbofan1.tag                                = 'propulsor_1'    
+    # engine, thrust reverser, starter and controls of one engine: GEnx-1B dry weight with its accessories and starter,
+    # 6147.1 kg (EASA TCDS IM.E.102, Issue 12, p. 8), and a cascade thrust reverser of a bypass ratio 9 nacelle, about
+    # 1,500 lb (Asbury and Yetter, NASA/TM-2000-210300)
+    turbofan1.mass_properties.mass               = (6147.1 + 1500. * 0.45359237) * Units.kg
     turbofan1.length                             = 4.95
     turbofan1.diameter                           = 2.822                  
     turbofan1.bypass_ratio                       = 9.1                        
@@ -752,7 +758,7 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     nacelle.length                              = 4.8
     nacelle.tag                                 = 'nacelle_1'
     nacelle.inlet_diameter                      = 2.822
-    nacelle.origin                              = [[17.818, 10.000,-0.953]] 
+    nacelle.origin                              = [[17.818, 9.905,-0.953]] 
     nacelle.areas.wetted                        = np.pi*nacelle.diameter*nacelle.length
     nacelle_airfoil                             = RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil()
     nacelle_airfoil.NACA_4_Series_code          = '0010'
@@ -767,8 +773,8 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     # copy turbofan
     turbofan2                                  = deepcopy(turbofan1) 
     turbofan2.tag                              = 'propulsor_2' 
-    turbofan2.origin                           = [[18.0, -10.000,-0.953]]
-    turbofan2.nacelle.origin                   = [[17.818, -10.000,-0.953]]
+    turbofan2.origin                           = [[18.0, -9.905,-0.953]]
+    turbofan2.nacelle.origin                   = [[17.818, -9.905,-0.953]]
         
     # append propulsor to distribution line 
     net.propulsors.append(turbofan2)
@@ -780,16 +786,20 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     fuel_tank_1                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing) 
     fuel_tank_1.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A1()    
     fuel_tank_1.segments_bounding_tank       = ['root', 'yehudi']  
-    fuel_tank_1.segments_percent_chord_start = [0.1, 0.1]
-    fuel_tank_1.segments_percent_chord_end   = [0.7, 0.7] 
+    # inboard tank: the rear wall is the straight line of the outer rear spar, and the front wall is less swept than
+    # the leading edge (23 deg against 34 deg), which leaves the leading edge ahead of the engine dry
+    fuel_tank_1.segments_percent_chord_start = [0.263, 0.15]
+    fuel_tank_1.segments_percent_chord_end   = [0.489, 0.65] 
     fuel_tank_1.assigned_distributors        = [[fuel_line.tag]]
     net.sources.append(fuel_tank_1)
     
     fuel_tank_2                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing) 
     fuel_tank_2.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A1()    
     fuel_tank_2.segments_bounding_tank       = ['yehudi','tip']  
-    fuel_tank_2.segments_percent_chord_start = [0.1, 0.1]
-    fuel_tank_2.segments_percent_chord_end   = [0.7, 0.7] 
+    # outboard tank between spars at 15% and 65% chord; with the inboard tank the capacity is 101,687 kg against the
+    # 101,323 kg usable fuel of Boeing D6-58333 Rev L, Sec. 2.1.1
+    fuel_tank_2.segments_percent_chord_start = [0.15, 0.15]
+    fuel_tank_2.segments_percent_chord_end   = [0.65, 0.65] 
     fuel_tank_2.assigned_distributors        = [[fuel_line.tag]]
     net.sources.append(fuel_tank_2)
  
