@@ -79,7 +79,7 @@ def compute_landing_gear_weight(vehicle):
     XMLG = 0.0
     for network in vehicle.networks:
         for propulsor in network.propulsors:
-            if propulsor.wing_mounted:
+            if propulsor.wing_mounted and propulsor.nacelle is not None:   # engines without a nacelle set no gear clearance
                 FNAC = propulsor.nacelle.diameter / Units.ft
                 YEE  = np.abs(np.array(propulsor.origin)[0][1]) / Units.inches
                 XMLG = max(XMLG, 12 * FNAC + (0.26 - np.tan(main_wing.dihedral)) * (YEE - 6 * w_f / Units.ft))
