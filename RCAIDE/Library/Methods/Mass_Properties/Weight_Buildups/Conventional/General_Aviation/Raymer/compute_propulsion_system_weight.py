@@ -55,7 +55,7 @@ def compute_propulsion_system_weight(network, settings):
                 W_energy_network_total         += W_propulsion     
     
     output = Data()
-    output.W_prop = W_propulsion
+    output.W_prop = W_energy_network_total   # all engines of the network
     output.number_of_engines = number_of_jet_engines + number_of_piston_engines
     return output   
                 
