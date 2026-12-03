@@ -34,18 +34,16 @@ def main():
     # run payload range analysis 
     payload_range_results =  compute_payload_range_diagram(mission = missions.base_mission, fuel_reserve_percentage = 0.10)
 
+    # Boeing D6-58333 Rev L, Sec. 3.2.1 (payload/range, Mach 0.85, typical engines) read at the corners of the diagram,
+    # with the operating empty weight of 264,500 lb (119,950 kg) and maximum zero fuel weight of 355,000 lb of Sec. 2.1.1.
+    # The chart axis ends at 260,000 lb, below the operating empty weight, so the zero-payload point is read on the
+    # fuel capacity line at 264,500 lb.
     apm = {
-        "range":            np.array([0., 5500., 9500., 10000.]) * Units.nmi,
-        "payload":          np.array([44000., 44000., 9071.8474, 0.]),
-        "oew_plus_payload": np.array([161025., 161025., 127005.864, 117934.016]),
+        "range":            np.array([0., 5500., 9500., 9870.]) * Units.nmi,
+        "payload":          np.array([41075., 41075., 7055.864, 0.]),
+        "oew_plus_payload": np.array([161025., 161025., 127005.864, 119950.]),
     }
 
-    # #### DO NOT CHANGE THESE VALUES WITHOUT CONSULTING THE AIRPORT PLANNING MANUAL FIRST ###############
-    #  "Airport Planning Manual": {
-    #     "range": [0, 5500, 9500, 10000]  nmi,
-    #     "payload": (([44000, 44000, 9071.8474, 0]) lbs
-    #     "payload + oew": (([161025, 161025, 127005.864, 117934.016]) lbs
-    
     # #####################################################################################################
     # ########################################### WARNING #################################################
     # #### DO NOT CHANGE THESE VALUES WITHOUT CONSULTING THE AIRPORT PLANNING MANUAL FIRST ################
@@ -693,13 +691,29 @@ def base_analysis(vehicle):
     weights = RCAIDE.Framework.Analyses.Weights.Conventional_Transport() 
     weights.settings.FLOPS.fidelity                                          = 'Complex'      
     weights.settings.advanced_composites                                     = True
-    weights.settings.FLOPS.composite_utilization_factor                      = 0.0 # calibrated to the APM OEW (117,934 kg); not a measure of the wing's composite content
+    # the payload range is flown with the operating empty weight of the planning document
+    vehicle.mass_properties.operating_empty                                  = 119950. * Units.kg   # Boeing D6-58333 Rev L, Sec. 2.1.1
+    weights.settings.overwrite_operating_empty_weight                        = False
+
+    # The FLOPS weight buildup is reported next to it. FLOPS has no pylon weight, and its furnishings and electrical
+    # weights are below those of the wide-body transports of Beltramo et al., NASA CR-151970, 1977, Tables 3.3 and 5.6
+    # (747, DC-10-10, DC-10-40, L-1011):
+    #   wing pylon weight over engine thrust 0.0309, 0.0428, 0.0446, 0.0462, mean 0.0411
+    #   furnishings per all-coach seat 110.4, 115.4, 107.5, 99.5 lb, mean 108.2 lb, times the 359 all-economy seats of
+    #     the 787-8 (D6-58333) is 17,617 kg, 1.29 times the FLOPS estimate
+    #   electrical system over takeoff weight 0.0068, 0.0125, 0.0094, 0.0128: FLOPS (0.0057) is below all four
+    # The 787 is a more-electric aircraft, so its electrical factor is the 2.67 of the JetZero AACES final report
+    # (Sec. 3, from the generating capacity data of Moir and Seabridge, Aircraft Systems, 3rd ed.). The ETOPS equipment
+    # allowance of 7.7 kg per passenger is from Waddington, CHEETA Aircraft Sizing, Performance, and Sensitivity,
+    # University of Illinois, https://hdl.handle.net/2142/117727. The 450 kg of paint is the upper value the AACES
+    # report gives for a 787. The composite factor and the battery have no published source.
+    weights.settings.FLOPS.composite_utilization_factor                      = 0.0
+    weights.settings.weight_correction_additions.empty.structural.pylons     = 0.0411 * 2 * 298000. / 9.80665
     weights.settings.weight_correction_additions.empty.structural.paint      = 450 
     weights.settings.weight_correction_additions.operational_items.ETOPS     = 7.7 * vehicle.number_of_passengers
     weights.settings.weight_correction_additions.empty.propulsion.battery    = 150 
-    weights.settings.weight_correction_factors.empty.structural.landing_gear = 1.1
-    weights.settings.weight_correction_factors.empty.systems.electrical      = 2.7
-    weights.settings.weight_correction_factors.empty.propulsion.engines      = 1.031
+    weights.settings.weight_correction_factors.empty.systems.furnishings     = 1.29
+    weights.settings.weight_correction_factors.empty.systems.electrical      = 2.67
     analyses.append(weights)
 
     # ------------------------------------------------------------------

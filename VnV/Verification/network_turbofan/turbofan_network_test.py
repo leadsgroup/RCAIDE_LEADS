@@ -236,6 +236,7 @@ def base_analysis(vehicle):
     # ------------------------------------------------------------------
     #  Weights
     weights                                          = RCAIDE.Framework.Analyses.Weights.Conventional_Transport() 
+    weights.settings.FLOPS.fidelity = 'Complex'   # detailed FLOPS wing for the cranked wing
     analyses.append(weights)
  
     #  Aerodynamics Analysis

@@ -56,6 +56,8 @@ def compute_landing_gear_weight(vehicle):
         RFACT = 0.00004
     DESRNG  = vehicle.flight_envelope.design_range / Units.nmi  # Design range in nautical miles
     WLDG    = vehicle.mass_properties.max_takeoff / Units.lbs * (1 - RFACT * DESRNG)
+    if vehicle.mass_properties.max_landing is not None:   # FLOPS WLDG input: the design landing weight when given
+        WLDG = vehicle.mass_properties.max_landing / Units.lbs
 
     l_f =  0
     w_f =  0
@@ -72,17 +74,21 @@ def compute_landing_gear_weight(vehicle):
             l_f = main_fuselage.lengths.total
             w_f = main_fuselage.width
         
+    # extended main gear length [in] from the innermost wing-mounted engine at its spanwise position YEE, else 0.75 times
+    # the fuselage length (FLOPS XMLG default; Aviary flops_based landing_gear.py takes the first wing engine)
+    XMLG = 0.0
+    YEE  = None
     for network in vehicle.networks:
-        for propulsor in  network.propulsors:
-            if propulsor.wing_mounted:
-                nacelle =  propulsor.nacelle 
-                FNAC    = nacelle.diameter / Units.ft
-                DIH     = main_wing.dihedral
-                YEE     = np.max(np.abs(np.array(network.origin)[:, 1])) / Units.inches
-                WF      = w_f / Units.ft
-                XMLG    = 12 * FNAC + (0.26 - np.tan(DIH)) * (YEE - 6 * WF)  # length of extended main landing gear
-            else:
-                XMLG    = 0.75 * l_f / Units.ft  # length of extended nose landing gear
+        for propulsor in network.propulsors:
+            if propulsor.wing_mounted and propulsor.nacelle is not None:   # engines without a nacelle set no gear clearance
+                y_engine = np.abs(np.array(propulsor.origin)[0][1]) / Units.inches
+                if YEE is None or y_engine < YEE:
+                    YEE  = y_engine
+                    FNAC = propulsor.nacelle.diameter / Units.ft
+    if YEE is not None:
+        XMLG = 12 * FNAC + (0.26 - np.tan(main_wing.dihedral)) * (YEE - 6 * w_f / Units.ft)
+    if XMLG < 12:
+        XMLG = 0.75 * l_f / Units.ft
     XNLG = 0.7 * XMLG
     WLGM = (0.0117 - 0.0012 * DFTE) * WLDG ** 0.95 * XMLG ** 0.43
     WLGN = (0.048 - 0.0080 * DFTE) * WLDG ** 0.67 * XNLG ** 0.43 * (1 + 0.8 * CARBAS)

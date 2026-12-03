@@ -47,7 +47,6 @@ class Main_Wing(Wing):
         """
         self.tag        = 'main_wing'
         self.segments   = Segment_Container()
-        self.flap_ratio = None
 
 class Segment_Container(Container):
     """

@@ -366,7 +366,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry, surface_
     ----------
     [1] Lock, R. C. (1986). "The Prediction of the Drag of Aerofoils and Wings at High Subsonic Speeds." Aeronautical Journal.
     [2] Harris, C. D. (1990). "NASA Supercritical Airfoils." NASA TP 2969.
-    [3] Anderson, J. D. Modern Compressible Flow, Sec. 3.6, Eq. 3.60: a normal shock requires M1 >= 1.
+    [3] Anderson, J. D. Modern Compressible Flow, Sec. 3.6: a normal shock requires a supersonic Mach number ahead of it.
 
     """
     Mach              = conditions.freestream.mach_number  

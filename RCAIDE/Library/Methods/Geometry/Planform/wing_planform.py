@@ -13,26 +13,34 @@ from RCAIDE.Library.Methods.Geometry.Airfoil                import  compute_naca
 from RCAIDE.Library.Methods.Geometry.Planform.compute_segment_centroid import compute_segment_centroid
 
 # package imports 
+import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Wing Segmented Planform
 # ----------------------------------------------------------------------------------------------------------------------    
-def wing_planform(wing):
+def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_flap_area_factor=1.55):
     """Computes standard wing planform values.
-    
+
     Assumptions:
-    Multisegmented wing. There is no unexposed wetted area, ie wing area that 
+    Multisegmented wing. There is no unexposed wetted area, ie wing area that
     intersects inside a fuselage. Aerodynamic center is at 25% mean aerodynamic chord.
-    
+    A slotted flap's area is its stowed planform area times a factor for the elements nested under the wing.
+
     Source:
-    None
-    
-    Inputs: 
+    Flap area factors: total element chord over stowed flap chord of the double (0.15c + 0.295c) and triple
+    (0.15c + 0.235c + 0.12c) slotted flaps with a 0.325c stowed chord in Omar, Zierten and Mahal, NASA CR-2214, 1973,
+    pp. 9-10. Rudolph, NASA CR-4746, 1996, Table 4.1, gives flap weight per stowed area 1.06 to 1.48 (double) and
+    1.69 (triple) times that of a single-slotted flap.
+
+    Inputs:
     wing.
       chords.root              [m]
       spans.projected          [m]
       symmetric                <boolean> Determines if wing is symmetric
-    
+      control_surfaces         flaps use configuration_type ('double_slotted', 'triple_slotted', else one element)
+    double_slotted_flap_area_factor  [-] total over stowed area of a double slotted flap
+    triple_slotted_flap_area_factor  [-] total over stowed area of a triple slotted flap
+
     Outputs:
     wing.
       spans.total                [m]
@@ -114,6 +122,8 @@ def wing_planform(wing):
     sweeps    = stacked(xp, sweeps)
     dihedrals = stacked(xp, dihedrals)
     t_cs      = stacked(xp, t_cs)
+    if xp is np and len(span_locs) > 1 and (np.any(np.diff(span_locs) < 0) or span_locs[0] < 0 or span_locs[-1] > 1):
+        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location between 0 and 1")
     
     # Basic calcs:
     semispan     = span/(1+sym)
@@ -220,25 +230,33 @@ def wing_planform(wing):
         wing.sweeps.quarter_chord = defined_sweep
         wing.thickness_to_chord   = defined_thickness
 
-    # control surface  
-    taper = wing.taper 
-    Sw    = wing.areas.reference                
-    bw    = wing.spans.projected               
-    for cs in  wing.control_surfaces:    
-        cs_span                 = (cs.span_fraction_end - cs.span_fraction_start) * bw
-        chord_root              = 2*Sw/bw/(1+taper) 
-        chord_tip               = taper * chord_root
-        delta_chord             = chord_tip - chord_root 
-        wing_chord_cs_start     = chord_root + delta_chord * cs.span_fraction_start 
-        wing_chord_cs_end       = chord_root + delta_chord * cs.span_fraction_end
-        cs_chord_start          = wing_chord_cs_start* cs.chord_fraction 
-        cs_chord_end            = wing_chord_cs_end* cs.chord_fraction   
-        cf                      = (cs_chord_start +cs_chord_end) /2  
-        Sf                      = cs_span * cf
-        cs.area                 = Sf 
-        cs.span                 = cs_span
-        cs.root_chord           = cs_chord_start
-        cs.tip_chord            = cs_chord_end 
+    # control surfaces: span, end chords and area over the wing's piecewise-linear chord distribution (exact for
+    # straight-tapered segments); span fractions are of the projected span, so a symmetric wing's surfaces count both sides
+    span_locations = [segment.percent_span_location for segment in wing.segments]
+    segment_chords = [segment.root_chord_percent * wing.chords.root for segment in wing.segments]
+    bw             = wing.spans.projected
+    for cs in wing.control_surfaces:
+        start, end = cs.span_fraction_start, cs.span_fraction_end
+        flap       = isinstance(cs, RCAIDE.Library.Components.Wings.Control_Surfaces.Flap)
+        ns         = array_namespace(start, end, cs.chord_fraction, bw, *span_locations, *segment_chords)
+        # the values are checked where they are numbers, not while a derivative is traced through them
+        if ns is np and not 0 <= start <= end <= 1:
+            raise ValueError(f"control surface {cs.tag} of {wing.tag} needs 0 <= span_fraction_start <= span_fraction_end <= 1")
+        if flap and cs.configuration_type not in ['plain', 'split', 'fowler', 'single_slotted', 'double_slotted', 'triple_slotted']:
+            raise ValueError(f"flap {cs.tag} of {wing.tag} has an unknown configuration_type '{cs.configuration_type}'")
+        eta           = stacked(ns, span_locations)
+        chord         = stacked(ns, segment_chords)
+        # the part of each wing panel inside the surface: the panel's ends held within the surface's span
+        inner         = ns.clip(eta[:-1], start, end)
+        outer         = ns.clip(eta[1:], start, end)
+        cs.span       = (end - start) * bw
+        cs.root_chord = cs.chord_fraction * ns.interp(start, eta, chord)
+        cs.tip_chord  = cs.chord_fraction * ns.interp(end, eta, chord)
+        cs.area       = cs.chord_fraction * bw * ns.sum(0.5 * (ns.interp(inner, eta, chord) + ns.interp(outer, eta, chord)) * (outer - inner))
+        if flap and cs.configuration_type == 'double_slotted':
+            cs.area = cs.area * double_slotted_flap_area_factor
+        elif flap and cs.configuration_type == 'triple_slotted':
+            cs.area = cs.area * triple_slotted_flap_area_factor
 
     seg_keys = list(wing.segments.keys())  
     for tag, segment in enumerate(wing.segments): 

@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports  
 import RCAIDE
-from RCAIDE.Framework.Core import Units , Container
+from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Performance.compute_payload_range_diagram        import compute_payload_range_diagram 
 from RCAIDE.Library.Plots.Performance.plot_payload_range_diagram import plot_payload_range_diagram 
 # python imports     
@@ -49,9 +49,6 @@ def main():
 def fuel_aircraft_payload_range():
     vehicle                               = E190_vehicle_setup()  
 
-    # take out control surfaces to make regression run faster
-    for wing in vehicle.wings:
-        wing.control_surfaces  = Container() 
   
     # Set up vehicle configs
     configs  = configs_setup(vehicle)
@@ -84,9 +81,6 @@ def fuel_aircraft_payload_range_mzfw():
     vehicle.mass_properties.max_fuel      = None
     vehicle.mass_properties.min_payload   = 10800
 
-    # take out control surfaces to make regression run faster
-    for wing in vehicle.wings:
-        wing.control_surfaces  = Container() 
   
     # Set up vehicle configs
     configs  = configs_setup(vehicle)

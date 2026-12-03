@@ -7,6 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import os
 import sys
+import numpy as np
 
 import RCAIDE
 from RCAIDE.Framework.Core import Units

@@ -8,13 +8,14 @@
 # RCAIDE
 import  RCAIDE
 from RCAIDE.Framework.Core    import Units, Data
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components   import Component   
 # python imports
 import  numpy as  np
 # ----------------------------------------------------------------------------------------------------------------------
 # Systems Weight
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_systems_weight(vehicle, default_flap_ratio):
+def compute_systems_weight(vehicle):
     """
     Calculate the system weight of the aircraft using the FLOPS methodology.
     Parameters
@@ -35,8 +36,6 @@ def compute_systems_weight(vehicle, default_flap_ratio):
             List of wing objects
             - areas.reference : float
                 Wing reference area [m²]
-            - flap_ratio : float
-                Flap surface area over wing surface area
             - spans.projected : float
                 Projected span of wing [m]
             - sweeps.quarter_chord : float
@@ -65,9 +64,6 @@ def compute_systems_weight(vehicle, default_flap_ratio):
             Number of tourist/economy class passengers
         - reference_area : float
             Aircraft reference area [m²]
-    default_flap_ratio : float
-        Flap area over wing area of the main wings whose flap_ratio is None
-
     Returns
     -------
     output : Data
@@ -128,13 +124,12 @@ def compute_systems_weight(vehicle, default_flap_ratio):
             else:
                 FNAC    = 0
             
-    VMAX     = vehicle.flight_envelope.design_mach_number
+    VMAX     = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     SFLAP    = 0
     ref_wing = None
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-            flap_ratio = wing.flap_ratio if wing.flap_ratio is not None else default_flap_ratio
-            SFLAP  += wing.areas.reference * flap_ratio / Units.ft ** 2
+            SFLAP  += compute_control_surface_area(vehicle, wing) / Units.ft ** 2   # area of all movable surfaces on the wing
             ref_wing  =  wing
     
     S = 0
@@ -178,7 +173,7 @@ def compute_systems_weight(vehicle, default_flap_ratio):
     APUs          = [system for network in vehicle.networks for system in network.systems if isinstance(system, Systems.Auxiliary_Power_Unit)]
     computed_APUs = [apu for apu in APUs if apu.mass_properties.mass == 0 or apu.mass_properties.calculated_flag]
     WAPU_each     = WAPU / len(computed_APUs) if computed_APUs else 0.0
-    if NPASS >= 150:
+    if NPASS > 150:   # FLOPS: three flight crew and galley crew above 150 passengers (Aviary preprocessors.py)
         NFLCR = 3  # number of flight crew
     else:
         NFLCR = 2

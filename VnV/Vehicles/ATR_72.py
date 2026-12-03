@@ -144,6 +144,24 @@ def vehicle_setup():
     wing.append_segment(segment)    
     
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    flap                          = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+    flap.tag                      = 'flap'
+    flap.span_fraction_start      = 0.1
+    flap.span_fraction_end        = 0.727
+    flap.deflection               = 0.0 * Units.degrees
+    flap.configuration_type       = 'double_slotted'
+    flap.chord_fraction           = 0.25
+    wing.append_control_surface(flap)
+
+    aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
+    aileron.tag                   = 'aileron'
+    aileron.span_fraction_start   = 0.727
+    aileron.span_fraction_end     = 1
+    aileron.deflection            = 0.0 * Units.degrees
+    aileron.chord_fraction        = 0.4
+    wing.append_control_surface(aileron)
+
     vehicle.append_component(wing)
 
     # ------------------------------------------------------------------
@@ -170,6 +188,15 @@ def vehicle_setup():
     wing.dynamic_pressure_ratio  = 1.0 
 
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    elevator                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
+    elevator.tag                   = 'elevator'
+    elevator.span_fraction_start   = 0.1
+    elevator.span_fraction_end     = 0.9
+    elevator.deflection            = 0.0  * Units.deg
+    elevator.chord_fraction        = 0.3
+    wing.append_control_surface(elevator)
+
     vehicle.append_component(wing)
 
     # ------------------------------------------------------------------
@@ -250,6 +277,15 @@ def vehicle_setup():
     wing.append_segment(segment)   
     
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    rudder                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder()
+    rudder.tag                   = 'rudder'
+    rudder.span_fraction_start   = 0.09
+    rudder.span_fraction_end     = 1
+    rudder.deflection            = 0.0  * Units.deg
+    rudder.chord_fraction        = 0.3
+    wing.append_control_surface(rudder)
+
     vehicle.append_component(wing)
 
      
@@ -490,6 +526,7 @@ def vehicle_setup():
     starboard_propulsor.working_fluid                = RCAIDE.Library.Attributes.Gases.Air()               
     starboard_propulsor.gearbox.efficiency           = 0.99                                             
     starboard_propulsor.rated_takeoff_power          = 2051 * Units.kW # PW127M maximum take-off power, EASA TCDS IM.E.041
+    starboard_propulsor.mass_properties.mass         = (481.7 + 360.9 * 0.45359237) * Units.kg # PW127M dry 481.7 kg (EASA TCDS IM.E.041) + 568F-1 propeller 360.9 lb (FAA TCDS P8BO Rev 13, ATR72-212A)
     starboard_propulsor.design_altitude              = 25000*Units.ft
     starboard_propulsor.design_freestream_velocity   = 270 * Units.kts
     starboard_propulsor.length                       = 2.0

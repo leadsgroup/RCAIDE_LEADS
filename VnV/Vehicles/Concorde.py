@@ -27,17 +27,18 @@ def vehicle_setup():
     vehicle = RCAIDE.Vehicle()
     vehicle.tag = 'Concorde'
      
-    vehicle.mass_properties.max_takeoff              = 185000.  # kg
-    vehicle.mass_properties.operating_empty          = 78700.   # kg
-    vehicle.mass_properties.takeoff                  = 185000   # kg 
+    vehicle.mass_properties.max_takeoff              = 185070.  # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.operating_empty          = 81560.   # kg, corrected basic weight of F-BTSC (BEA report f-sc000725a, weight and balance)
+    vehicle.mass_properties.takeoff                  = 185070   # kg
     vehicle.mass_properties.cargo                    = 1000.    # kg
-    vehicle.mass_properties.max_zero_fuel            = 92000.
-    vehicle.mass_properties.max_fuel                 = 95680
-    vehicle.mass_properties.max_payload              = 13380  # kg 
+    vehicle.mass_properties.max_zero_fuel            = 92080.   # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_landing              = 111130.  # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_fuel                 = 211200. * Units.lbs  # usable fuel, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_payload              = 10520.   # kg, maximum zero fuel weight less the operating empty weight
     vehicle.flight_envelope.design_cruise_altitude   = 40000 * Units.feet 
     vehicle.flight_envelope.design_dynamic_pressure  = 55169 
     vehicle.flight_envelope.design_mach_number       = 2.05 
-    vehicle.flight_envelope.ultimate_load            = 5.7
+    vehicle.flight_envelope.ultimate_load            = 3.75   # 2.5 g limit manoeuvre load times the 1.5 factor of safety (CS 25.337, 25.303)
     vehicle.flight_envelope.limit_load               = 3.8       
     vehicle.flight_envelope.positive_limit_load      = 2.5  
     vehicle.flight_envelope.design_range             = 4488  * Units.nmi   
@@ -145,7 +146,7 @@ def vehicle_setup():
     segment.tag                   = 'section_2'
     segment.percent_span_location = 0.480  
     segment.twist                 = wing.twists.root - (wing.twists.root - wing.twists.tip) * segment.percent_span_location
-    segment.root_chord_percent    = 0.4082 
+    segment.root_chord_percent    = 0.3117   # interior chords scaled (x0.764) so the planform area is the 358.25 m^2 gross wing area (Heritage Concorde)
     segment.dihedral_outboard     = -5 * Units.deg
     segment.sweeps.quarter_chord  = 48. * Units.deg
     segment.thickness_to_chord    = 0.03
@@ -158,7 +159,7 @@ def vehicle_setup():
     segment.tag                   = 'section_3'
     segment.percent_span_location = 0.945 
     segment.twist                 = wing.twists.root - (wing.twists.root - wing.twists.tip) * segment.percent_span_location 
-    segment.root_chord_percent    = 0.1301  
+    segment.root_chord_percent    = 0.0994   # see section_2
     segment.dihedral_outboard     = -5 * Units.deg
     segment.sweeps.quarter_chord  = 71. * Units.deg  
     segment.append_airfoil(wing_airfoil)
@@ -181,7 +182,7 @@ def vehicle_setup():
     flap.span_fraction_end        = 0.62  
     flap.deflection               = 0.0 * Units.degrees
     flap.configuration_type       = 'single_slotted'
-    flap.chord_fraction           = 0.14
+    flap.chord_fraction           = 0.1724   # elevons total 32.00 m^2 (Heritage Concorde airframe dimensions)
     wing.append_control_surface(flap)
 
     aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
@@ -189,7 +190,7 @@ def vehicle_setup():
     aileron.span_fraction_start   = 0.62
     aileron.span_fraction_end     = 0.83 
     aileron.deflection            = 0.0 * Units.degrees
-    aileron.chord_fraction        = 0.22 
+    aileron.chord_fraction        = 0.2710   # elevons total 32.00 m^2 (Heritage Concorde airframe dimensions)
     wing.append_control_surface(aileron)
         
     elevator                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
@@ -197,7 +198,7 @@ def vehicle_setup():
     elevator.span_fraction_start   = 0.08
     elevator.span_fraction_end     = 0.24
     elevator.deflection            = 0.0 * Units.degrees
-    elevator.chord_fraction        = 0.1
+    elevator.chord_fraction        = 0.1232   # elevons total 32.00 m^2 (Heritage Concorde airframe dimensions)
     wing.append_control_surface(elevator) 
     
     # add to vehicle
@@ -276,6 +277,15 @@ def vehicle_setup():
     wing.append_segment(segment)    
 
     # add to vehicle
+    # rudder 10.40 m^2 (Heritage Concorde airframe dimensions); full fin span assumed, chord fraction fitted to the area
+    rudder                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder()
+    rudder.tag                   = 'rudder'
+    rudder.span_fraction_start   = 0.0
+    rudder.span_fraction_end     = 1.0
+    rudder.deflection            = 0.0 * Units.deg
+    rudder.chord_fraction        = 0.2324
+    wing.append_control_surface(rudder)
+
     vehicle.append_component(wing)    
 
 
@@ -427,6 +437,11 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------   
     outer_right_turbojet                          = RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet()  
     outer_right_turbojet.tag                      = 'outer_right_turbojet'     
+    # engine, exhaust nozzle and reverser, starter and controls of one engine: Olympus 593 Mk 610 dry weight with its
+    # equipment and air starter, 6,510 lb, without the reheat components (FAA TCDS E20EU, Rev. 4), and half of the
+    # 2,535 lb twin secondary nozzle assembly (heritageconcorde.com, not a primary source). The reheat components are
+    # not included: no weight was found.
+    outer_right_turbojet.mass_properties.mass     = (6510. + 2535. / 2) * Units.lbs
     outer_right_turbojet.length                   = 4.039
     outer_right_turbojet.diameter                 = 1.212  
     outer_right_turbojet.areas.wetted             = 30

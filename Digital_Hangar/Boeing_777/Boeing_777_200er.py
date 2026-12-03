@@ -190,7 +190,7 @@ def vehicle_setup():
     inboard_flap.span_fraction_start      = 0.05
     inboard_flap.span_fraction_end        = 0.2
     inboard_flap.deflection               = 0.0 * Units.degrees
-    inboard_flap.configuration_type       = 'tripple_slotted'
+    inboard_flap.configuration_type       = 'triple_slotted'
     inboard_flap.chord_fraction           = 0.30
     wing.append_control_surface(inboard_flap)
     
