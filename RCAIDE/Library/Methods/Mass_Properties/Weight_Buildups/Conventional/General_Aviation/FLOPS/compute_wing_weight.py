@@ -231,6 +231,7 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
         L_fus           = 0
         for fuselage in vehicle.fuselages:
             if L_fus < fuselage.lengths.total:
+                L_fus = fuselage.lengths.total
                 ref_fuselage = fuselage 
         ETA, C, T, SWP  = generate_wing_stations(ref_fuselage.width, copy.deepcopy(wing))
         NS, Y           = generate_int_stations(NSD, ETA)

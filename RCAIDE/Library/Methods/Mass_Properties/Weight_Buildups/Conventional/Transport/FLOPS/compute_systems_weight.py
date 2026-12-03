@@ -141,6 +141,7 @@ def compute_systems_weight(vehicle):
     L_fus = 0
     for fuselage in vehicle.fuselages:
         if L_fus < fuselage.lengths.total:
+            L_fus = fuselage.lengths.total
             ref_fuselage = fuselage
             XL  = fuselage.lengths.total / Units.ft
             WF  = fuselage.width / Units.ft

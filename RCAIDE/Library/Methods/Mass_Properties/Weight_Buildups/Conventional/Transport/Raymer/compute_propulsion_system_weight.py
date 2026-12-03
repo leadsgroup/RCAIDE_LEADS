@@ -220,6 +220,7 @@ def compute_misc_engine_weight(vehicle, NENG, WENG):
     L =  0 
     for fuselage in vehicle.fuselages:
         if L < fuselage.lengths.total: 
+            L = fuselage.lengths.total
             total_length = fuselage.lengths.total / 2 # approximately the distance from cockpit to engine           
     Lec     = NENG * total_length / Units.ft
     WEC     = 5 * NENG + 0.8 * Lec
