@@ -74,15 +74,19 @@ def compute_landing_gear_weight(vehicle):
             l_f = main_fuselage.lengths.total
             w_f = main_fuselage.width
         
-    # extended main gear length [in]: the largest over the wing-mounted engines, each at its own spanwise position YEE,
-    # else 0.75 times the fuselage length (FLOPS XMLG default, as in Aviary flops_based geometry landing_gear.py)
+    # extended main gear length [in] from the innermost wing-mounted engine at its spanwise position YEE, else 0.75 times
+    # the fuselage length (FLOPS XMLG default; Aviary flops_based landing_gear.py takes the first wing engine)
     XMLG = 0.0
+    YEE  = None
     for network in vehicle.networks:
         for propulsor in network.propulsors:
             if propulsor.wing_mounted and propulsor.nacelle is not None:   # engines without a nacelle set no gear clearance
-                FNAC = propulsor.nacelle.diameter / Units.ft
-                YEE  = np.abs(np.array(propulsor.origin)[0][1]) / Units.inches
-                XMLG = max(XMLG, 12 * FNAC + (0.26 - np.tan(main_wing.dihedral)) * (YEE - 6 * w_f / Units.ft))
+                y_engine = np.abs(np.array(propulsor.origin)[0][1]) / Units.inches
+                if YEE is None or y_engine < YEE:
+                    YEE  = y_engine
+                    FNAC = propulsor.nacelle.diameter / Units.ft
+    if YEE is not None:
+        XMLG = 12 * FNAC + (0.26 - np.tan(main_wing.dihedral)) * (YEE - 6 * w_f / Units.ft)
     if XMLG < 12:
         XMLG = 0.75 * l_f / Units.ft
     XNLG = 0.7 * XMLG
