@@ -32,7 +32,7 @@ def compute_propulsion_system_weight(vehicle, settings):
             3) Enginge inlet weight scaling exponent is 1
             4) Baseline inlet weight is 0 lbs as in example files FLOPS
             5) Baseline nozzle weight is 0 lbs as in example files FLOPS
-            6) Engines (turbofan, turbojet, turboprop) of equal sea level static thrust are one FLOPS engine type
+            6) Engines (turbofan, turbojet, turboprop) of equal sea level static thrust (to 1e-6) are one FLOPS engine type
             7) The nacelle of an engine type is the first nacelle among its engines; a type without one has no nacelle,
                starter or engine controls weight
 
@@ -66,18 +66,22 @@ def compute_propulsion_system_weight(vehicle, settings):
     Propulsors = RCAIDE.Library.Components.Powertrain.Propulsors
 
     # engines grouped by type; propulsors of other kinds (electric, piston) are not FLOPS transport engines
-    engine_types    = {}
+    engine_types    = []  # one list of engines per type
     number_of_tanks = 0
     for network in vehicle.networks:
         for propulsor in network.propulsors:
             if isinstance(propulsor, Propulsors.Turbofan) or isinstance(propulsor, Propulsors.Turbojet) or isinstance(propulsor, Propulsors.Turboprop):
-                if propulsor.sealevel_static_thrust not in engine_types:
-                    engine_types[propulsor.sealevel_static_thrust] = []
-                engine_types[propulsor.sealevel_static_thrust].append(propulsor)
+                same_type = False
+                for engines in engine_types:
+                    if not same_type and np.all(np.isclose(propulsor.sealevel_static_thrust, engines[0].sealevel_static_thrust, rtol=1e-6)):
+                        engines.append(propulsor)
+                        same_type = True
+                if not same_type:
+                    engine_types.append([propulsor])
         for source in network.sources:
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
                 number_of_tanks += 1
-    NENG = sum(len(engines) for engines in engine_types.values())
+    NENG = sum(len(engines) for engines in engine_types)
 
     WENG_total = 0.0
     WTHR_total = 0.0
@@ -85,7 +89,7 @@ def compute_propulsion_system_weight(vehicle, settings):
     WEC_total  = 0.0
     WNAC_total = 0.0
     WUSER      = 0.0
-    for engines in engine_types.values():
+    for engines in engine_types:
         ref_propulsor = engines[0]
         ref_nacelle   = None  # the first nacelle among the engines of this type
         for propulsor in engines:
