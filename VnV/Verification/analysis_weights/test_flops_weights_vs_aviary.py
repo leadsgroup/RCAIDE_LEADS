@@ -17,6 +17,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import copy
+import importlib
 import numpy as np
 
 import RCAIDE
@@ -47,6 +48,8 @@ def main():
     # the detailed wing is a second Aviary case, kept out of the operating mass sum above
     detailed_rows = []
     check_wing_detailed(vehicle, detailed_rows)
+    check_bwb_wing_detailed(detailed_rows)
+    check_bwb_wing_simple(detailed_rows)
     print_table(detailed_rows)
     print('test_flops_weights_vs_aviary passed')
     return
@@ -197,6 +200,138 @@ def check_wing_detailed(vehicle, rows):
     compare(rows, 'wing (detailed FLOPS)', W_wing, 15548.0, 'match')
     return
 
+
+def check_bwb_wing_detailed(rows):
+    # Aviary's 468-seat blended wing body with a detailed wing,
+    #   aviary/validation_cases/validation_data/test_data/bwb_detailed_FLOPS_data.py   (BWBD)
+    # gross mass 874099 lbm (Aircraft.Design.GROSS_MASS, line 16), ultimate load factor 3.75 (line 269), full composite
+    # wing (Aircraft.Wing.COMPOSITE_FRACTION = 1, line 219), no wing engines (NUM_WING_ENGINES, line 163), cabin width
+    # 80.220756 ft (Aircraft.Fuselage.MAX_WIDTH, line 349), span 253.720756 ft (Aircraft.Wing.SPAN, line 422), length
+    # 112.300194 ft (Aircraft.Fuselage.LENGTH, line 348), outer wing root chord 55 ft at the cabin side
+    # (Aircraft.Wing.ROOT_CHORD, line 418) with t/c 0.11 (Aircraft.Fuselage.SIDEBODY_THICKNESS_TO_CHORD, line 109), and
+    # outer wing stations, chords per outboard semispan, t/c and load path sweeps (INPUT_STATION_DISTRIBUTION line 225,
+    # CHORD_PER_SEMISPAN_DISTRIBUTION line 200, THICKNESS_TO_CHORD_DISTRIBUTION line 250, LOAD_PATH_SWEEP_DISTRIBUTION
+    # line 232), integrated over 50 stations (NUM_INTEGRATION_STATIONS, line 238).
+    # Its outputs are a bending material factor 3.9705868 (line 406), bending material 8856.083631 lbm (line 407), shear
+    # and control 34867.592407 lbm (line 413) on 4032.5967 ft2 of control surfaces (line 409) and miscellaneous
+    # 9720.419903 lbm (line 412). The aft body (Aircraft.Wing.BWB_AFTBODY_MASS, line 405) is not part of the RCAIDE wing.
+    # The FLOPS BWB detailed wing is Aviary wing_detailed.py:390-622 (BWBDetailedWingBendingFact), the outboard load
+    # fraction (1 - width/span)^2 is geometry/flops_based/wing_detailed_bwb.py:505-506 and the misc items use the
+    # calculated wing area (wing_common.py:392-399).
+    width  = 80.220756073526772
+    span   = 253.720756073526790
+    length = 112.3001936860821
+    semispan = span / 2
+    stations = [0.4, 0.45, 0.5, 0.55, 0.6, 0.6499, 0.7, 0.75, 0.8, 0.85, 0.8999, 0.95, 1.0]
+    chords   = [0.4491, 0.3884, 0.3317, 0.2886, 0.2537, 0.2269, 0.2121, 0.1983, 0.1843, 0.1704, 0.1565, 0.1426, 0.1287]
+    tcs      = [0.1132, 0.0928, 0.0822, 0.0764, 0.0742, 0.0746, 0.0758, 0.0758, 0.0756, 0.0756, 0.0758, 0.076, 0.076]
+    sweeps   = [0, 0, 0, 0, 0, 0, 42.9, 42.9, 42.9, 42.9, 42.9, 42.9]
+
+    vehicle = RCAIDE.Vehicle()
+    vehicle.mass_properties.max_takeoff   = 874099.0 * Units.lbs
+    vehicle.flight_envelope.ultimate_load = 3.75
+
+    wing                  = RCAIDE.Library.Components.Wings.Blended_Wing_Body()
+    wing.tag              = 'main_wing'
+    wing.spans.projected  = span * Units.ft
+    wing.chords.root      = length * Units.ft                       # centerline chord
+    wing.areas.reference  = 12109.879719468739 * Units.ft**2        # Aircraft.Wing.AREA, BWBD line 419
+    flap                  = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+    flap.area             = 4032.5967 * Units.ft**2                 # Aircraft.Wing.CONTROL_SURFACE_AREA, BWBD line 409
+    wing.append_control_surface(flap)
+
+    # the cabin: a fuselage segment on the centerline and one at the cabin side, where the outer wing starts
+    for tag, eta, chord, tc in [['centerline', 0.0, length, 0.11], ['cabin_side', width / span, 55.0, 0.11]]:
+        segment                       = RCAIDE.Library.Components.Wings.Segments.Blended_Wing_Body_Fuselage_Segment()
+        segment.tag                   = tag
+        segment.percent_span_location = eta
+        segment.root_chord_percent    = chord / length
+        segment.thickness_to_chord    = tc
+        segment.sweeps.quarter_chord  = 0.0                         # load path sweep from the cabin side to the first station
+        wing.append_segment(segment)
+
+    # outer wing stations, given as fractions of the outboard semispan and moved onto the full semispan
+    # (wing_detailed.py:405-410); chords per outboard semispan scale by (span - width) / span (wing_detailed_bwb.py:184-185).
+    # FLOPS puts the cabin side in front of these stations, as Aviary's own check of this case does
+    # (aviary/subsystems/mass/flops_based/test/test_wing_detailed.py:638-724)
+    rate_span = (span - width) / span
+    for i in range(len(stations)):
+        segment                       = RCAIDE.Library.Components.Wings.Segments.Segment()
+        segment.tag                   = 'station_' + str(i)
+        segment.percent_span_location = stations[i] + (1 - stations[i]) * width / span
+        segment.root_chord_percent    = chords[i] * rate_span * semispan / length
+        segment.thickness_to_chord    = tcs[i]
+        segment.sweeps.quarter_chord  = (sweeps[i] if i < len(sweeps) else 0.0) * Units.deg
+        wing.append_segment(segment)
+    vehicle.append_component(wing)
+
+    BWB_FLOPS = importlib.import_module('RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.BWB.FLOPS.compute_bwb_wing_weight')
+    settings  = RCAIDE.Framework.Analyses.Weights.Conventional_Transport().settings
+    settings.FLOPS.composite_utilization_factor = 1.0
+    W_wing    = BWB_FLOPS.compute_wing_weight(vehicle, wing, 0.0, 'Complex', settings, 1) / Units.lbs
+
+    # the shear/control term is the FLOPS equation on the same control surface area and gross weight, so the rest of
+    # the wing is its bending material and miscellaneous items
+    compare(rows, 'BWB wing bending + misc', W_wing - 34867.592407371565, 8856.083631 + 9720.4199027685518, 'match')
+    compare(rows, 'BWB wing (detailed FLOPS)', W_wing, 8856.083631 + 34867.592407371565 + 9720.4199027685518, 'match')
+    return
+
+
+def check_bwb_wing_simple(rows):
+    # Aviary's blended wing body with the simple cabin layout,
+    #   aviary/validation_cases/validation_data/test_data/bwb_simple_FLOPS_data.py   (BWBS)
+    # Aviary never uses the simple FLOPS wing for a blended wing body: this case still runs the BWB detailed wing on
+    # two stations it generates itself, the cabin side and the tip. RCAIDE's Simple BWB wing has no Aviary counterpart.
+    # Inputs: gross mass 874099 lbm (line 16), ultimate load factor 3.75 (line 221), full composite wing (line 201), no
+    # wing engines (line 166), cabin width 64.58 ft (Aircraft.Fuselage.MAX_WIDTH, line 109), length 137.5 ft (line 106),
+    # span 238.08 ft (Aircraft.Wing.SPAN, line 374), outer wing root chord 91.371429 ft (Aircraft.Wing.ROOT_CHORD,
+    # line 370), wing t/c 0.11 (line 218) and 50 integration stations (line 210). The generated tip chord 14.2848 ft and
+    # load path sweep 15.337244816 deg are not in the data file; they are the values of Aviary's own check of this case
+    # (aviary/subsystems/mass/flops_based/test/test_wing_detailed.py:605-609).
+    # Outputs: bending material 6313.44762977 lbm (line 359), shear and control 38779.21499739 lbm (line 365) on
+    # 5513.13877521 ft2 of control surfaces (line 361) and miscellaneous 21498.83307778 lbm (line 364).
+    width  = 64.58
+    span   = 238.08
+    length = 137.5
+
+    vehicle = RCAIDE.Vehicle()
+    vehicle.mass_properties.max_takeoff   = 874099.0 * Units.lbs
+    vehicle.flight_envelope.ultimate_load = 3.75
+
+    wing                  = RCAIDE.Library.Components.Wings.Blended_Wing_Body()
+    wing.tag              = 'main_wing'
+    wing.spans.projected  = span * Units.ft
+    wing.chords.root      = length * Units.ft                       # centerline chord
+    wing.areas.reference  = 16555.972297926455 * Units.ft**2        # Aircraft.Wing.AREA, BWBS line 371
+    flap                  = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+    flap.area             = 5513.13877521 * Units.ft**2             # Aircraft.Wing.CONTROL_SURFACE_AREA, BWBS line 361
+    wing.append_control_surface(flap)
+
+    # the cabin (centerline and cabin side) and the tip
+    for tag, eta, chord, sweep in [['centerline', 0.0, length, 0.0], ['cabin_side', width / span, 91.37142857142858, 15.337244816]]:
+        segment                       = RCAIDE.Library.Components.Wings.Segments.Blended_Wing_Body_Fuselage_Segment()
+        segment.tag                   = tag
+        segment.percent_span_location = eta
+        segment.root_chord_percent    = chord / length
+        segment.thickness_to_chord    = 0.11
+        segment.sweeps.quarter_chord  = sweep * Units.deg           # load path sweep of the panel outboard
+        wing.append_segment(segment)
+    segment                       = RCAIDE.Library.Components.Wings.Segments.Segment()
+    segment.tag                   = 'tip'
+    segment.percent_span_location = 1.0
+    segment.root_chord_percent    = 14.2848 / length
+    segment.thickness_to_chord    = 0.11
+    wing.append_segment(segment)
+    vehicle.append_component(wing)
+
+    BWB_FLOPS = importlib.import_module('RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.BWB.FLOPS.compute_bwb_wing_weight')
+    settings  = RCAIDE.Framework.Analyses.Weights.Conventional_Transport().settings
+    settings.FLOPS.composite_utilization_factor = 1.0
+    W_wing    = BWB_FLOPS.compute_wing_weight(vehicle, wing, 0.0, 'Complex', settings, 1) / Units.lbs
+
+    compare(rows, 'BWB-S wing bending + misc', W_wing - 38779.21499739, 6313.44762977 + 21498.83307778, 'match')
+    compare(rows, 'BWB-S wing (FLOPS)', W_wing, 6313.44762977 + 38779.21499739 + 21498.83307778, 'match')
+    return
 
 def check_horizontal_tail(vehicle, rows):
     # Aircraft.HorizontalTail.MASS = 1931.8 lbm, LSA2 line 311
