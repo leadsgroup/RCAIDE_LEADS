@@ -62,7 +62,7 @@ def compute_operating_items_weight(vehicle):
     NPE  = vehicle.number_of_economy_class_seats   
 
     DESRNG          = vehicle.flight_envelope.design_range / Units.nmi
-    VMAX            = vehicle.flight_envelope.design_mach_number   
+    VMAX            = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
             
     WSRV        = (5.164 * NPF + 3.846 * NPB + 2.529 * NPE) * (DESRNG / VMAX) ** 0.225  # passenger service weight
 

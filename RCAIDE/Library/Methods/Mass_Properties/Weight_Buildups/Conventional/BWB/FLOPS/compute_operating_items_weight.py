@@ -72,7 +72,7 @@ def compute_operating_items_weight(vehicle):
     SW              = vehicle.reference_area / Units.ft ** 2
     FMXTOT          = vehicle.mass_properties.max_fuel / Units.lbs   # maximum fuel capacity (NASA/TM-2017-219627, Eq. 121)
     DESRNG          = vehicle.flight_envelope.design_range / Units.nmi
-    VMAX            = vehicle.flight_envelope.design_mach_number   
+    VMAX            = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     
     number_of_tanks = 0  
     for network in  vehicle.networks:

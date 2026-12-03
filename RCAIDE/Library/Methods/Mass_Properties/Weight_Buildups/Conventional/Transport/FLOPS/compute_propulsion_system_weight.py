@@ -189,7 +189,7 @@ def compute_misc_propulsion_system_weight(vehicle,ref_propulsor,ref_nacelle,NENG
     THRUST  = ref_propulsor.sealevel_static_thrust * 1 / Units.lbf
     WEC     = 0.26 * NENG * THRUST ** 0.5
     FNAC    = ref_nacelle.diameter / Units.ft
-    VMAX    = vehicle.flight_envelope.design_mach_number
+    VMAX    = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     WSTART  = 11.0 * NENG * VMAX ** 0.32 * FNAC ** 1.6
     return WEC * Units.lbs, WSTART * Units.lbs
 
@@ -212,7 +212,7 @@ def compute_fuel_system_weight(vehicle, NENG,settings):
         Properties Used:
             N/A
     """
-    VMAX = vehicle.flight_envelope.design_mach_number
+    VMAX = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     FMXTOT = vehicle.mass_properties.max_fuel / Units.lbs
     WFSYS = 1.07 * FMXTOT ** 0.58 * NENG ** 0.43 * VMAX ** 0.34
     return WFSYS * Units.lbs

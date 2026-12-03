@@ -122,7 +122,7 @@ def compute_systems_weight(vehicle):
                 FNAC    = nacelle.diameter / Units.ft
             else:
                 FNAC    = 0
-    VMAX     = vehicle.flight_envelope.design_mach_number
+    VMAX     = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     SFLAP    = 0
     ref_wing = None
     for wing in  vehicle.wings:
