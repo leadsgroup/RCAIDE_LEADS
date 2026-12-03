@@ -11,16 +11,16 @@
             "total": 521.3602649408406
         },
         "propulsion": {
-            "engines": 63.58516200657037,
+            "engines": 63.585198170728034,
             "thrust_reversers": 0.0,
             "miscellaneous": 35.2,
             "fuel_system": 0.0,
             "fuel_tanks": 0.0,
-            "electrical_cabling": 70.28061123276417,
+            "electrical_cabling": 70.28067032689894,
             "thermal_management": 0.0,
             "battery": 763.3919999999999,
-            "motors": 496.47240041555744,
-            "total": 1428.9301736548919
+            "motors": 496.46498023692686,
+            "total": 1428.9228487345538
         },
         "systems": {
             "control_systems": 0.0,
@@ -28,12 +28,12 @@
             "electrical": 0.0,
             "avionics": 17.6,
             "hydraulics": 0.0,
-            "furnishings": 82.5,
-            "air_conditioner": 38.5,
+            "furnishings": 99.00000000000001,
+            "air_conditioner": 46.2,
             "instruments": 0.0,
-            "total": 138.6
+            "total": 162.8
         },
-        "total": 2088.890438595732
+        "total": 2113.083113675394
     },
     "payload": {
         "passengers": 350.0,
@@ -48,6 +48,6 @@
         "passenger_service": 0.0,
         "total": 0.0
     },
-    "zero_fuel_weight": 2438.890438595732,
-    "max_takeoff": 2438.890438595732
+    "zero_fuel_weight": 2463.083113675394,
+    "max_takeoff": 2463.083113675394
 }

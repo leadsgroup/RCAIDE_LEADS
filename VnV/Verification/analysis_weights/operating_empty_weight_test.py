@@ -9,6 +9,7 @@ from RCAIDE.Input_Output import save as save_results
 from RCAIDE.Library.Methods.Geometry.LOPA import compute_layout_of_passenger_accommodations
 from RCAIDE.Library.Methods.Geometry.Planform import compute_fuel_volume, wing_planform
 from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties import iterate_max_fuel_and_max_zero_fuel
+from RCAIDE.Library.Mission.Common.Pre_Process.geometry import geometry_preprocess_routine
 import numpy as  np 
 import sys
 import os
@@ -51,16 +52,21 @@ def main():
     print('Elapsed time (min): ', elapsed_time_min)
     return
 
+def geometry_pre_processing(vehicle):
+    # the geometry pre-processing of a mission: planform, cabin layout and reference values, which the weights need
+    analyses         = RCAIDE.Framework.Analyses.Vehicle()
+    analyses.vehicle = vehicle
+    analyses.append(RCAIDE.Framework.Analyses.Geometry.Geometry())
+    geometry_preprocess_routine(analyses)
+    return
+
 def Electric_Transport_Test(update_regression_values, show_figure):
     method_types = ['Raymer', 'Raymer', 'FLOPS', 'FLOPS']
     systems = [True, False, True, False]
 
     for i in range(len(method_types)):
         vehicle = electric_transport_setup()
-        for wing in vehicle.wings:   # geometry pre-processing, as a mission does before the weights
-            wing_planform(wing)
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                vehicle.reference_area = wing.areas.reference
+        geometry_pre_processing(vehicle)
         system = 'systems' if systems[i] else 'none'
         print(f'Testing Electric Transport Aircraft Method: {method_types[i]} | Method: {"Complex"} | System: {systems[i]}')        
         weight_analysis = RCAIDE.Framework.Analyses.Weights.Electric_Transport()
@@ -147,10 +153,7 @@ def Transport_Hydrogen_Test(update_regression_values, show_figure):
     for method_type in method_types:
         print(f'Testing Transport Aircraft Method: {method_type} | Method: {"Complex"}')        
         weight_analysis = RCAIDE.Framework.Analyses.Weights.Cryogenic_Transport() 
-        for wing in vehicle.wings: 
-            wing_planform(wing) 
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                vehicle.reference_area = wing.areas.reference
+        geometry_pre_processing(vehicle)
         weight_analysis.method = method_type 
 
 
@@ -187,10 +190,7 @@ def Transport_Aircraft_Test(update_regression_values, show_figure):
             print(f'Testing Transport Aircraft Method: {method_type} | Advanced Composites: {advanced_composites} | Method: {"Simple" if FLOPS_number == 0 else "Complex"}')        
             weight_analysis = RCAIDE.Framework.Analyses.Weights.Conventional_Transport()
             vehicle = transport_setup()
-            for wing in vehicle.wings: 
-                wing_planform(wing) 
-                if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                    vehicle.reference_area = wing.areas.reference
+            geometry_pre_processing(vehicle)
             weight_analysis.method = method_type
             weight_analysis.settings.advanced_composites = advanced_composites 
 
@@ -243,10 +243,7 @@ def General_Aviation_Test(update_regression_values, show_figure):
 
             weight_analysis = RCAIDE.Framework.Analyses.Weights.Conventional_General_Aviation()
             vehicle = general_aviation_setup()
-            for wing in vehicle.wings: 
-                wing_planform(wing) 
-                if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                    vehicle.reference_area = wing.areas.reference
+            geometry_pre_processing(vehicle)
             if systems[i]:
                 add_systems_weights(vehicle)
             else:
@@ -299,10 +296,7 @@ def General_Aviation_Test(update_regression_values, show_figure):
         jet_cessna_172.networks.fuel.propulsors.append(turbine)
         turbine.assigned_distributors = [[jet_cessna_172.networks.fuel.distributors.fuel_line.tag]]
         vehicle = jet_cessna_172
-        for wing in vehicle.wings:   # geometry pre-processing, as a mission does before the weights
-            wing_planform(wing)
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                vehicle.reference_area = wing.areas.reference
+        geometry_pre_processing(vehicle)
         weight_analysis.method = method_type 
         weight_analysis.settings.advanced_composites = False
 
@@ -465,10 +459,7 @@ def BWB_Aircraft_Test(update_regression_values,show_figure):
 def EVTOL_Aircraft_Test(update_regression_values,show_figure): 
     weight_analysis          = RCAIDE.Framework.Analyses.Weights.Electric_VTOL()
     vehicle  = evtol_setup(update_regression_values) 
-    for wing in vehicle.wings: 
-        wing_planform(wing) 
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            vehicle.reference_area = wing.areas.reference 
+    geometry_pre_processing(vehicle)
     weight_analysis.method   = 'Physics_Based'
     weight_analysis.settings.safety_factor = 1.5    # CHECK THIS VALUE
     weight_analysis.settings.miscelleneous_weight_factor = 1.1 # CHECK THIS VALUE
