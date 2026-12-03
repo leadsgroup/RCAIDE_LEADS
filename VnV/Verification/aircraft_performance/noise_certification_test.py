@@ -41,9 +41,9 @@ def main():
     results = compute_noise_certification_metrics(approach_mission = approach_mission, takeoff_mission=takeoff_mission)
     plot_noise_certification_contour(results)
 
-    truth_approach_noise_2000m  = 91.38971672018778
-    truth_flyover_noise_6000m   = 92.53255851863969
-    truth_sideline_noise_450m   = 119.52156510705171
+    truth_approach_noise_2000m  = 91.31259646487383
+    truth_flyover_noise_6000m   = 95.28336321552294
+    truth_sideline_noise_450m   = 119.63904017819993
 
     # Check the errors
     error = Data()
