@@ -85,6 +85,8 @@ def compute_systems_weight(vehicle):
     L              = ref_fuselage.lengths.total / Units.ft
     Bw             = ref_wing.spans.projected / Units.ft
     DG             = vehicle.mass_properties.max_takeoff / Units.lbs
+    if any(cs.area == 0 for wing in vehicle.wings for cs in wing.control_surfaces):
+        raise ValueError("control surfaces have no area: run the geometry pre-processing (wing_planform) before the weights")
     Scs            = sum(cs.area for wing in vehicle.wings for cs in wing.control_surfaces) / Units.ft**2   # S_cs: total control-surface area
     num_pax        = vehicle.number_of_seats or vehicle.number_of_passengers
     NENG = 0 

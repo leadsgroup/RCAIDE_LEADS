@@ -57,6 +57,10 @@ def Electric_Transport_Test(update_regression_values, show_figure):
 
     for i in range(len(method_types)):
         vehicle = electric_transport_setup()
+        for wing in vehicle.wings:   # geometry pre-processing, as a mission does before the weights
+            wing_planform(wing)
+            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
+                vehicle.reference_area = wing.areas.reference
         system = 'systems' if systems[i] else 'none'
         print(f'Testing Electric Transport Aircraft Method: {method_types[i]} | Method: {"Complex"} | System: {systems[i]}')        
         weight_analysis = RCAIDE.Framework.Analyses.Weights.Electric_Transport()
@@ -295,6 +299,10 @@ def General_Aviation_Test(update_regression_values, show_figure):
         jet_cessna_172.networks.fuel.propulsors.append(turbine)
         turbine.assigned_distributors = [[jet_cessna_172.networks.fuel.distributors.fuel_line.tag]]
         vehicle = jet_cessna_172
+        for wing in vehicle.wings:   # geometry pre-processing, as a mission does before the weights
+            wing_planform(wing)
+            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
+                vehicle.reference_area = wing.areas.reference
         weight_analysis.method = method_type 
         weight_analysis.settings.advanced_composites = False
 

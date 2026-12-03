@@ -119,6 +119,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
         # FLOPS detailed wing (Aviary flops_based wing_detailed.py, elliptical load): bending material and engine
         # inertia relief integrated from the centerline over the segment stations, eta = y / semispan
         segments = list(wing.segments.values())
+        if len(segments) < 2:
+            raise ValueError(f"wing {wing.tag} has no segments: run the geometry pre-processing (wing_planform) before the weights")
         eta      = np.array([segment.percent_span_location for segment in segments])
         chord    = np.array([segment.root_chord_percent for segment in segments]) * wing.chords.root / Units.ft / SEMISPAN
         t_c      = np.array([segment.thickness_to_chord if segment.thickness_to_chord > 0 else wing.thickness_to_chord
@@ -191,6 +193,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
     W1NIR   = A[0] * BT * (1 + np.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
     # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area (0 when none are modeled)
+    if any(cs.area == 0 for cs in wing.control_surfaces):
+        raise ValueError(f"control surfaces of {wing.tag} have no area: run the geometry pre-processing (wing_planform) before the weights")
     SFLAP   = sum(cs.area for cs in wing.control_surfaces) / wing.areas.reference * SX
 
     W2 = A[2] * (1 - 0.17 * FCOMP) * SFLAP ** (A[3]) * DG ** (A[4])  # shear material weight
