@@ -107,7 +107,7 @@ def compute_systems_weight(vehicle):
     Iy      = 10**7 # For a norminal transport aircraft
     Wuav    = 1400 # Uninstall avionics weight
 
-    WSC     = 145.9*Nf**.554 * (1+Nm/Nf)**-1 * Scs**0.2 * (Iy*10e-6)**0.07 
+    WSC     = 145.9*Nf**.554 * (1+Nm/Nf)**-1 * Scs**0.2 * (Iy*1e-6)**0.07 
     WAPU    = 8*(DG**0.4) # APU group weight from Commercial Airplane Design Principles by Pasquale Sforza eq. 8.27. Which is an improvment from Kroo's estimation
 
     # APUs left to be computed share the APU group estimate; user-set APU masses are kept as given
