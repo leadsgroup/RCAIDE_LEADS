@@ -70,29 +70,18 @@ def compute_operating_empty_weight(vehicle, settings=None):
     number_of_tanks                    = 0
     W_energy_network_cumulative        = 0 
 
-    for network in vehicle.networks: 
-        W_energy_network_total   = 0 
-        # Fuel-Powered Propulsors  
-   
-        W_propulsion                        = Raymer.compute_propulsion_system_weight(vehicle, network, settings) 
-        W_energy_network_total              += W_propulsion.W_prop 
-        W_energy_network.W_engine           += W_propulsion.W_engine
-        W_energy_network.W_thrust_reverser  += W_propulsion.W_thrust_reverser
-        W_energy_network.W_engine_controls  += W_propulsion.W_engine_controls
-        W_energy_network.W_starter          += W_propulsion.W_starter
-        W_energy_network.W_fuel_system      += W_propulsion.W_fuel_system 
-        W_energy_network.W_nacelle          += W_propulsion.W_nacelle    
-        number_of_engines                   += W_propulsion.number_of_engines
-        number_of_tanks                     += W_propulsion.number_of_fuel_tanks 
-
-        for propulsor in network.propulsors:
-            if propulsor.mass_properties.mass == 0 or propulsor.mass_properties.calculated_flag:  # a user-given mass is kept
-                propulsor.mass_properties.mass = (W_propulsion.W_engine + W_propulsion.W_thrust_reverser + W_propulsion.W_starter \
-                                                + W_propulsion.W_engine_controls) / W_propulsion.number_of_engines
-                propulsor.mass_properties.calculated_flag = True
-            propulsor.nacelle.mass_properties.mass = W_propulsion.W_nacelle / W_propulsion.number_of_engines
-
-    W_energy_network_cumulative += W_energy_network_total
+    # propulsion of the whole vehicle, computed once over every network; each estimated propulsor gets its own
+    # engine group as its mass and every nacelle its share
+    W_propulsion                         = Raymer.compute_propulsion_system_weight(vehicle, settings)
+    W_energy_network.W_engine            = W_propulsion.W_engine
+    W_energy_network.W_thrust_reverser   = W_propulsion.W_thrust_reverser
+    W_energy_network.W_engine_controls   = W_propulsion.W_engine_controls
+    W_energy_network.W_starter           = W_propulsion.W_starter
+    W_energy_network.W_fuel_system       = W_propulsion.W_fuel_system
+    W_energy_network.W_nacelle           = W_propulsion.W_nacelle
+    number_of_engines                    = W_propulsion.number_of_engines
+    number_of_tanks                      = W_propulsion.number_of_fuel_tanks
+    W_energy_network_cumulative          = W_propulsion.W_prop
     
     ##-------------------------------------------------------------------------------                 
     # Pod Weight Weight 

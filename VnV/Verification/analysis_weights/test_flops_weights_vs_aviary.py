@@ -365,7 +365,7 @@ def check_landing_gear(vehicle, rows):
 
 
 def check_propulsion_system(vehicle, rows):
-    W = FLOPS.compute_propulsion_system_weight(vehicle, None, None)
+    W = FLOPS.compute_propulsion_system_weight(vehicle, None)
 
     # Aircraft.Propulsion.TOTAL_ENGINE_MASS = 16143 lbm, LSA2 line 347, from the user engine mass
     # Aircraft.Engine.REFERENCE_MASS = 8071.35 lbm (line 163) scaled by (thrust ratio)^1.15 (Aviary engine.py:63-65)
