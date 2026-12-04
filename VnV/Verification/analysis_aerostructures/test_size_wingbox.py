@@ -13,7 +13,7 @@ from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases   
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing              import discretize_wing
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import assemble_beam, solve_beam, recover_stresses, compute_margins_of_safety
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass         import compute_wingbox_mass
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model     import build_static_aeroelastic_model
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model     import build_static_aeroelastic_model, update_static_aeroelastic_model_structure, solve_static_aeroelastic_model
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads  import size_wingbox_to_limit_loads, required_gauge_ratio, set_station_gauges, solve_case
 import numpy as np
 
@@ -25,6 +25,7 @@ CHORD     = 2.0
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
     check_required_gauge_ratio()
+    check_updated_model_equals_a_new_one()
     check_sized_wing()
     print('test_size_wingbox passed')
     return
@@ -116,6 +117,51 @@ def check_required_gauge_ratio():
         # at zero margin the webs are at their buckling stress or their shear strength, the covers at theirs
         assert abs(min(np.min(margins.buckling.front_web_margin), np.min(margins.shear_margin))) < 1e-5
     return
+
+
+def check_updated_model_equals_a_new_one():
+    # a static aeroelastic model built for one set of thicknesses and brought up to date for another is the model
+    # built for the second set: the aerodynamic loads are the same, and the beams and their responses are new
+    analyses = build_analyses()
+    vehicle  = analyses.vehicle
+    wing     = vehicle.wings.main_wing
+    settings = analyses.aerostructures.settings
+    base     = Data(top_skin=np.full(3, wing.structural.top_skin_thickness), bottom_skin=np.full(3, wing.structural.bottom_skin_thickness),
+                    stringer=np.full(3, wing.structural.stringer_smeared_thickness), front_web=np.full(3, wing.structural.front_spar.t_web),
+                    rear_web=np.full(3, wing.structural.rear_spar.t_web))
+    build    = lambda: build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, [0.2, 0.3],
+                                                      angles_of_attack=np.linspace(-4.0, 12.0, 5) * Units.degrees, number_of_stations=6)
+
+    set_station_gauges(wing, base, np.array([1.0, 1.0, 1.0]), np.array([1.0, 1.0, 1.0]))
+    updated  = build()
+    set_station_gauges(wing, base, np.array([0.9, 0.5, 0.2]), np.array([0.7, 0.6, 0.3]))
+    update_static_aeroelastic_model_structure(updated, vehicle, settings)
+    new      = build()
+
+    a, b = updated.wings.main_wing, new.wings.main_wing
+    for key in ('load_rigid', 'load_G', 'u_rigid', 'G', 'u_fixed', 'load_fixed', 'CLift_rigid', 'dCLift_deta'):
+        assert np.allclose(a[key], b[key], rtol=1e-10, atol=1e-14), key
+    for key in ('A', 'Ixx', 'Izz', 'J'):
+        assert np.allclose(a.beam[key], b.beam[key], rtol=1e-13), key
+    assert not np.allclose(a.beam.Ixx, assemble_beam_at(wing, base, settings).Ixx)       # the thicknesses did change the beam
+
+    q        = 0.5 * 1.225 * (0.25 * 340.294)**2
+    first    = solve_static_aeroelastic_model(updated, 0.25, q, 4.0 * Units.degrees, load_factor=2.5)
+    second   = solve_static_aeroelastic_model(new,     0.25, q, 4.0 * Units.degrees, load_factor=2.5)
+    assert np.allclose(first.main_wing.deflection, second.main_wing.deflection, rtol=1e-10, atol=1e-14)
+    assert np.allclose(first.main_wing.margin_of_safety, second.main_wing.margin_of_safety, rtol=1e-9)
+    assert abs(first.CLift - second.CLift) < 1e-12
+    return
+
+
+def assemble_beam_at(wing, base, settings):
+    """Beam of the wing at its base thicknesses; the wing is left with the thicknesses it had."""
+    kept = [dict(segment.structural) for segment in wing.segments]
+    set_station_gauges(wing, base, np.ones(3), np.ones(3))
+    beam = assemble_beam(wing, discretize_wing(wing, settings.discretization), settings)
+    for segment, values in zip(wing.segments, kept):
+        segment.structural.update(values)
+    return beam
 
 
 def check_sized_wing():

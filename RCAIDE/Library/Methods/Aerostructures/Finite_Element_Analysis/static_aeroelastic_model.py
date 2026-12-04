@@ -149,6 +149,48 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
 
 
 # ----------------------------------------------------------------------
+#  update_static_aeroelastic_model_structure
+# ----------------------------------------------------------------------
+def update_static_aeroelastic_model_structure(model, vehicle, structural_settings):
+    """
+    Brings a static aeroelastic model up to date with the wing box thicknesses, materials and masses that the
+    vehicle's wings now have, without solving the vortex lattice again.
+
+    The aerodynamic loads of the model, those of the rigid wing and those caused by a unit displacement of each
+    station, depend on the shape of the wings and not on their structure. Only the beams, the inertial loads and the
+    beams' responses to the stored loads are computed again. The result is the model that
+    build_static_aeroelastic_model would give for the vehicle as it is now.
+
+    Assumptions:
+        The planform, the discretization and the stations of the wings are those the model was built with.
+
+    Source:
+        None
+
+    Args:
+        model               : Data from build_static_aeroelastic_model, updated in place
+        vehicle             : vehicle the model was built for
+        structural_settings : aerostructures settings (spar_cutouts)
+
+    Returns:
+        model
+    """
+    for w in model.wings.values():
+        w.beam  = assemble_beam(w.wing, w.node_data, structural_settings)
+        masses  = assign_component_masses(vehicle, w.wing, w.node_data)
+        w.u_fixed, w.u_fuel, w.load_fixed, w.load_fuel = inertial_responses(w.wing, w.node_data, w.beam, masses, model.reference_gravity)
+
+        n_mach, n_alpha = w.load_rigid.shape[0], w.load_rigid.shape[1]
+        for m in range(n_mach):
+            for a in range(n_alpha):
+                w.u_rigid[m, a] = beam_response(w, w.load_rigid[m, a])
+            for r in range(w.load_G.shape[1]):
+                for k in range(w.load_G.shape[4]):
+                    w.G[m, r, :, k] = beam_response(w, w.load_G[m, r, :, :, k])
+    return model
+
+
+# ----------------------------------------------------------------------
 #  solve_static_aeroelastic_model
 # ----------------------------------------------------------------------
 def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_factor=1.0, gravity=9.81, fuel_masses=None, coupled=True,

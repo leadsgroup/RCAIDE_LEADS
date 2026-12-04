@@ -12,7 +12,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wi
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses      import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass         import compute_wingbox_mass
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties   import wingbox_gauges
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model     import build_static_aeroelastic_model, solve_static_aeroelastic_model, aerodynamic_conditions, wing_lift_coefficient
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model     import build_static_aeroelastic_model, update_static_aeroelastic_model_structure, solve_static_aeroelastic_model, aerodynamic_conditions, wing_lift_coefficient
 
 import numpy as np
 from scipy.optimize import brentq
@@ -21,7 +21,7 @@ from scipy.optimize import brentq
 #  size_wingbox_to_limit_loads
 # ----------------------------------------------------------------------
 def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angles_of_attack=np.linspace(-12.0, 20.0, 9)*np.pi/180,
-                                number_of_stations=16, tolerance=0.005, maximum_iterations=15, confirm_with_coupled_iteration=True,
+                                number_of_stations=16, tolerance=0.005, maximum_iterations=60, confirm_with_coupled_iteration=True,
                                 coupled_tolerance=1e-6, coupled_maximum_iterations=200):
     """
     Sizes the skin, stringer and spar web thicknesses of a wing's box so that its smallest margin of safety over a
@@ -37,7 +37,8 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     with the sized thicknesses on its segments.
 
     In each case the angle of attack is the one at which the wing carries the whole lift of the case. The loads come
-    from the static aeroelastic model, which is rebuilt for each trial of the thicknesses. Once the sizing has
+    from the static aeroelastic model. Its aerodynamic part does not depend on the thicknesses and is built once;
+    its structural part is brought up to date for each trial (update_static_aeroelastic_model_structure). Once the sizing has
     converged, the cases that govern are solved with the coupled iteration of the vortex lattice and the beam, which
     moves the lattice, at the same wing lift. The ratio of the two is applied to the model's result for that case,
     and the sizing is converged again.
@@ -80,6 +81,7 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
                                   largest normal stress, and the required ratios of the covers and webs at each station
                                   from the model and from the iteration
           iterations            : number of trials of the thicknesses
+          history               : required ratio of the covers and webs at each station in each trial (trials, 2, stations)
     """
     vehicle       = analyses.vehicle
     wing          = vehicle.wings[wing_tag]
@@ -101,12 +103,16 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     converged     = False
     confirmed     = not confirm_with_coupled_iteration
 
+    set_station_gauges(wing, base, factor[0], factor[1])
+    model   = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, mach_numbers,
+                                             angles_of_attack=angles_of_attack, number_of_stations=number_of_stations)
+    w       = model.wings[wing_tag]
+    nearest = np.argmin(np.abs(np.abs(w.node_data.Y_elems)[:, None] / semi_span - stations[None, :]), axis=1)
+    history = []
+
     for iteration in range(maximum_iterations):
         set_station_gauges(wing, base, factor[0], factor[1])
-        model = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, mach_numbers,
-                                               angles_of_attack=angles_of_attack, number_of_stations=number_of_stations)
-        w       = model.wings[wing_tag]
-        nearest = np.argmin(np.abs(np.abs(w.node_data.Y_elems)[:, None] / semi_span - stations[None, :]), axis=1)
+        update_static_aeroelastic_model_structure(model, vehicle, settings)
 
         # each case on the static aeroelastic model, at the angle of attack at which the wing carries its lift
         cases, ratios, modes = [], [], []
@@ -123,6 +129,7 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         governing      = np.argmax(corrected, axis=0)
         station_ratio  = np.array([corrected[governing[g], g, columns] for g in range(2)])
         at_minimum     = factor <= minimum * (1 + 1e-9)
+        history.append(station_ratio)
         sized          = (np.abs(station_ratio - 1) < tolerance) | (at_minimum & (station_ratio < 1 + tolerance))
 
         if np.all(sized):
@@ -164,6 +171,7 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     sizing.cases                 = [case_summary(case, solution, wing_tag) for case, solution in zip(load_cases, cases)]
     sizing.coupled               = coupled
     sizing.iterations            = iteration + 1
+    sizing.history               = np.array(history)
     return sizing
 
 
