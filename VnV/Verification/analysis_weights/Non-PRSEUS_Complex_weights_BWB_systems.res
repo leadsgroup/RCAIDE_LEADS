@@ -34,7 +34,7 @@
             "instruments": 2.0,
             "total": 363.01246198
         },
-        "total": 47634.200749632815
+        "total": 47633.732927993144
     },
     "payload": {
         "total": 15308.742487500002,
@@ -43,13 +43,13 @@
         "cargo": 2.2737367544323206e-13
     },
     "operational_items": {
-        "misc": 281.1417825609415,
+        "misc": 281.12555609224296,
         "flight_crew": 204.1165665,
         "flight_attendants": 351.53408675000003,
         "passenger_service": 0.0,
         "cargo_containers": 0.0,
-        "total": 836.7924358109416
+        "total": 836.776209342243
     },
-    "zero_fuel_weight": 62942.943237132815,
+    "zero_fuel_weight": 62942.47541549314,
     "max_takeoff": 90535.0202
 }
