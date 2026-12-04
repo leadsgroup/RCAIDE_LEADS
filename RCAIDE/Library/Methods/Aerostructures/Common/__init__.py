@@ -8,4 +8,5 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
 from .translate_aerodynamic_loads                    import translate_aerodynamic_loads
+from .compute_maneuver_load_cases                    import compute_maneuver_load_cases
   

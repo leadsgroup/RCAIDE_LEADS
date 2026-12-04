@@ -12,6 +12,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wi
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import assemble_beam, nodal_force_vector, solve_beam, recover_stresses, self_weight_load, compute_margins_of_safety
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import section_properties, wingbox_shape, wingbox_gauges
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins   import compute_buckling_margins
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass       import compute_wingbox_mass
 import numpy as np
 
 # The closed forms below are the solutions of the Euler-Bernoulli beam equation E I w'''' = load, and of
@@ -33,6 +34,7 @@ def main():
     check_tapered_section()
     check_box_lies_inside_the_wing()
     check_self_weight()
+    check_wingbox_mass()
     check_chordwise_tip_force()
     check_root_bending_stress()
     check_stress_signs()
@@ -206,6 +208,33 @@ def check_self_weight():
     ribs              = rho * w * h * structure.rib_thickness / structure.rib_spacing
     assert abs(float(section.enclosed_area) - w * h) < 1e-12
     assert np.allclose(self_weight_load(wing, nodes, beam), -(walls + ribs) * 9.81, rtol=1e-12)
+    return
+
+
+def check_wingbox_mass():
+    # the wing box mass by part against the lengths of its walls, found here from the NACA four-digit thickness
+    # distribution: each skin runs along the section between the spars, each web is as deep as the section at its
+    # spar, and a rib fills the area between them. Both half wings are counted.
+    wing, nodes, beam = build_beam()
+    structure         = wing.structural
+    rho               = structure.material.density
+    x                 = np.linspace(0.10, 0.60, 20001)
+    half              = naca_half_thickness(x, 0.15) * CHORD
+    skin_length       = np.sum(np.sqrt(np.diff(x * CHORD)**2 + np.diff(half)**2))
+    web_depth         = 2 * (half[0] + half[-1])
+    enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * CHORD))
+
+    mass = compute_wingbox_mass(wing, nodes, beam)
+    assert abs(mass.skins     - 2 * rho * SEMI_SPAN * skin_length * (structure.top_skin_thickness + structure.bottom_skin_thickness)) < 2e-4 * mass.skins
+    assert abs(mass.stringers - 2 * rho * SEMI_SPAN * 2 * skin_length * structure.stringer_smeared_thickness) < 2e-4 * mass.stringers
+    assert abs(mass.spars     - 2 * rho * SEMI_SPAN * web_depth * structure.front_spar.t_web) < 2e-4 * mass.spars
+    # the box is a polygon of 21 points on each skin, inside the curved section, so it encloses 0.06% less
+    assert abs(mass.ribs      - 2 * rho * SEMI_SPAN * enclosed * structure.rib_thickness / structure.rib_spacing) < 1e-3 * mass.ribs
+    assert abs(mass.total - (mass.skins + mass.stringers + mass.spars + mass.ribs)) < 1e-12 * mass.total
+
+    # the total is the mass the beam carries as its own weight
+    carried = 2 * np.sum(-self_weight_load(wing, nodes, beam) * nodes.Le) / 9.81
+    assert abs(mass.total - carried) < 1e-12 * mass.total
     return
 
 
