@@ -13,27 +13,27 @@
             "motors": 0
         },
         "structural": {
-            "wings": 9437.588418906866,
+            "wings": 7639.4015099306025,
             "empennage": 1158.2930679774254,
             "fuselage": 7354.906399856778,
-            "landing_gear": 2502.3527847272717,
+            "landing_gear": 3463.882310058827,
             "nacelle": 412.93484331711636,
             "booms": 0,
             "paint": 0,
-            "total": 20866.075514785458
+            "total": 20029.418131140752
         },
         "systems": {
-            "control_systems": 805.5000596597622,
-            "apu": 470.56828294209373,
-            "electrical": 914.9635422281879,
-            "avionics": 820.7249271545871,
+            "control_systems": 741.9988932231782,
+            "apu": 441.3521222781387,
+            "electrical": 864.1688827101126,
+            "avionics": 617.9221208900558,
             "hydraulics": 479.73800616974546,
-            "furnishings": 2696.6329641180946,
-            "air_conditioner": 792.1346452950864,
-            "instruments": 245.85316804876413,
-            "total": 7226.115595616322
+            "furnishings": 6594.98304825748,
+            "air_conditioner": 752.3583962602848,
+            "instruments": 214.33353111943538,
+            "total": 10706.85500090843
         },
-        "total": 34720.391082480135
+        "total": 38449.40829971358
     },
     "payload": {
         "total": 10500.0,
@@ -43,12 +43,12 @@
     },
     "operational_items": {
         "misc": 209.36017253648976,
-        "flight_crew": 306.17484975,
-        "flight_attendants": 442.25256075000004,
-        "passenger_service": 0.0,
+        "flight_crew": 204.1165665,
+        "flight_attendants": 281.2272694,
+        "passenger_service": 1348.018770186036,
         "cargo_containers": 0.0,
-        "total": 957.7875830364898
+        "total": 2042.7227786225258
     },
-    "zero_fuel_weight": 45220.391082480135,
+    "zero_fuel_weight": 48949.40829971358,
     "max_takeoff": 79000.0
 }

@@ -38,7 +38,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
                 -.fuselages: data dictionary with the fuselage properties of the vehicle
                 -.wings: data dictionary with all the wing properties of the vehicle, including horzinotal and vertical stabilizers
                 -.wings['main_wing']: data dictionary with main wing properties
-                    -.flap_ratio: flap surface area over wing surface area
                 -.mass_properties: data dictionary with all the main mass properties of the vehicle including MTOW, ZFW, EW and OEW
             method_type - weight estimation method chosen, available:
                             - FLOPS Simple
@@ -100,6 +99,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
         Properties Used:
             N/A
     """    
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     Wings = RCAIDE.Library.Components.Wings  
 
     if vehicle.flight_envelope.design_mach_number  == None: # Added design mach number
@@ -108,8 +108,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
         raise ValueError("FLOPS requires a design range for sizing!")
     if vehicle.flight_envelope.design_cruise_altitude == None:
         raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    # the FLOPS flapped fraction of the wing area, for the main wings that do not set their own
-    default_flap_ratio = 0.22 if vehicle.systems.accessories == "sst" else 0.33
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -127,7 +125,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##-------------------------------------------------------------------------------
     # System Weight
     ##------------------------------------------------------------------------------- 
-    W_systems = FLOPS.compute_systems_weight(vehicle, default_flap_ratio)
+    W_systems = FLOPS.compute_systems_weight(vehicle)
     
     ##-------------------------------------------------------------------------------                 
     # Propulsion Weight 
@@ -163,38 +161,33 @@ def compute_operating_empty_weight(vehicle, settings=None):
     number_of_tanks                     = 0
     W_energy_network_cumulative         = 0 
 
-    for network in vehicle.networks: 
-        W_energy_network_total   = 0 
-        # Fuel-Powered Propulsors 
+    # propulsion of the whole vehicle, computed once over every network: engines, thrust reversers, starters,
+    # controls, fuel system and nacelles; each estimated propulsor gets its own engine group as its mass
+    W_propulsion                         = compute_propulsion_system_weight(vehicle, settings)
+    W_energy_network.W_engine            = W_propulsion.W_engine
+    W_energy_network.W_thrust_reverser   = W_propulsion.W_thrust_reverser
+    W_energy_network.W_engine_controls   = W_propulsion.W_engine_controls
+    W_energy_network.W_starter           = W_propulsion.W_starter
+    W_energy_network.W_tanks             = W_propulsion.W_tanks
+    W_energy_network.W_fuel_lines        = W_propulsion.W_fuel_lines
+    W_energy_network.W_pumps             = W_propulsion.W_pumps
+    W_energy_network.W_fuel_cells        = W_propulsion.W_fuel_cells
+    W_energy_network.W_nacelle           = W_propulsion.W_nacelle
+    number_of_engines                    = W_propulsion.number_of_engines
+    number_of_tanks                      = W_propulsion.number_of_fuel_tanks
+    W_energy_network_cumulative          = W_propulsion.W_prop
 
-        W_propulsion                         = compute_propulsion_system_weight(vehicle, network, settings)
-        W_energy_network_total              += W_propulsion.W_prop 
-        W_energy_network.W_engine           += W_propulsion.W_engine
-        W_energy_network.W_thrust_reverser  += W_propulsion.W_thrust_reverser
-        W_energy_network.W_engine_controls  += W_propulsion.W_engine_controls
-        W_energy_network.W_starter          += W_propulsion.W_starter
-        W_energy_network.W_tanks            += W_propulsion.W_tanks
-        W_energy_network.W_fuel_lines       += W_propulsion.W_fuel_lines
-        W_energy_network.W_pumps            += W_propulsion.W_pumps
-        W_energy_network.W_fuel_cells       += W_propulsion.W_fuel_cells
-        W_energy_network.W_nacelle          += W_propulsion.W_nacelle
-        number_of_engines                   += W_propulsion.number_of_engines
-        number_of_tanks                     += W_propulsion.number_of_fuel_tanks  
-        for propulsor in network.propulsors:
-            propulsor.mass_properties.mass = (W_energy_network.W_engine +W_energy_network.W_thrust_reverser+W_energy_network.W_starter + W_energy_network.W_engine_controls) / number_of_engines
-            propulsor.nacelle.mass_properties.mass = W_energy_network.W_nacelle / number_of_engines 
-        
+    # batteries and motors, network by network
+    for network in vehicle.networks:
         for source in network.sources:
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
-                W_energy_network_total  += source.mass_properties.mass * Units.kg
+                W_energy_network_cumulative += source.mass_properties.mass * Units.kg
                 W_energy_network.W_battery += source.mass_properties.mass * Units.kg
 
         for propulsor in network.propulsors:
             if 'motor' in propulsor:
                 W_energy_network.W_motor +=  propulsor.motor.mass_properties.mass
-                W_energy_network_total  +=  propulsor.motor.mass_properties.mass
-                   
-    W_energy_network_cumulative += W_energy_network_total
+                W_energy_network_cumulative +=  propulsor.motor.mass_properties.mass
     
     ##-------------------------------------------------------------------------------                 
     # Pod Weight Weight 
@@ -234,12 +227,12 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing): 
             fidelity = settings.FLOPS.fidelity
-            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings, default_flap_ratio)
+            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
 
             # Apply weight factor
             W_wing = W_wing 
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):

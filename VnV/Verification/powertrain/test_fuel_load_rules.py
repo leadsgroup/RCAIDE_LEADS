@@ -195,14 +195,11 @@ def check_max_fuel_iteration_sums_mixed_tank_capacities():
     )
     analyses = SimpleNamespace(vehicle=vehicle, weights=weights)
     original_correction_factors = mass_properties_module.apply_correction_factors
-    original_component_weights = mass_properties_module.apply_component_weights
     try:
         mass_properties_module.apply_correction_factors = lambda _: None
-        mass_properties_module.apply_component_weights = lambda _: None
         mass_properties_module.iterate_max_fuel_and_max_zero_fuel(analyses)
     finally:
         mass_properties_module.apply_correction_factors = original_correction_factors
-        mass_properties_module.apply_component_weights = original_component_weights
 
     expected_capacity = sum(compute_fuel_tank_capacity(tank) for tank in [*tanks, cryogenic_tank])
     assert np.isclose(vehicle.mass_properties.max_fuel, expected_capacity)

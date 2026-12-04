@@ -350,7 +350,10 @@ def vehicle_setup():
     first_class.number_of_seats_abrest                 = 4
     first_class.number_of_rows                         = 4
     first_class.galley_lavatory_percent_x_locations    = [0]       
-    first_class.type_A_exit_percent_x_locations        = [0.2]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_I()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0.2
+    first_class.append_exit(cabin_exit)
     cabin.append_cabin_class(first_class) 
 
     business_class = RCAIDE.Library.Components.Fuselages.Cabins.Classes.Business() 
@@ -362,8 +365,18 @@ def vehicle_setup():
     economy_class.number_of_seats_abrest              = 6
     economy_class.number_of_rows                      = 18
     economy_class.galley_lavatory_percent_x_locations = [1]      
-    economy_class.emergency_exit_percent_x_locations  = [0.1,0.15] 
-    economy_class.type_A_exit_percent_x_locations     = [0.99]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit'
+    cabin_exit.percent_x_location = 0.1
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit_2'
+    cabin_exit.percent_x_location = 0.15
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_I()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 0.99
+    economy_class.append_exit(cabin_exit)
     cabin.append_cabin_class(economy_class)
     
     fuselage.append_cabin(cabin)          
@@ -523,7 +536,7 @@ def vehicle_setup():
     turbofan                                       = RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan() 
     turbofan.tag                                   = 'propulsor_1'
     turbofan.identical_propulsors                  = True
-    turbofan.origin                                = [[14.8, 4.86,-1.1]] 
+    turbofan.origin                                = [[14.8, 4.83,-1.1]]   # engine centerline 15 ft 10 in from the fuselage centerline (APM D6-58325-7 Rev C, 2.2.6)
     turbofan.length                                = 2.71     
     turbofan.bypass_ratio                          = 5.4          
     turbofan.diameter                              = 1.5494
@@ -622,7 +635,7 @@ def vehicle_setup():
     nacelle.length                              = 2.71
     nacelle.tag                                 = 'nacelle_1'
     nacelle.inlet_diameter                      = 2.0
-    nacelle.origin                              = [[13.8,4.38,-1.5]] 
+    nacelle.origin                              = [[13.8,4.83,-1.5]] 
     nacelle.areas.wetted                        = 1.1*np.pi*nacelle.diameter*nacelle.length 
     nacelle_airfoil                             = RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil()
     nacelle_airfoil.NACA_4_Series_code          = '2410'
@@ -637,8 +650,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------   
     turbofan_2                                  = deepcopy(turbofan) 
     turbofan_2.tag                              = 'propulsor_2' 
-    turbofan_2.origin                           = [[14.8,-4.38,-1.1]]   
-    turbofan_2.nacelle.origin                   = [[13.8,-4.38,-1.5]]
+    turbofan_2.origin                           = [[14.8,-4.83,-1.1]]   
+    turbofan_2.nacelle.origin                   = [[13.8,-4.83,-1.5]]
          
     # append propulsor to network
     net.propulsors.append(turbofan_2)
