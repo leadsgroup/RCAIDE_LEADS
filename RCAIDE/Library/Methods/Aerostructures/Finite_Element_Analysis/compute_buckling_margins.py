@@ -62,6 +62,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
           upper_skin_buckling_stress, lower_skin_buckling_stress : stress at which each stiffened skin buckles [Pa]
           front_web_buckling_stress, rear_web_buckling_stress     : shear stress at which each web buckles [Pa]
           upper_skin_margin, lower_skin_margin                   : compression allowable over compression at ultimate load, minus one
+          upper_skin_margin_in_buckling, lower_skin_margin_in_buckling : the same against the buckling stress alone
           front_web_margin, rear_web_margin                      : buckling stress over shear at ultimate load, minus one
           margin_of_safety                                       : smallest of the four
     """
@@ -84,8 +85,12 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
     buckling.lower_skin_buckling_stress = panel_efficiency**2 * E * (gauges.bottom_skin + gauges.stringer) / rib_pitch
     upper_allowable = np.minimum(buckling.upper_skin_buckling_stress, compressive_yield)
     lower_allowable = np.minimum(buckling.lower_skin_buckling_stress, compressive_yield)
-    buckling.upper_skin_margin = upper_allowable / (factor_of_safety * np.maximum(stresses.upper_skin_compression, 1e-6)) - 1.0
-    buckling.lower_skin_margin = lower_allowable / (factor_of_safety * np.maximum(stresses.lower_skin_compression, 1e-6)) - 1.0
+    upper_compression = factor_of_safety * np.maximum(stresses.upper_skin_compression, 1e-6)
+    lower_compression = factor_of_safety * np.maximum(stresses.lower_skin_compression, 1e-6)
+    buckling.upper_skin_margin = upper_allowable / upper_compression - 1.0
+    buckling.lower_skin_margin = lower_allowable / lower_compression - 1.0
+    buckling.upper_skin_margin_in_buckling = buckling.upper_skin_buckling_stress / upper_compression - 1.0
+    buckling.lower_skin_margin_in_buckling = buckling.lower_skin_buckling_stress / lower_compression - 1.0
 
     # web panels between ribs
     plate_stiffness = shear_buckling_coefficient * np.pi**2 * E / (12.0 * (1.0 - nu**2))

@@ -65,6 +65,9 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
         structural_results[wing.tag].strength_margin      = np.zeros((n_cpts,num_elements))  # material strength alone
         structural_results[wing.tag].buckling_margin      = np.zeros((n_cpts,num_elements))  # skins in compression and webs in shear
         structural_results[wing.tag].corner_stress        = np.zeros((n_cpts,num_elements,4))  # upper front, upper rear, lower front, lower rear; tension positive
+        structural_results[wing.tag].front_web_shear      = np.zeros((n_cpts,num_elements))
+        structural_results[wing.tag].rear_web_shear       = np.zeros((n_cpts,num_elements))
+        structural_results[wing.tag].skin_shear           = np.zeros((n_cpts,num_elements))
 
     # Beam model and component masses of each wing's half-wing model; fuel masses are read per control point
     beams            = Data()
@@ -165,6 +168,9 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
             structural_results[wing.tag].strength_margin[ti,:]  = margins.strength_margin
             structural_results[wing.tag].buckling_margin[ti,:]  = margins.buckling.margin_of_safety
             structural_results[wing.tag].corner_stress[ti,:,:]  = stresses.corner_stress
+            structural_results[wing.tag].front_web_shear[ti,:]  = stresses.front_web_shear
+            structural_results[wing.tag].rear_web_shear[ti,:]   = stresses.rear_web_shear
+            structural_results[wing.tag].skin_shear[ti,:]       = stresses.skin_shear
 
             vd_idx += 1
             if wing.xz_plane_symmetric:
