@@ -268,12 +268,13 @@ def point_loads_to_element_loads(wing, node_data, pts, loads):
 
 def self_weight_load(wing, node_data, beam):
     """
-    Vertical load [N/m] of the wingbox structure and ribs on each element at a load factor of one.
+    Vertical load [N/m] of the wingbox structure and ribs on each element at a load factor of one. A rib is a
+    plate that fills the wingbox section, so its mass is its volume, the enclosed area of the section times its
+    thickness, times the density of the material.
     """
     Rho                = wing.structural.material.density
     w_z_struct         = -beam.A * Rho * 9.81
-    airfoil_Area       = 0.7 * node_data.chord_elems * node_data.t_elems # approximation
-    Rib_Mass_Per_Meter = (airfoil_Area * wing.structural.rib_thickness  * Rho) / wing.structural.rib_spacing
+    Rib_Mass_Per_Meter = (beam.enclosed_area * wing.structural.rib_thickness * Rho) / wing.structural.rib_spacing
     w_z_ribs           = -Rib_Mass_Per_Meter * 9.81
     return w_z_struct + w_z_ribs
 

@@ -9,7 +9,7 @@ import RCAIDE
 from RCAIDE.Framework.Core                                                          import Data, Units
 from RCAIDE.Library.Methods.Geometry.Planform                                       import wing_planform
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing  import discretize_wing
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import assemble_beam, nodal_force_vector, solve_beam, recover_stresses
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import assemble_beam, nodal_force_vector, solve_beam, recover_stresses, self_weight_load
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import section_properties, wingbox_shape
 import numpy as np
 
@@ -31,6 +31,7 @@ def main():
     check_unequal_webs()
     check_tapered_section()
     check_box_lies_inside_the_wing()
+    check_self_weight()
     check_chordwise_tip_force()
     check_root_bending_stress()
     check_swept_beam()
@@ -182,6 +183,23 @@ def check_box_lies_inside_the_wing():
 
 def naca_half_thickness(x, thickness_to_chord):
     return 5 * thickness_to_chord * (0.2969 * np.sqrt(x) - 0.1260 * x - 0.3516 * x**2 + 0.2843 * x**3 - 0.1015 * x**4)
+
+
+def check_self_weight():
+    # weight per metre of the wingbox walls plus that of the ribs. A rib is a plate over the wingbox section: on a
+    # rectangular section of width w and height h its volume is w h times its thickness, one rib every rib spacing
+    wing, nodes, beam = build_beam()
+    structure         = wing.structural
+    rho               = structure.material.density
+    w, h              = 1.0, 0.2
+    x                 = np.array([0.0, w])
+    section           = section_properties(wing, x, np.array([h / 2, h / 2]), np.array([-h / 2, -h / 2]))
+    beam.A, beam.enclosed_area = np.full_like(nodes.Le, float(section.A)), np.full_like(nodes.Le, float(section.enclosed_area))
+    walls             = rho * float(section.A)
+    ribs              = rho * w * h * structure.rib_thickness / structure.rib_spacing
+    assert abs(float(section.enclosed_area) - w * h) < 1e-12
+    assert np.allclose(self_weight_load(wing, nodes, beam), -(walls + ribs) * 9.81, rtol=1e-12)
+    return
 
 
 def check_tip_torque():
