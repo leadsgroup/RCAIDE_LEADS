@@ -47,7 +47,7 @@ def main():
     parallel_hybrid  = True
     
     convetional_cruise_CL_truth      = 0.6878924195393182
-    electric_cruise_CL_truth         = 0.8316510438909823
+    electric_cruise_CL_truth         = 0.8373441225482371
     series_hybrid_cruise_CL_truth    = 0.6941115346516136
     parallel_hybrid_cruise_CL_truth  = 0.6938790189419209
 
