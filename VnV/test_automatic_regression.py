@@ -91,6 +91,8 @@ modules = [
     'Verification/geometry/test_wing_planform.py',
     'Verification/geometry/populate_control_sections_test.py',
     'Verification/geometry/test_solids.py',
+    'Verification/geometry/test_lopa_cabin_taper.py',
+    'Verification/geometry/test_cabin_exits.py',
     'Verification/future_capability_coverage/coverage_test.py', 
     'Verification/network_vtol/vtol_aircraft_test.py',     
     'Verification/network_electric/battery_electric_aircraft_test.py',
