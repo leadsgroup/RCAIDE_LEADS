@@ -692,7 +692,6 @@ def base_analysis(vehicle):
     weights.settings.FLOPS.fidelity                                          = 'Complex'      
     weights.settings.advanced_composites                                     = True
     # the payload range is flown with the operating empty weight of the planning document
-    vehicle.mass_properties.operating_empty                                  = 119950. * Units.kg   # Boeing D6-58333 Rev L, Sec. 2.1.1
     weights.settings.overwrite_operating_empty_weight                        = False
 
     # The FLOPS weight buildup is reported next to it. FLOPS has no pylon weight, and its furnishings and electrical
