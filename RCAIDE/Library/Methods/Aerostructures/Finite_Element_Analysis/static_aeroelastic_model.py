@@ -152,16 +152,16 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
 #  solve_static_aeroelastic_model
 # ----------------------------------------------------------------------
 def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_factor=1.0, gravity=9.81, fuel_masses=None, coupled=True,
-                                   validated_tip_deflection_ratio=0.10):
+                                   validated_tip_deflection_ratio=0.15):
     """
     Deformation of the wings at one flight condition.
 
     The model is linear in the deformation, and it always returns the linear solution. Two measures say how far
     to trust it, and both are smooth, so an optimizer can constrain them:
       tip_deflection_ratio   : tip deflection over semi-span of each wing. Up to validated_tip_deflection_ratio
-                               (0.10) the model's tip deflection and lift coefficient are within about 1.5%, and
-                               its tip twist within about 3%, of the coupled iteration that rebuilds the mesh,
-                               measured on a straight wing and on the uCRM wing. Twist is the first to degrade.
+                               (0.15) the model's lift coefficient is within 1%, its tip deflection within 2% and
+                               its tip twist within 5% of the coupled iteration that rebuilds the mesh, measured
+                               on a straight wing and on the uCRM wing. Twist is the first to degrade.
       divergence_determinant : det(I - q S G), one at zero dynamic pressure, zero at the divergence dynamic
                                pressure and negative just above it, where the solution has no physical meaning.
     within_validated_range combines the two.

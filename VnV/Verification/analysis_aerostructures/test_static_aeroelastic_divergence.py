@@ -147,7 +147,7 @@ def check_solve_flags_dynamic_pressures_above_divergence(model, q_D):
     # below divergence, a deflection past the validated ratio is flagged too, and the solution is still returned
     large = solve_static_aeroelastic_model(model, MACH, 0.3 * q_D, 4.0 * Units.degrees, load_factor=0.0)
     assert large.divergence_determinant > 0.0
-    assert large.main_wing.tip_deflection_ratio > 0.10 and not large.within_validated_range
+    assert large.main_wing.tip_deflection_ratio > 0.15 and not large.within_validated_range
     assert np.all(np.isfinite(large.main_wing.deflection))
     return
 
