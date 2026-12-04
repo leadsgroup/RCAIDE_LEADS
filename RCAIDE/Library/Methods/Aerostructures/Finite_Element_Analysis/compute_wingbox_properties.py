@@ -56,18 +56,20 @@ def wingbox_gauges(wing, y, semi_span):
     Skin, smeared stringer and spar web thicknesses of the wingbox at spanwise stations y [m].
 
     Each wing segment gives the thicknesses at its station. A thickness a segment leaves as None is that of the
-    wing. Between segments the thicknesses vary linearly along the span, as the chord does, so they are continuous
-    across a segment.
+    wing; the wing has one smeared stringer thickness, which then holds for the stringers of both skins. Between
+    segments the thicknesses vary linearly along the span, as the chord does, so they are continuous across a
+    segment.
 
     Returns:
-        Data with top_skin, bottom_skin, stringer, front_web and rear_web [m], each of shape (len(y),)
+        Data with top_skin, bottom_skin, top_stringer, bottom_stringer, front_web and rear_web [m], each of shape (len(y),)
     """
     structure = wing.structural
-    fields    = [('top_skin',    'top_skin_thickness',         structure.top_skin_thickness),
-                 ('bottom_skin', 'bottom_skin_thickness',      structure.bottom_skin_thickness),
-                 ('stringer',    'stringer_smeared_thickness', structure.stringer_smeared_thickness),
-                 ('front_web',   'front_spar_web_thickness',   structure.front_spar.t_web),
-                 ('rear_web',    'rear_spar_web_thickness',    structure.rear_spar.t_web)]
+    fields    = [('top_skin',        'top_skin_thickness',                structure.top_skin_thickness),
+                 ('bottom_skin',     'bottom_skin_thickness',             structure.bottom_skin_thickness),
+                 ('top_stringer',    'top_stringer_smeared_thickness',    structure.stringer_smeared_thickness),
+                 ('bottom_stringer', 'bottom_stringer_smeared_thickness', structure.stringer_smeared_thickness),
+                 ('front_web',       'front_spar_web_thickness',          structure.front_spar.t_web),
+                 ('rear_web',        'rear_spar_web_thickness',           structure.rear_spar.t_web)]
     segments  = list(wing.segments)
     stations  = np.array([segment.percent_span_location for segment in segments]) * semi_span
     y         = np.abs(np.atleast_1d(y))
@@ -154,10 +156,11 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     structure   = wing.structural
     if gauges is None:
         gauges  = Data(top_skin=structure.top_skin_thickness, bottom_skin=structure.bottom_skin_thickness,
-                       stringer=structure.stringer_smeared_thickness, front_web=structure.front_spar.t_web, rear_web=structure.rear_spar.t_web)
+                       top_stringer=structure.stringer_smeared_thickness, bottom_stringer=structure.stringer_smeared_thickness,
+                       front_web=structure.front_spar.t_web, rear_web=structure.rear_spar.t_web)
     t_top, t_bot, t_front, t_rear = np.asarray(gauges.top_skin), np.asarray(gauges.bottom_skin), np.asarray(gauges.front_web), np.asarray(gauges.rear_web)
-    skin_t_top  = t_top + np.asarray(gauges.stringer)
-    skin_t_bot  = t_bot + np.asarray(gauges.stringer)
+    skin_t_top  = t_top + np.asarray(gauges.top_stringer)
+    skin_t_bot  = t_bot + np.asarray(gauges.bottom_stringer)
 
     x, z_upper, z_lower = np.asarray(x, dtype=float), np.asarray(z_upper, dtype=float), np.asarray(z_lower, dtype=float)
     h_front     = z_upper[..., 0]  - z_lower[..., 0]
@@ -214,7 +217,8 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     section.rear_web_height     = h_rear + 0.0 * Am
     section.upper_skin_length   = top.length
     section.lower_skin_length   = bottom.length
-    section.gauges              = Data(top_skin=t_top + 0.0 * Am, bottom_skin=t_bot + 0.0 * Am, stringer=np.asarray(gauges.stringer) + 0.0 * Am,
+    section.gauges              = Data(top_skin=t_top + 0.0 * Am, bottom_skin=t_bot + 0.0 * Am,
+                                       top_stringer=np.asarray(gauges.top_stringer) + 0.0 * Am, bottom_stringer=np.asarray(gauges.bottom_stringer) + 0.0 * Am,
                                        front_web=t_front + 0.0 * Am, rear_web=t_rear + 0.0 * Am)
     section.enclosed_area  = Am
     section.thinnest_wall  = np.minimum(np.minimum(t_top, t_bot), np.minimum(t_front, t_rear)) + 0.0 * Am

@@ -67,7 +67,8 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
         structural_results[wing.tag].corner_stress        = np.zeros((n_cpts,num_elements,4))  # upper front, upper rear, lower front, lower rear; tension positive
         structural_results[wing.tag].front_web_shear      = np.zeros((n_cpts,num_elements))
         structural_results[wing.tag].rear_web_shear       = np.zeros((n_cpts,num_elements))
-        structural_results[wing.tag].skin_shear           = np.zeros((n_cpts,num_elements))
+        structural_results[wing.tag].upper_skin_shear     = np.zeros((n_cpts,num_elements))
+        structural_results[wing.tag].lower_skin_shear     = np.zeros((n_cpts,num_elements))
 
     # Beam model and component masses of each wing's half-wing model; fuel masses are read per control point
     beams            = Data()
@@ -170,7 +171,8 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
             structural_results[wing.tag].corner_stress[ti,:,:]  = stresses.corner_stress
             structural_results[wing.tag].front_web_shear[ti,:]  = stresses.front_web_shear
             structural_results[wing.tag].rear_web_shear[ti,:]   = stresses.rear_web_shear
-            structural_results[wing.tag].skin_shear[ti,:]       = stresses.skin_shear
+            structural_results[wing.tag].upper_skin_shear[ti,:] = stresses.upper_skin_shear
+            structural_results[wing.tag].lower_skin_shear[ti,:] = stresses.lower_skin_shear
 
             vd_idx += 1
             if wing.xz_plane_symmetric:
@@ -333,10 +335,11 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
         Data with, for each element,
           corner_stress          : normal stress at the upper front, upper rear, lower front and lower rear corners [Pa]
           tension_stress         : largest tensile stress of the corners, zero if none is in tension [Pa]
-          upper_skin_compression : largest compressive stress of the upper skin, positive, zero if none [Pa]
-          lower_skin_compression : largest compressive stress of the lower skin, positive, zero if none [Pa]
+          upper_skin_tension, lower_skin_tension         : largest tensile stress of each skin, zero if none [Pa]
+          upper_skin_compression, lower_skin_compression : largest compressive stress of each skin, positive, zero if none [Pa]
           normal_stress          : largest magnitude of the corner stresses [Pa]
-          front_web_shear, rear_web_shear, skin_shear : shear stress in each web and the larger of the two skins [Pa]
+          front_web_shear, rear_web_shear                : shear stress in each web [Pa]
+          upper_skin_shear, lower_skin_shear, skin_shear : shear stress in each skin and the larger of the two [Pa]
           shear_stress           : largest shear stress of the walls [Pa]
     """
     num_elements = len(node_data.Le)
@@ -382,16 +385,22 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     web_shear       = np.abs(V_vertical) / web_area
     front_web_shear = shear_flow / gauges.front_web + web_shear
     rear_web_shear  = shear_flow / gauges.rear_web + web_shear
-    skin_shear      = shear_flow / np.minimum(gauges.top_skin, gauges.bottom_skin) + np.abs(V_chordwise) / skin_area
+    upper_skin_shear = shear_flow / gauges.top_skin    + np.abs(V_chordwise) / skin_area
+    lower_skin_shear = shear_flow / gauges.bottom_skin + np.abs(V_chordwise) / skin_area
+    skin_shear       = np.maximum(upper_skin_shear, lower_skin_shear)
 
     stresses = Data()
     stresses.corner_stress          = corner_stress
     stresses.tension_stress         = np.maximum(np.max(corner_stress, axis=1), 0.0)
+    stresses.upper_skin_tension     = np.maximum(np.max(corner_stress[:, 0:2], axis=1), 0.0)
+    stresses.lower_skin_tension     = np.maximum(np.max(corner_stress[:, 2:4], axis=1), 0.0)
     stresses.upper_skin_compression = np.maximum(-np.min(corner_stress[:, 0:2], axis=1), 0.0)
     stresses.lower_skin_compression = np.maximum(-np.min(corner_stress[:, 2:4], axis=1), 0.0)
     stresses.normal_stress          = np.max(np.abs(corner_stress), axis=1)
     stresses.front_web_shear        = front_web_shear
     stresses.rear_web_shear         = rear_web_shear
+    stresses.upper_skin_shear       = upper_skin_shear
+    stresses.lower_skin_shear       = lower_skin_shear
     stresses.skin_shear             = skin_shear
     stresses.shear_stress           = np.maximum(np.maximum(front_web_shear, rear_web_shear), skin_shear)
     return stresses

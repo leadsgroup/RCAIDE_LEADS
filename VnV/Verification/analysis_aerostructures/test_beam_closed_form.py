@@ -44,6 +44,7 @@ def main():
     check_swept_beam()
     check_swept_beam_with_dihedral()
     check_gauges_along_the_span()
+    check_upper_and_lower_covers()
     check_tapered_gauge_beam()
     check_mesh_independence()
     return
@@ -456,6 +457,46 @@ def check_gauges_along_the_span():
     return
 
 
+def check_upper_and_lower_covers():
+    # the upper and the lower cover each have their own skin and smeared stringer thickness. On a rectangular
+    # section with a thicker upper cover the centroid moves up by the first moment of the two covers over the area,
+    # and the buckling stress of each skin follows its own cover thickness
+    wing, nodes, beam = build_beam()
+    structure         = wing.structural
+    for segment in wing.segments:
+        segment.structural.top_skin_thickness                = 0.006
+        segment.structural.top_stringer_smeared_thickness    = 0.003
+        segment.structural.bottom_skin_thickness             = 0.004
+        segment.structural.bottom_stringer_smeared_thickness = 0.001
+    gauges = wingbox_gauges(wing, np.array([0.0, 5.0, 10.0]), SEMI_SPAN)
+    assert np.allclose(gauges.top_stringer, 0.003) and np.allclose(gauges.bottom_stringer, 0.001)
+    assert np.allclose(gauges.top_skin, 0.006) and np.allclose(gauges.bottom_skin, 0.004)
+
+    w, h    = 1.0, 0.2
+    one     = Data(top_skin=0.006, bottom_skin=0.004, top_stringer=0.003, bottom_stringer=0.001, front_web=structure.front_spar.t_web, rear_web=structure.rear_spar.t_web)
+    section = section_properties(wing, np.array([0.0, w]), np.array([h / 2, h / 2]), np.array([-h / 2, -h / 2]), gauges=one)
+    t_u, t_l, t_w = 0.009, 0.005, structure.front_spar.t_web
+    area    = w * (t_u + t_l) + 2 * h * t_w
+    z_c     = (w * t_u - w * t_l) * (h / 2) / area
+    assert np.isclose(section.A, area, rtol=1e-12)
+    assert np.isclose(section.upper_skin_distance, h / 2 - z_c, rtol=1e-12) and np.isclose(section.lower_skin_distance, h / 2 + z_c, rtol=1e-12)
+    Ixx     = w * t_u**3 / 12 + w * t_u * (h / 2 - z_c)**2 + w * t_l**3 / 12 + w * t_l * (h / 2 + z_c)**2 + 2 * (t_w * h**3 / 12 + h * t_w * z_c**2)
+    assert np.isclose(section.Ixx, Ixx, rtol=1e-12)
+    # the torsion constant takes the skins alone: 4 (w h)^2 over w / 0.006 + w / 0.004 + 2 h / t_w
+    assert np.isclose(section.J, 4 * (w * h)**2 / (w / 0.006 + w / 0.004 + 2 * h / t_w), rtol=1e-12)
+
+    beam     = assemble_beam(wing, nodes, SETTINGS)
+    zeros    = np.zeros_like(nodes.Le)
+    stresses = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, 1.0e3)), zeros, zeros, zeros, zeros)
+    buckling = compute_buckling_margins(wing, nodes, beam, stresses)
+    assert np.allclose(buckling.upper_skin_buckling_stress / buckling.lower_skin_buckling_stress, 0.009 / 0.005, rtol=1e-12)
+    # the thinner lower cover is farther from the centroid and carries the larger stress
+    assert stresses.lower_skin_tension[0] > stresses.upper_skin_compression[0]
+    mass     = compute_wingbox_mass(wing, nodes, beam)
+    assert np.isclose(mass.stringers / mass.skins, (0.003 + 0.001) / (0.006 + 0.004), rtol=1e-3)
+    return
+
+
 def check_tapered_gauge_beam():
     # every thickness falls linearly from the root to a third of it at the tip. Each element then has the section
     # of a wing with the thicknesses at its middle, and under a tip force P the tip deflects by the sum over the
@@ -464,7 +505,8 @@ def check_tapered_gauge_beam():
     structure         = wing.structural
     names             = ['top_skin_thickness', 'bottom_skin_thickness', 'stringer_smeared_thickness']
     root_values       = dict(top_skin_thickness=structure.top_skin_thickness, bottom_skin_thickness=structure.bottom_skin_thickness,
-                             stringer_smeared_thickness=structure.stringer_smeared_thickness,
+                             top_stringer_smeared_thickness=structure.stringer_smeared_thickness,
+                             bottom_stringer_smeared_thickness=structure.stringer_smeared_thickness,
                              front_spar_web_thickness=structure.front_spar.t_web, rear_spar_web_thickness=structure.rear_spar.t_web)
     for segment, factor in zip(wing.segments, (1.0, 1.0 / 3.0)):
         for name, value in root_values.items():
@@ -477,7 +519,7 @@ def check_tapered_gauge_beam():
     factor            = 1.0 - (2.0 / 3.0) * nodes.Y_elems[e] / SEMI_SPAN
     uniform, _, _     = build_beam()
     for name in names:
-        uniform.structural[name] = factor * root_values[name]
+        uniform.structural[name] = factor * structure[name]
     uniform.structural.front_spar.t_web = factor * root_values['front_spar_web_thickness']
     uniform.structural.rear_spar.t_web  = factor * root_values['rear_spar_web_thickness']
     reference         = assemble_beam(uniform, discretize_wing(uniform, 50), SETTINGS)

@@ -81,8 +81,8 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
     buckling = Data()
 
     # stiffened skin panels between ribs
-    buckling.upper_skin_buckling_stress = panel_efficiency**2 * E * (gauges.top_skin + gauges.stringer) / rib_pitch
-    buckling.lower_skin_buckling_stress = panel_efficiency**2 * E * (gauges.bottom_skin + gauges.stringer) / rib_pitch
+    buckling.upper_skin_buckling_stress = panel_efficiency**2 * E * (gauges.top_skin + gauges.top_stringer) / rib_pitch
+    buckling.lower_skin_buckling_stress = panel_efficiency**2 * E * (gauges.bottom_skin + gauges.bottom_stringer) / rib_pitch
     upper_allowable = np.minimum(buckling.upper_skin_buckling_stress, compressive_yield)
     lower_allowable = np.minimum(buckling.lower_skin_buckling_stress, compressive_yield)
     upper_compression = factor_of_safety * np.maximum(stresses.upper_skin_compression, 1e-6)

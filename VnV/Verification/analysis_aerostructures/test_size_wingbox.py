@@ -33,6 +33,14 @@ def main():
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
+def base_gauges(wing):
+    """The wing's own thicknesses at each of its three segment stations."""
+    structure = wing.structural
+    return Data(top_skin=np.full(3, structure.top_skin_thickness), bottom_skin=np.full(3, structure.bottom_skin_thickness),
+                top_stringer=np.full(3, structure.stringer_smeared_thickness), bottom_stringer=np.full(3, structure.stringer_smeared_thickness),
+                front_web=np.full(3, structure.front_spar.t_web), rear_web=np.full(3, structure.rear_spar.t_web))
+
+
 def build_analyses():
     """A rectangular, unswept wing of three segment stations, with its vortex lattice and beam analyses."""
     vehicle                             = RCAIDE.Vehicle()
@@ -92,30 +100,33 @@ def check_required_gauge_ratio():
     settings = analyses.aerostructures.settings
     nodes    = discretize_wing(wing, 40)
     zeros    = np.zeros_like(nodes.Le)
-    base     = Data(top_skin=np.full(3, wing.structural.top_skin_thickness), bottom_skin=np.full(3, wing.structural.bottom_skin_thickness),
-                    stringer=np.full(3, wing.structural.stringer_smeared_thickness), front_web=np.full(3, wing.structural.front_spar.t_web),
-                    rear_web=np.full(3, wing.structural.rear_spar.t_web))
+    base     = base_gauges(wing)
 
-    for tip_force, cover_mode in [(4.0e5, 'compressive yield'), (2.0e4, 'skin buckling')]:
-        cover, web = 1.0, 1.0
-        for trial in range(12):
-            set_station_gauges(wing, base, np.full(3, cover), np.full(3, web))
+    for tip_force, upper_mode in [(4.0e5, 'compressive yield'), (2.0e4, 'skin buckling')]:
+        upper, lower, web = 1.0, 1.0, 1.0
+        for trial in range(40):
+            set_station_gauges(wing, base, np.full(3, upper), np.full(3, lower), np.full(3, web))
             beam     = assemble_beam(wing, nodes, settings)
             F        = np.zeros(beam.total_dof)
             F[-4]    = tip_force
             stresses = recover_stresses(wing, nodes, beam, solve_beam(beam, F), zeros, zeros, zeros, zeros)
             margins  = compute_margins_of_safety(wing, nodes, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency)
             required = required_gauge_ratio(wing, stresses, margins, settings.factor_of_safety)
-            cover   *= np.max(required.cover_ratio)
+            upper   *= np.max(required.upper_cover_ratio)
+            lower   *= np.max(required.lower_cover_ratio)
             web     *= np.max(required.web_ratio)
-        assert abs(np.max(required.cover_ratio) - 1) < 1e-6 and abs(np.max(required.web_ratio) - 1) < 1e-6, (tip_force, np.max(required.cover_ratio), np.max(required.web_ratio))
+        for ratio in (required.upper_cover_ratio, required.lower_cover_ratio, required.web_ratio):
+            assert abs(np.max(ratio) - 1) < 1e-6, (tip_force, np.max(ratio))
         assert abs(np.min(margins.margin_of_safety)) < 1e-5, (tip_force, np.min(margins.margin_of_safety))
-        # the moment of a tip force is largest at the root, which governs the covers there in the expected mode
-        assert int(np.argmax(required.cover_ratio)) == 0 and required.cover_mode[0] == cover_mode, (tip_force, required.cover_mode[0])
+        # the moment of an upward tip force is largest at the root: the upper cover is in compression there, in the
+        # expected mode, and the lower cover in tension, at its own limit
+        assert int(np.argmax(required.upper_cover_ratio)) == 0 and required.upper_cover_mode[0] == upper_mode, (tip_force, required.upper_cover_mode[0])
+        assert int(np.argmax(required.lower_cover_ratio)) == 0 and required.lower_cover_mode[0] == 'tension'
+        assert abs(margins.tension_margin[0]) < 1e-5 and abs(margins.buckling.upper_skin_margin[0]) < 1e-5
+        # the lower cover in tension needs less material than the upper cover in compression
+        assert lower < upper
         # the shear force is the same along the beam and the section is uniform, so every web element is at its limit
         assert np.allclose(required.web_ratio, 1.0, atol=1e-6)
-        # at zero margin the webs are at their buckling stress or their shear strength, the covers at theirs
-        assert abs(min(np.min(margins.buckling.front_web_margin), np.min(margins.shear_margin))) < 1e-5
     return
 
 
@@ -126,15 +137,13 @@ def check_updated_model_equals_a_new_one():
     vehicle  = analyses.vehicle
     wing     = vehicle.wings.main_wing
     settings = analyses.aerostructures.settings
-    base     = Data(top_skin=np.full(3, wing.structural.top_skin_thickness), bottom_skin=np.full(3, wing.structural.bottom_skin_thickness),
-                    stringer=np.full(3, wing.structural.stringer_smeared_thickness), front_web=np.full(3, wing.structural.front_spar.t_web),
-                    rear_web=np.full(3, wing.structural.rear_spar.t_web))
+    base     = base_gauges(wing)
     build    = lambda: build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, [0.2, 0.3],
                                                       angles_of_attack=np.linspace(-4.0, 12.0, 5) * Units.degrees, number_of_stations=6)
 
-    set_station_gauges(wing, base, np.array([1.0, 1.0, 1.0]), np.array([1.0, 1.0, 1.0]))
+    set_station_gauges(wing, base, np.ones(3), np.ones(3), np.ones(3))
     updated  = build()
-    set_station_gauges(wing, base, np.array([0.9, 0.5, 0.2]), np.array([0.7, 0.6, 0.3]))
+    set_station_gauges(wing, base, np.array([0.9, 0.5, 0.2]), np.array([0.8, 0.4, 0.15]), np.array([0.7, 0.6, 0.3]))
     update_static_aeroelastic_model_structure(updated, vehicle, settings)
     new      = build()
 
@@ -157,7 +166,7 @@ def check_updated_model_equals_a_new_one():
 def assemble_beam_at(wing, base, settings):
     """Beam of the wing at its base thicknesses; the wing is left with the thicknesses it had."""
     kept = [dict(segment.structural) for segment in wing.segments]
-    set_station_gauges(wing, base, np.ones(3), np.ones(3))
+    set_station_gauges(wing, base, np.ones(3), np.ones(3), np.ones(3))
     beam = assemble_beam(wing, discretize_wing(wing, settings.discretization), settings)
     for segment, values in zip(wing.segments, kept):
         segment.structural.update(values)
@@ -180,7 +189,8 @@ def check_sized_wing():
     before   = compute_wingbox_mass(wing, nodes, assemble_beam(wing, nodes, settings)).total
     sizing   = size_wingbox_to_limit_loads(analyses, cases, number_of_stations=6)
     assert sizing.converged
-    assert len(sizing.cover_gauge_factor) == 3 and np.all(sizing.cover_gauge_factor > 0) and np.all(sizing.web_gauge_factor > 0)
+    for factor in (sizing.upper_cover_gauge_factor, sizing.lower_cover_gauge_factor, sizing.web_gauge_factor):
+        assert len(factor) == 3 and np.all(factor > 0)
     thinnest = np.minimum(np.minimum(sizing.gauges.top_skin, sizing.gauges.bottom_skin), np.minimum(sizing.gauges.front_web, sizing.gauges.rear_web))
     assert np.all(thinnest >= settings.minimum_gauge_thickness * (1 - 1e-9))
     # the bending moment falls to the tip, so the covers thin toward it
@@ -192,18 +202,18 @@ def check_sized_wing():
                                               angles_of_attack=np.linspace(-12.0, 20.0, 9) * Units.degrees, number_of_stations=6)
     w        = model.wings.main_wing
     nearest  = np.argmin(np.abs(np.abs(w.node_data.Y_elems)[:, None] / SEMI_SPAN - sizing.station_span_fraction[None, :]), axis=1)
-    largest  = np.zeros((2, 3))
+    largest  = np.zeros((3, 3))
     for case in cases:
         solution = solve_case(model, case, 'main_wing', settings)
         result   = solution.results.main_wing
         assert abs(result.CLift - case.lift_coefficient) < 1e-6 * abs(case.lift_coefficient)
         required = required_gauge_ratio(wing, result.stresses, result.margins, settings.factor_of_safety)
         check    = [c for c in sizing.coupled if c.tag == case.tag]
-        for g, ratio in enumerate((required.cover_ratio, required.web_ratio)):
+        for g, ratio in enumerate((required.upper_cover_ratio, required.lower_cover_ratio, required.web_ratio)):
             for k in range(3):
                 correction    = check[0].coupled_required_ratio[g, k] / check[0].model_required_ratio[g, k] if check else 1.0
                 largest[g, k] = max(largest[g, k], np.max(ratio[nearest == k]) * correction)
-    for g, group in enumerate((sizing.covers, sizing.webs)):
+    for g, group in enumerate((sizing.upper_cover, sizing.lower_cover, sizing.webs)):
         for k in range(3):
             if group.at_minimum_gauge[k]:
                 assert largest[g, k] < 1.005, (g, k, largest[g, k])
@@ -216,8 +226,8 @@ def check_sized_wing():
         assert check.iteration_converged
         assert abs(check.lift_coefficient / [c for c in cases if c.tag == check.tag][0].lift_coefficient - 1) < 1e-3
         assert abs(check.model_largest_normal_stress / check.coupled_largest_normal_stress - 1) < 0.03, (check.model_largest_normal_stress, check.coupled_largest_normal_stress)
-    print(f'  sized in {sizing.iterations} trials: skins {np.round(1e3 * sizing.gauges.top_skin, 2).tolist()} mm, webs {np.round(1e3 * sizing.gauges.front_web, 2).tolist()} mm, '
-          f'wing box {before:.0f} -> {sizing.mass.total:.0f} kg, covers {sizing.covers.governing_mode}, webs {sizing.webs.governing_mode}, coupled checks {len(sizing.coupled)}')
+    print(f'  sized in {sizing.iterations} trials: upper skin {np.round(1e3 * sizing.gauges.top_skin, 2).tolist()} mm, lower skin {np.round(1e3 * sizing.gauges.bottom_skin, 2).tolist()} mm, webs {np.round(1e3 * sizing.gauges.front_web, 2).tolist()} mm, '
+          f'wing box {before:.0f} -> {sizing.mass.total:.0f} kg, upper cover {sizing.upper_cover.governing_mode}, lower cover {sizing.lower_cover.governing_mode}, webs {sizing.webs.governing_mode}, coupled checks {len(sizing.coupled)}')
     return
 
 
