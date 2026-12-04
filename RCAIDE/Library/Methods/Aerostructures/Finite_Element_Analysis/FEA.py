@@ -213,6 +213,7 @@ def assemble_beam(wing, node_data, settings):
     beam.fiber_distance = section.fiber_distance
     beam.fiber_distance_chordwise = section.fiber_distance_chordwise
     beam.enclosed_area  = section.enclosed_area
+    beam.thinnest_wall  = section.thinnest_wall
     beam.T              = T_all
     beam.K_local        = K_local
     beam.global_indices = global_indices
@@ -338,9 +339,7 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     normal_stress = np.abs(sigma_axial) + sigma_bend_x + sigma_bend_z
 
     # Bredt-Batho: uniform shear flow, so peak stress is at the thinnest wall. The stringers do not carry it.
-    t_min = np.minimum(np.minimum(wing.structural.top_skin_thickness, wing.structural.bottom_skin_thickness),
-                        np.minimum(wing.structural.front_spar.t_web, wing.structural.rear_spar.t_web))
-    shear_stress = np.abs(M_torsion) / (2.0 * beam.enclosed_area * t_min)
+    shear_stress = np.abs(M_torsion) / (2.0 * beam.enclosed_area * beam.thinnest_wall)
 
     margin_normal = wing.structural.material.yield_tensile_strength / np.maximum(normal_stress, 1e-6) - 1.0
     margin_shear  = wing.structural.material.yield_shear_strength   / np.maximum(shear_stress,  1e-6) - 1.0

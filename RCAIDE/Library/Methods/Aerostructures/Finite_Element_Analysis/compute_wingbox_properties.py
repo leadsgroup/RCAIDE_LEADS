@@ -31,17 +31,47 @@ def compute_wingbox_properties(wing, discretized_params, spar_cutouts=False):
           fiber_distance   : largest vertical distance from the centroid to a skin [m]
           fiber_distance_chordwise : largest chordwise distance from the centroid to a spar [m]
           enclosed_area    : area enclosed by the skins and the webs [m^2]
+          thinnest_wall    : thinnest of the two skins and the two spar webs [m]
     """
     x, z_upper, z_lower = wingbox_shape(wing, discretized_params.Y_elems, discretized_params.chord_elems,
                                         discretized_params.spar_f_elems, discretized_params.spar_r_elems, discretized_params.total_span)
+    gauges        = wingbox_gauges(wing, discretized_params.Y_elems, discretized_params.total_span)
 
-    section       = section_properties(wing, x, z_upper, z_lower)
+    section       = section_properties(wing, x, z_upper, z_lower, gauges=gauges)
     section.w_box = x[:, -1] - x[:, 0]
 
     if spar_cutouts and len(wing.structural.spar_cutouts) > 0:
-        apply_spar_cutouts(wing, discretized_params, x, z_upper, z_lower, section)
+        apply_spar_cutouts(wing, discretized_params, x, z_upper, z_lower, section, gauges)
 
     return section
+
+
+def wingbox_gauges(wing, y, semi_span):
+    """
+    Skin, smeared stringer and spar web thicknesses of the wingbox at spanwise stations y [m].
+
+    Each wing segment gives the thicknesses at its station. A thickness a segment leaves as None is that of the
+    wing. Between segments the thicknesses vary linearly along the span, as the chord does, so they are continuous
+    across a segment.
+
+    Returns:
+        Data with top_skin, bottom_skin, stringer, front_web and rear_web [m], each of shape (len(y),)
+    """
+    structure = wing.structural
+    fields    = [('top_skin',    'top_skin_thickness',         structure.top_skin_thickness),
+                 ('bottom_skin', 'bottom_skin_thickness',      structure.bottom_skin_thickness),
+                 ('stringer',    'stringer_smeared_thickness', structure.stringer_smeared_thickness),
+                 ('front_web',   'front_spar_web_thickness',   structure.front_spar.t_web),
+                 ('rear_web',    'rear_spar_web_thickness',    structure.rear_spar.t_web)]
+    segments  = list(wing.segments)
+    stations  = np.array([segment.percent_span_location for segment in segments]) * semi_span
+    y         = np.abs(np.atleast_1d(y))
+
+    gauges = Data()
+    for name, segment_field, wing_value in fields:
+        at_stations = [wing_value if segment.structural[segment_field] is None else segment.structural[segment_field] for segment in segments]
+        gauges[name] = np.interp(y, stations, at_stations)
+    return gauges
 
 
 def wingbox_shape(wing, y, chord, front_spar, rear_spar, semi_span, box_points=21, airfoil_points=201):
@@ -99,7 +129,7 @@ def segment_surfaces(wing, segment, x_over_c, airfoil_points=201):
     return scale * np.interp(x_over_c, x_u, z_u), scale * np.interp(x_over_c, x_l, z_l)
 
 
-def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, eta_front=1.0, eta_rear=1.0):
+def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, eta_front=1.0, eta_rear=1.0, gauges=None):
     """
     Area, vertical and chordwise bending inertia, and torsion constant of a wingbox section whose skins are the
     polylines (x, z_upper) and (x, z_lower) and whose webs join their ends. The last axis of x, z_upper and
@@ -112,10 +142,17 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     cut_front/cut_rear are the heights of a centred hole in each spar web, which remove web material from
     the area and inertias. eta_front/eta_rear scale each web's thickness in the torsion constant (Kuhn's
     effective thickness, see kuhn_shear_stiffness_factor). They broadcast against the leading axes.
+
+    gauges holds the thicknesses of the section (see wingbox_gauges), which broadcast against the leading axes.
+    Without it the section takes the thicknesses of the wing.
     """
     structure   = wing.structural
-    skin_t_top  = structure.top_skin_thickness    + structure.stringer_smeared_thickness
-    skin_t_bot  = structure.bottom_skin_thickness + structure.stringer_smeared_thickness
+    if gauges is None:
+        gauges  = Data(top_skin=structure.top_skin_thickness, bottom_skin=structure.bottom_skin_thickness,
+                       stringer=structure.stringer_smeared_thickness, front_web=structure.front_spar.t_web, rear_web=structure.rear_spar.t_web)
+    t_top, t_bot, t_front, t_rear = np.asarray(gauges.top_skin), np.asarray(gauges.bottom_skin), np.asarray(gauges.front_web), np.asarray(gauges.rear_web)
+    skin_t_top  = t_top + np.asarray(gauges.stringer)
+    skin_t_bot  = t_bot + np.asarray(gauges.stringer)
 
     x, z_upper, z_lower = np.asarray(x, dtype=float), np.asarray(z_upper, dtype=float), np.asarray(z_lower, dtype=float)
     h_front     = z_upper[..., 0]  - z_lower[..., 0]
@@ -126,14 +163,14 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     x_rear      = x[..., -1]
 
     # 1. Spars: area, vertical inertia about their own mid-height, lateral inertia about their own thickness
-    A_fs, I_fs_xx, I_fs_yy = get_spar_properties(structure.front_spar.type, h_front, structure.front_spar.t_web,
+    A_fs, I_fs_xx, I_fs_yy = get_spar_properties(structure.front_spar.type, h_front, t_front,
                                                  structure.front_spar.w_cap, structure.front_spar.t_cap, cut_front)
-    A_rs, I_rs_xx, I_rs_yy = get_spar_properties(structure.rear_spar.type, h_rear, structure.rear_spar.t_web,
+    A_rs, I_rs_xx, I_rs_yy = get_spar_properties(structure.rear_spar.type, h_rear, t_rear,
                                                  structure.rear_spar.w_cap, structure.rear_spar.t_cap, cut_rear)
 
     # 2. Skins, as straight strips between the points of each surface, with their moments about x = 0 and z = 0
-    top     = skin_strips(x, z_upper, skin_t_top)
-    bottom  = skin_strips(x, z_lower, skin_t_bot)
+    top     = skin_strips(x, z_upper, skin_t_top[..., None])
+    bottom  = skin_strips(x, z_lower, skin_t_bot[..., None])
     A_skins = top.area + bottom.area
 
     # 3. Area and centroid
@@ -154,8 +191,7 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     # The shear flow is carried by the skins and the spar webs. The stringers carry direct stress only, so their
     # smeared thickness is left out here, while it is counted in the area and the bending inertias above.
     Am            = np.sum(0.5 * ((z_upper - z_lower)[..., 1:] + (z_upper - z_lower)[..., :-1]) * np.diff(x, axis=-1), axis=-1)
-    integral_ds_t = top.length / structure.top_skin_thickness + bottom.length / structure.bottom_skin_thickness \
-                  + h_front / (eta_front * structure.front_spar.t_web) + h_rear / (eta_rear * structure.rear_spar.t_web)
+    integral_ds_t = top.length / t_top + bottom.length / t_bot + h_front / (eta_front * t_front) + h_rear / (eta_rear * t_rear)
     J_total       = 4 * Am**2 / integral_ds_t
 
     section = Data()
@@ -166,6 +202,7 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     section.fiber_distance = np.maximum(np.max(z_upper, axis=-1) - z_c, z_c - np.min(z_lower, axis=-1))
     section.fiber_distance_chordwise = np.maximum(x_rear - x_c, x_c - x_front)
     section.enclosed_area  = Am
+    section.thinnest_wall  = np.minimum(np.minimum(t_top, t_bot), np.minimum(t_front, t_rear)) + 0.0 * Am
     return section
 
 
@@ -193,10 +230,11 @@ def skin_strips(x, z, thickness):
     return strips
 
 
-def apply_spar_cutouts(wing, discretized_params, x, z_upper, z_lower, section, cutout_samples=32):
+def apply_spar_cutouts(wing, discretized_params, x, z_upper, z_lower, section, gauges, cutout_samples=32):
     """
     Section properties of the elements crossed by circular spar web holes, on the existing nodes. x, z_upper
-    and z_lower are the box shape of each element (see wingbox_shape), and section is updated in place.
+    and z_lower are the box shape of each element (see wingbox_shape), gauges its thicknesses (see wingbox_gauges),
+    and section is updated in place.
 
     Each cutout is a Data with spar ('front' or 'rear'), percent_span_location (hole centre, fraction of the
     semi-span), diameter [m] and bay_length [m], the rib bay that contains the hole (Kuhn's hole spacing b).
@@ -250,8 +288,11 @@ def apply_spar_cutouts(wing, discretized_params, x, z_upper, z_lower, section, c
         raise ValueError("A spar cutout reaches the full web depth; a severed spar needs a reinforcement model")
 
     # the box shape of each affected element at every sample along it
+    affected_gauges = Data()
+    for name in gauges.keys():
+        affected_gauges[name] = gauges[name][affected, None]
     sampled = section_properties(wing, x[affected, None, :], z_upper[affected, None, :], z_lower[affected, None, :],
-                                 cut['front'][affected], cut['rear'][affected], eta['front'][affected], eta['rear'][affected])
+                                 cut['front'][affected], cut['rear'][affected], eta['front'][affected], eta['rear'][affected], gauges=affected_gauges)
 
     section.A[affected]   = np.mean(sampled.A, axis=1)
     section.Ixx[affected] = 1.0 / np.mean(1.0 / sampled.Ixx, axis=1)

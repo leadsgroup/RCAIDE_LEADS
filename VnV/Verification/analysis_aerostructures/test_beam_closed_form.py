@@ -10,7 +10,7 @@ from RCAIDE.Framework.Core                                                      
 from RCAIDE.Library.Methods.Geometry.Planform                                       import wing_planform
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing  import discretize_wing
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import assemble_beam, nodal_force_vector, solve_beam, recover_stresses, self_weight_load
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import section_properties, wingbox_shape
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import section_properties, wingbox_shape, wingbox_gauges
 import numpy as np
 
 # The closed forms below are the solutions of the Euler-Bernoulli beam equation E I w'''' = load, and of
@@ -36,6 +36,8 @@ def main():
     check_root_bending_stress()
     check_swept_beam()
     check_swept_beam_with_dihedral()
+    check_gauges_along_the_span()
+    check_tapered_gauge_beam()
     check_mesh_independence()
     return
 
@@ -275,6 +277,69 @@ def check_swept_beam_with_dihedral():
     axis              = beam.T[0, 0:3, 1]
     direction         = np.array([np.tan(sweep), 1.0, np.tan(dihedral)]) / np.sqrt(1 + np.tan(sweep)**2 + np.tan(dihedral)**2)
     assert np.allclose(axis, direction, rtol=1e-12, atol=1e-12)
+    return
+
+
+def check_gauges_along_the_span():
+    # a thickness set on a segment holds at its station and varies linearly to the next station, so it is continuous
+    # across a segment; a thickness a segment leaves unset is the wing's
+    wing, nodes, beam = build_beam()
+    middle                       = RCAIDE.Library.Components.Wings.Segments.Segment()
+    middle.tag                   = 'middle'
+    middle.percent_span_location = 0.4
+    middle.root_chord_percent    = 1.0
+    middle.thickness_to_chord    = 0.15
+    wing.segments.clear()
+    root, tip = RCAIDE.Library.Components.Wings.Segments.Segment(), RCAIDE.Library.Components.Wings.Segments.Segment()
+    root.tag, tip.tag = 'root', 'tip'
+    root.percent_span_location, tip.percent_span_location = 0.0, 1.0
+    for segment in (root, middle, tip):
+        wing.append_segment(segment)
+    root.structural.top_skin_thickness, middle.structural.top_skin_thickness, tip.structural.top_skin_thickness = 0.008, 0.005, 0.002
+
+    y      = np.array([0.0, 2.0, 4.0 - 1e-9, 4.0, 4.0 + 1e-9, 7.0, 10.0])
+    gauges = wingbox_gauges(wing, y, SEMI_SPAN)
+    assert np.allclose(gauges.top_skin, [0.008, 0.0065, 0.005, 0.005, 0.005, 0.0035, 0.002], rtol=0, atol=1e-11)
+    assert np.allclose(gauges.bottom_skin, wing.structural.bottom_skin_thickness)       # unset on the segments
+    assert np.allclose(gauges.front_web,   wing.structural.front_spar.t_web)
+    assert np.allclose(wingbox_gauges(wing, -y, SEMI_SPAN).top_skin, gauges.top_skin)   # the other half wing
+    return
+
+
+def check_tapered_gauge_beam():
+    # every thickness falls linearly from the root to a third of it at the tip. Each element then has the section
+    # of a wing with the thicknesses at its middle, and under a tip force P the tip deflects by the sum over the
+    # elements of P / (E I) times the integral of (L - s)^2 over the element (unit load method)
+    wing, nodes, beam = build_beam()
+    structure         = wing.structural
+    names             = ['top_skin_thickness', 'bottom_skin_thickness', 'stringer_smeared_thickness']
+    root_values       = dict(top_skin_thickness=structure.top_skin_thickness, bottom_skin_thickness=structure.bottom_skin_thickness,
+                             stringer_smeared_thickness=structure.stringer_smeared_thickness,
+                             front_spar_web_thickness=structure.front_spar.t_web, rear_spar_web_thickness=structure.rear_spar.t_web)
+    for segment, factor in zip(wing.segments, (1.0, 1.0 / 3.0)):
+        for name, value in root_values.items():
+            segment.structural[name] = factor * value
+    nodes = discretize_wing(wing, 50)
+    beam  = assemble_beam(wing, nodes, SETTINGS)
+
+    # one element against a wing of uniform thickness equal to that at the element's middle
+    e                 = 20
+    factor            = 1.0 - (2.0 / 3.0) * nodes.Y_elems[e] / SEMI_SPAN
+    uniform, _, _     = build_beam()
+    for name in names:
+        uniform.structural[name] = factor * root_values[name]
+    uniform.structural.front_spar.t_web = factor * root_values['front_spar_web_thickness']
+    uniform.structural.rear_spar.t_web  = factor * root_values['rear_spar_web_thickness']
+    reference         = assemble_beam(uniform, discretize_wing(uniform, 50), SETTINGS)
+    for key in ('A', 'Ixx', 'Izz', 'J', 'thinnest_wall'):
+        assert np.isclose(beam[key][e], reference[key][e], rtol=1e-12), key
+    assert beam.Ixx[0] > beam.Ixx[-1] and beam.thinnest_wall[0] > beam.thinnest_wall[-1]
+
+    P, L, s  = 1.0e4, SEMI_SPAN, nodes.y_local
+    E        = structure.material.youngs_modulus
+    expected = np.sum(P / (E * beam.Ixx) * ((L - s[:-1])**3 - (L - s[1:])**3) / 3)
+    u        = solve_beam(beam, tip_load(beam, 2, P))
+    assert abs(u[-4] - expected) < 1e-9 * expected, (u[-4], expected)
     return
 
 
