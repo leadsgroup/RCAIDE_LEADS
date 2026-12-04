@@ -30,6 +30,11 @@ def compute_wingbox_properties(wing, discretized_params, spar_cutouts=False):
           w_box            : width between the spars [m]
           fiber_distance   : largest vertical distance from the centroid to a skin [m]
           fiber_distance_chordwise : largest chordwise distance from the centroid to a spar [m]
+          upper_skin_distance, lower_skin_distance : distance from the centroid to the farthest point of each skin [m]
+          front_spar_distance, rear_spar_distance  : chordwise distance from the centroid to each spar [m]
+          front_web_height, rear_web_height        : depth of each spar web [m]
+          upper_skin_length, lower_skin_length     : length of each skin between the spars [m]
+          gauges           : thicknesses of the section (see wingbox_gauges) [m]
           enclosed_area    : area enclosed by the skins and the webs [m^2]
           thinnest_wall    : thinnest of the two skins and the two spar webs [m]
     """
@@ -199,8 +204,18 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     section.Ixx            = Ixx_total
     section.Izz            = Izz_total
     section.J              = J_total
-    section.fiber_distance = np.maximum(np.max(z_upper, axis=-1) - z_c, z_c - np.min(z_lower, axis=-1))
-    section.fiber_distance_chordwise = np.maximum(x_rear - x_c, x_c - x_front)
+    section.upper_skin_distance = np.max(z_upper, axis=-1) - z_c
+    section.lower_skin_distance = z_c - np.min(z_lower, axis=-1)
+    section.front_spar_distance = x_c - x_front
+    section.rear_spar_distance  = x_rear - x_c
+    section.fiber_distance = np.maximum(section.upper_skin_distance, section.lower_skin_distance)
+    section.fiber_distance_chordwise = np.maximum(section.rear_spar_distance, section.front_spar_distance)
+    section.front_web_height    = h_front + 0.0 * Am
+    section.rear_web_height     = h_rear + 0.0 * Am
+    section.upper_skin_length   = top.length
+    section.lower_skin_length   = bottom.length
+    section.gauges              = Data(top_skin=t_top + 0.0 * Am, bottom_skin=t_bot + 0.0 * Am, stringer=np.asarray(gauges.stringer) + 0.0 * Am,
+                                       front_web=t_front + 0.0 * Am, rear_web=t_rear + 0.0 * Am)
     section.enclosed_area  = Am
     section.thinnest_wall  = np.minimum(np.minimum(t_top, t_bot), np.minimum(t_front, t_rear)) + 0.0 * Am
     return section

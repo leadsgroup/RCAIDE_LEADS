@@ -9,7 +9,7 @@ import RCAIDE
 from RCAIDE.Framework.Core                                                                      import Data
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                              import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution     import generate_vortex_distribution
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import assemble_beam, panel_forces, point_loads_to_element_loads, self_weight_load, nodal_force_vector, solve_beam, recover_stresses
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import assemble_beam, panel_forces, point_loads_to_element_loads, self_weight_load, nodal_force_vector, solve_beam, recover_stresses, compute_margins_of_safety
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing              import discretize_wing, deform_vortex_distribution
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses      import assign_component_masses
 
@@ -152,7 +152,7 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
 #  solve_static_aeroelastic_model
 # ----------------------------------------------------------------------
 def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_factor=1.0, gravity=9.81, fuel_masses=None, coupled=True,
-                                   validated_tip_deflection_ratio=0.15):
+                                   validated_tip_deflection_ratio=0.15, factor_of_safety=1.5, panel_efficiency=0.8):
     """
     Deformation of the wings at one flight condition.
 
@@ -179,11 +179,14 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         gravity          : [m/s^2]
         fuel_masses      : dict of fuel mass [kg] by fuel tank tag; tanks left out are empty
         coupled          : False gives the one-way response
+        factor_of_safety : ultimate load over the load of this condition, for the margins of safety
+        panel_efficiency : efficiency of the stiffened skin panels in compression (see compute_buckling_margins)
 
     Returns:
         results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3), elastic_twist (nodes,),
-                  normal_stress, shear_stress, margin_of_safety (elements,) and tip_deflection_ratio, plus eta,
-                  CLift, CM, divergence_determinant and within_validated_range
+                  normal_stress, shear_stress, margin_of_safety, strength_margin, buckling_margin (elements,),
+                  stresses (see recover_stresses), margins (see compute_margins_of_safety) and
+                  tip_deflection_ratio, plus eta, CLift, CM, divergence_determinant and within_validated_range
     """
     q           = dynamic_pressure
     fuel_masses = fuel_masses or {}
@@ -238,15 +241,20 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         w                             = model.wings[tag]
         u                             = u_0[tag] + q * G[tag] @ eta
         w_x, w_y, w_z, t_y            = load_0[tag] + q * feedback_at_mach_and_alpha(w.load_G) @ eta
-        normal_stress, shear_stress, margin_of_safety = recover_stresses(w.wing, w.node_data, w.beam, u, w_x, w_y, w_z, t_y)
+        stresses                      = recover_stresses(w.wing, w.node_data, w.beam, u, w_x, w_y, w_z, t_y)
+        margins                       = compute_margins_of_safety(w.wing, w.node_data, w.beam, stresses, factor_of_safety, panel_efficiency)
 
         results[tag]                  = Data()
         results[tag].deflection       = np.column_stack((u[0::6], u[1::6], u[2::6]))
         results[tag].rotation         = np.column_stack((u[3::6], u[4::6], u[5::6]))
         results[tag].elastic_twist    = u[3::6] * np.sin(w.node_data.sweep_nodes) + u[4::6] * np.cos(w.node_data.sweep_nodes)
-        results[tag].normal_stress    = normal_stress
-        results[tag].shear_stress     = shear_stress
-        results[tag].margin_of_safety = margin_of_safety
+        results[tag].normal_stress    = stresses.normal_stress
+        results[tag].shear_stress     = stresses.shear_stress
+        results[tag].margin_of_safety = margins.margin_of_safety
+        results[tag].strength_margin  = margins.strength_margin
+        results[tag].buckling_margin  = margins.buckling.margin_of_safety
+        results[tag].stresses         = stresses
+        results[tag].margins          = margins
         results[tag].tip_deflection_ratio = np.linalg.norm(results[tag].deflection[-1]) / w.node_data.total_span
         results[tag].CLift            = at_mach_and_alpha(w.CLift_rigid) + feedback_at_mach_and_alpha(w.dCLift_deta) @ eta
     results.divergence_determinant = np.linalg.det(system) if coupled else 1.0

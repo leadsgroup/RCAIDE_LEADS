@@ -56,6 +56,10 @@ class Aerostructures(Analysis):
         self.settings.aeroelastic_coupling  = 'decoupled'
         # True: apply each wing's structural.spar_cutouts (circular spar web holes) to its section properties.
         self.settings.spar_cutouts          = False
+        # Ultimate load over limit load, 14 CFR 25.303. The margins of safety are taken at ultimate load.
+        self.settings.factor_of_safety      = 1.5
+        # Efficiency of the stiffened compression skin (Torenbeek, TU Delft LR-693: 0.8 Z-stringers, 0.9 hat-stringers).
+        self.settings.stiffened_panel_efficiency = 0.8
         
     def evaluate(self,state, vehicle):
         """The default evaluate function.

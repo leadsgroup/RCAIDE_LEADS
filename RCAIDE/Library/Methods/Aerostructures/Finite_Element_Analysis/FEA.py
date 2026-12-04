@@ -15,6 +15,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_force
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import discretize_wing
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import map_panel_forces_to_fea
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses              import assign_component_masses
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins             import compute_buckling_margins
 
 # Python Imports
 import numpy as np
@@ -58,9 +59,12 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
         structural_results[wing.tag].elastic_twist        = np.zeros((n_cpts,num_nodes,1))   # twist x,y,z
         structural_results[wing.tag].rotation             = np.zeros((n_cpts,num_nodes,3))   # global nodal rotations about x,y,z (rotation about y = streamwise twist)
         structural_results[wing.tag].compliance           = np.zeros((n_cpts,1))             # F . u over the whole (half) wing [N m]
-        structural_results[wing.tag].normal_stress        = np.zeros((n_cpts,num_elements))  # combined axial + bending, per element
-        structural_results[wing.tag].shear_stress         = np.zeros((n_cpts,num_elements))  # torsional shear (thinnest wall), per element
-        structural_results[wing.tag].margin_of_safety     = np.zeros((n_cpts,num_elements))  # min(yield/normal, yield_shear/shear) - 1
+        structural_results[wing.tag].normal_stress        = np.zeros((n_cpts,num_elements))  # largest corner stress in magnitude, per element
+        structural_results[wing.tag].shear_stress         = np.zeros((n_cpts,num_elements))  # largest wall shear stress, per element
+        structural_results[wing.tag].margin_of_safety     = np.zeros((n_cpts,num_elements))  # smallest margin in strength and buckling at ultimate load
+        structural_results[wing.tag].strength_margin      = np.zeros((n_cpts,num_elements))  # material strength alone
+        structural_results[wing.tag].buckling_margin      = np.zeros((n_cpts,num_elements))  # skins in compression and webs in shear
+        structural_results[wing.tag].corner_stress        = np.zeros((n_cpts,num_elements,4))  # upper front, upper rear, lower front, lower rear; tension positive
 
     # Beam model and component masses of each wing's half-wing model; fuel masses are read per control point
     beams            = Data()
@@ -128,7 +132,8 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
             # Solve the beam and recover the stresses
             F_global = nodal_force_vector(beam, node_data, w_x, w_y, w_z, t_y)
             u_full   = solve_beam(beam, F_global)
-            normal_stress, shear_stress, margin_of_safety = recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y)
+            stresses = recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y)
+            margins  = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency)
 
             # store results
             # Build spanwise loading directly from VLM strips (sum over chordwise panels per strip)
@@ -154,9 +159,12 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
             structural_results[wing.tag].rotation[ti,:,1]       = u_full[4::6]
             structural_results[wing.tag].rotation[ti,:,2]       = u_full[5::6]
             structural_results[wing.tag].compliance[ti,0]       = np.dot(F_global, u_full)
-            structural_results[wing.tag].normal_stress[ti,:]    = normal_stress
-            structural_results[wing.tag].shear_stress[ti,:]     = shear_stress
-            structural_results[wing.tag].margin_of_safety[ti,:] = margin_of_safety
+            structural_results[wing.tag].normal_stress[ti,:]    = stresses.normal_stress
+            structural_results[wing.tag].shear_stress[ti,:]     = stresses.shear_stress
+            structural_results[wing.tag].margin_of_safety[ti,:] = margins.margin_of_safety
+            structural_results[wing.tag].strength_margin[ti,:]  = margins.strength_margin
+            structural_results[wing.tag].buckling_margin[ti,:]  = margins.buckling.margin_of_safety
+            structural_results[wing.tag].corner_stress[ti,:,:]  = stresses.corner_stress
 
             vd_idx += 1
             if wing.xz_plane_symmetric:
@@ -212,6 +220,7 @@ def assemble_beam(wing, node_data, settings):
     beam.w_box          = section.w_box
     beam.fiber_distance = section.fiber_distance
     beam.fiber_distance_chordwise = section.fiber_distance_chordwise
+    beam.section        = section
     beam.enclosed_area  = section.enclosed_area
     beam.thinnest_wall  = section.thinnest_wall
     beam.T              = T_all
@@ -303,10 +312,31 @@ def solve_beam(beam, F_global):
 
 def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     """
-    Normal stress, torsional shear stress and margin of safety of each element.
+    Stresses of each element at its inboard end, from its member-end forces and moments.
+
+    The normal stress at a point of the section, x aft and z up from its centroid, is
+    sigma = N / A + M_x z / I_xx - M_z x / I_zz, positive in tension, where N is the axial force and M_x, M_z are
+    the end moments about the element's chordwise and vertical axes. It is taken at the four corners of the wing box:
+    the farthest point of each skin, at the front and at the rear spar.
+
+    The shear flow of the torsion moment T is T / (2 A_m) (Bredt-Batho) and is carried by the skins and the webs;
+    the stringers do not carry it. The vertical shear force is carried by the two webs in proportion to their
+    areas, and the chordwise shear force by the two skins.
+
+    Returns:
+        Data with, for each element,
+          corner_stress          : normal stress at the upper front, upper rear, lower front and lower rear corners [Pa]
+          tension_stress         : largest tensile stress of the corners, zero if none is in tension [Pa]
+          upper_skin_compression : largest compressive stress of the upper skin, positive, zero if none [Pa]
+          lower_skin_compression : largest compressive stress of the lower skin, positive, zero if none [Pa]
+          normal_stress          : largest magnitude of the corner stresses [Pa]
+          front_web_shear, rear_web_shear, skin_shear : shear stress in each web and the larger of the two skins [Pa]
+          shear_stress           : largest shear stress of the walls [Pa]
     """
     num_elements = len(node_data.Le)
     T_all        = beam.T
+    section      = beam.section
+    gauges       = section.gauges
 
     # Member-end actions (local) = K_local @ u_local - F_local (fixed-end load vector).
     Le               = node_data.Le
@@ -327,21 +357,63 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     u_elem_local     = np.einsum('eij,ej->ei', np.transpose(T_all, (0, 2, 1)), u_elem_global)
     q_local          = np.einsum('eij,ej->ei', beam.K_local, u_elem_local) - F_local_fe
 
-    N_axial   = q_local[:, 1]  # axial force, local spanwise axis
-    M_bend_x  = q_local[:, 3]  # bending moment about local x -> vertical (Ixx) bending
-    M_bend_z  = q_local[:, 5]  # bending moment about local z -> chordwise (Izz) bending
-    M_torsion = q_local[:, 4]  # torsion moment about local spanwise axis
+    # Actions on the inboard face of the element, whose outward normal points inboard: the force along the beam is
+    # minus the axial force, and the moments about x and z are the integrals of z sigma and of -x sigma.
+    V_chordwise = q_local[:, 0]
+    N_axial     = -q_local[:, 1]
+    V_vertical  = q_local[:, 2]
+    M_bend_x    = q_local[:, 3]
+    M_torsion   = q_local[:, 4]
+    M_bend_z    = q_local[:, 5]
 
-    sigma_axial  = N_axial / beam.A
-    sigma_bend_x = np.abs(M_bend_x) * beam.fiber_distance / beam.Ixx
-    sigma_bend_z = np.abs(M_bend_z) * beam.fiber_distance_chordwise / beam.Izz
-    # Conservative: assumes the worst bending corner coincides with peak axial stress.
-    normal_stress = np.abs(sigma_axial) + sigma_bend_x + sigma_bend_z
+    z_corner = np.column_stack(( section.upper_skin_distance,  section.upper_skin_distance, -section.lower_skin_distance, -section.lower_skin_distance))
+    x_corner = np.column_stack((-section.front_spar_distance,  section.rear_spar_distance,  -section.front_spar_distance,  section.rear_spar_distance))
+    corner_stress = (N_axial / beam.A)[:, None] + (M_bend_x / beam.Ixx)[:, None] * z_corner - (M_bend_z / beam.Izz)[:, None] * x_corner
 
-    # Bredt-Batho: uniform shear flow, so peak stress is at the thinnest wall. The stringers do not carry it.
-    shear_stress = np.abs(M_torsion) / (2.0 * beam.enclosed_area * beam.thinnest_wall)
+    shear_flow      = np.abs(M_torsion) / (2.0 * beam.enclosed_area)
+    web_area        = section.front_web_height * gauges.front_web + section.rear_web_height * gauges.rear_web
+    skin_area       = section.upper_skin_length * gauges.top_skin + section.lower_skin_length * gauges.bottom_skin
+    web_shear       = np.abs(V_vertical) / web_area
+    front_web_shear = shear_flow / gauges.front_web + web_shear
+    rear_web_shear  = shear_flow / gauges.rear_web + web_shear
+    skin_shear      = shear_flow / np.minimum(gauges.top_skin, gauges.bottom_skin) + np.abs(V_chordwise) / skin_area
 
-    margin_normal = wing.structural.material.yield_tensile_strength / np.maximum(normal_stress, 1e-6) - 1.0
-    margin_shear  = wing.structural.material.yield_shear_strength   / np.maximum(shear_stress,  1e-6) - 1.0
-    margin_of_safety = np.minimum(margin_normal, margin_shear)
-    return normal_stress, shear_stress, margin_of_safety
+    stresses = Data()
+    stresses.corner_stress          = corner_stress
+    stresses.tension_stress         = np.maximum(np.max(corner_stress, axis=1), 0.0)
+    stresses.upper_skin_compression = np.maximum(-np.min(corner_stress[:, 0:2], axis=1), 0.0)
+    stresses.lower_skin_compression = np.maximum(-np.min(corner_stress[:, 2:4], axis=1), 0.0)
+    stresses.normal_stress          = np.max(np.abs(corner_stress), axis=1)
+    stresses.front_web_shear        = front_web_shear
+    stresses.rear_web_shear         = rear_web_shear
+    stresses.skin_shear             = skin_shear
+    stresses.shear_stress           = np.maximum(np.maximum(front_web_shear, rear_web_shear), skin_shear)
+    return stresses
+
+
+def compute_margins_of_safety(wing, node_data, beam, stresses, factor_of_safety=1.5, panel_efficiency=0.8):
+    """
+    Margins of safety of each element in material strength and in buckling, and the smallest of them.
+
+    Strength, with the stresses at limit load (14 CFR 25.305): no yielding at limit load, and no failure at ultimate
+    load, which is limit load times the factor of safety (14 CFR 25.303). A margin is allowable over stress minus one.
+
+    Returns:
+        Data with, for each element,
+          tension_margin  : ultimate tensile strength against the tension at ultimate load, and tensile yield at limit load
+          shear_margin    : ultimate shear strength against the shear at ultimate load, and shear yield at limit load
+          strength_margin : smaller of the two
+          buckling        : Data of compute_buckling_margins
+          margin_of_safety: smallest margin in strength and in buckling
+    """
+    material = wing.structural.material
+    tension  = np.maximum(stresses.tension_stress, 1e-6)
+    shear    = np.maximum(stresses.shear_stress, 1e-6)
+
+    margins                 = Data()
+    margins.tension_margin  = np.minimum(material.ultimate_tensile_strength / (factor_of_safety * tension), material.yield_tensile_strength / tension) - 1.0
+    margins.shear_margin    = np.minimum(material.ultimate_shear_strength / (factor_of_safety * shear), material.yield_shear_strength / shear) - 1.0
+    margins.strength_margin = np.minimum(margins.tension_margin, margins.shear_margin)
+    margins.buckling        = compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety, panel_efficiency)
+    margins.margin_of_safety = np.minimum(margins.strength_margin, margins.buckling.margin_of_safety)
+    return margins

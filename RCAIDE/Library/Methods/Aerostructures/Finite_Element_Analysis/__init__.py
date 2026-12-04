@@ -15,6 +15,7 @@ from .compute_3d_transformation_matrix import compute_3d_transformation_matrix
 from .compute_force_vector             import compute_force_vector
 from .compute_loads                    import compute_loads
 from .compute_wingbox_properties       import compute_wingbox_properties
+from .compute_buckling_margins         import compute_buckling_margins
 from .discretize_wing                  import discretize_wing
 
   

@@ -9,8 +9,9 @@ import RCAIDE
 from RCAIDE.Framework.Core                                                          import Data, Units
 from RCAIDE.Library.Methods.Geometry.Planform                                       import wing_planform
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing  import discretize_wing
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import assemble_beam, nodal_force_vector, solve_beam, recover_stresses, self_weight_load
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import assemble_beam, nodal_force_vector, solve_beam, recover_stresses, self_weight_load, compute_margins_of_safety
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import section_properties, wingbox_shape, wingbox_gauges
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins   import compute_buckling_margins
 import numpy as np
 
 # The closed forms below are the solutions of the Euler-Bernoulli beam equation E I w'''' = load, and of
@@ -34,6 +35,10 @@ def main():
     check_self_weight()
     check_chordwise_tip_force()
     check_root_bending_stress()
+    check_stress_signs()
+    check_web_shear()
+    check_skin_buckling()
+    check_web_buckling()
     check_swept_beam()
     check_swept_beam_with_dihedral()
     check_gauges_along_the_span()
@@ -232,13 +237,129 @@ def check_root_bending_stress():
     P, L              = 1.0e4, SEMI_SPAN
     zeros             = np.zeros_like(nodes.Le)
     u                 = solve_beam(beam, tip_load(beam, 2, P))
-    normal_stress, shear_stress, margin = recover_stresses(wing, nodes, beam, u, zeros, zeros, zeros, zeros)
+    stresses          = recover_stresses(wing, nodes, beam, u, zeros, zeros, zeros, zeros)
     c                 = naca_half_thickness(0.30, 0.15) * CHORD
     expected          = P * L * c / beam.Ixx[0]
-    assert abs(normal_stress[0] - expected) < 5e-4 * expected, (normal_stress[0], expected)     # the section is read from 201 airfoil points
-    assert np.all(np.diff(normal_stress) < 0)     # the moment falls linearly to the tip
-    expected_margin   = wing.structural.material.yield_tensile_strength / expected - 1
-    assert abs(margin[0] - expected_margin) < 1e-3 * expected_margin, (margin[0], expected_margin)
+    assert abs(stresses.normal_stress[0] - expected) < 5e-4 * expected, (stresses.normal_stress[0], expected)     # the section is read from 201 airfoil points
+    assert np.all(np.diff(stresses.normal_stress) < 0)     # the moment falls linearly to the tip
+
+    # margins at ultimate load: the tension skin against the ultimate tensile strength and against yield at limit load
+    material          = wing.structural.material
+    margins           = compute_margins_of_safety(wing, nodes, beam, stresses, factor_of_safety=1.5)
+    expected_margin   = min(material.ultimate_tensile_strength / (1.5 * expected), material.yield_tensile_strength / expected) - 1
+    assert abs(margins.tension_margin[0] - expected_margin) < 1e-3 * abs(expected_margin), (margins.tension_margin[0], expected_margin)
+    assert np.all(margins.margin_of_safety <= margins.strength_margin) and np.all(margins.margin_of_safety <= margins.buckling.margin_of_safety)
+    return
+
+
+def check_stress_signs():
+    # an upward tip force bends the wing up: the upper skin is in compression and the lower skin in tension, by the
+    # same amount on this section, which is symmetric about its chord line. A downward force reverses them. A force
+    # along the beam is a uniform tension N / A, and an aft tip force puts the front spar in tension.
+    wing, nodes, beam = build_beam()
+    P, L              = 1.0e4, SEMI_SPAN
+    zeros             = np.zeros_like(nodes.Le)
+    bending           = P * L * beam.section.upper_skin_distance[0] / beam.Ixx[0]
+
+    up   = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2,  P)), zeros, zeros, zeros, zeros)
+    down = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, -P)), zeros, zeros, zeros, zeros)
+    assert np.allclose(up.corner_stress[0],   [-bending, -bending,  bending,  bending], rtol=1e-9)
+    assert np.allclose(down.corner_stress[0], [ bending,  bending, -bending, -bending], rtol=1e-9)
+    assert abs(up.upper_skin_compression[0] - bending) < 1e-9 * bending and up.lower_skin_compression[0] == 0.0
+    assert abs(down.lower_skin_compression[0] - bending) < 1e-9 * bending and down.upper_skin_compression[0] == 0.0
+    assert abs(up.tension_stress[0] - bending) < 1e-9 * bending
+
+    pull = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 1, P)), zeros, zeros, zeros, zeros)
+    assert np.allclose(pull.corner_stress, P / beam.A[0], rtol=1e-9)
+
+    aft      = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 0, P)), zeros, zeros, zeros, zeros)
+    section  = beam.section
+    chordwise = P * L / beam.Izz[0]
+    assert np.allclose(aft.corner_stress[0], chordwise * np.array([section.front_spar_distance[0], -section.rear_spar_distance[0],
+                                                                    section.front_spar_distance[0], -section.rear_spar_distance[0]]), rtol=1e-9)
+    return
+
+
+def check_web_shear():
+    # a tip force V is a constant shear force along the beam, carried by the two webs: V / (h_f t_f + h_r t_r) in
+    # each. Without torsion the skins carry none of it.
+    wing, nodes, beam = build_beam()
+    V                 = 1.0e4
+    zeros             = np.zeros_like(nodes.Le)
+    stresses          = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, V)), zeros, zeros, zeros, zeros)
+    section, gauges   = beam.section, beam.section.gauges
+    expected          = V / (section.front_web_height * gauges.front_web + section.rear_web_height * gauges.rear_web)
+    assert np.allclose(stresses.front_web_shear, expected, rtol=1e-9) and np.allclose(stresses.rear_web_shear, expected, rtol=1e-9)
+    assert np.all(stresses.skin_shear < 1e-9 * expected)
+
+    # a tip torque T is a shear flow T / (2 A_m) in every wall
+    T        = 5.0e3
+    stresses = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 4, T)), zeros, zeros, zeros, zeros)
+    flow     = T / (2 * beam.enclosed_area)
+    assert np.allclose(stresses.front_web_shear, flow / gauges.front_web, rtol=1e-9)
+    assert np.allclose(stresses.skin_shear, flow / np.minimum(gauges.top_skin, gauges.bottom_skin), rtol=1e-9)
+    return
+
+
+def check_skin_buckling():
+    # stiffened skin panel between ribs (Torenbeek, TU Delft LR-693, Eq. 72): the design stress under a compressive
+    # load per unit width P_w and a rib pitch L_r is F sqrt(P_w E / L_r). With F = 0.8 and E = 72 GPa the report
+    # gives 0.22e6 sqrt(P_w / L_r) (its Eq. 75).
+    wing, nodes, beam = build_beam()
+    structure         = wing.structural
+    material          = structure.material
+    E, L_r, F         = material.youngs_modulus, structure.rib_spacing, 0.8
+    t                 = structure.top_skin_thickness + structure.stringer_smeared_thickness
+    zeros             = np.zeros_like(nodes.Le)
+    assert abs(0.8 * np.sqrt(72e9) / 0.22e6 - 1) < 0.03
+
+    # a small upward tip force, for which buckling and not yield limits the upper skin
+    P                 = 1.0e3
+    stresses          = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, P)), zeros, zeros, zeros, zeros)
+    buckling          = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5, panel_efficiency=F)
+    sigma_cr          = buckling.upper_skin_buckling_stress[0]
+    assert abs(sigma_cr - F**2 * E * t / L_r) < 1e-12 * sigma_cr
+    # at that stress the panel carries P_w = sigma_cr t, and Torenbeek's design stress for that load is the same stress
+    assert abs(F * np.sqrt(sigma_cr * t * E / L_r) - sigma_cr) < 1e-12 * sigma_cr
+
+    # margin of the upper skin at ultimate load, by hand; the lower skin is in tension and does not buckle
+    compression       = P * SEMI_SPAN * beam.section.upper_skin_distance[0] / beam.Ixx[0]
+    allowable         = min(sigma_cr, material.yield_compressive_strength)
+    assert abs(buckling.upper_skin_margin[0] - (allowable / (1.5 * compression) - 1)) < 1e-9 * abs(buckling.upper_skin_margin[0])
+    assert np.all(buckling.lower_skin_margin > 1e6)
+
+    # the compressive yield takes over where the panel is thick enough: sigma_cr = F_cy at t = F_cy L_r / (F^2 E)
+    t_cross           = material.yield_compressive_strength * L_r / (F**2 * E)
+    structure.top_skin_thickness = 1.01 * t_cross - structure.stringer_smeared_thickness
+    thick             = assemble_beam(wing, nodes, SETTINGS)
+    stresses          = recover_stresses(wing, nodes, thick, solve_beam(thick, tip_load(thick, 2, P)), zeros, zeros, zeros, zeros)
+    buckling          = compute_buckling_margins(wing, nodes, thick, stresses, factor_of_safety=1.5, panel_efficiency=F)
+    assert buckling.upper_skin_buckling_stress[0] > material.yield_compressive_strength
+    assert abs(buckling.upper_skin_margin[0] - (material.yield_compressive_strength / (1.5 * stresses.upper_skin_compression[0]) - 1)) < 1e-9 * abs(buckling.upper_skin_margin[0])
+    return
+
+
+def check_web_buckling():
+    # a web between two ribs is a plate that buckles in shear at k_s pi^2 E / (12 (1 - nu^2)) (t / b)^2, with b its
+    # shorter side and k_s = 5.35 for a long simply supported plate (NACA TN 3781, Eq. 28 and Fig. 23)
+    wing, nodes, beam = build_beam()
+    structure         = wing.structural
+    material          = structure.material
+    E, nu             = material.youngs_modulus, material.poissons_ratio
+    zeros             = np.zeros_like(nodes.Le)
+    V                 = 1.0e4
+    stresses          = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, V)), zeros, zeros, zeros, zeros)
+    buckling          = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
+    h                 = beam.section.front_web_height[0]
+    b                 = min(h, structure.rib_spacing)
+    expected          = 5.35 * np.pi**2 * E / (12 * (1 - nu**2)) * (structure.front_spar.t_web / b)**2
+    assert abs(buckling.front_web_buckling_stress[0] - expected) < 1e-12 * expected
+    assert abs(buckling.front_web_margin[0] - (expected / (1.5 * stresses.front_web_shear[0]) - 1)) < 1e-9 * abs(buckling.front_web_margin[0])
+
+    # ribs closer together than the web is deep make the rib pitch the shorter side
+    structure.rib_spacing = 0.5 * h
+    close             = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
+    assert abs(close.front_web_buckling_stress[0] / expected - 4.0) < 1e-9
     return
 
 

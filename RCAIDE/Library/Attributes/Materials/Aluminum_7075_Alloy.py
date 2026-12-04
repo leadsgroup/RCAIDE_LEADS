@@ -34,6 +34,8 @@ class Aluminum_7075_Alloy(Solid):
         Maximum bearing stress before failure in Pa (1020e6)
     yield_tensile_strength : float
         Stress at which material begins to deform plastically in Pa (503e6)
+    yield_compressive_strength : float
+        Compressive stress at which material begins to deform plastically in Pa (476e6)
     yield_shear_strength : float
         Shear stress at which material begins to deform plastically in Pa (290e6)
     yield_bearing_strength : float
@@ -75,6 +77,9 @@ class Aluminum_7075_Alloy(Solid):
         https://www.matweb.com/search/DataSheet.aspx?MatGUID=4f19a42be94546b686bbf43f79c51b7d
     [2] MMPDS-01. (2003). Metallic Materials Properties Development and
         Standardization. FAA.
+    [3] MIL-HDBK-5J. (2003). Metallic Materials and Elements for Aerospace Vehicle
+        Structures. Table 3.7.6.0(b1): 7075-T6 sheet, 0.040 to 0.125 in, A basis,
+        longitudinal compressive yield strength of 69 ksi.
     """
 
     def __defaults__(self):
@@ -94,6 +99,7 @@ class Aluminum_7075_Alloy(Solid):
         self.ultimate_shear_strength    = 331e6  * Units.Pa
         self.ultimate_bearing_strength  = 1020e6 * Units.Pa
         self.yield_tensile_strength     = 503e6  * Units.Pa
+        self.yield_compressive_strength = 476e6  * Units.Pa
         self.yield_shear_strength       = 290e6  * Units.Pa
         self.yield_bearing_strength     = 807e6  * Units.Pa
         self.youngs_modulus             = 71.7e9 * Units.Pa
