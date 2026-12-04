@@ -34,13 +34,14 @@ def main():
     check_chordwise_tip_force()
     check_root_bending_stress()
     check_swept_beam()
+    check_swept_beam_with_dihedral()
     check_mesh_independence()
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
-def build_beam(sweep=0.0, elements=50):
+def build_beam(sweep=0.0, elements=50, dihedral=0.0):
     """Uniform rectangular wing, 10 m semi-span and 2 m chord, as a cantilever beam along its mid-spar line."""
     wing                         = RCAIDE.Library.Components.Wings.Main_Wing()
     wing.tag                     = 'main_wing'
@@ -60,7 +61,7 @@ def build_beam(sweep=0.0, elements=50):
         segment.root_chord_percent    = 1.0
         segment.thickness_to_chord    = 0.15
         segment.sweeps.quarter_chord  = sweep
-        segment.dihedral_outboard     = 0.0
+        segment.dihedral_outboard     = dihedral
         wing.append_segment(segment)
     wing_planform(wing)
     node_data = discretize_wing(wing, elements)
@@ -237,6 +238,25 @@ def check_swept_beam():
     assert abs(abs(u[-3]) - slope * np.cos(sweep)) < 1e-9 * slope
     assert abs(abs(u[-2]) - slope * np.sin(sweep)) < 1e-9 * slope
     assert u[-2] < 0.0                            # an upward load twists a swept-back wing nose down
+    return
+
+
+def check_swept_beam_with_dihedral():
+    # the beam axis follows the wing, which rises by tan(dihedral) per unit span whatever its sweep (the vortex
+    # lattice lays the wing out the same way), and its length is that of the straight line to the tip
+    sweep, dihedral   = 30.0 * Units.degrees, 5.0 * Units.degrees
+    wing, nodes, beam = build_beam(sweep=sweep, dihedral=dihedral)
+    span              = nodes.Y_nodes - nodes.Y_nodes[0]
+    assert abs(span[-1] - SEMI_SPAN) < 1e-9 * SEMI_SPAN
+    assert np.allclose(nodes.Z_nodes - nodes.Z_nodes[0], span * np.tan(dihedral), rtol=1e-12, atol=1e-12)
+    assert np.allclose(nodes.X_nodes - nodes.X_nodes[0], span * np.tan(sweep),    rtol=1e-12, atol=1e-12)
+    length            = SEMI_SPAN * np.sqrt(1 + np.tan(sweep)**2 + np.tan(dihedral)**2)
+    assert abs(nodes.y_local[-1] - length) < 1e-9 * length
+
+    # the element axis of the transformation points along the beam
+    axis              = beam.T[0, 0:3, 1]
+    direction         = np.array([np.tan(sweep), 1.0, np.tan(dihedral)]) / np.sqrt(1 + np.tan(sweep)**2 + np.tan(dihedral)**2)
+    assert np.allclose(axis, direction, rtol=1e-12, atol=1e-12)
     return
 
 

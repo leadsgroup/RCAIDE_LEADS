@@ -51,7 +51,7 @@ def discretize_wing(wing, num_elements):
     # consistent with how the loop advances positions using spar_sweep.
     first_inboard_seg  = wing.segments[seg_list[0]]
     next_seg           = wing.segments[seg_list[1]]
-    dih_0              = first_inboard_seg.dihedral_outboard
+    dih_0              = first_inboard_seg.dihedral_outboard or 0.0
     mid_spar_0         = (first_inboard_seg.structural.front_spar_percent_chord + first_inboard_seg.structural.rear_spar_percent_chord) / 2
     mid_spar_1         = (next_seg.structural.front_spar_percent_chord          + next_seg.structural.rear_spar_percent_chord)          / 2
     inboard_x_ea       = first_inboard_seg.origin[0][0] + mid_spar_0 * first_inboard_seg.root_chord_percent * wing.chords.root
@@ -62,7 +62,7 @@ def discretize_wing(wing, num_elements):
     del_y              = wing.percent_span_unexposed * semi_span
     X_0 = inboard_x_ea + del_y * np.tan(spar_sweep_0)
     Y_0 = inboard_y_ea + del_y
-    Z_0 = del_y * np.tan(dih_0) / np.cos(spar_sweep_0)
+    Z_0 = del_y * np.tan(dih_0)   # the wing rises by tan(dihedral) per unit span, as in the vortex lattice
       
     for i in range(len(wing.segments)-1):
          
@@ -89,7 +89,9 @@ def discretize_wing(wing, num_elements):
         outboard_y_ea = outboard_seg.origin[0][1]
 
         spar_sweep = np.arctan((outboard_x_ea - inboard_x_ea) / (outboard_y_ea - inboard_y_ea))
-        dihedral_rad  = inboard_seg.dihedral_outboard  
+        # Elevation of the swept elastic axis for a wing that rises by tan(dihedral) per unit span, as in the
+        # vortex lattice. It equals the dihedral on an unswept axis.
+        dihedral_rad  = np.arctan(np.tan(inboard_seg.dihedral_outboard or 0.0) * np.cos(spar_sweep))
         
         # Calculate True Spar Length for this segment
         if i == 0:
