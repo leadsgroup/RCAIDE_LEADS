@@ -4,6 +4,9 @@
 # Modified: Dec 2026, M. Clarke
 
 # References:
+# [1]: European Union Aviation Safety Agency, "Type-Certificate Data Sheet for Noise, ERJ 190", TCDSN EASA.IM.A.071,
+#      Issue 25, 5 November 2026, record A1184 (ERJ 190-100 IGW, 51,800 kg take-off, 44,000 kg landing).
+#      https://www.easa.europa.eu/en/downloads/8275/en
 # [2]: 14 CFR Part 36, Appendix B, Sections B36.3 (reference points) and B36.7 (reference procedures).
 # [3]: 14 CFR 25.107(b)(1)(ii), V2 not less than 1.13 VSR; 14 CFR 25.125(b)(2)(i)(A), VREF not less than 1.23 VSR0.
 
@@ -42,6 +45,10 @@ def main():
 
     vehicle          = vehicle_setup()
     configs          = configs_setup(vehicle)
+
+    # the approach is flown at the maximum landing mass, B36.7(c)(4) [2], of the matching certified configuration [1]
+    configs.landing.mass_properties.takeoff = 44000. * Units.kg
+
     analyses         = noise_analyses_setup(configs)
     climb_speed      = takeoff_climb_speed(analyses.takeoff)
     approach_speed   = approach_reference_speed(analyses.landing)
@@ -68,7 +75,7 @@ def check_cutback_gradient(takeoff_mission):
 
 
 def check_regression(results):
-    truth_approach_noise_2000m = 97.81342674288607
+    truth_approach_noise_2000m = 96.74495217848231
     truth_flyover_noise_6500m  = 97.89491958484496
     truth_sideline_noise_450m  = 99.60966764444849
 

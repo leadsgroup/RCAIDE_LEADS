@@ -4,7 +4,8 @@
 
 # References:
 # [1]: European Union Aviation Safety Agency, "Type-Certificate Data Sheet for Noise, Boeing 737, Volume 4",
-#      TCDSN EASA.IM.A.120.4, Issue 31, record A1723, 2026. https://www.easa.europa.eu/en/downloads/16983/en
+#      TCDSN EASA.IM.A.120.4, Issue 32, 12 November 2026, record A1723 (79,015 kg take-off, 66,360 kg landing).
+#      https://www.easa.europa.eu/en/downloads/16983/en
 # [2]: 14 CFR Part 36, Appendix B, Sections B36.3 (reference points) and B36.7 (reference procedures).
 # [3]: 14 CFR 25.107(b)(1)(ii), V2 not less than 1.13 VSR; 14 CFR 25.125(b)(2)(i)(A), VREF not less than 1.23 VSR0.
 
@@ -45,6 +46,10 @@ def main():
 
     vehicle          = vehicle_setup()
     configs          = configs_setup(vehicle)
+
+    # the approach is flown at the maximum landing mass, B36.7(c)(4) [2], of the certified configuration [1]
+    configs.landing.mass_properties.takeoff = 66360. * Units.kg
+
     analyses         = noise_analyses_setup(configs)
     climb_speed      = takeoff_climb_speed(analyses.takeoff)
     approach_speed   = approach_reference_speed(analyses.landing)
@@ -84,7 +89,7 @@ def check_cutback_gradient(takeoff_mission):
 
 def check_regression(results):
     # RCAIDE EPNL from this test, so any change to the noise model or mission shows up here
-    truth_approach_noise_2000m = 98.63884379900838
+    truth_approach_noise_2000m = 97.7620022268131
     truth_flyover_noise_6500m  = 100.45718238266508
     truth_sideline_noise_450m  = 103.59460952775466
 
