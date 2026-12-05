@@ -265,6 +265,6 @@ def post_process_noise_data(results,
     
     if compute_PNL or compute_EPNL:
         noise_data.PLN  = PNL_noise_metric(noise_data.SPL_dBA_1_3_spectrum)
-        noise_data.EPNL = EPNL_noise_metric(noise_data.PLN) 
+        noise_data.EPNL = EPNL_noise_metric(noise_data.PLN, noise_data.time)
     
     return noise_data
