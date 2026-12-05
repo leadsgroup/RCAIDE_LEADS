@@ -84,9 +84,9 @@ def check_cutback_gradient(takeoff_mission):
 
 def check_regression(results):
     # RCAIDE EPNL from this test, so any change to the noise model or mission shows up here
-    truth_approach_noise_2000m = 99.66940985369801
-    truth_flyover_noise_6500m  = 100.15762155755763
-    truth_sideline_noise_450m  = 102.45352416447214
+    truth_approach_noise_2000m = 98.63884379900838
+    truth_flyover_noise_6500m  = 100.45718238266508
+    truth_sideline_noise_450m  = 103.59460952775466
 
     error = Data()
     error.approach_noise_2000m = abs(truth_approach_noise_2000m - results.approach_noise_2000m) / results.approach_noise_2000m

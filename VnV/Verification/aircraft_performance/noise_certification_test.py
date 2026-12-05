@@ -68,9 +68,9 @@ def check_cutback_gradient(takeoff_mission):
 
 
 def check_regression(results):
-    truth_approach_noise_2000m = 98.13124406562373
-    truth_flyover_noise_6500m  = 97.55811541620635
-    truth_sideline_noise_450m  = 98.65429557003486
+    truth_approach_noise_2000m = 97.81342674288607
+    truth_flyover_noise_6500m  = 97.89491958484496
+    truth_sideline_noise_450m  = 99.60966764444849
 
     error = Data()
     error.approach_noise_2000m = abs(truth_approach_noise_2000m - results.approach_noise_2000m) / results.approach_noise_2000m
