@@ -189,9 +189,9 @@ def check_feedback_vanishes_without_dynamic_pressure(model):
 
 def check_vertical_wings_are_left_out(model):
     # the 737 has a vertical tail. The beam discretization measures span along y, which is zero on a vertical wing,
-    # so its beam is not valid: it has no results, and it does not decide whether the point is within range
+    # so it has no beam: the model does not hold it, it has no results, and it does not decide whether the point is within range
     results = solve_static_aeroelastic_model(model, MACH, dynamic_pressure(), ALPHA, fuel_masses=FUEL_MASSES)
-    assert 'vertical_stabilizer' in model.wings and 'vertical_stabilizer' not in results
+    assert 'vertical_stabilizer' not in model.wings and 'vertical_stabilizer' not in results
     assert results.main_wing.tip_deflection_ratio < 0.15 and results.within_validated_range
 
     # the direct solve leaves it out as well, and its results for the other wings are finite

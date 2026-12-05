@@ -6,6 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 from RCAIDE.Framework.Core import Data
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_layout
 
 import numpy as np
 
@@ -49,7 +50,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
         3781, 1957, Eq. 28 and Fig. 23: k_s = 5.35 for a long plate with simply supported edges.
 
     Args:
-        wing                       : wing, with structural.material and structural.rib_spacing
+        wing                       : wing, with structural.material and structural.rib_spacing (see compute_rib_layout)
         node_data                  : discretization of the wing (see discretize_wing)
         beam                       : beam model of the wing (see assemble_beam)
         stresses                   : stresses of the elements (see recover_stresses)
@@ -72,7 +73,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
     gauges    = section.gauges
     E         = material.youngs_modulus
     nu        = material.poissons_ratio
-    rib_pitch = structure.rib_spacing
+    rib_pitch = compute_rib_layout(wing, node_data).pitch
 
     compressive_yield = material.yield_compressive_strength
     if compressive_yield is None:

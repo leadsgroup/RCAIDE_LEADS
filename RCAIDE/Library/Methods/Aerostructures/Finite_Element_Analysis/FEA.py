@@ -16,6 +16,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wi
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import map_panel_forces_to_fea
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses              import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins             import compute_buckling_margins
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout                   import compute_rib_masses
 
 # Python Imports
 import numpy as np
@@ -286,14 +287,15 @@ def point_loads_to_element_loads(wing, node_data, pts, loads):
 
 def self_weight_load(wing, node_data, beam):
     """
-    Vertical load [N/m] of the wingbox structure and ribs on each element at a load factor of one. A rib is a
-    plate that fills the wingbox section, so its mass is its volume, the enclosed area of the section times its
-    thickness, times the density of the material.
+    Vertical load [N/m] of the wingbox structure and ribs on each element at a load factor of one. Each rib of
+    compute_rib_layout is carried by the element it stands in.
     """
     Rho                = wing.structural.material.density
     w_z_struct         = -beam.A * Rho * 9.81
-    Rib_Mass_Per_Meter = (beam.enclosed_area * wing.structural.rib_thickness * Rho) / wing.structural.rib_spacing
-    w_z_ribs           = -Rib_Mass_Per_Meter * 9.81
+    layout, rib_masses = compute_rib_masses(wing, node_data, beam)
+    number_of_elements = len(node_data.Le)
+    element            = np.clip(np.searchsorted(np.append(0.0, np.cumsum(node_data.Le)), layout.positions, side='right') - 1, 0, number_of_elements - 1)
+    w_z_ribs           = -np.bincount(element, weights=rib_masses, minlength=number_of_elements) * 9.81 / node_data.Le
     return w_z_struct + w_z_ribs
 
 

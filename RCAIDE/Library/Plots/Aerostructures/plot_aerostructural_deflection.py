@@ -1,5 +1,6 @@
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import wingbox_shape
 
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_layout
 import numpy as np
 import pyvista as pv
 
@@ -155,13 +156,14 @@ def build_components(structural_results,wing,cpt, scale=1.0, undeformed=False):
     # 3. Ribs
     ribs = pv.PolyData()
     if not undeformed:
-        rib_locs = np.arange(0, res.structural_node_data.y_local[-1] + 0.01, wing.structural.rib_spacing)
+        rib_locs = compute_rib_layout(wing, res.structural_node_data).positions
+        nodes    = np.append(0.0, np.cumsum(res.structural_node_data.Le))
         for y_r in rib_locs:
             rib_pts = np.zeros((4, 3))
             for k in range(4): 
-                rib_pts[k, 0] = np.interp(y_r, res.structural_node_data.y_local, corners[k, :, 0])
-                rib_pts[k, 1] = np.interp(y_r, res.structural_node_data.y_local, corners[k, :, 1])
-                rib_pts[k, 2] = np.interp(y_r, res.structural_node_data.y_local, corners[k, :, 2])
+                rib_pts[k, 0] = np.interp(y_r, nodes, corners[k, :, 0])
+                rib_pts[k, 1] = np.interp(y_r, nodes, corners[k, :, 1])
+                rib_pts[k, 2] = np.interp(y_r, nodes, corners[k, :, 2])
             face = [4, 0, 1, 2, 3]
             poly = pv.PolyData(rib_pts, [face])
             ribs = ribs.merge(poly)

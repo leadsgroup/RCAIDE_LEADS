@@ -68,6 +68,9 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
     # beam, component masses and inertial responses of each wing
     wings = Data()
     for wing in vehicle.wings.values():
+        # vertical wings have no beam (see FEA)
+        if wing.vertical:
+            continue
         node_data = discretize_wing(wing, structural_settings.discretization)
         beam      = assemble_beam(wing, node_data, structural_settings)
         masses    = assign_component_masses(vehicle, wing, node_data)
@@ -449,8 +452,8 @@ def aerodynamic_loads(mach, alpha, VD, aerodynamics_settings, vehicle, wings):
     vd_idx          = 0
     loads           = {}
     for wing in vehicle.wings.values():
-        w                    = wings[wing.tag]
-        aero_pts, aero_loads = panel_forces(results, VD, 0, 0, int(breaks[vd_idx]), int(breaks[vd_idx + 1]), 1.0)
-        loads[wing.tag]      = np.array(point_loads_to_element_loads(wing, w.node_data, aero_pts, aero_loads))
+        if wing.tag in wings:
+            aero_pts, aero_loads = panel_forces(results, VD, 0, 0, int(breaks[vd_idx]), int(breaks[vd_idx + 1]), 1.0)
+            loads[wing.tag]      = np.array(point_loads_to_element_loads(wing, wings[wing.tag].node_data, aero_pts, aero_loads))
         vd_idx += 2 if wing.xz_plane_symmetric else 1
     return loads, results
