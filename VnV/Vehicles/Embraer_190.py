@@ -194,7 +194,7 @@ def vehicle_setup():
     flap.span_fraction_end        = 0.7
     flap.deflection               = 0.0 * Units.degrees
     flap.configuration_type       = 'double_slotted'
-    flap.chord_fraction           = 0.14
+    flap.chord_fraction           = 0.25   # stowed flap chord of most transports is 0.20 to 0.35 of local wing chord (Rudolph, NASA CR-4746, 1996, p. 37)
     wing.append_control_surface(flap)
 
     aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
@@ -299,8 +299,22 @@ def vehicle_setup():
     economy_class.number_of_rows                      = 27
     economy_class.number_of_passengers                = 108
     economy_class.galley_lavatory_percent_x_locations = [0, 1]      
-    economy_class.emergency_exit_percent_x_locations  = [0.5, 0.5]      
-    economy_class.type_A_exit_percent_x_locations     = [0, 1]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit'
+    cabin_exit.percent_x_location = 0.5
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit_2'
+    cabin_exit.percent_x_location = 0.5
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    economy_class.append_exit(cabin_exit)
     cabin.origin                                      = [[4.65, 0, 0]]
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin) 
@@ -544,6 +558,9 @@ def vehicle_setup():
     turbofan.design_altitude                        = 35000.0*Units.ft
     turbofan.design_mach_number                     = 0.78
     turbofan.rated_takeoff_thrust                   = 83720. * Units.N # CF34-10E6 maximum takeoff rating, 83.72 kN (EASA TCDS IM.E.021, Issue 06)
+    turbofan.mass_properties.mass                   = 2079. * Units.kg # CF34-10E dry weight with thrust reverser, starter and FADEC (EASA TCDS IM.E.021, Issue 06, p. 6)
+    # the TCDS weight includes the thrust reverser and aft core cowl, which it calls part of the nacelle system, so they
+    # overlap partly with the FLOPS nacelle weight added on top; the split is not in public data
     turbofan.origin                                 = [[13.15,4.38,-2.1]]
     turbofan.mass_properties.center_of_gravity      = [[turbofan.length /2,0,0]]
 

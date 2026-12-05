@@ -33,6 +33,8 @@ def compute_battery_performance(battery,state,network):
     battery_conditions.heat_energy_generated[:,0] = 0.0
     battery_conditions.voltage_open_circuit[:,0]  = 0.0
     battery_conditions.voltage_under_load[:,0]    = 0.0
+    battery_conditions.power_draw[:,0]            = 0.0
+    battery_conditions.current_draw[:,0]          = 0.0
 
     stored_module_tag = None
     for m_i, module in enumerate(battery.modules):
@@ -67,13 +69,17 @@ def compute_battery_performance(battery,state,network):
             battery_conditions.energy                   +=  battery_conditions[module.tag].energy
             battery_conditions.state_of_charge          =   battery_conditions[module.tag].state_of_charge  
             battery_conditions.heat_energy_generated    +=  battery_conditions[module.tag].heat_energy_generated       
+            battery_conditions.power_draw               +=  battery_conditions[module.tag].power_draw
 
+            # modules in series carry the same current and add their voltages; modules in parallel share the voltage and add their currents
             if battery.battery_module_electric_configuration == 'Series': 
                 battery_conditions.voltage_open_circuit  +=  battery_conditions[module.tag].voltage_open_circuit 
                 battery_conditions.voltage_under_load    +=  battery_conditions[module.tag].voltage_under_load 
+                battery_conditions.current_draw[:,0]     =   battery_conditions[module.tag].current[:,0]
             elif battery.battery_module_electric_configuration == 'Parallel': 
                 battery_conditions.voltage_open_circuit  = battery_conditions[module.tag].voltage_open_circuit 
                 battery_conditions.voltage_under_load    = battery_conditions[module.tag].voltage_under_load  
+                battery_conditions.current_draw          += battery_conditions[module.tag].current
        
             if state.conditions.energy.recharging:
                 fully_charged = battery_conditions.state_of_charge                    == 1

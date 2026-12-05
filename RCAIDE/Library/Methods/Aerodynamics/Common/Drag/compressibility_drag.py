@@ -282,7 +282,7 @@ def subsonic_compressibility_drag(state,settings,geometry):
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  transonic_wave_drag
 # ----------------------------------------------------------------------------------------------------------------------
-def transonic_lift_wave_drag(conditions, vortex_distribution, geometry): 
+def transonic_lift_wave_drag(conditions, vortex_distribution, geometry, surface_curvature=0.46): 
     """
     Computes transonic lift wave drag coefficient using empirical correlations.
 
@@ -313,6 +313,10 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
             - reference_area : float
                 Reference area [m²]
 
+    surface_curvature : float, optional
+        Non-dimensional airfoil surface curvature at the foot of the shock, c kappa_w [unitless]. Lock [1] (p. 212)
+        gives 1/4 to 1/2 for a typical wing section; 0.46 reproduces the wind tunnel cruise drag of the NASA CRM.
+
     Returns
     -------
     CD_wave_transonic : float
@@ -326,8 +330,9 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     
     **Major Assumptions**
         * Surrogate model is valid for Mach 0.7-0.95 range
-        * Shock wave formation depends on local pressure coefficient
-        * Normalized curvature factor is constant (0.23)
+        * A shock forms where the local Mach number from the pressure coefficient exceeds one
+        * The non-dimensional surface curvature at the shock foot is the same for every strip (surface_curvature)
+        * The sweep of each strip's leading edge stands in for the shock sweep of Lock [1] Eq. 22
         * Spanwise analysis accounts for sweep effects
     
     **Theory**
@@ -339,7 +344,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     :math:`C_{D,wave} = \\sum_{i=1}^{n} C_{D,wave,i} \\cdot \\frac{S_i}{S_{ref}}`
 
     where each segment's wave drag is:
-    :math:`C_{D,wave,i} = \\frac{\\cos^4(\\Lambda)}{\\kappa} \\cdot 0.243 \\cdot \\left(\\frac{1+0.2M\\cos(\\Lambda)}{M\\cos(\\Lambda)}\\right)^3 \\cdot (M_1^* - 1)^4 \\cdot \\frac{2-M_1^*}{M_1^*(1+0.2M_1^{*2})} \\cdot 0.5`
+    :math:`C_{D,wave,i} = \\frac{\\cos^4(\\Lambda)}{\\kappa} \\cdot 0.243 \\cdot \\left(\\frac{1+0.2M^2\\cos^2(\\Lambda)}{M\\cos(\\Lambda)}\\right)^3 \\cdot (M_1^* - 1)^4 \\cdot \\frac{2-M_1^*}{M_1^*(1+0.2M_1^{*2})}`
 
     The local Mach number before shock is:
     :math:`M_1^* = \\sqrt{\\frac{5+M^2\\cos^2(\\Lambda)}{(1+0.7M^2C_p)^{2/7}} - 5}`
@@ -359,6 +364,7 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     ----------
     [1] Lock, R. C. (1986). "The Prediction of the Drag of Aerofoils and Wings at High Subsonic Speeds." Aeronautical Journal.
     [2] Harris, C. D. (1990). "NASA Supercritical Airfoils." NASA TP 2969.
+    [3] Anderson, J. D. Modern Compressible Flow, Sec. 3.6: a normal shock requires a supersonic Mach number ahead of it.
 
     """
     Mach              = conditions.freestream.mach_number  
@@ -371,7 +377,6 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     dy       = vortex_distribution.chord_widths
     
     CD_wave_transonic = np.zeros_like(Mach)
-    c_kappa           = 0.23 # normalized curvature of the airfoil. This can eventually be calcualted using airfoil shape data. 
 
     # ------------------------------------------------------------------
     # Cp Data (as function of CL) from "The Prediciton of the Drag of Aerofoils and Wings at High Subsonic Speeds" by R.C. Lock, 1986, Aeronautical journal and NASA TP 2969, NASA Supercritical Airfoils by Charles D. Harris
@@ -382,16 +387,27 @@ def transonic_lift_wave_drag(conditions, vortex_distribution, geometry):
     # Wave Drag Calculation
     # ------------------------------------------------------------------
 
-    # Calculate the local mach number right before the shock wave
-    M1_0_star = np.sqrt((5+Mach**2*np.cos(delta[0])**2)/(1+0.7*Mach**2*Cp_shock)**(2/7) - 5)
+    # Local Mach number right before the shock wave, from the local pressure (isentropic, normal to the sweep).
+    # Lock's shock drag is derived for a supersonic Mach number ahead of the shock, falling to one at the sonic line;
+    # a normal shock cannot stand in subsonic flow (Anderson, Modern Compressible Flow, Sec. 3.6). Where M1 <= 1, or
+    # where the local to freestream pressure ratio 1 + 0.7 M^2 Cp is not positive, there is no shock and no wave drag.
+    pressure_ratio = 1+0.7*Mach**2*Cp_shock
+    physical       = pressure_ratio > 0
+    M1_squared     = (5+Mach**2*np.cos(delta[0])**2)/np.where(physical, pressure_ratio, 1.)**(2/7) - 5
+    shock          = physical & (M1_squared > 1)
+    M1_0_star      = np.sqrt(np.where(shock, M1_squared, 1.))
     
     # Calculate the wave drag coefficient
-    constant = (np.cos(delta[0])**4)/c_kappa * 0.243*((1+0.2*Mach*np.cos(delta[0]))/(Mach*np.cos(delta[0])))**3 # note, delta is assumed to remain constant across all conditions. 
-    CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2)) * 0.5
+    # the freestream factor of Lock's formula, ((1 + 0.2 M^2)/M)^3 (Lock [1] Eq. 12a and Figure 1; the square is missing
+    # from Eq. 16 as printed), at the Mach number normal to the sweep (Eq. 22)
+    normal_mach = Mach*np.cos(delta[0])   # note, delta is assumed to remain constant across all conditions.
+    constant    = (np.cos(delta[0])**4)/surface_curvature * 0.243*((1+0.2*normal_mach**2)/normal_mach)**3
+    CD_wave_segment = constant*(M1_0_star - 1)**4*(2-M1_0_star)/(M1_0_star*(1+0.2*M1_0_star**2))
     
-    # Set the wave drag coefficient to 0 if there is no shock wave
-    CD_wave_segment[Cp_shock > -0.6] = 0.0 # If the Cp > -0.6 then there is likely no shock wave
+    # no wave drag without a shock
+    CD_wave_segment = np.where(shock, CD_wave_segment, 0.0)
 
+    # strip sum over both wing halves, Lock [1] Eq. (24)
     S_segment        = chords[0]*dy[0]
     CD_wave_transonic = np.sum(CD_wave_segment*S_segment/S_ref, axis=1, keepdims=True) 
         

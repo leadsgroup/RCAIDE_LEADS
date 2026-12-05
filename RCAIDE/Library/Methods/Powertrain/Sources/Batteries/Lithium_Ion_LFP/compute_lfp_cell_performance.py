@@ -9,6 +9,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 import numpy as np
+from scipy.interpolate import RegularGridInterpolator
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_lfp_cell_performance
 # ----------------------------------------------------------------------------------------------------------------------
@@ -192,8 +193,8 @@ def compute_lfp_cell_state(battery_module, battery_module_data, SOC, T, I):
         The battery module containing LFP cells with the following attributes:
             - cell.nominal_capacity : float
                 Nominal capacity of the cell [Ah]
-    battery_module_data : function
-        Look-up function that maps C-rate, temperature, and discharge capacity to voltage
+    battery_module_data : Data
+        Regular-grid voltage table over C-rate, temperature and discharge capacity (grid, values)
     SOC : numpy.ndarray
         State of charge of the cell [unitless, 0-1]
     T : numpy.ndarray
@@ -243,9 +244,12 @@ def compute_lfp_cell_state(battery_module, battery_module_data, SOC, T, I):
 
     I[I<0.0]      = 0.0
     I[I>52.0]     = 52.0
-    C_rate        = I/capacity
+    # within the table's C-rates: at rest the lowest-rate curve stands in for the open-circuit voltage
+    c_rates, temperatures, capacities = battery_module_data.grid
+    C_rate        = np.clip(I/capacity, c_rates[0], c_rates[-1])
 
-
-    V_ul  = battery_module_data(C_rate, T, discharge_capacity)
+    # multilinear interpolation of the voltage table over C-rate, temperature and discharge capacity
+    table  = RegularGridInterpolator(battery_module_data.grid, battery_module_data.values, bounds_error=False, fill_value=None)
+    V_ul   = table(np.concatenate([C_rate, T, discharge_capacity], axis=1))[:, None]
 
     return V_ul

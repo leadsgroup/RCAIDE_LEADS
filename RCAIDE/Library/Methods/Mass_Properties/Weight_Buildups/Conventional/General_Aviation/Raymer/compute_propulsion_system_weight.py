@@ -20,27 +20,42 @@ def compute_propulsion_system_weight(network, settings):
     number_of_jet_engines = 0
     number_of_piston_engines = 0
     for propulsor in network.propulsors: # Check this 
+            # an engine mass given on the propulsor (the installed engine, with the propeller for a propeller engine)
+            # replaces the Raymer installed engine estimate and is kept
+            user_mass = propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag
             if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan):
                 number_of_jet_engines += 1
-                W_engine_jet                   = compute_jet_engine_weight(propulsor)
-                W_propulsion                   = integrated_propulsion_jet(W_engine_jet) 
-                propulsor.mass_properties.mass = W_propulsion
+                if user_mass:
+                    W_propulsion = propulsor.mass_properties.mass
+                else:
+                    W_engine_jet                   = compute_jet_engine_weight(propulsor)
+                    W_propulsion                   = integrated_propulsion_jet(W_engine_jet) 
+                    propulsor.mass_properties.mass = W_propulsion
+                    propulsor.mass_properties.calculated_flag = True
                 W_energy_network_total         += W_propulsion                
             elif isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Internal_Combustion_Engine) or isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Constant_Speed_Internal_Combustion_Engine):    
                 number_of_piston_engines += 1
-                W_engine_piston                = compute_piston_engine_weight(propulsor)
-                W_propulsion                   = integrated_propulsion_piston(W_engine_piston) 
-                propulsor.mass_properties.mass = W_propulsion
+                if user_mass:
+                    W_propulsion = propulsor.mass_properties.mass
+                else:
+                    W_engine_piston                = compute_piston_engine_weight(propulsor)
+                    W_propulsion                   = integrated_propulsion_piston(W_engine_piston) 
+                    propulsor.mass_properties.mass = W_propulsion
+                    propulsor.mass_properties.calculated_flag = True
                 W_energy_network_total         += W_propulsion
             elif type(propulsor) ==  RCAIDE.Library.Components.Powertrain.Propulsors.Turboprop:      
                 number_of_piston_engines += 1
-                W_turboprop                    = compute_turboprop_engine_weight(propulsor)
-                W_propulsion                   = integrated_propulsion_piston(W_turboprop) 
-                propulsor.mass_properties.mass = W_propulsion
+                if user_mass:
+                    W_propulsion = propulsor.mass_properties.mass
+                else:
+                    W_turboprop                    = compute_turboprop_engine_weight(propulsor)
+                    W_propulsion                   = integrated_propulsion_piston(W_turboprop) 
+                    propulsor.mass_properties.mass = W_propulsion
+                    propulsor.mass_properties.calculated_flag = True
                 W_energy_network_total         += W_propulsion     
     
     output = Data()
-    output.W_prop = W_propulsion
+    output.W_prop = W_energy_network_total   # all engines of the network
     output.number_of_engines = number_of_jet_engines + number_of_piston_engines
     return output   
                 

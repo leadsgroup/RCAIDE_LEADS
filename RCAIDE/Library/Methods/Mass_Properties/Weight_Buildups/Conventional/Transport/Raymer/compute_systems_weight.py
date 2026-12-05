@@ -48,7 +48,7 @@ def compute_systems_weight(vehicle):
                     -.sweeps.quarter_chord: quarter chord sweep                 [deg]
                     -.areas.reference: wing surface area                        [m^2]
                     -.spans.projected: projected span of wing                   [m]
-                    -.flap_ratio: flap surface area over wing surface area
+                -.wings: each with its control_surfaces and their areas (wing_planform)
                 -.payload: payload weight of aircraft                           [kg]
 
         Outputs:
@@ -66,48 +66,31 @@ def compute_systems_weight(vehicle):
         Properties Used:
             N/A
     """
-    flap_area = 0
-    ref_wing  = None 
-    for wing in  vehicle.wings:
+    # reference wing: the main wing, else the largest wing
+    ref_wing = None
+    for wing in vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            ref_wing  = wing
-            rc        = wing.chords.root
-            taper     = wing.taper
-            for cs in wing.control_surfaces:
-                if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Flap: 
-                    sfs  = cs.span_fraction_start    
-                    sfe  = cs.span_fraction_end       
-                    c_f  = cs.chord_fraction
-                    span = (sfe - sfs) *wing.spans.projected 
-                    y1s = c_f*(rc -  taper *sfs * rc)
-                    y2e = c_f*(rc -  taper *sfe * rc)
-                    flap_area =  span * ( y1s + y2e) /2 
-    S = 0
+            ref_wing = wing
     if ref_wing == None:
-        for wing in  vehicle.wings:
+        S = 0
+        for wing in vehicle.wings:
             if S < wing.areas.reference:
                 ref_wing = wing
-                rc        = wing.chords.root
-                taper     = wing.taper
-                for cs in wing.control_surfaces:
-                    if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Flap: 
-                        sfs  = cs.span_fraction_start    
-                        sfe  = cs.span_fraction_end       
-                        c_f  = cs.chord_fraction
-                        span =  (sfe - sfs) *wing.spans.projected 
-                        y1s = c_f*(rc -  taper *sfs * rc)
-                        y2e = c_f*(rc -  taper *sfe * rc)
-                        flap_area =  span * ( y1s + y2e) /2 
+                S        = wing.areas.reference
     L_fus = 0
     for fuselage in vehicle.fuselages:
         if L_fus < fuselage.lengths.total:
             ref_fuselage = fuselage
             L_fus = ref_fuselage.lengths.total
-    flap_ratio     = flap_area / ref_wing.areas.reference
     L              = ref_fuselage.lengths.total / Units.ft
     Bw             = ref_wing.spans.projected / Units.ft
     DG             = vehicle.mass_properties.max_takeoff / Units.lbs
-    Scs            = flap_ratio * vehicle.reference_area / Units.ft**2 
+    # an area of zero on a surface with a chord and a span has not been through the geometry pre-processing
+    for wing in vehicle.wings:
+        for cs in wing.control_surfaces:
+            if cs.area == 0 and cs.chord_fraction > 0 and cs.span_fraction_end > cs.span_fraction_start:
+                raise ValueError(f"control surface {cs.tag} of {wing.tag} has no area: run the geometry pre-processing (wing_planform) before the weights")
+    Scs            = sum(cs.area for wing in vehicle.wings for cs in wing.control_surfaces) / Units.ft**2   # S_cs: total control-surface area
     num_pax        = vehicle.number_of_seats or vehicle.number_of_passengers
     NENG = 0 
     for network in  vehicle.networks:
@@ -117,7 +100,7 @@ def compute_systems_weight(vehicle):
     fuse_h         = ref_fuselage.heights.maximum / Units.ft   
     cargo_weight   = vehicle.mass_properties.payload / Units.lbs
     
-    if num_pax >= 150:
+    if num_pax > 150:   # FLOPS: three flight crew above 150 passengers (Aviary preprocessors.py)
         flight_crew = 3 # number of flight crew
     else:
         flight_crew = 2
@@ -129,7 +112,7 @@ def compute_systems_weight(vehicle):
     Iy      = 10**7 # For a norminal transport aircraft
     Wuav    = 1400 # Uninstall avionics weight
 
-    WSC     = 145.9*Nf**.554 * (1+Nm/Nf)**-1 * Scs**0.2 * (Iy*10e-6)**0.07 
+    WSC     = 145.9*Nf**.554 * (1+Nm/Nf)**-1 * Scs**0.2 * (Iy*1e-6)**0.07 
     WAPU    = 8*(DG**0.4) # APU group weight from Commercial Airplane Design Principles by Pasquale Sforza eq. 8.27. Which is an improvment from Kroo's estimation
 
     # APUs left to be computed share the APU group estimate; user-set APU masses are kept as given

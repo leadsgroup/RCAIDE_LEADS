@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports  
 import RCAIDE
-from RCAIDE.Framework.Core import Units , Container
+from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Performance.compute_payload_range_diagram        import compute_payload_range_diagram 
 from RCAIDE.Library.Plots.Performance.plot_payload_range_diagram import plot_payload_range_diagram 
 # python imports     
@@ -51,9 +51,6 @@ def main():
 def fuel_aircraft_payload_range():
     vehicle                               = E190_vehicle_setup()  
 
-    # take out control surfaces to make regression run faster
-    for wing in vehicle.wings:
-        wing.control_surfaces  = Container() 
   
     # Set up vehicle configs
     configs  = configs_setup(vehicle)
@@ -72,7 +69,7 @@ def fuel_aircraft_payload_range():
     plot_payload_range_diagram(payload_range_results, save_figure = False)  
                   
     fuel_r                 = payload_range_results.range[-1]  
-    fuel_r_true            = 5803399.885304263 # cruise-only, so above the APM ferry range of 5556000 (https://www.embraercommercialaviation.com/wp-content/uploads/2017/06/APM_190.pdf)
+    fuel_r_true            = 5816082.620339735 # cruise-only, so above the APM ferry range of 5556000 (https://www.embraercommercialaviation.com/wp-content/uploads/2017/06/APM_190.pdf)
     
     print('Fuel Range: ' + str(fuel_r))
     fuel_error =  abs(fuel_r - fuel_r_true) /fuel_r_true
@@ -86,9 +83,6 @@ def fuel_aircraft_payload_range_mzfw():
     vehicle.mass_properties.max_fuel      = None
     vehicle.mass_properties.min_payload   = 10800
 
-    # take out control surfaces to make regression run faster
-    for wing in vehicle.wings:
-        wing.control_surfaces  = Container() 
   
     # Set up vehicle configs
     configs  = configs_setup(vehicle)
@@ -107,7 +101,7 @@ def fuel_aircraft_payload_range_mzfw():
     payload_range_results =  compute_payload_range_diagram(mission = missions.base_mission, fuel_reserve_percentage=0.15)
                                 
     fuel_r                 = payload_range_results.range[-1]  
-    fuel_r_true            = 5803429.457132029
+    fuel_r_true            = 5816082.620339735
     # Correct value from reference ( https://www.embraercommercialaviation.com/wp-content/uploads/2017/06/APM_190.pdf) is 5556000. 
     # This value is high due to simplified single segment analysis i.e. only cruise. To compensate, reserve percentage is increased from 5 to 10%
     
