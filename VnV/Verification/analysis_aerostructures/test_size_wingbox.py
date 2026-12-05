@@ -10,11 +10,12 @@ from RCAIDE.Framework.Core                                                      
 from RCAIDE.Library.Methods.Geometry.Planform                                                   import wing_planform
 from RCAIDE.Library.Mission.Common.Pre_Process                                                  import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases                   import compute_maneuver_load_cases
+from RCAIDE.Library.Methods.Aerostructures.Common.compute_flap_load_cases                       import compute_flap_load_cases
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing              import discretize_wing
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import assemble_beam, solve_beam, recover_stresses, compute_margins_of_safety
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass         import compute_wingbox_mass
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model     import build_static_aeroelastic_model, update_static_aeroelastic_model_structure, solve_static_aeroelastic_model
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads  import size_wingbox_to_limit_loads, required_gauge_ratio, set_station_gauges, solve_case
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads  import size_wingbox_to_limit_loads, required_gauge_ratio, set_station_gauges, solve_case, solve_case_coupled
 import numpy as np
 
 SEMI_SPAN = 10.0
@@ -29,6 +30,7 @@ def main():
     check_sized_wing()
     check_result_without_convergence_is_one_wing()
     check_inputs_are_checked()
+    check_flapped_cases()
     print('test_size_wingbox passed')
     return
 
@@ -43,8 +45,9 @@ def base_gauges(wing):
                 front_web=np.full(3, structure.front_spar.t_web), rear_web=np.full(3, structure.rear_spar.t_web))
 
 
-def build_analyses():
-    """A rectangular, unswept wing of three segment stations, with its vortex lattice and beam analyses."""
+def build_analyses(with_flap=False):
+    """A rectangular, unswept wing of three segment stations, with its vortex lattice and beam analyses, and, if
+    with_flap, a flap of 25% of the chord from 10% to 60% of the semispan, not deflected."""
     vehicle                             = RCAIDE.Vehicle()
     vehicle.tag                         = 'straight_wing'
     vehicle.reference_area              = 2 * SEMI_SPAN * CHORD
@@ -71,6 +74,13 @@ def build_analyses():
         segment.sweeps.quarter_chord  = 0.0
         segment.dihedral_outboard     = 0.0
         wing.append_segment(segment)
+    if with_flap:
+        flap                     = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+        flap.tag                 = 'flap'
+        flap.span_fraction_start = 0.1
+        flap.span_fraction_end   = 0.6
+        flap.chord_fraction      = 0.25
+        wing.append_control_surface(flap)
     wing_planform(wing)
     vehicle.append_component(wing)
 
@@ -286,9 +296,49 @@ def check_inputs_are_checked():
     for segment in wing.segments:
         assert abs(segment.structural.top_skin_thickness - wing.structural.top_skin_thickness) < 1e-15
         assert abs(segment.structural.front_spar_web_thickness - wing.structural.front_spar.t_web) < 1e-15
+    # a deflection of a control surface that the wing does not have
+    unknown = Data(cases[0])
+    unknown.control_surface_deflections = {'slat': 0.1}
+    assert refused(cases=[unknown])
     # a rib spacing of zero
     wing.structural.rib_spacing = 0.0
     assert refused()
+    return
+
+
+def check_flapped_cases():
+    # a flap case is solved on a model of the wing with its flap deflected, which the sizing builds on the vehicle it
+    # sizes and then gives back undeflected. Here the sizing stops after its first trial, so the wing keeps its
+    # thicknesses, and its result for the flap case is compared with a model built here on the vehicle with the flap
+    # deflected throughout
+    analyses = build_analyses(with_flap=True)
+    vehicle  = analyses.vehicle
+    flap     = vehicle.wings.main_wing.control_surfaces.flap
+    settings = analyses.aerostructures.settings
+    flapped  = compute_flap_load_cases(vehicle, [Data(tag='takeoff', mass=9000.0, fuel_masses={}, control_surface_deflections={'flap': 20.0 * Units.degrees},
+                                                      maximum_lift_coefficient=1.8, stall_speed_factor=1.6)])[0]
+    clean    = Data(flapped)
+    clean.tag, clean.control_surface_deflections = 'same case without flaps', {}
+    sizing   = size_wingbox_to_limit_loads(analyses, [clean, flapped], number_of_stations=6, maximum_iterations=1, confirm_with_coupled_iteration=False)
+    assert flap.deflection == 0.0
+
+    flap.deflection = 20.0 * Units.degrees
+    model    = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, [flapped.mach_number],
+                                              angles_of_attack=np.linspace(-12.0, 20.0, 9) * Units.degrees, number_of_stations=6)
+    solution = solve_case(model, flapped, 'main_wing', settings)
+    flap.deflection = 0.0
+    summary  = sizing.cases[1]
+    assert abs(summary.alpha - solution.alpha) < 1e-9 and abs(summary.tip_deflection / float(solution.results.main_wing.deflection[-1, 2]) - 1) < 1e-9
+
+    # at the same lift the flap carries it inboard, at a lower angle of attack, and the tip deflects less
+    assert summary.alpha < sizing.cases[0].alpha and summary.tip_deflection < sizing.cases[0].tip_deflection
+
+    # the coupled iteration of the flap case deflects the flap while it runs, agrees with the flapped model, and
+    # gives the flap back undeflected
+    check = solve_case_coupled(analyses, flapped, solution, 'main_wing', 1e-6, 200)
+    assert flap.deflection == 0.0 and check.iteration_converged and check.lift_converged
+    assert abs(check.model_tip_deflection / check.coupled_tip_deflection - 1) < 0.01, (check.model_tip_deflection, check.coupled_tip_deflection)
+    assert abs(check.model_largest_normal_stress / check.coupled_largest_normal_stress - 1) < 0.01
     return
 
 

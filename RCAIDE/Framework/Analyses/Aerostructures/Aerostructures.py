@@ -60,6 +60,8 @@ class Aerostructures(Analysis):
         self.settings.factor_of_safety      = 1.5
         # Efficiency of the stiffened compression skin (Torenbeek, TU Delft LR-693: 0.8 Z-stringers, 0.9 hat-stringers).
         self.settings.stiffened_panel_efficiency = 0.8
+        # Shear buckling coefficient of the spar webs between ribs (NACA TN 3781, Table 7: 5.35 simply supported edges, 8.98 clamped).
+        self.settings.web_shear_buckling_coefficient = 5.35
         # Thinnest skin the wing box sizing allows [m]: 0.02 in, the wing minimum gage of Ardema et al., NASA TM-110392, Table 8.
         self.settings.minimum_gauge_thickness = 0.000508
         

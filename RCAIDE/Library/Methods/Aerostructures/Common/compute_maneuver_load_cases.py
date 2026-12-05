@@ -43,8 +43,9 @@ def compute_maneuver_load_cases(vehicle, maneuvering_speed, design_cruise_speed,
 
     Returns:
         list of Data, one per case, with tag, speed_tag, mass_state, load_factor, equivalent_airspeed [m/s],
-        mach_number, dynamic_pressure [Pa], mass [kg], fuel_masses, and lift_coefficient, the lift coefficient on
-        the vehicle's reference area that carries load_factor times the weight
+        mach_number, dynamic_pressure [Pa], mass [kg], fuel_masses, lift_coefficient (the lift coefficient on the
+        vehicle's reference area that carries load_factor times the weight), gravity [m/s^2], density [kg/m^3], and
+        control_surface_deflections, empty: the control surfaces are not deflected
     """
     if positive_limit_load is None:
         weight_lb           = vehicle.mass_properties.max_takeoff / Units.lb
@@ -71,5 +72,6 @@ def compute_maneuver_load_cases(vehicle, maneuvering_speed, design_cruise_speed,
             case.lift_coefficient    = load_factor * state.mass * gravity / (dynamic_pressure * vehicle.reference_area)
             case.gravity             = gravity
             case.density             = sea_level_density
+            case.control_surface_deflections = {}
             cases.append(case)
     return cases

@@ -8,6 +8,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core                                                       import Data, Units
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases    import compute_maneuver_load_cases
+from RCAIDE.Library.Methods.Aerostructures.Common.compute_flap_load_cases        import compute_flap_load_cases
 import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -16,6 +17,7 @@ import numpy as np
 def main():
     check_corners_of_the_envelope()
     check_positive_limit_load_factor()
+    check_flap_cases()
     print('test_maneuver_load_cases passed')
     return
 
@@ -64,6 +66,31 @@ def check_positive_limit_load_factor():
         cases   = compute_maneuver_load_cases(vehicle, 100.0, 125.0, 160.0, state)
         assert abs(cases[0].load_factor - expected) < 1e-9, (weight_lb, cases[0].load_factor, expected)
         assert cases[2].load_factor == -1.0
+    return
+
+
+def check_flap_cases():
+    # 14 CFR 25.345(a)(1) and 25.335(e)(3): 2.0 g at a design flap speed of 1.6 times the stall speed with takeoff flaps
+    # and 1.8 times with landing flaps. With V_S^2 = 2 m g / (rho S C_Lmax) and q = rho (k V_S)^2 / 2, the lift
+    # coefficient that carries n times the weight is n C_Lmax / k^2, whatever the mass
+    vehicle   = build_vehicle(23000.0)
+    flaps     = [Data(tag='takeoff', mass=23000.0, fuel_masses={'tank': 2000.0}, control_surface_deflections={'flap': 20.0 * Units.degrees},
+                      maximum_lift_coefficient=1.8, stall_speed_factor=1.6),
+                 Data(tag='landing', mass=22350.0, fuel_masses={'tank': 1350.0}, control_surface_deflections={'flap': 30.0 * Units.degrees},
+                      maximum_lift_coefficient=2.44, stall_speed_factor=1.8)]
+    cases     = compute_flap_load_cases(vehicle, flaps, sea_level_density=1.225, speed_of_sound=340.294, gravity=9.80665)
+    for case, flap in zip(cases, flaps):
+        stall = np.sqrt(2 * flap.mass * 9.80665 / (1.225 * 60.0 * flap.maximum_lift_coefficient))
+        assert abs(case.equivalent_airspeed - flap.stall_speed_factor * stall) < 1e-9 * case.equivalent_airspeed
+        assert abs(case.lift_coefficient - 2.0 * flap.maximum_lift_coefficient / flap.stall_speed_factor**2) < 1e-12
+        assert abs(case.mach_number - case.equivalent_airspeed / 340.294) < 1e-15 and case.load_factor == 2.0
+        assert case.control_surface_deflections == flap.control_surface_deflections and case.fuel_masses == flap.fuel_masses
+    # the ATR 72 takeoff case of the design note: 1.406 and about 180 kt
+    assert abs(cases[0].lift_coefficient - 1.40625) < 1e-12
+
+    # the corners of the clean envelope deflect nothing
+    clean = compute_maneuver_load_cases(vehicle, 100.0, 120.0, 150.0, [Data(tag='only', mass=23000.0, fuel_masses={})], positive_limit_load=2.5)
+    assert all(case.control_surface_deflections == {} for case in clean)
     return
 
 

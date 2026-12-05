@@ -433,7 +433,7 @@ def check_skin_buckling():
 
 def check_web_buckling():
     # a web between two ribs is a plate that buckles in shear at k_s pi^2 E / (12 (1 - nu^2)) (t / b)^2, with b its
-    # shorter side and k_s = 5.35 for a long simply supported plate (NACA TN 3781, Eq. 28 and Fig. 23)
+    # shorter side and k_s = 5.35 for a long simply supported plate (NACA TN 3781, Table 7)
     wing, nodes, beam = build_beam()
     structure         = wing.structural
     material          = structure.material
@@ -447,6 +447,10 @@ def check_web_buckling():
     expected          = 5.35 * np.pi**2 * E / (12 * (1 - nu**2)) * (structure.front_spar.t_web / b)**2
     assert abs(buckling.front_web_buckling_stress[0] - expected) < 1e-12 * expected
     assert abs(buckling.front_web_margin[0] - (expected / (1.5 * stresses.front_web_shear[0]) - 1)) < 1e-9 * abs(buckling.front_web_margin[0])
+
+    # clamped edges raise the coefficient to 8.98 (NACA TN 3781, Table 7), and the margins of safety follow it
+    clamped           = compute_margins_of_safety(wing, nodes, beam, stresses, factor_of_safety=1.5, shear_buckling_coefficient=8.98)
+    assert abs(clamped.buckling.front_web_buckling_stress[0] / expected - 8.98 / 5.35) < 1e-12
 
     # ribs closer together than the web is deep make the rib pitch the shorter side
     structure.rib_spacing = 0.5 * h

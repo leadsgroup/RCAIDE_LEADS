@@ -43,6 +43,11 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     lattice, at the same wing lift. The ratio of the two is applied to the model's result for that case, and the
     sizing is converged again, until the ratios no longer change.
 
+    A load case may deflect control surfaces, such as the flaps of compute_flap_load_cases. One static aeroelastic
+    model is built for each set of deflections, on the vehicle being sized with those deflections applied while it
+    is built, and the coupled iteration of such a case applies them while it runs. The vehicle's deflections are
+    given back as they were.
+
     A thickness that must change is scaled by the ratio that brings the governing margin to zero if the loads do not
     change: the stress in a cover falls as one over its thickness and that in the webs as one over theirs, the
     buckling stress of a stiffened skin grows as its thickness, and that of a web as the square of its thickness.
@@ -61,7 +66,8 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     Args:
         analyses          : analyses of the vehicle, with vehicle, aerodynamics (vortex lattice) and aerostructures
         load_cases        : list of Data with tag, load_factor, mach_number, dynamic_pressure [Pa], lift_coefficient (on
-                            the vehicle's reference area) and fuel_masses (see compute_maneuver_load_cases)
+                            the vehicle's reference area), fuel_masses, gravity, density and, optionally,
+                            control_surface_deflections (see compute_maneuver_load_cases and compute_flap_load_cases)
         wing_tag          : wing to size
         angles_of_attack  : angles of attack of the static aeroelastic model's tables [rad]
         number_of_stations: stations of the static aeroelastic model on each wing
@@ -107,7 +113,6 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     minimum       = np.array([settings.minimum_gauge_thickness / base.top_skin,
                               settings.minimum_gauge_thickness / base.bottom_skin,
                               settings.minimum_gauge_thickness / np.minimum(base.front_web, base.rear_web)])
-    mach_numbers  = np.unique([case.mach_number for case in load_cases])
     n_stations    = len(segments)
     n_cases       = len(load_cases)
     columns       = np.arange(n_stations)
@@ -120,6 +125,19 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         raise ValueError(f"segment stations {without} of wing '{wing_tag}' have no beam element nearest to them: they are closer to "
                          'another station than the length of an element. Use more elements or fewer stations.')
 
+    # one static aeroelastic model for each set of control surface deflections among the cases
+    deflection_sets = []
+    case_model      = []
+    for case in load_cases:
+        deflections = case.control_surface_deflections if 'control_surface_deflections' in case else {}
+        for surface_tag in deflections:
+            if not any(surface_tag in lifting_surface.control_surfaces for lifting_surface in vehicle.wings.values()):
+                raise ValueError(f"load case '{case.tag}' deflects a control surface '{surface_tag}' that no wing of the vehicle has")
+        key = tuple(sorted(deflections.items()))
+        if key not in deflection_sets:
+            deflection_sets.append(key)
+        case_model.append(deflection_sets.index(key))
+
     # one row for each group: upper cover, lower cover, webs
     factor        = np.maximum(np.ones((3, n_stations)), minimum)
     correction    = np.ones((n_cases, 3, n_stations))
@@ -129,18 +147,27 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
 
     try:
         set_station_gauges(wing, base, factor[0], factor[1], factor[2])
-        model = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, mach_numbers,
-                                               angles_of_attack=angles_of_attack, number_of_stations=number_of_stations)
-        w     = model.wings[wing_tag]
+        models = []
+        for m, key in enumerate(deflection_sets):
+            mach_numbers = np.unique([case.mach_number for c, case in enumerate(load_cases) if case_model[c] == m])
+            previous     = set_control_surface_deflections(vehicle, dict(key))
+            try:
+                models.append(build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, mach_numbers,
+                                                             angles_of_attack=angles_of_attack, number_of_stations=number_of_stations))
+            finally:
+                restore_control_surface_deflections(vehicle, previous)
+        w = models[0].wings[wing_tag]
 
         for iteration in range(maximum_iterations):
             set_station_gauges(wing, base, factor[0], factor[1], factor[2])
-            update_static_aeroelastic_model_structure(model, vehicle, settings)
+            for model in models:
+                update_static_aeroelastic_model_structure(model, vehicle, settings)
 
-            # each case on the static aeroelastic model, at the angle of attack at which the wing carries its lift
+            # each case on the static aeroelastic model of its deflections, at the angle of attack at which the wing
+            # carries its lift
             cases, ratios, modes = [], [], []
-            for case in load_cases:
-                solution = solve_case(model, case, wing_tag, settings)
+            for c, case in enumerate(load_cases):
+                solution = solve_case(models[case_model[c]], case, wing_tag, settings)
                 required = required_gauge_ratio(wing, solution.results[wing_tag].stresses, solution.results[wing_tag].margins, settings.factor_of_safety)
                 cases.append(solution)
                 ratios.append(station_maximum(required, nearest, n_stations))
@@ -220,6 +247,25 @@ def set_station_gauges(wing, base, upper_cover_factor, lower_cover_factor, web_f
     return
 
 
+def set_control_surface_deflections(vehicle, deflections):
+    """Sets the deflection [rad] of each control surface named in deflections, by tag, on every wing that has it,
+    and returns the deflections it replaced, by wing and control surface tag."""
+    previous = {}
+    for lifting_surface in vehicle.wings.values():
+        for surface_tag, deflection in deflections.items():
+            if surface_tag in lifting_surface.control_surfaces:
+                previous[(lifting_surface.tag, surface_tag)]          = lifting_surface.control_surfaces[surface_tag].deflection
+                lifting_surface.control_surfaces[surface_tag].deflection = deflection
+    return previous
+
+
+def restore_control_surface_deflections(vehicle, previous):
+    """Gives back the deflections that set_control_surface_deflections replaced."""
+    for (wing_tag, surface_tag), deflection in previous.items():
+        vehicle.wings[wing_tag].control_surfaces[surface_tag].deflection = deflection
+    return
+
+
 def required_gauge_ratio(wing, stresses, margins, factor_of_safety):
     """
     Ratio by which the thicknesses of the upper cover, of the lower cover and of the webs of each element must
@@ -286,7 +332,8 @@ def solve_case(model, case, wing_tag, settings):
     def solve(alpha):
         return solve_static_aeroelastic_model(model, case.mach_number, case.dynamic_pressure, alpha, load_factor=case.load_factor, gravity=case.gravity,
                                               fuel_masses=case.fuel_masses, factor_of_safety=settings.factor_of_safety,
-                                              panel_efficiency=settings.stiffened_panel_efficiency)
+                                              panel_efficiency=settings.stiffened_panel_efficiency,
+                                              shear_buckling_coefficient=settings.web_shear_buckling_coefficient)
     def lift_error(alpha):
         return solve(alpha)[wing_tag].CLift - case.lift_coefficient
 
@@ -339,9 +386,10 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
         return VLM_results, structural, len(history) < maximum_iterations
 
     # secant on the angle of attack, starting from the model's angle and lift-curve slope. The load factor of the
-    # analysis is the case's while it is solved, and is put back whatever happens.
+    # analysis and the control surface deflections are the case's while it is solved, and are put back whatever happens.
     load_factor_before   = settings.load_factor
     settings.load_factor = case.load_factor
+    previous             = set_control_surface_deflections(vehicle, case.control_surface_deflections if 'control_surface_deflections' in case else {})
     try:
         alpha_1                 = solution.alpha
         VLM_1, structural, done = solve(alpha_1)
@@ -359,6 +407,7 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
             alpha_2                 = alpha_1 + (case.lift_coefficient - lift_1) / slope
     finally:
         settings.load_factor = load_factor_before
+        restore_control_surface_deflections(vehicle, previous)
 
     # stresses and margins of the iteration's solution, as for the model
     r        = structural[wing_tag]
@@ -378,7 +427,8 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     stresses.shear_stress           = r.shear_stress[0]
     node_data = r.structural_node_data
     beam      = assemble_beam(wing, node_data, settings)
-    margins   = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency)
+    margins   = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency,
+                                          settings.web_shear_buckling_coefficient)
     required  = required_gauge_ratio(wing, stresses, margins, settings.factor_of_safety)
 
     model_wing = solution.results[wing_tag]

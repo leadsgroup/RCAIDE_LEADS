@@ -197,7 +197,8 @@ def update_static_aeroelastic_model_structure(model, vehicle, structural_setting
 #  solve_static_aeroelastic_model
 # ----------------------------------------------------------------------
 def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_factor=1.0, gravity=9.81, fuel_masses=None, coupled=True,
-                                   validated_tip_deflection_ratio=0.15, factor_of_safety=1.5, panel_efficiency=0.8):
+                                   validated_tip_deflection_ratio=0.15, factor_of_safety=1.5, panel_efficiency=0.8,
+                                   shear_buckling_coefficient=5.35):
     """
     Deformation of the wings at one flight condition.
 
@@ -226,6 +227,7 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         coupled          : False gives the one-way response
         factor_of_safety : ultimate load over the load of this condition, for the margins of safety
         panel_efficiency : efficiency of the stiffened skin panels in compression (see compute_buckling_margins)
+        shear_buckling_coefficient : shear buckling coefficient of the spar webs (see compute_buckling_margins)
 
     Returns:
         results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3), elastic_twist (nodes,),
@@ -287,7 +289,7 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         u                             = u_0[tag] + q * G[tag] @ eta
         w_x, w_y, w_z, t_y            = load_0[tag] + q * feedback_at_mach_and_alpha(w.load_G) @ eta
         stresses                      = recover_stresses(w.wing, w.node_data, w.beam, u, w_x, w_y, w_z, t_y)
-        margins                       = compute_margins_of_safety(w.wing, w.node_data, w.beam, stresses, factor_of_safety, panel_efficiency)
+        margins                       = compute_margins_of_safety(w.wing, w.node_data, w.beam, stresses, factor_of_safety, panel_efficiency, shear_buckling_coefficient)
 
         results[tag]                  = Data()
         results[tag].deflection       = np.column_stack((u[0::6], u[1::6], u[2::6]))

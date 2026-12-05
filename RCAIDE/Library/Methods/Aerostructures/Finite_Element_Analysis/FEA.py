@@ -138,7 +138,8 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
             F_global = nodal_force_vector(beam, node_data, w_x, w_y, w_z, t_y)
             u_full   = solve_beam(beam, F_global)
             stresses = recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y)
-            margins  = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency)
+            margins  = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency,
+                                                 settings.web_shear_buckling_coefficient)
 
             # store results
             # Build spanwise loading directly from VLM strips (sum over chordwise panels per strip)
@@ -408,7 +409,7 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     return stresses
 
 
-def compute_margins_of_safety(wing, node_data, beam, stresses, factor_of_safety=1.5, panel_efficiency=0.8):
+def compute_margins_of_safety(wing, node_data, beam, stresses, factor_of_safety=1.5, panel_efficiency=0.8, shear_buckling_coefficient=5.35):
     """
     Margins of safety of each element in material strength and in buckling, and the smallest of them.
 
@@ -431,6 +432,6 @@ def compute_margins_of_safety(wing, node_data, beam, stresses, factor_of_safety=
     margins.tension_margin  = np.minimum(material.ultimate_tensile_strength / (factor_of_safety * tension), material.yield_tensile_strength / tension) - 1.0
     margins.shear_margin    = np.minimum(material.ultimate_shear_strength / (factor_of_safety * shear), material.yield_shear_strength / shear) - 1.0
     margins.strength_margin = np.minimum(margins.tension_margin, margins.shear_margin)
-    margins.buckling        = compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety, panel_efficiency)
+    margins.buckling        = compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety, panel_efficiency, shear_buckling_coefficient)
     margins.margin_of_safety = np.minimum(margins.strength_margin, margins.buckling.margin_of_safety)
     return margins
