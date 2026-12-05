@@ -39,9 +39,9 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     In each case the angle of attack is the one at which the wing carries the whole lift of the case. The loads come
     from the static aeroelastic model. Its aerodynamic part does not depend on the thicknesses and is built once;
     its structural part is brought up to date for each trial (update_static_aeroelastic_model_structure). Once the sizing has
-    converged, the cases that govern are solved with the coupled iteration of the vortex lattice and the beam, which
-    moves the lattice, at the same wing lift. The ratio of the two is applied to the model's result for that case,
-    and the sizing is converged again.
+    converged, every case is solved with the coupled iteration of the vortex lattice and the beam, which moves the
+    lattice, at the same wing lift. The ratio of the two is applied to the model's result for that case, and the
+    sizing is converged again, until the ratios no longer change.
 
     A thickness that must change is scaled by the ratio that brings the governing margin to zero if the loads do not
     change: the stress in a cover falls as one over its thickness and that in the webs as one over theirs, the
@@ -49,8 +49,11 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     Thickening one cover also moves the neutral axis and changes the stress in the other, which the trials resolve.
 
     Assumptions:
-        The wing carries the whole lift: the tail load and the lift of the fuselage are neglected. Fuel tanks that
-        share one fuel are given the same fuel mass in the coupled iteration.
+        The wing carries the whole lift: the tail load and the lift of the fuselage are neglected. The coupled
+        iteration holds one fuel mass for each fuel, so tanks that share a fuel must be given the same mass.
+        A station is sized when its required change of thickness is within the tolerance, so a margin of the sized
+        wing can be below zero by about that tolerance times the power of its failure mode (one for stress, two
+        for skin buckling, three for web buckling).
 
     Source:
         None
@@ -69,24 +72,32 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
 
     Returns:
         Data with
-          converged             : True if every station is sized
+          converged             : True if every station is sized and the coupled iteration confirms it
           station_span_fraction : spanwise position of each segment station, fraction of the semispan
           upper_cover_gauge_factor, lower_cover_gauge_factor, web_gauge_factor : thickness at each station over the
                                   thickness it had at the call
           gauges                : Data of the sized thicknesses at each station (see wingbox_gauges) [m]
           upper_cover, lower_cover, webs : Data for each group with, at each station, at_minimum_gauge, required_ratio
-                                  (last required change of thickness, one when sized), governing_case and governing_mode
+                                  (required change of thickness of the returned wing: within the tolerance of one, or
+                                  below one at the minimum thickness), governing_case and governing_mode (the mode of
+                                  the static aeroelastic model)
           mass                  : Data of compute_wingbox_mass for the sized wing box
-          cases                 : list of Data for each load case on the sized wing (angle of attack, tip deflection over
-                                  semispan, smallest margin, whether the model is within its validated range)
+          cases                 : list of Data for each load case on the sized wing (see case_summary)
           coupled               : list of Data for each case solved with the coupled iteration: tip deflection, tip twist,
-                                  largest normal stress, and the required ratios of each group at each station
-                                  from the model and from the iteration
-          iterations            : number of trials of the thicknesses
-          history               : required ratio of the covers and webs at each station in each trial (trials, 2, stations)
+                                  largest normal stress, whether the iteration and its lift converged, and the required
+                                  ratios of each group at each station from the model and from the iteration
+          iterations            : number of passes over the load cases, trials of the thicknesses and confirmations
+          history               : required ratio of each group at each station in each pass (passes, 3, stations)
+
+        The thicknesses, the mass and the cases returned are those of one wing, the last one analyzed, whether or
+        not the sizing converged.
     """
+    if len(load_cases) == 0:
+        raise ValueError('size_wingbox_to_limit_loads needs at least one load case')
     vehicle       = analyses.vehicle
     wing          = vehicle.wings[wing_tag]
+    if wing.vertical:
+        raise ValueError(f"wing '{wing_tag}' is vertical and has no beam model")
     settings      = analyses.aerostructures.settings
     segments      = list(wing.segments)
     semi_span     = wing.spans.projected / (1 + wing.xz_plane_symmetric)
@@ -98,69 +109,81 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
                               settings.minimum_gauge_thickness / np.minimum(base.front_web, base.rear_web)])
     mach_numbers  = np.unique([case.mach_number for case in load_cases])
     n_stations    = len(segments)
+    n_cases       = len(load_cases)
     columns       = np.arange(n_stations)
+
+    # the elements that answer to each station: those nearer to it than to any other
+    node_data     = discretize_wing(wing, settings.discretization)
+    nearest       = np.argmin(np.abs(np.abs(node_data.Y_elems)[:, None] / semi_span - stations[None, :]), axis=1)
+    without       = [segments[k].tag for k in range(n_stations) if not np.any(nearest == k)]
+    if len(without) > 0:
+        raise ValueError(f"segment stations {without} of wing '{wing_tag}' have no beam element nearest to them: they are closer to "
+                         'another station than the length of an element. Use more elements or fewer stations.')
 
     # one row for each group: upper cover, lower cover, webs
     factor        = np.maximum(np.ones((3, n_stations)), minimum)
-    correction    = np.ones((len(load_cases), 3, n_stations))
+    correction    = np.ones((n_cases, 3, n_stations))
     coupled       = []
     converged     = False
-    confirmed     = not confirm_with_coupled_iteration
+    history       = []
 
-    set_station_gauges(wing, base, factor[0], factor[1], factor[2])
-    model   = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, mach_numbers,
-                                             angles_of_attack=angles_of_attack, number_of_stations=number_of_stations)
-    w       = model.wings[wing_tag]
-    nearest = np.argmin(np.abs(np.abs(w.node_data.Y_elems)[:, None] / semi_span - stations[None, :]), axis=1)
-    history = []
-
-    for iteration in range(maximum_iterations):
+    try:
         set_station_gauges(wing, base, factor[0], factor[1], factor[2])
-        update_static_aeroelastic_model_structure(model, vehicle, settings)
+        model = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, mach_numbers,
+                                               angles_of_attack=angles_of_attack, number_of_stations=number_of_stations)
+        w     = model.wings[wing_tag]
 
-        # each case on the static aeroelastic model, at the angle of attack at which the wing carries its lift
-        cases, ratios, modes = [], [], []
-        for case in load_cases:
-            solution = solve_case(model, case, wing_tag, settings)
-            required = required_gauge_ratio(wing, solution.results[wing_tag].stresses, solution.results[wing_tag].margins, settings.factor_of_safety)
-            cases.append(solution)
-            ratios.append(station_maximum(required, nearest, n_stations))
-            modes.append(station_modes(required, nearest, n_stations))
-        ratios = np.array(ratios)
+        for iteration in range(maximum_iterations):
+            set_station_gauges(wing, base, factor[0], factor[1], factor[2])
+            update_static_aeroelastic_model_structure(model, vehicle, settings)
 
-        # the governing case of each station and group, with the correction of the coupled iteration where there is one
-        corrected      = ratios * correction
-        governing      = np.argmax(corrected, axis=0)
-        station_ratio  = np.array([corrected[governing[g], g, columns] for g in range(3)])
-        at_minimum     = factor <= minimum * (1 + 1e-9)
-        history.append(station_ratio)
-        sized          = (np.abs(station_ratio - 1) < tolerance) | (at_minimum & (station_ratio < 1 + tolerance))
+            # each case on the static aeroelastic model, at the angle of attack at which the wing carries its lift
+            cases, ratios, modes = [], [], []
+            for case in load_cases:
+                solution = solve_case(model, case, wing_tag, settings)
+                required = required_gauge_ratio(wing, solution.results[wing_tag].stresses, solution.results[wing_tag].margins, settings.factor_of_safety)
+                cases.append(solution)
+                ratios.append(station_maximum(required, nearest, n_stations))
+                modes.append(station_modes(required, nearest, n_stations))
+            ratios = np.array(ratios)
 
-        if np.all(sized):
-            converged = True
-            if confirmed:
-                break
-            # the cases that govern, solved with the coupled iteration at the same wing lift
-            coupled    = []
-            new        = correction.copy()
-            for c in np.unique(governing):
-                check  = solve_case_coupled(analyses, load_cases[c], cases[c], wing_tag, coupled_tolerance, coupled_maximum_iterations)
-                check.model_required_ratio   = ratios[c]
-                check.coupled_required_ratio = station_maximum(check.required, nearest, n_stations)
-                new[c] = check.coupled_required_ratio / ratios[c]
-                coupled.append(check)
-            governed   = governing[None, :, :] == np.arange(len(load_cases))[:, None, None]
-            confirmed  = np.all(np.abs(new - correction)[governed] < tolerance)
-            correction = np.where(governed, new, correction)
-            if confirmed:
-                break
-            converged  = False
-            continue
+            # the governing case of each station and group, with the correction of the coupled iteration
+            corrected      = ratios * correction
+            governing      = np.argmax(corrected, axis=0)
+            station_ratio  = np.array([corrected[governing[g], g, columns] for g in range(3)])
+            at_minimum     = factor <= minimum * (1 + 1e-9)
+            history.append(station_ratio)
+            sized          = (np.abs(station_ratio - 1) < tolerance) | (at_minimum & (station_ratio < 1 + tolerance))
 
-        factor = np.maximum(factor * station_ratio, minimum)
+            if np.all(sized):
+                if not confirm_with_coupled_iteration:
+                    converged = True
+                    break
+                # every case solved with the coupled iteration at the same wing lift: the sizing stands if the
+                # corrections it was converged with have not changed
+                coupled = []
+                new     = np.ones_like(correction)
+                for c, case in enumerate(load_cases):
+                    check  = solve_case_coupled(analyses, case, cases[c], wing_tag, coupled_tolerance, coupled_maximum_iterations)
+                    check.model_required_ratio   = ratios[c]
+                    check.coupled_required_ratio = station_maximum(check.required, nearest, n_stations)
+                    new[c] = np.where(ratios[c] > 0, check.coupled_required_ratio / np.where(ratios[c] > 0, ratios[c], 1.0), 1.0)
+                    coupled.append(check)
+                unchanged  = np.all(np.abs(new - correction) < tolerance)
+                correction = new
+                if unchanged:
+                    converged = True
+                    break
+            elif iteration < maximum_iterations - 1:
+                factor = np.maximum(factor * station_ratio, minimum)
+    except Exception:
+        # the wing is given back as it came
+        set_station_gauges(wing, base, np.ones(n_stations), np.ones(n_stations), np.ones(n_stations))
+        raise
 
+    corrected                    = ratios * correction
     sizing                       = Data()
-    sizing.converged             = bool(converged and confirmed)
+    sizing.converged             = bool(converged)
     sizing.station_span_fraction = stations
     sizing.upper_cover_gauge_factor = factor[0]
     sizing.lower_cover_gauge_factor = factor[1]
@@ -173,7 +196,8 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         sizing[group].governing_case   = [load_cases[c].tag for c in governing[g]]
         sizing[group].governing_mode   = [modes[c][g][k] for k, c in enumerate(governing[g])]
     sizing.mass                  = compute_wingbox_mass(wing, w.node_data, w.beam)
-    sizing.cases                 = [case_summary(case, solution, wing_tag) for case, solution in zip(load_cases, cases)]
+    sizing.cases                 = [case_summary(case, solution, wing_tag, corrected[c], correction[c], angles_of_attack)
+                                    for c, (case, solution) in enumerate(zip(load_cases, cases))]
     sizing.coupled               = coupled
     sizing.iterations            = iteration + 1
     sizing.history               = np.array(history)
@@ -260,14 +284,17 @@ def station_modes(required, nearest, number_of_stations):
 def solve_case(model, case, wing_tag, settings):
     """A load case on the static aeroelastic model, at the angle of attack at which the wing carries the case's lift."""
     def solve(alpha):
-        return solve_static_aeroelastic_model(model, case.mach_number, case.dynamic_pressure, alpha, load_factor=case.load_factor,
+        return solve_static_aeroelastic_model(model, case.mach_number, case.dynamic_pressure, alpha, load_factor=case.load_factor, gravity=case.gravity,
                                               fuel_masses=case.fuel_masses, factor_of_safety=settings.factor_of_safety,
                                               panel_efficiency=settings.stiffened_panel_efficiency)
     def lift_error(alpha):
         return solve(alpha)[wing_tag].CLift - case.lift_coefficient
 
     solution         = Data()
-    solution.alpha   = brentq(lift_error, -40.0 * np.pi / 180, 40.0 * np.pi / 180, xtol=1e-8)
+    lower, upper     = -40.0 * np.pi / 180, 40.0 * np.pi / 180
+    if lift_error(lower) * lift_error(upper) > 0:
+        raise ValueError(f"load case '{case.tag}': no angle of attack within 40 degrees carries its wing lift coefficient of {case.lift_coefficient:.3f}")
+    solution.alpha   = brentq(lift_error, lower, upper, xtol=1e-8)
     solution.results = solve(solution.alpha)
     solution.lift_curve_slope = (solve(solution.alpha + 1e-3)[wing_tag].CLift - solution.results[wing_tag].CLift) / 1e-3
     return solution
@@ -284,43 +311,54 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     vehicle  = analyses.vehicle
     wing     = vehicle.wings[wing_tag]
     settings = analyses.aerostructures.settings
-    load_factor_before   = settings.load_factor
-    settings.load_factor = case.load_factor
+
+    # the flight conditions hold one mass for each fuel
+    fuel_of_each = {}
+    for lifting_surface in vehicle.wings.values():
+        if lifting_surface.vertical:
+            continue
+        masses = assign_component_masses(vehicle, lifting_surface, discretize_wing(lifting_surface, settings.discretization))
+        for fuel_tag, tank_tag in [(entry[1], entry[4]) for entry in masses.fuel_points] + [(entry[0], entry[4]) for entry in masses.fuel_spread]:
+            mass = case.fuel_masses.get(tank_tag, 0.0)
+            if abs(fuel_of_each.setdefault(fuel_tag, mass) - mass) > 1e-9 * max(abs(mass), 1.0):
+                raise ValueError(f"load case '{case.tag}': the tanks that hold '{fuel_tag}' are given different fuel masses, which the "
+                                 'coupled iteration cannot hold. Give them the same mass or size without the coupled iteration.')
 
     def solve(alpha):
         conditions                                       = aerodynamic_conditions(case.mach_number, alpha)
         conditions.freestream.dynamic_pressure           = np.array([[case.dynamic_pressure]])
-        conditions.freestream.density                    = np.array([[1.225]])
-        conditions.freestream.gravitational_acceleration = np.array([[9.81]])
+        conditions.freestream.density                    = np.array([[case.density]])
+        conditions.freestream.gravitational_acceleration = np.array([[case.gravity]])
         conditions.aerostructures                        = Data()
         conditions.control_surfaces                      = Data()
         conditions.weights                               = Data(components=Data(mass=Data()))
-        for lifting_surface in vehicle.wings.values():
-            if lifting_surface.vertical:
-                continue
-            masses = assign_component_masses(vehicle, lifting_surface, discretize_wing(lifting_surface, settings.discretization))
-            for entry in masses.fuel_points:
-                conditions.weights.components.mass[entry[1]] = np.array([[case.fuel_masses.get(entry[4], 0.0)]])
-            for entry in masses.fuel_spread:
-                conditions.weights.components.mass[entry[0]] = np.array([[case.fuel_masses.get(entry[4], 0.0)]])
+        for fuel_tag, mass in fuel_of_each.items():
+            conditions.weights.components.mass[fuel_tag] = np.array([[mass]])
         jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, vehicle)
         VLM_results, structural, history = _converge_aeroelastic(conditions, analyses.aerodynamics.settings, vehicle, analyses.aerostructures, jig_VD, tolerance, maximum_iterations)
         return VLM_results, structural, len(history) < maximum_iterations
 
-    # secant on the angle of attack, starting from the model's angle and lift-curve slope
-    alpha_1                 = solution.alpha
-    VLM_1, structural, done = solve(alpha_1)
-    lift_1                  = wing_lift_coefficient(VLM_1, vehicle, wing_tag)
-    alpha_2                 = alpha_1 + (case.lift_coefficient - lift_1) / solution.lift_curve_slope
-    for trial in range(6):
-        if abs(lift_1 - case.lift_coefficient) < 1e-4 * abs(case.lift_coefficient):
-            break
-        VLM_2, structural, done = solve(alpha_2)
-        lift_2                  = wing_lift_coefficient(VLM_2, vehicle, wing_tag)
-        slope                   = (lift_2 - lift_1) / (alpha_2 - alpha_1)
-        alpha_1, lift_1         = alpha_2, lift_2
-        alpha_2                 = alpha_1 + (case.lift_coefficient - lift_1) / slope
-    settings.load_factor = load_factor_before
+    # secant on the angle of attack, starting from the model's angle and lift-curve slope. The load factor of the
+    # analysis is the case's while it is solved, and is put back whatever happens.
+    load_factor_before   = settings.load_factor
+    settings.load_factor = case.load_factor
+    try:
+        alpha_1                 = solution.alpha
+        VLM_1, structural, done = solve(alpha_1)
+        lift_1                  = wing_lift_coefficient(VLM_1, vehicle, wing_tag)
+        alpha_2                 = alpha_1 + (case.lift_coefficient - lift_1) / solution.lift_curve_slope
+        for trial in range(6):
+            if abs(lift_1 - case.lift_coefficient) < 1e-4 * abs(case.lift_coefficient):
+                break
+            VLM_2, structural, done = solve(alpha_2)
+            lift_2                  = wing_lift_coefficient(VLM_2, vehicle, wing_tag)
+            if lift_2 == lift_1:
+                break
+            slope                   = (lift_2 - lift_1) / (alpha_2 - alpha_1)
+            alpha_1, lift_1         = alpha_2, lift_2
+            alpha_2                 = alpha_1 + (case.lift_coefficient - lift_1) / slope
+    finally:
+        settings.load_factor = load_factor_before
 
     # stresses and margins of the iteration's solution, as for the model
     r        = structural[wing_tag]
@@ -350,6 +388,7 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     check.alpha                        = alpha_1
     check.model_alpha                  = solution.alpha
     check.lift_coefficient             = lift_1
+    check.lift_converged               = bool(abs(lift_1 - case.lift_coefficient) < 1e-4 * abs(case.lift_coefficient))
     check.coupled_tip_deflection       = float(r.deflection[0, -1, 2])
     check.model_tip_deflection         = float(model_wing.deflection[-1, 2])
     check.coupled_tip_twist            = float(r.rotation[0, -1, 1])
@@ -360,8 +399,20 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     return check
 
 
-def case_summary(case, solution, wing_tag):
-    """Angle of attack, tip deflection, smallest margins and validity of one solved case."""
+def case_summary(case, solution, wing_tag, corrected_ratio, correction, angles_of_attack):
+    """
+    One solved load case on the wing as sized.
+
+    Returns:
+        Data with
+          tag, alpha [rad], tip_deflection [m], tip_deflection_ratio (over the semispan), largest_normal_stress [Pa]
+          margin_of_safety, strength_margin, buckling_margin : smallest margins of the static aeroelastic model
+          required_thickness_ratio : largest required change of thickness over the wing with the correction of the
+                                     coupled iteration, which is what the sizing is judged on (one or less when sized)
+          largest_coupled_correction : largest ratio of the coupled iteration's required thickness to the model's
+          within_validated_range   : the model's tip deflection is within its validated range
+          alpha_within_table       : the angle of attack is within the angles of the model's tables
+    """
     wing    = solution.results[wing_tag]
     summary = Data()
     summary.tag                    = case.tag
@@ -372,5 +423,8 @@ def case_summary(case, solution, wing_tag):
     summary.margin_of_safety       = float(np.min(wing.margin_of_safety))
     summary.strength_margin        = float(np.min(wing.strength_margin))
     summary.buckling_margin        = float(np.min(wing.buckling_margin))
+    summary.required_thickness_ratio   = float(np.max(corrected_ratio))
+    summary.largest_coupled_correction = float(np.max(correction))
     summary.within_validated_range = bool(solution.results.within_validated_range)
+    summary.alpha_within_table     = bool(np.min(angles_of_attack) <= solution.alpha <= np.max(angles_of_attack))
     return summary

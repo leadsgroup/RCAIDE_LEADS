@@ -27,6 +27,8 @@ def main():
     check_required_gauge_ratio()
     check_updated_model_equals_a_new_one()
     check_sized_wing()
+    check_result_without_convergence_is_one_wing()
+    check_inputs_are_checked()
     print('test_size_wingbox passed')
     return
 
@@ -220,14 +222,73 @@ def check_sized_wing():
             else:
                 assert abs(largest[g, k] - 1) < 0.01, (g, k, largest[g, k])
 
-    # the governing cases were solved with the coupled iteration, which agrees with the model on this stiff wing
-    assert len(sizing.coupled) >= 1
+    # every case was solved with the coupled iteration, which agrees with the model on this stiff wing, and no case
+    # needs more thickness than the tolerance once its correction is applied
+    assert len(sizing.coupled) == len(cases)
+    for summary in sizing.cases:
+        assert summary.required_thickness_ratio < 1.005 and summary.largest_coupled_correction < 1.05, (summary.tag, summary.required_thickness_ratio)
     for check in sizing.coupled:
-        assert check.iteration_converged
+        assert check.iteration_converged and check.lift_converged
         assert abs(check.lift_coefficient / [c for c in cases if c.tag == check.tag][0].lift_coefficient - 1) < 1e-3
         assert abs(check.model_largest_normal_stress / check.coupled_largest_normal_stress - 1) < 0.03, (check.model_largest_normal_stress, check.coupled_largest_normal_stress)
     print(f'  sized in {sizing.iterations} trials: upper skin {np.round(1e3 * sizing.gauges.top_skin, 2).tolist()} mm, lower skin {np.round(1e3 * sizing.gauges.bottom_skin, 2).tolist()} mm, webs {np.round(1e3 * sizing.gauges.front_web, 2).tolist()} mm, '
           f'wing box {before:.0f} -> {sizing.mass.total:.0f} kg, upper cover {sizing.upper_cover.governing_mode}, lower cover {sizing.lower_cover.governing_mode}, webs {sizing.webs.governing_mode}, coupled checks {len(sizing.coupled)}')
+    return
+
+
+def check_result_without_convergence_is_one_wing():
+    # stopped after three trials, the sizing has not converged, and what it returns describes one wing: the factors,
+    # the thicknesses, the wing as it is left and the mass all belong to the last wing analyzed
+    analyses = build_analyses()
+    vehicle  = analyses.vehicle
+    wing     = vehicle.wings.main_wing
+    settings = analyses.aerostructures.settings
+    base     = base_gauges(wing)
+    states   = [Data(tag='heavy', mass=9000.0, fuel_masses={})]
+    cases    = compute_maneuver_load_cases(vehicle, 70.0, 90.0, 112.5, states, positive_limit_load=2.5)
+    sizing   = size_wingbox_to_limit_loads(analyses, cases, number_of_stations=6, maximum_iterations=3, confirm_with_coupled_iteration=False)
+    assert not sizing.converged and sizing.iterations == 3
+    assert np.allclose(sizing.upper_cover_gauge_factor * base.top_skin,    sizing.gauges.top_skin,    rtol=1e-12)
+    assert np.allclose(sizing.lower_cover_gauge_factor * base.bottom_skin, sizing.gauges.bottom_skin, rtol=1e-12)
+    assert np.allclose(sizing.web_gauge_factor * base.front_web,           sizing.gauges.front_web,   rtol=1e-12)
+    assert np.allclose([segment.structural.top_skin_thickness for segment in wing.segments], sizing.gauges.top_skin, rtol=1e-12)
+    nodes    = discretize_wing(wing, settings.discretization)
+    assert abs(compute_wingbox_mass(wing, nodes, assemble_beam(wing, nodes, settings)).total - sizing.mass.total) < 1e-9 * sizing.mass.total
+    return
+
+
+def check_inputs_are_checked():
+    # what cannot be sized is refused with a reason, before any model is built, and the wing is given back as it came
+    analyses = build_analyses()
+    vehicle  = analyses.vehicle
+    wing     = vehicle.wings.main_wing
+    settings = analyses.aerostructures.settings
+    states   = [Data(tag='heavy', mass=9000.0, fuel_masses={})]
+    cases    = compute_maneuver_load_cases(vehicle, 70.0, 90.0, 112.5, states, positive_limit_load=2.5)
+
+    def refused(**changes):
+        try:
+            size_wingbox_to_limit_loads(analyses, changes.pop('cases', cases), number_of_stations=6, confirm_with_coupled_iteration=False, **changes)
+        except ValueError:
+            return True
+        return False
+
+    # no load case
+    assert refused(cases=[])
+    # three stations on two elements: one station has no element of its own
+    elements, settings.discretization = settings.discretization, 2
+    assert refused()
+    settings.discretization = elements
+    # a lift that no angle of attack carries
+    impossible = Data(cases[0])
+    impossible.lift_coefficient = 50.0
+    assert refused(cases=[impossible])
+    for segment in wing.segments:
+        assert abs(segment.structural.top_skin_thickness - wing.structural.top_skin_thickness) < 1e-15
+        assert abs(segment.structural.front_spar_web_thickness - wing.structural.front_spar.t_web) < 1e-15
+    # a rib spacing of zero
+    wing.structural.rib_spacing = 0.0
+    assert refused()
     return
 
 
