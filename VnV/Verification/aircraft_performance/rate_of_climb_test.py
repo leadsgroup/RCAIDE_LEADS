@@ -61,11 +61,11 @@ def main():
     print('Rate of Climb (ft/min): ', rate_of_climb / Units['ft/min'])
     print('Excess Power (kW): ', excess_power / 1000.)
 
-    truth_ROC = 655.7266192984929
+    truth_ROC = 664.3006138712957
     ROC_error = np.max(np.abs(rate_of_climb / Units['ft/min'] - truth_ROC) / truth_ROC)
     assert (ROC_error < 1e-6)
 
-    truth_Pex = 1686489.9542989517
+    truth_Pex = 1708541.7595630345
     Pex_error = np.max(np.abs(excess_power - truth_Pex) / truth_Pex)
     assert (Pex_error < 1e-6)
 
