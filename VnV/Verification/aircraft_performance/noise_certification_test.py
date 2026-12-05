@@ -1,255 +1,219 @@
 # noise_certification_test.py
 #
-# Created: Apr 2025, M. Clarke  
+# Created:  Apr 2025, M. Clarke
+# Modified: Dec 2026, M. Clarke
+
+# References:
+# [2]: 14 CFR Part 36, Appendix B, Sections B36.3 (reference points) and B36.7 (reference procedures).
+# [3]: 14 CFR 25.107(b)(1)(ii), V2 not less than 1.13 VSR; 14 CFR 25.125(b)(2)(i)(A), VREF not less than 1.23 VSR0.
+
+""" Regression of the approach, flyover and lateral certification EPNL of the Embraer 190, flying the same
+Part 36 style procedures as the Boeing 737-800 validation in Validation/aeroacoustics.
+"""
+
 # ----------------------------------------------------------------------
 #   Imports
 # ----------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Units , Data
-from RCAIDE.Library.Plots import *
-from RCAIDE.Library.Methods.Performance.compute_noise_certification_metrics import  compute_noise_certification_metrics
+from RCAIDE.Framework.Core import Units, Data
+from RCAIDE.Library.Plots import plot_noise_certification_contour
+from RCAIDE.Library.Methods.Performance.compute_noise_certification_metrics import compute_noise_certification_metrics
+from RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_max_lift_coeff import compute_max_lift_coeff
+from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
 
-import sys
-import matplotlib.pyplot as plt 
-import numpy as np      
+import matplotlib.pyplot as plt
+import numpy as np
 import os
+import sys
+import time
 
-# local imports 
-base_dir = os.path.dirname(os.path.abspath(__file__))
-
-vehicles_path = os.path.abspath(
-    os.path.join(base_dir, "..", "..", "Vehicles")
-)
-
+# local imports
+vehicles_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Vehicles"))
 if vehicles_path not in sys.path:
     sys.path.insert(0, vehicles_path)
-from Embraer_190    import vehicle_setup as vehicle_setup
-from Embraer_190    import configs_setup as configs_setup 
-import time
+from Embraer_190 import vehicle_setup, configs_setup
+
 
 # ----------------------------------------------------------------------
 #   Main
 # ----------------------------------------------------------------------
-def main(): 
+def main():
     ti = time.time()
-    vehicle           = vehicle_setup() 
-    configs           = configs_setup(vehicle) 
-    analyses          = noise_analyses_setup(configs)  
-    approach_mission  = approach_mission_setup(analyses)
-    takeoff_mission   = takeoff_mission_setup(analyses)  
-     
-    results = compute_noise_certification_metrics(approach_mission = approach_mission, takeoff_mission=takeoff_mission)
+
+    vehicle          = vehicle_setup()
+    configs          = configs_setup(vehicle)
+    analyses         = noise_analyses_setup(configs)
+    climb_speed      = takeoff_climb_speed(analyses.takeoff)
+    approach_speed   = approach_reference_speed(analyses.landing)
+    approach_mission = approach_mission_setup(analyses, approach_speed)
+    takeoff_mission  = takeoff_mission_setup(analyses, climb_speed)
+
+    results = compute_noise_certification_metrics(approach_mission=approach_mission, takeoff_mission=takeoff_mission)
     plot_noise_certification_contour(results)
 
-    truth_approach_noise_2000m  = 91.31259646487383
-    truth_flyover_noise_6500m   = 95.28336321552294
-    truth_sideline_noise_450m   = 119.63904017819993
+    check_cutback_gradient(takeoff_mission)
+    check_regression(results)
 
-    # Check the errors
+    print('Elapsed time (min): ', (time.time() - ti) / 60)
+    return
+
+
+def check_cutback_gradient(takeoff_mission):
+    # reduced thrust must still give at least a 4 percent climb gradient, B36.7(b)(2)(i) [2]
+    velocity = takeoff_mission.segments.cutback_climb.state.conditions.frames.inertial.velocity_vector
+    gradient = np.min(-velocity[:, 2] / velocity[:, 0])
+    print('Minimum cutback climb gradient: ', gradient)
+    assert gradient >= 0.04
+    return
+
+
+def check_regression(results):
+    truth_approach_noise_2000m = 95.59774554276137
+    truth_flyover_noise_6500m  = 91.69025673659206
+    truth_sideline_noise_450m  = 100.27129939949042
+
     error = Data()
-    error.approach_noise_2000m   = abs( truth_approach_noise_2000m - results.approach_noise_2000m)/results.approach_noise_2000m
-    error.flyover_noise_6500m    = abs( truth_flyover_noise_6500m  - results.flyover_noise_6500m )/results.flyover_noise_6500m 
-    error.sideline_noise_450m    = abs( truth_sideline_noise_450m  - results.sideline_noise_450m )/results.sideline_noise_450m  
+    error.approach_noise_2000m = abs(truth_approach_noise_2000m - results.approach_noise_2000m) / results.approach_noise_2000m
+    error.flyover_noise_6500m  = abs(truth_flyover_noise_6500m  - results.flyover_noise_6500m)  / results.flyover_noise_6500m
+    error.sideline_noise_450m  = abs(truth_sideline_noise_450m  - results.sideline_noise_450m)  / results.sideline_noise_450m
 
     print('Errors:')
     print(error)
+    for k, v in list(error.items()):
+        assert np.abs(v) < 1e-2
+    return
 
-    for k,v in list(error.items()):
-        assert(np.abs(v)<1e-2)
 
-    elapsed_time = time.time() - ti
-    elapsed_time_min = elapsed_time / 60
-    print('Elapsed time (min): ', elapsed_time_min)
-    return 
- 
-
-# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# ############################################################################################################################################################################
-# ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------
-#   Define the Configurations
-# ---------------------------------------------------------------------
+#   Reference speeds
+# ----------------------------------------------------------------------
+def stall_speed(analyses):
+    # sea level stall speed of a configuration at its takeoff mass, from the configuration's maximum lift coefficient
+    geometry_preprocess_routine(analyses)
+    vehicle = analyses.vehicle
+    air     = analyses.atmosphere.compute_values(0.0, 0.0)
 
+    state                                         = RCAIDE.Framework.Mission.Common.State()
+    state.conditions                              = RCAIDE.Framework.Mission.Common.Results()
+    state.conditions.freestream.density           = air.density
+    state.conditions.freestream.velocity          = 90. * Units.knots
+    state.conditions.freestream.dynamic_viscosity = air.dynamic_viscosity
+    CL_max, _ = compute_max_lift_coeff(state, analyses.aerodynamics.settings, vehicle)
+
+    weight = vehicle.mass_properties.takeoff * analyses.planet.sea_level_gravity
+    return float(np.sqrt(2 * weight / (air.density[0, 0] * vehicle.reference_area * float(np.ravel(CL_max)[0]))))
+
+
+def takeoff_climb_speed(analyses):
+    # V2 = 1.13 VSR [3]; the climb speed is V2 + 10 kt, the low end of the Part 36 band B36.7(b)(4) [2]
+    return 1.13 * stall_speed(analyses) + 10.0 * Units.knots
+
+
+def approach_reference_speed(analyses):
+    # VREF = 1.23 VSR0 [3]; the approach speed is VREF + 10 kt, B36.7(c)(2) [2]
+    return 1.23 * stall_speed(analyses) + 10.0 * Units.knots
+
+
+# ----------------------------------------------------------------------
+#   Analyses
+# ----------------------------------------------------------------------
 def noise_analyses_setup(configs):
-    """Set up analyses for each of the different configurations."""
-
     analyses = RCAIDE.Framework.Analyses.Analysis.Container()
-
-    # Build a base analysis for each configuration. Here the base analysis is always used, but
-    # this can be modified if desired for other cases.
-    for tag,config in configs.items():
-        analysis = noise_base_analysis(config)
-        analyses[tag] = analysis
-
-    return analyses 
-
-
-def noise_base_analysis(vehicle):
-    """This is the baseline set of analyses to be used with this vehicle. Of these, the most
-    commonly changed are the weights and aerodynamics methods."""
-
-    # ------------------------------------------------------------------
-    #   Initialize the Analyses
-    # ------------------------------------------------------------------     
-    analyses = RCAIDE.Framework.Analyses.Vehicle()
-    analyses.vehicle = vehicle
-
-    # ------------------------------------------------------------------
-    #  Geometry
-    geometry = RCAIDE.Framework.Analyses.Geometry.Geometry()
-    analyses.append(geometry)
-
-    # ------------------------------------------------------------------
-    #  Weights
-    weights = RCAIDE.Framework.Analyses.Weights.Conventional_Transport()
-    analyses.append(weights)
-    
-    # ------------------------------------------------------------------
-    #  Aerodynamics  
-    aerodynamics = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
-    analyses.append(aerodynamics)
-
-    # ------------------------------------------------------------------
-    #  Energy
-    energy = RCAIDE.Framework.Analyses.Energy.Energy() 
-    analyses.append(energy)
-    
-    # ------------------------------------------------------------------
-    #  Acoustics Analysis
-    # ------------------------------------------------------------------
-    aeroacoustics = RCAIDE.Framework.Analyses.Aeroacoustics.Semi_Empirical()  
-    analyses.append(aeroacoustics)
- 
-    # ------------------------------------------------------------------
-    #  Planet Analysis
-    planet = RCAIDE.Framework.Analyses.Planets.Earth()
-    analyses.append(planet)
-
-    # ------------------------------------------------------------------
-    #  Atmosphere Analysis
-    atmosphere = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    analyses.append(atmosphere) 
-     
-
+    for tag, config in configs.items():
+        analyses[tag] = noise_base_analysis(config)
     return analyses
 
 
-def approach_mission_setup(analyses):
-    """This function defines the baseline mission that will be flown by the aircraft in order
-    to compute performance."""
+def noise_base_analysis(vehicle):
+    analyses         = RCAIDE.Framework.Analyses.Vehicle()
+    analyses.vehicle = vehicle
+    analyses.append(RCAIDE.Framework.Analyses.Geometry.Geometry())
+    analyses.append(RCAIDE.Framework.Analyses.Weights.Conventional_Transport())
+    analyses.append(RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method())
+    analyses.append(RCAIDE.Framework.Analyses.Energy.Energy())
+    analyses.append(RCAIDE.Framework.Analyses.Aeroacoustics.Semi_Empirical())
+    analyses.append(RCAIDE.Framework.Analyses.Planets.Earth())
+    analyses.append(RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976())
+    return analyses
 
-    # ------------------------------------------------------------------
-    #   Initialize the Mission
-    # ------------------------------------------------------------------
 
-    mission = RCAIDE.Framework.Mission.Sequential_Segments()
-    mission.tag = 'the_mission'
-
-    Segments = RCAIDE.Framework.Mission.Segments 
-    base_segment = Segments.Segment() 
-    base_segment.state.numerics.number_of_control_points = 40 
- 
-
-    # ------------------------------------------------------------------
-    #   Third Descent Segment: Constant Speed Constant Rate  
-    # ------------------------------------------------------------------
-
-    segment = Segments.Descent.Constant_Speed_Constant_Angle(base_segment)
-    segment.tag = "final_approach"  
-    segment.analyses.extend( analyses.landing ) 
-    segment.altitude_start                                           = 1000.0 * Units.ft
-    segment.altitude_end                                             = 10.0   * Units.ft
-    segment.air_speed                                                = 135.0  * Units['knots']
-    segment.descent_angle                                            = 3.  * Units.deg                               
-           
-    # define flight dynamics to model            
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor','port_propulsor']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
-
-    mission.append_segment(segment)
- 
- 
-    return mission
-
-def takeoff_mission_setup(analyses):
-    """Certification-style takeoff: full-thrust ground run to lift-off, climb to the 35 ft screen
-    height, accelerating initial climb, then a fixed-throttle cutback climb past the flyover
-    microphone. Speeds are continuous between segments."""
-    mission = RCAIDE.Framework.Mission.Sequential_Segments()
-    mission.tag = 'the_mission'
-    Segments = RCAIDE.Framework.Mission.Segments 
+# ----------------------------------------------------------------------
+#   Missions
+# ----------------------------------------------------------------------
+def approach_mission_setup(analyses, approach_speed):
+    """3 degree final approach at VREF + 10 kt from 1000 ft to the runway, B36.7(c) [2]."""
+    mission     = RCAIDE.Framework.Mission.Sequential_Segments()
+    mission.tag = 'approach'
+    Segments     = RCAIDE.Framework.Mission.Segments
     base_segment = Segments.Segment()
     base_segment.state.numerics.number_of_control_points = 40
 
-    # ------------------------------------------------------------------
-    #   Ground Run: full takeoff thrust to lift-off speed
-    # ------------------------------------------------------------------
-    segment = Segments.Ground.Takeoff(base_segment)
-    segment.tag = "Takeoff_Ground_Run" 
-    segment.analyses.extend( analyses.takeoff )
-    segment.velocity_start                                           = 20.0  * Units['knots']
-    segment.velocity_end                                             = 140.0 * Units['knots']
-    segment.friction_coefficient                                     = 0.03
-    segment.altitude                                                 = 0.0   
-    segment.throttle                                                 = 1.0
-    mission.append_segment(segment)
-
-    # ------------------------------------------------------------------
-    #   Screen Climb: constant speed to 35 ft
-    # ------------------------------------------------------------------
-    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "Takeoff_Climb" 
-    segment.analyses.extend( analyses.takeoff ) 
-    segment.altitude_start                                           = 0.0   * Units['ft']
-    segment.altitude_end                                             = 35.0  * Units['ft']
-    segment.air_speed                                                = 140.0 * Units['knots']
-    segment.climb_rate                                               = 1500  * Units['fpm']
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor','port_propulsor']] 
-    segment.assigned_control_variables.pitch_angle.active            = True                 
-    mission.append_segment(segment) 
-
-    # ------------------------------------------------------------------
-    #   Initial Climb: accelerate to climb speed while climbing to 1000 ft
-    # ------------------------------------------------------------------
-    segment = Segments.Climb.Linear_Speed_Constant_Rate(base_segment)
-    segment.tag = "Inital_Climb" 
-    segment.analyses.extend( analyses.takeoff )  
-    segment.altitude_end                                             = 1000.0 * Units['ft']
-    segment.air_speed_start                                          = 140.0  * Units['knots']
-    segment.air_speed_end                                            = 160.0  * Units['knots']
-    segment.climb_rate                                               = 2000   * Units['fpm']
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor','port_propulsor']] 
-    segment.assigned_control_variables.pitch_angle.active            = True                 
-    mission.append_segment(segment)
-
-    # ------------------------------------------------------------------
-    #   Cutback Climb: fixed reduced throttle past the flyover microphone
-    # ------------------------------------------------------------------
-    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
-    segment.tag = "Cutback_Climb" 
-    segment.analyses.extend( analyses.cutback )  
-    segment.altitude_end                                             = 3000.0 * Units['ft']
-    segment.air_speed                                                = 160.0  * Units['knots']
-    segment.throttle                                                 = 0.85
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-    segment.assigned_control_variables.angle_of_attack.active        = True
-    segment.assigned_control_variables.pitch_angle.active            = True                 
+    segment = Segments.Descent.Constant_Speed_Constant_Angle(base_segment)
+    segment.tag = "final_approach"
+    segment.analyses.extend(analyses.landing)
+    segment.altitude_start                                           = 1000.0 * Units.ft
+    segment.altitude_end                                             = 10.0   * Units.ft
+    segment.air_speed                                                = approach_speed
+    segment.descent_angle                                            = 3.0    * Units.deg
+    segment.flight_dynamics.force_x                                  = True
+    segment.flight_dynamics.force_z                                  = True
+    segment.assigned_control_variables.throttle.active               = True
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor', 'port_propulsor']]
+    segment.assigned_control_variables.pitch_angle.active            = True
     mission.append_segment(segment)
 
     return mission
 
-if __name__ == '__main__': 
-    main()    
+
+def takeoff_mission_setup(analyses, climb_speed):
+    """Takeoff thrust to 985 ft at constant climb speed, then a constant throttle cutback climb, B36.7(b) [2]."""
+    mission     = RCAIDE.Framework.Mission.Sequential_Segments()
+    mission.tag = 'takeoff'
+    Segments     = RCAIDE.Framework.Mission.Segments
+    base_segment = Segments.Segment()
+    base_segment.state.numerics.number_of_control_points = 40
+
+    # ground run at takeoff thrust; assumption: lift-off at the climb speed, with no airborne acceleration
+    segment = Segments.Ground.Takeoff(base_segment)
+    segment.tag = "Takeoff_Ground_Run"
+    segment.analyses.extend(analyses.takeoff)
+    segment.velocity_start                                           = 20.0  * Units['knots']
+    segment.velocity_end                                             = climb_speed
+    segment.friction_coefficient                                     = 0.03
+    segment.altitude                                                 = 0.0
+    segment.throttle                                                 = 1.0
+    mission.append_segment(segment)
+
+    # takeoff thrust climb to the lowest cutback height for airplanes with fewer than three engines, B36.7(b)(1)(ii)(C)
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "Takeoff_Climb"
+    segment.analyses.extend(analyses.takeoff)
+    segment.altitude_start                                           = 0.0   * Units.ft
+    segment.altitude_end                                             = 985.0 * Units.ft
+    segment.air_speed                                                = climb_speed
+    segment.throttle                                                 = 1.0
+    segment.flight_dynamics.force_x                                  = True
+    segment.flight_dynamics.force_z                                  = True
+    segment.assigned_control_variables.angle_of_attack.active        = True
+    segment.assigned_control_variables.pitch_angle.active            = True
+    mission.append_segment(segment)
+
+    # constant throttle cutback climb past the flyover point; assumption: throttle 0.85, checked against the 4 percent gradient
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "Cutback_Climb"
+    segment.analyses.extend(analyses.cutback)
+    segment.altitude_end                                             = 3000.0 * Units.ft
+    segment.air_speed                                                = climb_speed
+    segment.throttle                                                 = 0.85
+    segment.flight_dynamics.force_x                                  = True
+    segment.flight_dynamics.force_z                                  = True
+    segment.assigned_control_variables.angle_of_attack.active        = True
+    segment.assigned_control_variables.pitch_angle.active            = True
+    mission.append_segment(segment)
+
+    return mission
+
+
+if __name__ == '__main__':
+    main()
     plt.show()
