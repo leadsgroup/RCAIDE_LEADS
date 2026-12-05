@@ -42,13 +42,13 @@ def main():
     plot_noise_certification_contour(results)
 
     truth_approach_noise_2000m  = 91.31259646487383
-    truth_flyover_noise_6000m   = 95.28336321552294
+    truth_flyover_noise_6500m   = 95.28336321552294
     truth_sideline_noise_450m   = 119.63904017819993
 
     # Check the errors
     error = Data()
     error.approach_noise_2000m   = abs( truth_approach_noise_2000m - results.approach_noise_2000m)/results.approach_noise_2000m
-    error.flyover_noise_6000m    = abs( truth_flyover_noise_6000m  - results.flyover_noise_6000m )/results.flyover_noise_6000m 
+    error.flyover_noise_6500m    = abs( truth_flyover_noise_6500m  - results.flyover_noise_6500m )/results.flyover_noise_6500m 
     error.sideline_noise_450m    = abs( truth_sideline_noise_450m  - results.sideline_noise_450m )/results.sideline_noise_450m  
 
     print('Errors:')

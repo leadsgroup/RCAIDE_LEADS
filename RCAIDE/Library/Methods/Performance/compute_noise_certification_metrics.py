@@ -108,7 +108,7 @@ def compute_noise_certification_metrics(approach_mission  = None,
     print('450  m  Sideline Noise   :', round(sideline_EPNL, 2)) 
     
     noise_data.approach_noise_2000m = cert_EPNL_max[0, 0] 
-    noise_data.flyover_noise_6000m  = flyover_EPNL 
+    noise_data.flyover_noise_6500m  = flyover_EPNL 
     noise_data.sideline_noise_450m  = sideline_EPNL
     
     return noise_data
