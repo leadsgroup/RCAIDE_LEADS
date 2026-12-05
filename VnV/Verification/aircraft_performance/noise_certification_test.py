@@ -53,7 +53,8 @@ def main():
     climb_speed      = takeoff_climb_speed(analyses.takeoff)
     approach_speed   = approach_reference_speed(analyses.landing)
     approach_mission = approach_mission_setup(analyses, approach_speed)
-    takeoff_mission  = takeoff_mission_setup(analyses, climb_speed)
+    cutback_angle    = cutback_climb_angle(analyses.cutback, climb_speed, 985.0 * Units.ft)
+    takeoff_mission  = takeoff_mission_setup(analyses, climb_speed, cutback_angle)
 
     results = compute_noise_certification_metrics(approach_mission=approach_mission, takeoff_mission=takeoff_mission)
     plot_noise_certification_contour(results)
@@ -66,18 +67,21 @@ def main():
 
 
 def check_cutback_gradient(takeoff_mission):
-    # reduced thrust must still give at least a 4 percent climb gradient, B36.7(b)(2)(i) [2]
-    velocity = takeoff_mission.segments.cutback_climb.state.conditions.frames.inertial.velocity_vector
-    gradient = np.min(-velocity[:, 2] / velocity[:, 0])
-    print('Minimum cutback climb gradient: ', gradient)
+    # reduced thrust must still give at least a 4 percent climb gradient, B36.7(b)(2)(i) [2], within takeoff thrust
+    conditions = takeoff_mission.segments.cutback_climb.state.conditions
+    velocity   = conditions.frames.inertial.velocity_vector
+    gradient   = np.min(-velocity[:, 2] / velocity[:, 0])
+    throttle   = np.max([propulsor.throttle for propulsor in conditions.energy.propulsors.values()])
+    print('Minimum cutback climb gradient: ', gradient, ' maximum cutback throttle: ', throttle)
     assert gradient >= 0.04
+    assert throttle <= 1.0
     return
 
 
 def check_regression(results):
     truth_approach_noise_2000m = 96.74495217848231
-    truth_flyover_noise_6500m  = 97.89491958484496
-    truth_sideline_noise_450m  = 99.60966764444849
+    truth_flyover_noise_6500m  = 97.06931115075805
+    truth_sideline_noise_450m  = 99.79488407716558
 
     error = Data()
     error.approach_noise_2000m = abs(truth_approach_noise_2000m - results.approach_noise_2000m) / results.approach_noise_2000m
@@ -119,6 +123,37 @@ def takeoff_climb_speed(analyses):
 def approach_reference_speed(analyses):
     # VREF = 1.23 VSR0 [3]; the approach speed is VREF + 10 kt, B36.7(c)(2) [2]
     return 1.23 * stall_speed(analyses) + 10.0 * Units.knots
+
+
+def cutback_climb_angle(analyses, climb_speed, altitude):
+    # lowest cutback thrust allowed, B36.7(b)(2) [2]: the greater of a 4 percent gradient and level flight with one
+    # engine inoperative. With N engines the latter is a total thrust of N/(N-1) times the level-flight drag, which
+    # climbs at sin(gamma) = D/((N-1) W) with all engines. Assumption: no windmilling or asymmetric trim drag.
+    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
+    Segments     = RCAIDE.Framework.Mission.Segments
+    base_segment = Segments.Segment()
+    base_segment.state.numerics.number_of_control_points = 4
+
+    segment = Segments.Cruise.Constant_Speed_Constant_Altitude(base_segment)
+    segment.tag = "level_flight"
+    segment.analyses.extend(analyses)
+    segment.analyses.aeroacoustics                                   = None
+    segment.altitude                                                 = altitude
+    segment.air_speed                                                = climb_speed
+    segment.distance                                                 = 1.0 * Units.km
+    segment.flight_dynamics.force_x                                  = True
+    segment.flight_dynamics.force_z                                  = True
+    segment.assigned_control_variables.throttle.active               = True
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor', 'port_propulsor']]
+    segment.assigned_control_variables.pitch_angle.active            = True
+    mission.append_segment(segment)
+    mission.evaluate()
+
+    conditions = mission.segments.level_flight.state.conditions
+    drag       = conditions.aerodynamics.coefficients.drag.total[0, 0] * conditions.freestream.dynamic_pressure[0, 0] * analyses.vehicle.reference_area
+    weight     = conditions.weights.vehicle.mass[0, 0] * analyses.planet.sea_level_gravity
+    engines    = len(['starboard_propulsor', 'port_propulsor'])
+    return max(np.arctan(0.04), np.arcsin(drag / ((engines - 1) * weight)))
 
 
 # ----------------------------------------------------------------------
@@ -172,8 +207,8 @@ def approach_mission_setup(analyses, approach_speed):
     return mission
 
 
-def takeoff_mission_setup(analyses, climb_speed):
-    """Takeoff thrust to 985 ft at constant climb speed, then a constant throttle cutback climb, B36.7(b) [2]."""
+def takeoff_mission_setup(analyses, climb_speed, cutback_angle):
+    """Takeoff thrust to 985 ft at constant climb speed, then a cutback climb at the lowest allowed thrust, B36.7(b) [2]."""
     mission     = RCAIDE.Framework.Mission.Sequential_Segments()
     mission.tag = 'takeoff'
     Segments     = RCAIDE.Framework.Mission.Segments
@@ -205,16 +240,17 @@ def takeoff_mission_setup(analyses, climb_speed):
     segment.assigned_control_variables.pitch_angle.active            = True
     mission.append_segment(segment)
 
-    # constant throttle cutback climb past the flyover point; assumption: throttle 0.85, checked against the 4 percent gradient
-    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    # cutback climb past the flyover point at the climb angle of the lowest allowed thrust, B36.7(b)(2)
+    segment = Segments.Climb.Constant_Speed_Constant_Angle(base_segment)
     segment.tag = "Cutback_Climb"
     segment.analyses.extend(analyses.cutback)
     segment.altitude_end                                             = 3000.0 * Units.ft
     segment.air_speed                                                = climb_speed
-    segment.throttle                                                 = 0.85
+    segment.climb_angle                                              = cutback_angle
     segment.flight_dynamics.force_x                                  = True
     segment.flight_dynamics.force_z                                  = True
-    segment.assigned_control_variables.angle_of_attack.active        = True
+    segment.assigned_control_variables.throttle.active               = True
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor', 'port_propulsor']]
     segment.assigned_control_variables.pitch_angle.active            = True
     mission.append_segment(segment)
 
