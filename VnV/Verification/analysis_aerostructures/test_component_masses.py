@@ -8,6 +8,7 @@
 import RCAIDE
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing         import discretize_wing
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses import assign_component_masses
+from RCAIDE.Library.Methods.Geometry.Planform import wing_planform
 import numpy as np
 import sys
 import os
@@ -37,6 +38,9 @@ def build_vehicle():
     """Boeing 737 with two integral wing tanks and two wing-mounted turbofans, plus two wing battery modules,
     one on each side, to check the half-wing assignment."""
     vehicle = vehicle_setup()
+    # the segments are placed along the span, as before any analysis
+    for wing in vehicle.wings:
+        wing_planform(wing)
     network = list(vehicle.networks.values())[0]
     pack    = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack()
     for tag, y in [('starboard_module', 6.0), ('port_module', -6.0)]:
@@ -102,6 +106,8 @@ def check_symmetric_wing_tank_is_shared_between_the_halves():
     # a non-integral wing tank flagged symmetric is the left and right tanks together, with their combined mass
     for flag, expected_share in [(True, 0.5), (False, 1.0)]:
         vehicle = vehicle_setup()
+        for wing in vehicle.wings:
+            wing_planform(wing)
         network = list(vehicle.networks.values())[0]
         tank    = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank(vehicle.wings.main_wing)
         tank.tag                               = 'wing_pod_tank'

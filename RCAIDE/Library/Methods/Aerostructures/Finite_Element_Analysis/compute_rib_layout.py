@@ -6,6 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 from RCAIDE.Framework.Core import Data
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import wingbox_shape
 
 import numpy as np
 
@@ -34,6 +35,8 @@ def compute_rib_layout(wing, node_data):
           pitch          : distance between two ribs [m]
           number_of_ribs : number of ribs on one side of the wing
     """
+    if not wing.structural.rib_spacing > 0:
+        raise ValueError(f"wing '{wing.tag}' needs a rib spacing above zero, not {wing.structural.rib_spacing}")
     length = float(np.sum(node_data.Le))
     bays   = max(int(np.ceil(length / wing.structural.rib_spacing - 1e-9)), 1)
 
@@ -44,12 +47,22 @@ def compute_rib_layout(wing, node_data):
     return layout
 
 
-def compute_rib_masses(wing, node_data, beam):
+def compute_rib_masses(wing, node_data):
     """
     Mass of each rib of one side of a wing [kg]. A rib is a plate that fills the wing box section where it stands,
-    so its mass is the enclosed area of the section times its thickness times the density of the material.
+    so its mass is the area between the skins and the spars there times its thickness times the density of the
+    material. The section is the one normal to the beam axis, as for the beam (see compute_wingbox_properties).
+
+    Assumptions:
+        The ribs stand normal to the beam axis. Holes in the ribs are not taken out.
     """
     layout   = compute_rib_layout(wing, node_data)
-    midpoint = np.cumsum(node_data.Le) - 0.5 * node_data.Le
-    area     = np.interp(layout.positions, midpoint, beam.enclosed_area)
+    nodes    = np.append(0.0, np.cumsum(node_data.Le))
+    at_ribs  = lambda values: np.interp(layout.positions, nodes, values)
+    x, z_upper, z_lower = wingbox_shape(wing, at_ribs(node_data.Y_nodes), at_ribs(node_data.chord_nodes),
+                                        at_ribs(node_data.spar_f_nodes), at_ribs(node_data.spar_r_nodes), node_data.total_span)
+    element  = np.clip(np.searchsorted(nodes, layout.positions, side='right') - 1, 0, len(node_data.Le) - 1)
+    x        = x * np.cos(node_data.sweep_mid_elems[element])[:, None]
+    height   = z_upper - z_lower
+    area     = np.sum(0.5 * (height[:, 1:] + height[:, :-1]) * np.diff(x, axis=1), axis=1)
     return layout, wing.structural.material.density * area * wing.structural.rib_thickness

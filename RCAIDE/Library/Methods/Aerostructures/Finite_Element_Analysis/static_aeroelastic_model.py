@@ -50,7 +50,7 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
         number_of_stations    : spanwise stations on each wing
         feedback_components   : nodal degrees of freedom fed back to the aerodynamics at each station
                                 (0, 1, 2 translations in x, y, z; 3, 4, 5 rotations about x, y, z)
-        reference_gravity     : gravity of the stored one-g inertial responses [m/s^2], that of self_weight_load
+        reference_gravity     : gravity of the stored one-g inertial responses [m/s^2]
 
     Returns:
         model : Data used by solve_static_aeroelastic_model
@@ -373,7 +373,7 @@ def inertial_responses(wing, node_data, beam, masses, gravity):
         load_fuel[tank_tag] = element_loads(-share * element_fraction / node_data.Le * g, [], [])
         tank_mass[tank_tag] = mass
 
-    w_z_fixed = self_weight_load(wing, node_data, beam)
+    w_z_fixed = self_weight_load(wing, node_data, beam, g)
     for (mass, element_fraction) in masses.spread_masses:
         w_z_fixed = w_z_fixed - mass * element_fraction / node_data.Le * g
     load_fixed = element_loads(w_z_fixed, masses.point_pts, masses.point_masses)

@@ -35,6 +35,7 @@ def main():
     check_tapered_section()
     check_box_lies_inside_the_wing()
     check_rib_layout()
+    check_wing_without_a_beam_is_refused()
     check_self_weight()
     check_wingbox_mass()
     check_chordwise_tip_force()
@@ -44,6 +45,7 @@ def main():
     check_skin_buckling()
     check_web_buckling()
     check_swept_beam()
+    check_swept_section()
     check_swept_beam_with_dihedral()
     check_gauges_along_the_span()
     check_upper_and_lower_covers()
@@ -206,6 +208,17 @@ def check_rib_layout():
     assert layout.positions[0] == 0.0 and abs(layout.positions[-1] - SEMI_SPAN) < 1e-12
     assert np.allclose(np.diff(layout.positions), layout.pitch)
 
+    # ribs that stand on a node load the element outboard of it, and the tip rib the last element: with a spacing
+    # of 1 m on 50 elements of 0.2 m, every fifth element carries one rib and the last carries two
+    wing.structural.rib_spacing = 1.0
+    plain  = RCAIDE.Library.Components.Wings.Main_Wing().structural.rib_thickness
+    wing.structural.rib_thickness = 0.0
+    walls  = self_weight_load(wing, nodes, beam, 1.0)
+    wing.structural.rib_thickness = plain
+    ribs   = walls - self_weight_load(wing, nodes, beam, 1.0)
+    assert np.allclose(ribs / ribs[0], np.where(np.arange(50) % 5 == 0, 1.0, 0.0) + np.where(np.arange(50) == 49, 1.0, 0.0), atol=1e-9)
+    wing.structural.rib_spacing = 0.6
+
     # the pitch grows with the spacing allowed until one rib fewer is enough: 10 m is exactly 10 bays of 1 m
     for spacing, bays in ((1.0, 10), (0.999, 11), (1.11, 10), (1.12, 9), (20.0, 1)):
         wing.structural.rib_spacing = spacing
@@ -214,25 +227,50 @@ def check_rib_layout():
     return
 
 
+def check_wing_without_a_beam_is_refused():
+    # a wing whose segments have not been placed along the span (its geometry was not preprocessed) has no beam
+    wing                 = RCAIDE.Library.Components.Wings.Main_Wing()
+    wing.spans.projected = 2 * SEMI_SPAN
+    wing.chords.root     = CHORD
+    for tag, span_location in [('root', 0.0), ('tip', 1.0)]:
+        segment                       = RCAIDE.Library.Components.Wings.Segments.Segment()
+        segment.tag                   = tag
+        segment.percent_span_location = span_location
+        wing.append_segment(segment)
+    try:
+        discretize_wing(wing, 10)
+    except ValueError:
+        return
+    raise AssertionError('a wing without placed segments was discretized')
+
+
 def check_self_weight():
-    # weight of the wingbox walls plus that of the ribs. A rib is a plate over the wingbox section: on a rectangular
-    # section of width w and height h its volume is w h times its thickness, and each rib loads the element it is in
+    # weight of the wingbox walls plus that of the ribs. The walls here are those of a rectangular section. A rib is
+    # a plate over the wing's own section between the spars, found here from the NACA four-digit thickness
+    # distribution, and each rib loads the element it is in
     wing, nodes, beam = build_beam()
     structure         = wing.structural
     rho               = structure.material.density
     w, h              = 1.0, 0.2
-    x                 = np.array([0.0, w])
-    section           = section_properties(wing, x, np.array([h / 2, h / 2]), np.array([-h / 2, -h / 2]))
-    beam.A, beam.enclosed_area = np.full_like(nodes.Le, float(section.A)), np.full_like(nodes.Le, float(section.enclosed_area))
+    section           = section_properties(wing, np.array([0.0, w]), np.array([h / 2, h / 2]), np.array([-h / 2, -h / 2]))
+    beam.A            = np.full_like(nodes.Le, float(section.A))
     walls             = rho * float(section.A)
-    rib               = rho * w * h * structure.rib_thickness
+    x                 = np.linspace(0.10, 0.60, 20001)
+    half              = naca_half_thickness(x, 0.15) * CHORD
+    enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * CHORD))
     layout            = compute_rib_layout(wing, nodes)
-    assert abs(float(section.enclosed_area) - w * h) < 1e-12
-    load              = self_weight_load(wing, nodes, beam)
-    assert abs(np.sum(load * nodes.Le) + (walls * SEMI_SPAN + rib * layout.number_of_ribs) * 9.81) < 1e-9 * abs(np.sum(load * nodes.Le))
+    load              = self_weight_load(wing, nodes, beam, 9.81)
+
     # 50 elements of 0.2 m: the root rib is in the first element, the tip rib in the last, the second rib in the third
+    rib               = -(load[0] / 9.81 + walls) * nodes.Le[0]
+    # the box is a polygon of 21 points on each skin, inside the curved section, so it encloses 0.06% less
+    assert abs(rib - rho * enclosed * structure.rib_thickness) < 1e-3 * rib
     ribs_in_element   = -(load / 9.81 + walls) * nodes.Le / rib
     assert np.allclose(ribs_in_element[[0, 1, 2, -1]], [1.0, 0.0, 1.0, 1.0], atol=1e-9)
+    assert abs(np.sum(load * nodes.Le) + (walls * SEMI_SPAN + rib * layout.number_of_ribs) * 9.81) < 1e-9 * abs(np.sum(load * nodes.Le))
+
+    # the load follows the gravity it is given, which carries the load factor
+    assert np.allclose(self_weight_load(wing, nodes, beam, 2.5 * 9.80665), load * 2.5 * 9.80665 / 9.81, rtol=1e-12)
     return
 
 
@@ -258,7 +296,7 @@ def check_wingbox_mass():
     assert abs(mass.total - (mass.skins + mass.stringers + mass.spars + mass.ribs)) < 1e-12 * mass.total
 
     # the total is the mass the beam carries as its own weight
-    carried = 2 * np.sum(-self_weight_load(wing, nodes, beam) * nodes.Le) / 9.81
+    carried = 2 * np.sum(-self_weight_load(wing, nodes, beam, 9.81) * nodes.Le) / 9.81
     assert abs(mass.total - carried) < 1e-12 * mass.total
     return
 
@@ -434,6 +472,32 @@ def check_swept_beam():
     assert abs(abs(u[-3]) - slope * np.cos(sweep)) < 1e-9 * slope
     assert abs(abs(u[-2]) - slope * np.sin(sweep)) < 1e-9 * slope
     assert u[-2] < 0.0                            # an upward load twists a swept-back wing nose down
+    return
+
+
+def check_swept_section():
+    # the section of a swept beam is the one normal to its axis: as deep as the streamwise section and narrower by
+    # cos(Lambda). The skins then weigh what their surface does, which for the same planform is the weight of the
+    # unswept skins (to second order in their slope), and the spars are longer by 1 / cos(Lambda).
+    sweep                   = 30.0 * Units.degrees
+    wing, nodes, beam       = build_beam()
+    swept, s_nodes, s_beam  = build_beam(sweep=sweep)
+    assert np.allclose(s_beam.w_box, beam.w_box * np.cos(sweep), rtol=1e-12)
+    assert np.allclose(s_beam.section.front_web_height, beam.section.front_web_height, rtol=1e-12)
+    assert np.allclose(s_beam.section.rear_web_height,  beam.section.rear_web_height,  rtol=1e-12)
+    assert np.allclose(s_beam.enclosed_area, beam.enclosed_area * np.cos(sweep), rtol=1e-12)
+
+    mass, s_mass = compute_wingbox_mass(wing, nodes, beam), compute_wingbox_mass(swept, s_nodes, s_beam)
+    assert abs(s_mass.skins / mass.skins - 1) < 5e-3 and abs(s_mass.stringers / mass.stringers - 1) < 5e-3
+    assert abs(s_mass.spars * np.cos(sweep) / mass.spars - 1) < 1e-9
+
+    # the bending inertia loses what its skins lose in width: with flat skins a distance z from the centroid, that
+    # is (1 - cos) of 2 w t z^2, and the curved skins of the section are within a few percent of it
+    structure = wing.structural
+    t         = structure.top_skin_thickness + structure.stringer_smeared_thickness
+    z         = beam.section.upper_skin_distance[0]
+    lost      = (1 - np.cos(sweep)) * 2 * beam.w_box[0] * t * z**2
+    assert 0.85 * lost < beam.Ixx[0] - s_beam.Ixx[0] < 1.0 * lost, (beam.Ixx[0] - s_beam.Ixx[0], lost)
     return
 
 

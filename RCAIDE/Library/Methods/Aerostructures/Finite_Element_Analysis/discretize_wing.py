@@ -58,6 +58,9 @@ def discretize_wing(wing, num_elements):
     inboard_y_ea       = first_inboard_seg.origin[0][1]
     outboard_x_ea      = next_seg.origin[0][0]          + mid_spar_1 * next_seg.root_chord_percent          * wing.chords.root
     outboard_y_ea      = next_seg.origin[0][1]
+    if outboard_y_ea == inboard_y_ea:
+        raise ValueError(f"wing '{wing.tag}': two of its segments are at the same spanwise position, so it has no beam. Its "
+                         'geometry may not have been preprocessed (geometry_preprocess_routine), or the wing is vertical.')
     spar_sweep_0       = np.arctan((outboard_x_ea - inboard_x_ea) / (outboard_y_ea - inboard_y_ea))
     del_y              = wing.percent_span_unexposed * semi_span
     X_0 = inboard_x_ea + del_y * np.tan(spar_sweep_0)
@@ -88,6 +91,9 @@ def discretize_wing(wing, num_elements):
         outboard_x_ea = outboard_seg.origin[0][0] + mid_spar_out * outboard_seg.root_chord_percent * wing.chords.root
         outboard_y_ea = outboard_seg.origin[0][1]
 
+        if outboard_y_ea == inboard_y_ea:
+            raise ValueError(f"wing '{wing.tag}': two of its segments are at the same spanwise position, so it has no beam. Its "
+                             'geometry may not have been preprocessed (geometry_preprocess_routine), or the wing is vertical.')
         spar_sweep = np.arctan((outboard_x_ea - inboard_x_ea) / (outboard_y_ea - inboard_y_ea))
         # Elevation of the swept elastic axis for a wing that rises by tan(dihedral) per unit span, as in the
         # vortex lattice. It equals the dihedral on an unswept axis.

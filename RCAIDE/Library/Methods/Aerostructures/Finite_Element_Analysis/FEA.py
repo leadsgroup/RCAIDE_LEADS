@@ -122,11 +122,11 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
             if getattr(settings, 'verification_pressure', None) is not None:
                 w_x = np.zeros_like(beam.w_box)
                 w_y = np.zeros_like(beam.w_box)
-                w_z = settings.verification_pressure * beam.w_box * np.cos(node_data.sweep_mid_elems)
+                w_z = settings.verification_pressure * beam.w_box
                 t_y = np.zeros_like(beam.w_box)
 
             # Structure, ribs, masses spread along the wing box, and fuel spread along integral tanks at this control point
-            w_z_distributed = self_weight_load(wing, node_data, beam) * n
+            w_z_distributed = self_weight_load(wing, node_data, beam, g_n)
             for (mass, element_fraction) in masses.spread_masses:
                 w_z_distributed -= mass * element_fraction / node_data.Le * g_n
             for (fuel_tag, tank_mass, share, element_fraction, tank_tag) in masses.fuel_spread:
@@ -285,17 +285,17 @@ def point_loads_to_element_loads(wing, node_data, pts, loads):
     return w_x, w_y, w_z, t_y
 
 
-def self_weight_load(wing, node_data, beam):
+def self_weight_load(wing, node_data, beam, gravity):
     """
-    Vertical load [N/m] of the wingbox structure and ribs on each element at a load factor of one. Each rib of
-    compute_rib_layout is carried by the element it stands in.
+    Vertical load [N/m] of the wingbox structure and ribs on each element under the given gravity [m/s^2], which
+    includes the load factor. Each rib of compute_rib_layout is carried by the element it stands in.
     """
     Rho                = wing.structural.material.density
-    w_z_struct         = -beam.A * Rho * 9.81
-    layout, rib_masses = compute_rib_masses(wing, node_data, beam)
+    w_z_struct         = -beam.A * Rho * gravity
+    layout, rib_masses = compute_rib_masses(wing, node_data)
     number_of_elements = len(node_data.Le)
     element            = np.clip(np.searchsorted(np.append(0.0, np.cumsum(node_data.Le)), layout.positions, side='right') - 1, 0, number_of_elements - 1)
-    w_z_ribs           = -np.bincount(element, weights=rib_masses, minlength=number_of_elements) * 9.81 / node_data.Le
+    w_z_ribs           = -np.bincount(element, weights=rib_masses, minlength=number_of_elements) * gravity / node_data.Le
     return w_z_struct + w_z_ribs
 
 

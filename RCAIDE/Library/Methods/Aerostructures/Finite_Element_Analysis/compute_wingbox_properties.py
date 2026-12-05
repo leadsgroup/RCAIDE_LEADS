@@ -21,13 +21,16 @@ def compute_wingbox_properties(wing, discretized_params, spar_cutouts=False):
     Section properties of the wingbox at every element. The box lies inside the wing: its skins follow the upper
     and lower surfaces of the section between the spars, and its webs are as deep as the section is at each spar.
 
+    The section is the one normal to the beam axis. The wing gives the streamwise section, and on an axis swept by
+    an angle Lambda the normal section is narrower by cos(Lambda), with the same heights and thicknesses.
+
     With spar_cutouts True, each hole in wing.structural.spar_cutouts reduces the section properties of the
     elements it crosses, without adding nodes (see apply_spar_cutouts).
 
     Returns:
         Data with, for each element,
           A, Ixx, Izz, J   : area [m^2], vertical and chordwise bending inertia and torsion constant [m^4]
-          w_box            : width between the spars [m]
+          w_box            : width between the spars, normal to the beam axis [m]
           fiber_distance   : largest vertical distance from the centroid to a skin [m]
           fiber_distance_chordwise : largest chordwise distance from the centroid to a spar [m]
           upper_skin_distance, lower_skin_distance : distance from the centroid to the farthest point of each skin [m]
@@ -42,6 +45,7 @@ def compute_wingbox_properties(wing, discretized_params, spar_cutouts=False):
                                         discretized_params.spar_f_elems, discretized_params.spar_r_elems, discretized_params.total_span)
     gauges        = wingbox_gauges(wing, discretized_params.Y_elems, discretized_params.total_span)
 
+    x             = x * np.cos(discretized_params.sweep_mid_elems)[:, None]
     section       = section_properties(wing, x, z_upper, z_lower, gauges=gauges)
     section.w_box = x[:, -1] - x[:, 0]
 

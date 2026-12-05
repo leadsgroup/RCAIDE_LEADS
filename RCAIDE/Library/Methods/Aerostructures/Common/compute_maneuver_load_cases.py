@@ -69,5 +69,7 @@ def compute_maneuver_load_cases(vehicle, maneuvering_speed, design_cruise_speed,
             case.mass                = state.mass
             case.fuel_masses         = state.fuel_masses
             case.lift_coefficient    = load_factor * state.mass * gravity / (dynamic_pressure * vehicle.reference_area)
+            case.gravity             = gravity
+            case.density             = sea_level_density
             cases.append(case)
     return cases
