@@ -78,8 +78,9 @@ class Aluminum_7075_Alloy(Solid):
     [2] MMPDS-01. (2003). Metallic Materials Properties Development and
         Standardization. FAA.
     [3] MIL-HDBK-5J. (2003). Metallic Materials and Elements for Aerospace Vehicle
-        Structures. Table 3.7.6.0(b1): 7075-T6 sheet, 0.040 to 0.125 in, A basis,
-        longitudinal compressive yield strength of 69 ksi.
+        Structures. Table 3.7.6.0(b1), 7075-T6 sheet, 0.040 to 0.125 in, A basis:
+        Ftu 78 ksi, Fty 70 ksi and Fcy 69 ksi (longitudinal), Fsu 47 ksi,
+        Fbru 156 ksi and Fbry 119 ksi (e/D = 2.0).
     """
 
     def __defaults__(self):
@@ -87,21 +88,23 @@ class Aluminum_7075_Alloy(Solid):
 
         Assumptions:
             T6 temper (solution heat-treated and artificially aged).
+            The strengths are design values of one statistical basis (A basis, sheet 0.040 to 0.125 in).
+            The handbook gives no shear yield strength: it is the tensile yield over the square root of three.
 
         Source:
-            MatWeb Aluminum 7075-T6; MMPDS-01.
+            Strengths: MIL-HDBK-5J, Table 3.7.6.0(b1). Other properties: MatWeb Aluminum 7075-T6; MMPDS-01.
         """
 
         self.density                    = 2810.  * Units['kg/(m**3)']
         self.thermal_conductivity       = 130.0
         self.specific_heat_capacity     = 960
-        self.ultimate_tensile_strength  = 572e6  * Units.Pa
-        self.ultimate_shear_strength    = 331e6  * Units.Pa
-        self.ultimate_bearing_strength  = 1020e6 * Units.Pa
-        self.yield_tensile_strength     = 503e6  * Units.Pa
-        self.yield_compressive_strength = 476e6  * Units.Pa
-        self.yield_shear_strength       = 290e6  * Units.Pa
-        self.yield_bearing_strength     = 807e6  * Units.Pa
+        self.ultimate_tensile_strength  = 537.8e6 * Units.Pa
+        self.ultimate_shear_strength    = 324.1e6 * Units.Pa
+        self.ultimate_bearing_strength  = 1075.6e6 * Units.Pa
+        self.yield_tensile_strength     = 482.6e6 * Units.Pa
+        self.yield_compressive_strength = 475.7e6 * Units.Pa
+        self.yield_shear_strength       = 278.6e6 * Units.Pa
+        self.yield_bearing_strength     = 820.5e6 * Units.Pa
         self.youngs_modulus             = 71.7e9 * Units.Pa
         self.poissons_ratio             = 0.33
         self.shear_modulus              = self.youngs_modulus / (2 * (1 + self.poissons_ratio))
