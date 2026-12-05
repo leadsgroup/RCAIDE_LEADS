@@ -9,8 +9,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 import numpy as np
-from copy import deepcopy
-
+from scipy.interpolate import RegularGridInterpolator
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_lfp_cell_performance
 # ----------------------------------------------------------------------------------------------------------------------
@@ -128,7 +127,7 @@ def compute_lfp_cell_performance(battery_module, battery, state, network):
     dT_dt_scaled = dT_dt/T_scale
     R_temp       = np.dot(D, T_cell_scaled)[:, 0] - dT_dt_scaled[:, 0]
     R_temp[0]    = T_cell_scaled[0,0] - battery_module_conditions.cell.temperature[0, 0]/T_scale
-    state.residuals.network[battery.tag + '_' + battery_module.tag + '_cell_temperature'] = R_temp
+    state.residuals.network[battery.tag + '_' + battery_module.tag + '_cell_temperature'][:, 0] = R_temp
 
     # ---------------------------------------------------------------------------------
     # State of charge residual
@@ -137,7 +136,7 @@ def compute_lfp_cell_performance(battery_module, battery, state, network):
     dE_dt_scaled = dE_dt / E_scale
     R_soc        = np.dot(D, SOC_cell_unkn)[:, 0] - dE_dt_scaled[:, 0]
     R_soc[0]     = SOC_cell_unkn[0,0] - battery_module_conditions.cell.state_of_charge[0, 0]
-    state.residuals.network[battery.tag + '_' + battery_module.tag + '_cell_state_of_charge'] = R_soc
+    state.residuals.network[battery.tag + '_' + battery_module.tag + '_cell_state_of_charge'][:, 0] = R_soc
 
     # ---------------------------------------------------------------------------------
     # Charge throughput
@@ -178,7 +177,7 @@ def compute_lfp_cell_performance(battery_module, battery, state, network):
 def reuse_stored_lfp_cell_data(battery_module,state,stored_battery_tag,stored_battery_module_tag):
     """Reuses results from one module for identical battery modules"""
 
-    state.conditions.energy.sources[stored_battery_tag][battery_module.tag] = deepcopy(state.conditions.energy.sources[stored_battery_tag][stored_battery_module_tag])
+    state.conditions.energy.sources[stored_battery_tag][battery_module.tag].copy_values(state.conditions.energy.sources[stored_battery_tag][stored_battery_module_tag])
     inputs  = state.conditions.energy.sources[stored_battery_tag][battery_module.tag].inputs
     outputs = state.conditions.energy.sources[stored_battery_tag][battery_module.tag].outputs
     return inputs, outputs
@@ -194,8 +193,8 @@ def compute_lfp_cell_state(battery_module, battery_module_data, SOC, T, I):
         The battery module containing LFP cells with the following attributes:
             - cell.nominal_capacity : float
                 Nominal capacity of the cell [Ah]
-    battery_module_data : function
-        Look-up function that maps C-rate, temperature, and discharge capacity to voltage
+    battery_module_data : Data
+        Regular-grid voltage table over C-rate, temperature and discharge capacity (grid, values)
     SOC : numpy.ndarray
         State of charge of the cell [unitless, 0-1]
     T : numpy.ndarray
@@ -245,9 +244,12 @@ def compute_lfp_cell_state(battery_module, battery_module_data, SOC, T, I):
 
     I[I<0.0]      = 0.0
     I[I>52.0]     = 52.0
-    C_rate        = I/capacity
+    # within the table's C-rates: at rest the lowest-rate curve stands in for the open-circuit voltage
+    c_rates, temperatures, capacities = battery_module_data.grid
+    C_rate        = np.clip(I/capacity, c_rates[0], c_rates[-1])
 
-
-    V_ul  = battery_module_data(C_rate, T, discharge_capacity)
+    # multilinear interpolation of the voltage table over C-rate, temperature and discharge capacity
+    table  = RegularGridInterpolator(battery_module_data.grid, battery_module_data.values, bounds_error=False, fill_value=None)
+    V_ul   = table(np.concatenate([C_rate, T, discharge_capacity], axis=1))[:, None]
 
     return V_ul

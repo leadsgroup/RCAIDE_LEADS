@@ -6,9 +6,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
-# RCAIDE imporst 
-from RCAIDE.Framework.Core import Data
-
 # package imports
 import numpy as np
 
@@ -43,8 +40,6 @@ def induced_drag(state,settings,geometry):
                 Vehicle-level Oswald efficiency factor [unitless]
             - viscous_lift_dependent_drag_factor : float
                 Viscous lift-dependent drag factor K [unitless]
-            - span_efficiency : float, optional
-                Span efficiency factor [unitless]
     geometry : Data
         Aircraft geometry containing:
             - wings : list
@@ -104,6 +99,9 @@ def induced_drag(state,settings,geometry):
 
     :math:`C_{D,i,total} = C_{D,i,inviscid} + C_{D,i,viscous}`
 
+    The parasite drag here is that of the whole airplane: K (about 0.38) was fitted to DC-8 and DC-9 flight test data
+    with the airplane parasite drag and lumps the lift-dependent viscous drag of every component [1].
+
     The effective Oswald efficiency factor is back-calculated as:
 
     :math:`e_{osw} = \\frac{C_L^2}{\\pi AR \\cdot C_{D,i,total}}`
@@ -133,8 +131,6 @@ def induced_drag(state,settings,geometry):
     aero          = state.conditions.aerodynamics.coefficients
     CL            = aero.lift.total
     CDi           = aero.drag.induced.inviscid
-
-    wing_viscous_induced_drags = Data()
 
     # If the oswald efficiency factor is not specified  
     if e_osw == None:
@@ -171,10 +167,10 @@ def induced_drag(state,settings,geometry):
         # Calculate the induced drag       
         total_induced_drag = CL **2 / (np.pi*AR*e_osw)
         total_viscous_induced_drag = total_induced_drag - CDi
+        e_osw                      = e_osw * np.ones_like(CL)
         
     aero.drag.induced.total                    = total_induced_drag
     aero.drag.induced.viscous                  = total_viscous_induced_drag 
     aero.drag.induced.oswald_efficiency_factor = e_osw
-    aero.drag.induced.viscous_wings_drag       = wing_viscous_induced_drags 
     
     return 

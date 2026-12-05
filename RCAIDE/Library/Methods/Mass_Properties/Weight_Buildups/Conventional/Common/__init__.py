@@ -21,3 +21,6 @@ RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.BWB
 # ----------------------------------------------------------------------------------------------------------------------
 from .compute_payload_weight import compute_payload_weight
 from .assign_operational_items import assign_operational_items
+from .compute_control_surface_area import compute_control_surface_area
+from .assign_fuel_system_weight import assign_fuel_system_weight
+from .check_cabin_layout import check_cabin_layout

@@ -20,6 +20,7 @@ import numpy as np
 def compute_operating_empty_weight(vehicle, settings=None):
     """
     """
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     Wings = RCAIDE.Library.Components.Wings  
 
     ##-------------------------------------------------------------------------------             
@@ -70,27 +71,19 @@ def compute_operating_empty_weight(vehicle, settings=None):
     number_of_tanks                    = 0
     W_energy_network_cumulative        = 0 
 
-    for network in vehicle.networks: 
-        W_energy_network_total   = 0 
-        # Fuel-Powered Propulsors  
-   
-        W_propulsion                        = Raymer.compute_propulsion_system_weight(vehicle, network, settings) 
-        W_energy_network_total              += W_propulsion.W_prop 
-        W_energy_network.W_engine           += W_propulsion.W_engine
-        W_energy_network.W_thrust_reverser  += W_propulsion.W_thrust_reverser
-        W_energy_network.W_engine_controls  += W_propulsion.W_engine_controls
-        W_energy_network.W_starter          += W_propulsion.W_starter
-        W_energy_network.W_fuel_system      += W_propulsion.W_fuel_system 
-        W_energy_network.W_nacelle          += W_propulsion.W_nacelle    
-        number_of_engines                   += W_propulsion.number_of_engines
-        number_of_tanks                     += W_propulsion.number_of_fuel_tanks 
-
-        for propulsor in network.propulsors:
-            propulsor.mass_properties.mass = (W_propulsion.W_engine + W_propulsion.W_thrust_reverser + W_propulsion.W_starter \
-                                            + W_propulsion.W_engine_controls) / W_propulsion.number_of_engines
-            propulsor.nacelle.mass_properties.mass = W_propulsion.W_nacelle / W_propulsion.number_of_engines
-
-    W_energy_network_cumulative += W_energy_network_total
+    # propulsion of the whole vehicle, computed once over every network; each estimated propulsor gets its own
+    # engine group as its mass and every nacelle its share
+    W_propulsion                         = Raymer.compute_propulsion_system_weight(vehicle, settings)
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_fuel_system_weight(vehicle, W_propulsion.W_fuel_system)
+    W_energy_network.W_engine            = W_propulsion.W_engine
+    W_energy_network.W_thrust_reverser   = W_propulsion.W_thrust_reverser
+    W_energy_network.W_engine_controls   = W_propulsion.W_engine_controls
+    W_energy_network.W_starter           = W_propulsion.W_starter
+    W_energy_network.W_fuel_system       = W_propulsion.W_fuel_system
+    W_energy_network.W_nacelle           = W_propulsion.W_nacelle
+    number_of_engines                    = W_propulsion.number_of_engines
+    number_of_tanks                      = W_propulsion.number_of_fuel_tanks
+    W_energy_network_cumulative          = W_propulsion.W_prop
     
     ##-------------------------------------------------------------------------------                 
     # Pod Weight Weight 
@@ -119,9 +112,12 @@ def compute_operating_empty_weight(vehicle, settings=None):
     
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing) or isinstance(wing, Wings.Blended_Wing_Body):  
-            W_wing = Raymer.compute_main_wing_weight(vehicle, wing, settings) 
+            if vehicle.systems.accessories == "sst":   # thin low aspect ratio wing of a supersonic transport
+                W_wing = RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transport.Common.compute_supersonic_wing_weight(vehicle, wing, num_main_wings)
+            else:
+                W_wing = Raymer.compute_main_wing_weight(vehicle, wing, settings) 
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):
