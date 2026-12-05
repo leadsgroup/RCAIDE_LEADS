@@ -65,6 +65,16 @@ class Cryogenic_Tank(Non_Integral_Tank):
     heater_heat_leak_power_ratio : float
         Heater power cap as a multiple of the design heat leak, used when neither ``Heater.design_power`` nor a
         propulsor takeoff chemical power is available (default: 10, assumption).
+    ullage_interface_convection_coefficient : float
+        Coefficient C of the natural-convection correlation alpha = C (k/L) (Gr Pr)^(1/4) from the ullage to the
+        liquid-vapor interface (default: 0.27, Ring as used by Adler & Martins 2025, Eq. 26).
+    liquid_interface_convection_coefficient : float
+        The same coefficient from the bulk liquid to the interface (default: 0.27, Adler & Martins 2025, Eq. 29).
+    mixer_power : float
+        Power of a liquid mixer run while the aircraft is stationary [W] (default: 0, no mixer). It keeps the liquid
+        mixed, so the tank behaves homogeneously as the two-node model does, and all of it dissipates into the liquid
+        (Lin, Van Dresar and Hasan 2004, Eq. 7). Reported as an electrical load in ``mixer_power`` of the tank
+        conditions.
     heater_direct_boiloff_fraction : float
         Fraction of heater power that boils liquid directly; the rest warms the liquid (default: 0.1).
         This is eta_h of Adler & Martins (2025), Eqs. 13, 17 and 24, tuned on LH2 ground tests (Sec. IV.B).
@@ -104,6 +114,9 @@ class Cryogenic_Tank(Non_Integral_Tank):
         self.safety_factor                  = 1.6
         self.boil_off_model                 = 'quasi_steady'
         self.heater_direct_boiloff_fraction = 0.1
+        self.ullage_interface_convection_coefficient = 0.27
+        self.liquid_interface_convection_coefficient = 0.27
+        self.mixer_power                    = 0.0
         self.heater_power_margin            = 1.5
         self.heater_heat_leak_power_ratio   = 10.0
         self.insulation_heat_leak_margin    = 1.5

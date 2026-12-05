@@ -143,6 +143,7 @@ modules = [
     'Validation/aerodynamic_and_stability/test_CRM_aerodynamics.py',
     'Validation/aerodynamic_and_stability/test_navion_stability.py',
     'Validation/aircraft_performance/test_Boeing_787_payload_range.py',
+    'Validation/powertrain/test_cryogenic_tank_self_pressurization.py',
 ]
 
 def run_module_test(module_path):

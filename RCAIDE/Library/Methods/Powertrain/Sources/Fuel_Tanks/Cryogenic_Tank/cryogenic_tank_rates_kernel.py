@@ -16,15 +16,17 @@ except ImportError:  # pragma: no cover -- numba is optional: without it the ker
 
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak import (
     CYLINDER, CUBOID, brent_heat_leak, heat_balance_residual)
+from RCAIDE.Library.Attributes.Propellants.vapor_table_interpolator import vapor_table_arrays
 
 # Column order of the property arrays built by cryogenic_tank_rates_tables
 LIQUID_COLUMNS = ("Density (kg/m3)", "Cp (J/g*K)", "Viscosity (Pa*s)", "Therm. Cond. (W/m*K)", "Enthalpy (kJ/kg)",
                   "Internal Energy (kJ/kg)", "Pressure (MPa)")
-VAPOR_COLUMNS  = ("Density (kg/m3)", "Cp (J/g*K)", "Cv (J/g*K)", "Viscosity (Pa*s)", "Therm. Cond. (W/m*K)",
-                  "Enthalpy (kJ/kg)", "Internal Energy (kJ/kg)", "Pressure (MPa)")
+VAPOR_COLUMNS  = ("Compressibility", "Cp (J/g*K)", "Cv (J/g*K)", "Viscosity (Pa*s)", "Therm. Cond. (W/m*K)",
+                  "Enthalpy (kJ/kg)", "Internal Energy (kJ/kg)")
 # Order of the diagnostics returned by cryogenic_tank_rates (as tank_state_rates' diagnostics dict)
 DIAGNOSTICS    = ("P", "m_dot_vent", "m_dot_bo_final", "heater_power", "m_dot_l_engine", "Q_e_l", "Q_e_g", "V_l", "V_g",
-                  "T_out_of_range", "m_l_thermal_floored", "m_dot_deficit", "m_dot_avail", "heater_saturated", "m_dot_return")
+                  "T_out_of_range", "m_l_thermal_floored", "m_dot_deficit", "m_dot_avail", "heater_saturated", "m_dot_return",
+                  "mixer_power")
 MPA            = 1e6
 EPS4           = 4 * np.finfo(float).eps
 DELTA_T        = 0.1  # K, interface temperature-difference smoothing (as Q_liq_to_int/Q_gas_to_int)
@@ -35,20 +37,18 @@ DELTA_T        = 0.1  # K, interface temperature-difference smoothing (as Q_liq_
 # ----------------------------------------------------------------------------------------------------------------------
 def cryogenic_tank_rates_tables(tank, R_specific, T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power):
     """
-    Packs everything cryogenic_tank_rates needs into plain arrays: the fuel's saturated property
-    tables (the same rows its interpolators use) and the tank's scalar parameters and geometry.
+    Packs everything cryogenic_tank_rates needs into plain arrays: the fuel's saturated liquid table and
+    real-gas vapor table (the same rows its interpolators use) and the tank's scalar parameters and geometry.
 
     Returns
     -------
-    (TL, LQ, TV, VQ, PS, TS, params, geometry)
+    (TL, LQ, TG, SG, RREF, VG, PS, TS, params, geometry)
     """
     fuel   = tank.fuel
     liquid = fuel.saturation_table('liquid')
-    vapor  = fuel.saturation_table('vapor')
     TL     = liquid["Temperature (K)"]
     LQ     = np.ascontiguousarray(np.vstack([liquid[name] for name in LIQUID_COLUMNS]))
-    TV     = vapor["Temperature (K)"]
-    VQ     = np.ascontiguousarray(np.vstack([vapor[name] for name in VAPOR_COLUMNS]))
+    TG, SG, RREF, VG = vapor_table_arrays(fuel.vapor_table(), VAPOR_COLUMNS)
     PS     = liquid["Pressure (MPa)"]
 
     s = tank.inner_structure
@@ -67,8 +67,9 @@ def cryogenic_tank_rates_tables(tank, R_specific, T_g_lo, T_g_hi, T_l_lo, T_l_hi
                        tank.pressure_regulation_time_constant, tank.design_pressure,
                        tank.heater_direct_boiloff_fraction, tank.minimum_operating_pressure,
                        tank.vent_time_constant if tank.vent_time_constant is not None else tank.pressure_regulation_time_constant,
-                       tank.surface_emissivity], dtype=float)
-    return TL, LQ, TV, VQ, PS, liquid["Temperature (K)"], params, geometry
+                       tank.surface_emissivity, tank.ullage_interface_convection_coefficient,
+                       tank.liquid_interface_convection_coefficient, tank.mixer_power], dtype=float)
+    return TL, LQ, TG, SG, RREF, VG, PS, liquid["Temperature (K)"], params, geometry
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -157,23 +158,41 @@ def environment_heat_leak(kind, t_ins, T_env, T_cold, k_mat, k_ins, k_air, nu, a
 
 
 @njit(cache=True)
-def interface_heat(T_bulk, T_int, A_int, L_int, rho, cp, mu, k):
+def interface_heat(T_bulk, T_int, A_int, L_int, rho, cp, mu, k, C):
     """Natural-convection heat from a bulk region to the interface (Q_liq_to_int / Q_gas_to_int)."""
     dT    = T_bulk - T_int
     GrPr  = (L_int**3 * rho**2 * 9.81 * (1.0 / T_bulk) * np.sqrt(dT**2 + DELTA_T**2) * cp) / (mu * k + 1e-12)
-    alpha = 0.27 * (k / L_int) * (GrPr**0.25)
+    alpha = C * (k / L_int) * (GrPr**0.25)
     return alpha * A_int * dT
 
 
 @njit(cache=True)
-def soft_temperature_barrier(T, T_lo, T_hi, eps):
-    above = -0.5 * ((T - T_hi) + np.sqrt((T - T_hi)**2 + eps**2))
-    below = 0.5 * ((T_lo - T) + np.sqrt((T_lo - T)**2 + eps**2))
-    return above + below
+def vapor_properties(T, rho, TG, SG, RREF, VG):
+    """Real-gas vapor properties at (T, rho), in VAPOR_COLUMNS order: the scalar form of the fuel's
+    vapor_table_set_interpolator (bilinear in temperature and density ratio, ratio clamped to the table)."""
+    s = min(max(rho / np.interp(T, TG, RREF), SG[0]), SG[-1])
+    i = min(max(np.searchsorted(TG, T, side='right') - 1, 0), len(TG) - 2)
+    j = min(max(np.searchsorted(SG, s, side='right') - 1, 0), len(SG) - 2)
+    a = (T - TG[i]) / (TG[i + 1] - TG[i])
+    b = (s - SG[j]) / (SG[j + 1] - SG[j])
+    values = np.empty(VG.shape[0])
+    for k in range(VG.shape[0]):
+        values[k] = ((1 - a) * (1 - b) * VG[k, i, j] + a * (1 - b) * VG[k, i + 1, j] +
+                     (1 - a) * b * VG[k, i, j + 1] + a * b * VG[k, i + 1, j + 1])
+    return values
 
 
 @njit(cache=True)
-def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geometry):
+def soft_temperature_barrier(T, T_lo, T_hi, eps):
+    """Restoring temperature excess outside [T_lo, T_hi]: exactly zero inside the range, quadratic over the first eps
+    of the excess and linear beyond it (continuous slope). A smooth form with a tail inside the range adds heat."""
+    above = np.minimum(np.maximum(T - T_hi, 0.0), eps)**2 / (2 * eps) + np.maximum(T - T_hi - eps, 0.0)
+    below = np.minimum(np.maximum(T_lo - T, 0.0), eps)**2 / (2 * eps) + np.maximum(T_lo - T - eps, 0.0)
+    return below - above
+
+
+@njit(cache=True)
+def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TG, SG, RREF, VG, PS, TS, params, geometry):
     """
     Integrator right-hand side of compute_cryogenic_tank_performance's 4-state tank model (the same
     equations as tank_state_rates, scalar and compiled). inputs rows: chemical power, T_env, nu_air,
@@ -193,6 +212,7 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geom
     Pr_air         = np.interp(t_i, t, inputs[3])
     k_air          = np.interp(t_i, t, inputs[4])
     m_dot_refuel   = np.interp(t_i, t, inputs[5])
+    stationary     = np.interp(t_i, t, inputs[6])
 
     kind, n_sides, gross_volume, R_specific, LHV = int(params[0]), params[1], params[2], params[3], params[4]
     T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi   = params[5], params[6], params[7], params[8], params[9], params[10]
@@ -223,8 +243,17 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geom
 
     m_dot_l_engine = chemical_power / LHV
 
-    Z         = np.interp(T_g_c, TV, VQ[7]) * MPA / (np.interp(T_g_c, TV, VQ[0]) * R_specific * T_g_c)
-    P         = Z * (m_g_c / V_g_c) * R_specific * T_g_c
+    # Ullage pressure and properties from the real-gas vapor table at the ullage temperature and density
+    rho_g     = m_g_c / V_g_c
+    vapor     = vapor_properties(T_g_c, rho_g, TG, SG, RREF, VG)
+    Z         = vapor[0]
+    cp_g      = vapor[1] * 1000.0
+    cv_g      = vapor[2] * 1000.0
+    mu_g      = vapor[3]
+    k_g       = vapor[4]
+    h_g       = vapor[5] * 1000.0
+    u_g       = vapor[6] * 1000.0
+    P         = Z * rho_g * R_specific * T_g_c
     P_clamped = min(max(P / MPA, P_lo), P_hi)
     T_int     = np.interp(P_clamped, PS, TS)
 
@@ -245,16 +274,8 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geom
         A_wet_frac = min(max(h / H_in, 0.0), 1.0)
     A_int = A_int * n_sides
 
-    rho_g = np.interp(T_g_c, TV, VQ[0])
-    cp_g  = np.interp(T_g_c, TV, VQ[1]) * 1000.0
-    cv_g  = np.interp(T_g_c, TV, VQ[2]) * 1000.0
-    mu_g  = np.interp(T_g_c, TV, VQ[3])
-    k_g   = np.interp(T_g_c, TV, VQ[4])
-    h_g   = np.interp(T_g_c, TV, VQ[5]) * 1000.0
-    u_g   = np.interp(T_g_c, TV, VQ[6]) * 1000.0
-
-    Q_l_i = interface_heat(T_l_c, T_int, A_int, L_int, rho_l, cp_liq, mu_liq, k_liq)
-    Q_g_i = interface_heat(T_g_c, T_int, A_int, L_int, rho_g, cp_g, mu_g, k_g)
+    Q_l_i = interface_heat(T_l_c, T_int, A_int, L_int, rho_l, cp_liq, mu_liq, k_liq, params[23])
+    Q_g_i = interface_heat(T_g_c, T_int, A_int, L_int, rho_g, cp_g, mu_g, k_g, params[22])
 
     alpha_air = nu_air / Pr_air
     Q_env_liq, status = environment_heat_leak(kind, t_ins, T_env, T_l_c, k_mat, k_ins, k_air, nu_air, alpha_air, Pr_air, emissivity, geometry)
@@ -265,6 +286,9 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geom
         return rates, diagnostics, status
     Q_e_l = n_sides * Q_env_liq * A_wet_frac
     Q_e_g = n_sides * Q_env_gas * (1 - A_wet_frac)
+
+    # A mixer run while stationary dissipates its power into the liquid
+    mixer_power = stationary * params[24]
 
     m_dot_bo    = (Q_l_i + Q_g_i) / (h_g - h_l)
     m_l_floor   = 1e-3 * m_full
@@ -302,7 +326,7 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geom
     m_l_thermal = max(m_l_c, m_l_floor)
     A_thermal   = m_l_thermal * cp_liq
     B_coupling  = P * m_l_c / rho_l**2 * drho_l_dT_l
-    RHS0        = -Q_l_i + Q_e_l + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
+    RHS0        = -Q_l_i + Q_e_l + mixer_power + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
     dT_l        = RHS0 / (A_thermal - B_coupling)
     dV_l        = dm_l / rho_l - (m_l_c / rho_l**2) * drho_l_dT_l * dT_l
     dV_g        = -dV_l
@@ -348,6 +372,7 @@ def cryogenic_tank_rates(t_i, y, t, inputs, TL, LQ, TV, VQ, PS, TS, params, geom
     diagnostics[12] = m_dot_avail
     diagnostics[13] = 1.0 if heater_power_uncapped > max_heater_power else 0.0
     diagnostics[14] = m_dot_return
+    diagnostics[15] = mixer_power
     return rates, diagnostics, 0
 
 
