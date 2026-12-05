@@ -27,6 +27,7 @@ modules = [
     'Verification/network_turbofan/test_turbofan_matching_floor.py',
     'Verification/network_turbojet/test_turbojet_matching_floor.py',
     'Verification/network_turbofan/test_turbofan_offtake.py',
+    'Verification/network_turbofan/test_turbofan_nozzle_sizing.py',
     'Verification/powertrain/test_compute_battery_properties.py',
     'Verification/powertrain/test_battery_segment_continuity.py',
     'Verification/powertrain/test_battery_recharge_segment.py',

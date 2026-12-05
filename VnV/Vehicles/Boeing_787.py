@@ -739,7 +739,6 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     core_nozzle.tag                                = 'core nozzle'
     core_nozzle.polytropic_efficiency              = 0.98                     
     core_nozzle.pressure_ratio                     = 0.995
-    core_nozzle.diameter                           = 1.5  # may be incorrect 
     turbofan1.core_nozzle                          = core_nozzle
         
     # fan nozzle             
@@ -747,7 +746,6 @@ def vehicle_setup(vehicle_name = 'Boeing_787-8') :
     fan_nozzle.tag                                 = 'fan nozzle'
     fan_nozzle.polytropic_efficiency               = 0.98                     # CHECKED Ref. [2] Page 9
     fan_nozzle.pressure_ratio                      = 0.995 
-    fan_nozzle.diameter                            = 2.822 # may be incorrect         
     turbofan1.fan_nozzle                           = fan_nozzle
     
     # design turbofan
