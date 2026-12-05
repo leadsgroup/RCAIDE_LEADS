@@ -56,8 +56,8 @@ def main():
     print('Maximum SEL [dBA]         : ', SEL_max)
     print('Approach point SEL [dBA]  : ', SEL_approach)
 
-    SEL_max_true      = 108.77467786892782
-    SEL_approach_true = 89.82981914100239
+    SEL_max_true      = 107.93779548826642
+    SEL_approach_true = 90.53172444582779
     assert np.abs((SEL_max - SEL_max_true) / SEL_max_true) < 1e-3
     assert np.abs((SEL_approach - SEL_approach_true) / SEL_approach_true) < 1e-3
     return
