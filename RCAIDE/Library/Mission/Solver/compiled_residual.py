@@ -309,8 +309,9 @@ def signature_difference(segment, other, limit=5):
 # fallback deck of a gas turbine (the JAX matching returns NaN at a point NumPy would route to it)
 NUMPY_ONLY = ('idle_fallback',)
 
-# a record of what an analysis was built from, which decides whether it is rebuilt: never read by the residual
-NOT_INPUTS = ('surrogate_inputs',)
+# a record of what an analysis was built from, which decides whether it is rebuilt, and the last NumPy solve a
+# cryogenic tank keeps: never read by the residual
+NOT_INPUTS = ('surrogate_inputs', 'boil_off_solve_cache')
 
 # the energy topology of the segment before is not its end state: it holds the network's components, which the segment
 # reads through its own topology. Walked, the trace would credit the components to the segment before.

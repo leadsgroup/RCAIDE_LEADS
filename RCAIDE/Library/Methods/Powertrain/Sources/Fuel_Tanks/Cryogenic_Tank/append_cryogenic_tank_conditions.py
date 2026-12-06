@@ -81,6 +81,7 @@ def append_cryogenic_tank_conditions(tank, segment):
     tank_conditions.mixer_power                 = 0 * ones_row(1)
 
     tank_conditions.refuel_target_mass      = np.nan * ones_row(1)
+    tank_conditions.boil_off_solve_cache    = None
 
     segment.state.conditions.weights.components.mass[tank.fuel.tag] = m_l_0 * ones_row(1)
 
