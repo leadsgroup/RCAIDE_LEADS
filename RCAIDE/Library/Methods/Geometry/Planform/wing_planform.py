@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE 
 from RCAIDE.Framework.Core import array_namespace
-from RCAIDE.Library.Methods.Geometry.Planform.convert_sweep import convert_sweep_segments, convert_sweep 
+from RCAIDE.Library.Methods.Geometry.Planform.convert_sweep import convert_sweep_segments
 from RCAIDE.Library.Methods.Geometry.Airfoil                import  compute_naca_4series, import_airfoil_geometry
 from RCAIDE.Library.Methods.Geometry.Planform.compute_segment_centroid import compute_segment_centroid
 
@@ -330,7 +330,10 @@ def set_root_and_tip_segments(wing):
     first_pass = len(wing.segments) < 2
     if first_pass:
         if wing.sweeps.leading_edge != None:
-            wing.sweeps.quarter_chord = convert_sweep(wing,old_ref_chord_fraction = 0.0,new_ref_chord_fraction = 0.25)
+            # a one-sided wing (a vertical tail) has the sweep offsets of a mirrored wing of twice its aspect ratio
+            mirrored_ar = ar * (2 - wing.xz_plane_symmetric)
+            xp          = array_namespace(wing.sweeps.leading_edge, mirrored_ar, taper)
+            wing.sweeps.quarter_chord = xp.arctan(xp.tan(wing.sweeps.leading_edge) - 4*0.25*(1-taper)/(mirrored_ar*(1+taper)))
 
         segment     = RCAIDE.Library.Components.Wings.Segments.Segment()
         segment.tag = 'root'
