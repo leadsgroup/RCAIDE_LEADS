@@ -119,6 +119,7 @@ modules = [
     'Verification/solver_numerics/test_quadrature_weights.py',
     'Verification/solver_numerics/test_soft_max_power.py',
     'Verification/solver_numerics/test_segment_layout.py',
+    'Verification/solver_numerics/test_compiled_jacobian_fallback.py',
     'Verification/derivatives/test_derivative_check.py',
     'Verification/derivatives/test_compiled_signature.py',
     'Verification/derivatives/test_core_functions_jax.py',

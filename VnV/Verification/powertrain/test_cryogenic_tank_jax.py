@@ -32,6 +32,7 @@ def main():
 
     check_stored_values()
     check_values_and_derivatives()
+    check_unevaluated_demand()
     print('test_cryogenic_tank_jax passed')
     return
 
@@ -60,6 +61,19 @@ def check_values_and_derivatives():
     print(f'  NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
           f'central differences {report.jvp_error:.1e} (by direction and step: {report.jvp_errors})')
     assert report.passed, report
+    return
+
+def check_unevaluated_demand():
+    # a fuel demand JAX could not evaluate (NaN at one control point) gives NaN tank outputs, as any JAX function does,
+    # so the mission solver can see the Jacobian is not finite; the tank solve is not attempted and does not raise
+    import jax.numpy as jnp
+    chemical_power, air_temperature, liquid_temperature, gross_volume = base_inputs()
+    chemical_power    = chemical_power.copy()
+    chemical_power[0] = np.nan
+    values = np.asarray(tank_outputs(jnp.asarray(chemical_power), jnp.asarray(air_temperature), jnp.asarray(liquid_temperature),
+                                     jnp.asarray(gross_volume)))
+    assert np.all(np.isnan(values)), 'tank outputs on JAX are not NaN for a demand that is NaN'
+    print('  a NaN fuel demand on JAX gives NaN tank outputs')
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

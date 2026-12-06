@@ -19,6 +19,7 @@ import scipy
 import scipy.optimize
 import numpy as np
 import sys
+import warnings
 import os
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -149,7 +150,8 @@ def converge(segment):
             # finite differences of scaled_iterate by default, or the segment's compiled Jacobian
             scaled_jacobian = None
             if numerics.mission_solver.jacobian == "compiled":
-                scaled_jacobian = compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale)
+                scaled_jacobian = compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale,
+                                                                scaled_iterate, numerics.mission_solver.step_size)
             elif numerics.mission_solver.jacobian != "finite_difference":
                 raise ValueError(f"Unsupported mission_solver.jacobian '{numerics.mission_solver.jacobian}'. Supported "
                                  f"values are 'finite_difference', 'compiled'.")
@@ -277,16 +279,22 @@ def unknown_bounds(segment):
     return lower, upper
 
 
-def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale):
+def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale, scaled_iterate, step_size):
     """
     The Jacobian of the scaled residual for fsolve, from the segment's compiled residual (compile_segment): exact
     derivatives in place of one residual evaluation per unknown. The first segment of each structure compiles it;
     later segments and later designs with the same structure reuse it.
 
+    At an iterate where the compiled Jacobian is not finite (a point only NumPy can evaluate, such as a turbofan point
+    routed to its idle fallback deck), the Jacobian at that iterate is taken by forward differences of scaled_iterate,
+    as fsolve takes it on the finite-difference path, and a warning names the segment.
+
     Inputs:
        unknowns                         unknowns at the start of the solve
        segment, layout                  segment and its layout, as for iterate_root_finder
        unknown_scale, residual_scale    scales of the solve
+       scaled_iterate(x_scaled)         the scaled residual fsolve solves
+       step_size                        fsolve's epsfcn: relative step of the forward differences
 
     Outputs:
        scaled_jacobian(x_scaled)        d(residual / residual_scale) / d(x_scaled), shape (residuals, unknowns)
@@ -308,8 +316,29 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
     def scaled_jacobian(x_scaled):
         x        = x_scaled * unknown_scale
         jacobian = np.asarray(compiled.jacobian(reflect_into_bounds(x, lower, upper), inputs))
-        return jacobian * (reflection_slope(x, lower, upper) * unknown_scale)[None, :] / residual_scale[:, None]
+        scaled   = jacobian * (reflection_slope(x, lower, upper) * unknown_scale)[None, :] / residual_scale[:, None]
+        if np.all(np.isfinite(scaled)):
+            return scaled
+        warnings.warn(f"{segment.tag}: the compiled Jacobian is not finite at this iterate; forward differences are used")
+        return forward_difference_jacobian(scaled_iterate, x_scaled, step_size)
     return scaled_jacobian
+
+
+def forward_difference_jacobian(function, x, step_size):
+    """
+    Forward differences of function at x with MINPACK's step (the step fsolve takes without a Jacobian):
+    sqrt(max(step_size, machine epsilon)) times |x_j|, or that root itself where x_j is zero.
+    """
+    relative = np.sqrt(max(step_size if step_size is not None else 0., np.finfo(float).eps))
+    value    = np.asarray(function(x))
+    jacobian = np.empty((value.size, x.size))
+    for j in range(x.size):
+        step         = relative * abs(x[j]) if x[j] != 0. else relative
+        shifted      = x.copy()
+        shifted[j]  += step
+        jacobian[:, j] = (np.asarray(function(shifted)) - value) / step
+    function(x)   # leaves the segment at x
+    return jacobian
 
 
 def compiled_optimizer_derivatives(segment, problem):

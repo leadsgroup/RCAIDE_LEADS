@@ -336,6 +336,11 @@ def solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivat
 
     def solve_numpy(*values, rtol=rtol, atol=atol):
         values = [np.asarray(value, dtype=float) for value in values]
+        # a fuel demand the propulsors could not evaluate (NaN on JAX where NumPy uses an idle fallback deck) has no
+        # tank solve: the outputs are NaN, as every other JAX function's are
+        chemical_power = values[1]
+        if not np.all(np.isfinite(chemical_power)):
+            return np.full(shape.shape, np.nan)
         saved  = [container[key] for container, key in leaves]
         try:
             for (container, key), value in zip(leaves, values[n_drivers:]):
