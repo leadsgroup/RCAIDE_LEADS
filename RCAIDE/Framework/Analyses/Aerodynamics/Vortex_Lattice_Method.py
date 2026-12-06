@@ -157,7 +157,7 @@ class Vortex_Lattice_Method(Aerodynamics):
         self.process.compute                                        = compute
         
 
-    def initialize(self, vehicle): 
+    def initialize(self, vehicle, aerostructural_analyses = None): 
          
         # clean-wing mesh, one case: the geometry the surrogates are trained on and the wing-on-rotor coupling uses
         clean_wing_vehicle = deepcopy(vehicle)
@@ -176,14 +176,17 @@ class Vortex_Lattice_Method(Aerodynamics):
                     self.training = pickle.load(file) 
                 print("\n Aerodynamic training data loaded. Delete the file and rerun to regenerate.")
             else:
-                print("\n Creating aerodynamic surrogate ...")
-                train_VLM_surrogates(self, vehicle)
+                if aerostructural_analyses is not None:
+                    print("\n Creating aerodynamic and aerostructural surrogates ...")
+                else:
+                    print("\n Creating aerodynamic surrogate ...")
+                train_VLM_surrogates(self, vehicle,aerostructural_analyses)
     
                 if self.settings.store_training_data:
                     with open(self.filename, 'wb') as file:
                         pickle.dump(self.training, file) 
 
-            build_VLM_surrogates(self, vehicle)        
+            build_VLM_surrogates(self, vehicle,aerostructural_analyses)        
             self.training_vehicle = vehicle
     
         # build the evaluation process

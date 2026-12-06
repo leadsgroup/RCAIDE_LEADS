@@ -16,7 +16,8 @@ RCAIDE.Framework.Analyses
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 
-from . import Aerodynamics 
+from . import Aerodynamics
+from . import Aerostructures
 from . import Emissions 
 from . import Gas_Dynamics
 from . import Geodesics
@@ -27,6 +28,7 @@ from . import Performance
 from . import Powertrain
 from . import Stability
 from . import Utilities
+
 
 from .skip import skip
 

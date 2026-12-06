@@ -114,6 +114,16 @@ class Segment(Component):
         self.structural.rib                            = False   
         self.structural.front_spar_percent_chord       = 0.1  
         self.structural.rear_spar_percent_chord        = 0.6  
+        self.structural.top_skin_thickness             = None
+        self.structural.bottom_skin_thickness          = None
+        self.structural.top_stringer_smeared_thickness    = None
+        self.structural.bottom_stringer_smeared_thickness = None
+        self.structural.front_spar_web_thickness       = None
+        self.structural.rear_spar_web_thickness        = None
+        self.structural.rib_spacing                    = 0.6
+        self.structural.rib_thickness                  = 0.004  
+
+
         self.airfoil                                   = None
         
         
