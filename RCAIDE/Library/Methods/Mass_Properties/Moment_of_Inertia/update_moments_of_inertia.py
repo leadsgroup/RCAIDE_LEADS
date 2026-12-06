@@ -5,6 +5,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports     
 import RCAIDE
+from RCAIDE.Framework.Core import array_namespace, set_at
+
 # package imports
 import numpy   as np 
 
@@ -67,81 +69,53 @@ def update_moments_of_inertia(state,vehicle):
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank): 
                 update_fuel_tank_moment_of_inertia(source,state) 
             
-    # --------------------------------------------------------------------------     
-    # update aircraft MOI
     # --------------------------------------------------------------------------
-    MOI_Ixx   = np.zeros((N,1))
-    MOI_Ixy   = np.zeros((N,1))
-    MOI_Ixz   = np.zeros((N,1))
-    MOI_Iyx   = np.zeros((N,1))
-    MOI_Iyy   = np.zeros((N,1))
-    MOI_Iyz   = np.zeros((N,1))
-    MOI_Izx   = np.zeros((N,1))
-    MOI_Izy   = np.zeros((N,1))
-    MOI_Izz   = np.zeros((N,1))
-    for item in conditions.weights.components.moments_of_inertia_Ixx.keys():
-        MOI_Ixx  += conditions.weights.components.moments_of_inertia_Ixx[item]
-        MOI_Ixy  += conditions.weights.components.moments_of_inertia_Ixy[item]
-        MOI_Ixz  += conditions.weights.components.moments_of_inertia_Ixz[item]
-        MOI_Iyx  += conditions.weights.components.moments_of_inertia_Iyx[item]
-        MOI_Iyy  += conditions.weights.components.moments_of_inertia_Iyy[item]
-        MOI_Iyz  += conditions.weights.components.moments_of_inertia_Iyz[item]
-        MOI_Izx  += conditions.weights.components.moments_of_inertia_Izx[item]
-        MOI_Izy  += conditions.weights.components.moments_of_inertia_Izy[item]
-        MOI_Izz  += conditions.weights.components.moments_of_inertia_Izz[item]
-         
-    conditions.weights.vehicle.moments_of_inertia_Ixx  = MOI_Ixx 
-    conditions.weights.vehicle.moments_of_inertia_Ixy  = MOI_Ixy 
-    conditions.weights.vehicle.moments_of_inertia_Ixz  = MOI_Ixz 
-    conditions.weights.vehicle.moments_of_inertia_Iyx  = MOI_Iyx 
-    conditions.weights.vehicle.moments_of_inertia_Iyy  = MOI_Iyy 
-    conditions.weights.vehicle.moments_of_inertia_Iyz  = MOI_Iyz 
-    conditions.weights.vehicle.moments_of_inertia_Izx  = MOI_Izx 
-    conditions.weights.vehicle.moments_of_inertia_Izy  = MOI_Izy 
-    conditions.weights.vehicle.moments_of_inertia_Izz  = MOI_Izz 
-    
-    return 
-     
-def update_fuel_tank_moment_of_inertia(fuel_tank,state): 
+    # update aircraft MOI: the sum over the components, written out of place so it also runs on JAX
+    # --------------------------------------------------------------------------
+    names = ('moments_of_inertia_Ixx', 'moments_of_inertia_Ixy', 'moments_of_inertia_Ixz', 'moments_of_inertia_Iyx', 'moments_of_inertia_Iyy',
+                 'moments_of_inertia_Iyz', 'moments_of_inertia_Izx', 'moments_of_inertia_Izy', 'moments_of_inertia_Izz')
+    for name in names:
+        total = np.zeros((N,1))
+        for item in conditions.weights.components[name].keys():
+            total = total + conditions.weights.components[name][item]
+        conditions.weights.vehicle[name] = total
+    return
+
+
+def update_fuel_tank_moment_of_inertia(fuel_tank,state):
     conditions        = state.conditions
-    N                 = state.numerics.number_of_control_points
-    center_of_gravity = conditions.weights.vehicle.global_center_of_gravity   
+    center_of_gravity = conditions.weights.vehicle.global_center_of_gravity
     fuel_tag          = fuel_tank.fuel.tag
-    
-    # mass of fuel 
+
+    # mass of fuel
     M_fuel            = conditions.weights.components.mass[fuel_tag]
-    
-    # local non-dimensional tensor 
-    MOI_fuel_non_dim  = fuel_tank.fuel.mass_properties.moments_of_inertia.non_dimensional_tensor
-    
-    # local dimensional tensor 
-    I_fuel_local      = M_fuel[:,:, None]  * np.array(MOI_fuel_non_dim)[None,:,:]
-    
-    # moment arm 
+    xp                = array_namespace(M_fuel, center_of_gravity)
+
+    # local dimensional tensor from the non-dimensional one
+    MOI_fuel_non_dim  = xp.asarray(fuel_tank.fuel.mass_properties.moments_of_inertia.non_dimensional_tensor)
+    I_fuel_local      = M_fuel[:,:, None]  * MOI_fuel_non_dim[None,:,:]
+
+    # moment arm
     if fuel_tag in conditions.weights.components.global_center_of_gravity:
         fuel_CG = conditions.weights.components.global_center_of_gravity[fuel_tag]
     else:
-        fuel_CG = np.array(fuel_tank.fuel.mass_properties.center_of_gravity) + np.array(fuel_tank.fuel.origin)
-    s       = np.array(center_of_gravity) - fuel_CG
-    term_1  = np.repeat(np.repeat(np.vecdot(s, s)[:,None, None],3, axis=2), 3, axis=1)
-    term_2 = np.repeat(np.array(np.identity(3))[None,:,:],N, axis=0)
-    term_3  = np.multiply.outer(s, s)[:, :, 0, :]
-    
-    # parallel axis moment 
-    I_fuel_par        = M_fuel[:,:, None] *  (term_1* term_2 - term_3 )     
-    
-    # total moment of inertia 
-    I_fuel            = I_fuel_local  + I_fuel_par     
-    
-    # update data structures  
-    conditions.weights.components.moments_of_inertia_Ixx[fuel_tag][:,0] = I_fuel[:,0,0]
-    conditions.weights.components.moments_of_inertia_Ixy[fuel_tag][:,0] = I_fuel[:,0,1]
-    conditions.weights.components.moments_of_inertia_Ixz[fuel_tag][:,0] = I_fuel[:,0,2]
-    conditions.weights.components.moments_of_inertia_Iyx[fuel_tag][:,0] = I_fuel[:,1,0]
-    conditions.weights.components.moments_of_inertia_Iyy[fuel_tag][:,0] = I_fuel[:,1,1]
-    conditions.weights.components.moments_of_inertia_Iyz[fuel_tag][:,0] = I_fuel[:,1,2]
-    conditions.weights.components.moments_of_inertia_Izx[fuel_tag][:,0] = I_fuel[:,2,0]
-    conditions.weights.components.moments_of_inertia_Izy[fuel_tag][:,0] = I_fuel[:,2,1]
-    conditions.weights.components.moments_of_inertia_Izz[fuel_tag][:,0] = I_fuel[:,2,2]
-    
-    return 
+        fuel_CG = xp.asarray(fuel_tank.fuel.mass_properties.center_of_gravity) + xp.asarray(fuel_tank.fuel.origin)
+    s       = center_of_gravity - fuel_CG
+    term_1  = xp.sum(s * s, axis=1)[:,None, None] * xp.ones((1,3,3))
+    term_2  = xp.eye(3)[None,:,:]
+    term_3  = s[:, :, None] * s[0][None, None, :]
+
+    # parallel axis moment
+    I_fuel_par        = M_fuel[:,:, None] *  (term_1* term_2 - term_3 )
+
+    # total moment of inertia
+    I_fuel            = I_fuel_local  + I_fuel_par
+
+    # update data structures
+    # the nine entries of the tensor, row by row
+    names = ('moments_of_inertia_Ixx', 'moments_of_inertia_Ixy', 'moments_of_inertia_Ixz', 'moments_of_inertia_Iyx', 'moments_of_inertia_Iyy',
+                 'moments_of_inertia_Iyz', 'moments_of_inertia_Izx', 'moments_of_inertia_Izy', 'moments_of_inertia_Izz')
+    for k, name in enumerate(names):
+        entry = conditions.weights.components[name]
+        entry[fuel_tag] = set_at(entry[fuel_tag], np.s_[:,0], I_fuel[:,k // 3,k % 3])
+    return
