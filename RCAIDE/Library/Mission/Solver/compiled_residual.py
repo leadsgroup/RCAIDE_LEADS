@@ -12,6 +12,7 @@ import numpy as np
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Utilities.Linear_Interpolator import Linear_Interpolator
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
+from RCAIDE.Framework.Analyses.Analysis import Analysis
 
 # compiled residuals by segment signature, shared by every segment with the same structure
 COMPILED_SEGMENTS = {}
@@ -311,7 +312,7 @@ NUMPY_ONLY = ('idle_fallback',)
 
 # a record of what an analysis was built from, which decides whether it is rebuilt, and the last NumPy solve a
 # cryogenic tank keeps: never read by the residual
-NOT_INPUTS = ('surrogate_inputs', 'boil_off_solve_cache')
+NOT_INPUTS = ('surrogate_inputs', 'reuse_training_data', 'boil_off_solve_cache')
 
 # the energy topology of the segment before is not its end state: it holds the network's components, which the segment
 # reads through its own topology. Walked, the trace would credit the components to the segment before.
@@ -334,8 +335,11 @@ def collect_inputs(item, path, references, static, seen, skip=()):
             collect_value(item.axes, i, item.axes[i], 'item', f"{path}.axes[{i}]", references, static, seen)
         collect_value(item, 'values', item.values, 'attribute', f"{path}.values", references, static, seen)
     elif isinstance(item, dict):
+        # an analysis's own tag is a label no residual reads: two designs whose analyses are named differently share
+        # one compiled residual
+        label = ('tag',) if isinstance(item, Analysis) else ()
         for key, value in dict.items(item):
-            if key not in skip and key not in NUMPY_ONLY and key not in NOT_INPUTS and not (path == 'state' and str(key).startswith('number_of_')):
+            if key not in skip and key not in label and key not in NUMPY_ONLY and key not in NOT_INPUTS and not (path == 'state' and str(key).startswith('number_of_')):
                 collect_value(item, key, value, 'item', f"{path}.{key}", references, static, seen)
         # object attributes of a Data (the conditions size, a vehicle's maps to its own containers), walked after its
         # items so a container held both ways is walked once; not the binding to the preallocated layout
