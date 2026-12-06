@@ -106,6 +106,6 @@ def append_cryogenic_tank_segment_conditions(tank, segment):
     for field in ('ullage_mass', 'fuel_mass', 'ullage_temperature', 'fuel_temperature'):
         current = tank_conditions[field]
         target  = prior[field][-1,0]
-        tank_conditions[field][:,:] = current + (target - current[0,0])
+        tank_conditions[field] = current + (target - current[0,0])
 
     return
