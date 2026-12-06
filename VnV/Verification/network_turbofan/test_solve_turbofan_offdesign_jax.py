@@ -42,8 +42,26 @@ def main():
     check_unmatched_points_are_nan(turbofan)
 
     # the performance method a mission calls, with the station values the noise and emissions models read
-    check_offdesign_performance(turbofan, altitude=10668., mach_number=0.78, throttle=np.array([0.70, 0.80, 0.90]))
-    check_offdesign_performance(turbofan, altitude=3000.,  mach_number=0.40, throttle=np.array([0.60, 0.85, 1.00]))
+    # stored: thrust [N], fuel flow [kg/s], combustor inlet Tt [K] and Pt [Pa], combustor exit Tt [K], core and fan
+    # nozzle exit velocity [m/s], fan angular velocity [rad/s], three throttles each
+    cruise_stored = np.array([9229.671991337022, 13809.452019127737, 19544.197473790686,
+                              0.17301965319017482, 0.25838846385593184, 0.37189265463594035,
+                              599.6325948739564, 656.7126284868241, 714.7134282448804,
+                              597754.1795488191, 802958.2432855011, 1057637.417170349,
+                              1107.4000000421765, 1265.6000000482018, 1423.800000054227,
+                              466.9079925373773, 499.1456397775057, 529.423900029558,
+                              304.13974608164267, 307.95330946268984, 311.91918450570404,
+                              491.2685899836238, 544.6038770573579, 595.6330799716793])
+    climb_stored  = np.array([10684.113599708358, 32480.32049322198, 51344.14807115411,
+                              0.18154482472420433, 0.5045901786079922, 0.8284078945369431,
+                              569.2633807099774, 711.8578464258992, 797.5413895972066,
+                              748472.4198715071, 1542043.4517251793, 2231742.2667016117,
+                              949.2000000361512, 1344.7000000512144, 1582.0000000602522,
+                              290.7134405312137, 514.50754884229, 558.0617906075628,
+                              226.1039306173717, 289.51865420140956, 321.92887709141587,
+                              412.804530140772, 555.1505146697959, 625.5137410232223])
+    check_offdesign_performance(turbofan, altitude=10668., mach_number=0.78, throttle=np.array([0.70, 0.80, 0.90]), stored=cruise_stored)
+    check_offdesign_performance(turbofan, altitude=3000.,  mach_number=0.40, throttle=np.array([0.60, 0.85, 1.00]), stored=climb_stored)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -131,7 +149,7 @@ def check_unmatched_points_are_nan(turbofan):
     print('unmatched point returns NaN')
 
 
-def check_offdesign_performance(turbofan, altitude, mach_number, throttle):
+def check_offdesign_performance(turbofan, altitude, mach_number, throttle, stored=None):
     import RCAIDE
     from RCAIDE.Library.Methods.Powertrain import setup_operating_conditions
     from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan import compute_turbofan_performance_offdesign
@@ -164,6 +182,15 @@ def check_offdesign_performance(turbofan, altitude, mach_number, throttle):
     n        = len(throttle)
     expected = turbofan.offdesign_matching.reference_point.Tt4 * turbofan.rated_takeoff_temperature_ratio * throttle
     assert np.allclose(values[4 * n:5 * n], expected, rtol=1e-12), 'combustor exit temperature is not the throttled Tt4'
+
+    # stored values, so a change of the numbers shows even where NumPy and JAX still agree with each other
+    names = ('thrust', 'fuel flow', 'combustor inlet Tt', 'combustor inlet Pt', 'combustor exit Tt', 'core exit velocity',
+             'fan exit velocity', 'fan angular velocity')
+    for k, name in enumerate(names):
+        print(f'    {name}: {[float(value) for value in values[k * n:(k + 1) * n]]}')
+    if stored is not None:
+        error = np.max(np.abs(values - stored) / np.abs(stored))
+        assert error < 1e-8, f'off-design performance at {altitude:.0f} m moved from its stored values by {error:.1e}'
 
     report = check_derivatives(performance, (throttle,), value_tolerance=1e-10, derivative_tolerance=1e-6)
     print(f'turbofan performance at {altitude:.0f} m, Mach {mach_number}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, '
