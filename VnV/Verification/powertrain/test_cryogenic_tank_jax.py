@@ -33,6 +33,7 @@ def main():
     check_stored_values()
     check_values_and_derivatives()
     check_unevaluated_demand()
+    check_jacobian_in_one_call()
     print('test_cryogenic_tank_jax passed')
     return
 
@@ -74,6 +75,21 @@ def check_unevaluated_demand():
                                      jnp.asarray(gross_volume)))
     assert np.all(np.isnan(values)), 'tank outputs on JAX are not NaN for a demand that is NaN'
     print('  a NaN fuel demand on JAX gives NaN tank outputs')
+    return
+
+def check_jacobian_in_one_call():
+    # the mission solver takes the tank's Jacobian with jacfwd, which hands the host function every direction in one
+    # call: each column must equal the derivative along that single direction
+    import jax
+    import jax.numpy as jnp
+    chemical_power, air_temperature, liquid_temperature, gross_volume = [jnp.asarray(value) for value in base_inputs()]
+    function = lambda power: tank_outputs(power, air_temperature, liquid_temperature, gross_volume)
+    jacobian = np.asarray(jax.jacfwd(function)(chemical_power))
+    for j in (0, 3, 7):
+        direction = jnp.zeros_like(chemical_power).at[j].set(1.0)
+        column    = np.asarray(jax.jvp(function, (chemical_power,), (direction,))[1])
+        assert np.array_equal(jacobian[:, j], column), f'jacfwd column {j} differs from the derivative along that direction'
+    print(f'  jacfwd over {chemical_power.size} directions equals the single-direction derivatives')
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

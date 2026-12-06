@@ -313,7 +313,8 @@ def solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivat
 
     Everything numeric the NumPy solve reads travels as an argument of the callback: the drivers and every traced
     value of the tank and of the network's propulsors and converters. Nothing is frozen at the values of the design
-    the function was compiled with.
+    the function was compiled with. They travel packed into one vector, so a call moves one array to the host, and
+    every direction of a Jacobian (jacfwd) reaches the host in one call.
 
     The step of the central difference along a direction d is chosen so that the largest change of any input, relative
     to the size of its array, is derivative_step, and its two solves are integrated to derivative_rtol and
@@ -332,15 +333,26 @@ def solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivat
     n_drivers = len(drivers)
     n_points  = drivers[0].shape[0]
     fields    = SOLVED_FIELDS + ('chemical_power',)
-    shape     = jax.ShapeDtypeStruct((len(fields), n_points), jnp.float64)
+    shape     = (len(fields), n_points)
 
-    def solve_numpy(*values, rtol=rtol, atol=atol):
-        values = [np.asarray(value, dtype=float) for value in values]
+    arguments = [jnp.asarray(driver, dtype=jnp.float64) for driver in drivers]
+    arguments = arguments + [jnp.asarray(container[key], dtype=jnp.float64) for container, key in leaves]
+    shapes    = [argument.shape for argument in arguments]
+    sizes     = [int(np.prod(argument_shape)) for argument_shape in shapes]
+    packed    = jnp.concatenate([jnp.ravel(argument) for argument in arguments])
+    n_packed  = packed.shape[0]
+
+    def unpack(vector):
+        values = np.split(vector, np.cumsum(sizes)[:-1])
+        return [value.reshape(argument_shape) for value, argument_shape in zip(values, shapes)]
+
+    def solve_one(vector, rtol=rtol, atol=atol):
+        values = unpack(vector)
         # a fuel demand the propulsors could not evaluate (NaN on JAX where NumPy uses an idle fallback deck) has no
         # tank solve: the outputs are NaN, as every other JAX function's are
         chemical_power = values[1]
         if not np.all(np.isfinite(chemical_power)):
-            return np.full(shape.shape, np.nan)
+            return np.full(shape, np.nan)
         saved  = [container[key] for container, key in leaves]
         try:
             for (container, key), value in zip(leaves, values[n_drivers:]):
@@ -351,36 +363,48 @@ def solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivat
                 container[key] = value
         return np.stack([solved[field] * np.ones(n_points) for field in fields])
 
-    def derivative_numpy(*values_and_directions):
-        values     = [np.asarray(value, dtype=float) for value in values_and_directions[:len(values_and_directions)//2]]
-        directions = [np.asarray(value, dtype=float) for value in values_and_directions[len(values_and_directions)//2:]]
+    def derivative_one(vector, direction):
+        values, directions = unpack(vector), unpack(direction)
         # largest change of an input relative to the size of its array, per unit step
         relative = 0.
-        for value, direction in zip(values, directions):
+        for value, value_direction in zip(values, directions):
             finite = np.isfinite(value)
-            if np.any(direction[finite] != 0.):
+            if np.any(value_direction[finite] != 0.):
                 size     = np.max(np.abs(value[finite]))
-                relative = max(relative, np.max(np.abs(direction[finite])) / (size if size > 0. else 1.))
+                relative = max(relative, np.max(np.abs(value_direction[finite])) / (size if size > 0. else 1.))
         if relative == 0.:
-            return np.zeros(shape.shape)
-        step  = derivative_step / relative
-        plus  = solve_numpy(*[value + step * np.where(np.isfinite(value), direction, 0.) for value, direction in zip(values, directions)],
-                            rtol=derivative_rtol, atol=derivative_atol)
-        minus = solve_numpy(*[value - step * np.where(np.isfinite(value), direction, 0.) for value, direction in zip(values, directions)],
-                            rtol=derivative_rtol, atol=derivative_atol)
+            return np.zeros(shape)
+        step     = derivative_step / relative
+        shift    = step * np.where(np.isfinite(vector), direction, 0.)
+        plus     = solve_one(vector + shift, rtol=derivative_rtol, atol=derivative_atol)
+        minus    = solve_one(vector - shift, rtol=derivative_rtol, atol=derivative_atol)
         return (plus - minus) / (2. * step)
 
+    # under vmap (jacfwd over the unknowns, or batched designs) every argument arrives with the batch axes in front:
+    # each row is solved in turn within one host call
+    def solve_numpy(vector):
+        vector = np.asarray(vector, dtype=float)
+        batch  = vector.shape[:-1]
+        rows   = [solve_one(row) for row in vector.reshape(-1, n_packed)]
+        return np.stack(rows).reshape(batch + shape)
+
+    def derivative_numpy(vector, direction):
+        vector, direction = np.broadcast_arrays(np.asarray(vector, dtype=float), np.asarray(direction, dtype=float))
+        batch  = vector.shape[:-1]
+        rows   = [derivative_one(row, row_direction) for row, row_direction in zip(vector.reshape(-1, n_packed), direction.reshape(-1, n_packed))]
+        return np.stack(rows).reshape(batch + shape)
+
+    output = jax.ShapeDtypeStruct(shape, jnp.float64)
+
     @jax.custom_jvp
-    def solve(*values):
-        return jax.pure_callback(solve_numpy, shape, *values, vmap_method='sequential')
+    def solve(vector):
+        return jax.pure_callback(solve_numpy, output, vector, vmap_method='broadcast_all')
 
     @solve.defjvp
     def solve_jvp(values, directions):
-        return solve(*values), jax.pure_callback(derivative_numpy, shape, *values, *directions, vmap_method='sequential')
+        return solve(values[0]), jax.pure_callback(derivative_numpy, output, values[0], directions[0], vmap_method='broadcast_all')
 
-    arguments = [jnp.asarray(driver, dtype=jnp.float64) for driver in drivers]
-    arguments = arguments + [jnp.asarray(container[key], dtype=jnp.float64) for container, key in leaves]
-    stacked   = solve(*arguments)
+    stacked = solve(packed)
     return {field: stacked[k] for k, field in enumerate(fields)}
 
 
