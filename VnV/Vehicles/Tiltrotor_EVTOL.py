@@ -23,7 +23,7 @@ import  pickle
 # ----------------------------------------------------------------------
 #   Build the Vehicle
 # ----------------------------------------------------------------------
-def vehicle_setup(redesign_rotors=True) : 
+def vehicle_setup(redesign_rotors=False) : 
 
     ospath      = os.path.abspath(__file__)
     separator   = os.path.sep 
