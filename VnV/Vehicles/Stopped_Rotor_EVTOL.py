@@ -21,7 +21,7 @@ from copy import deepcopy
 # ----------------------------------------------------------------------
 #   Build the Vehicle
 # ----------------------------------------------------------------------
-def vehicle_setup(new_regression=True) : 
+def vehicle_setup(new_regression=False) : 
 
     ospath      = os.path.abspath(__file__) 
     separator   = os.path.sep
