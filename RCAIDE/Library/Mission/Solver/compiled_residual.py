@@ -94,6 +94,8 @@ class Compiled_Segment:
         self.segment = segment
         self.setup   = setup
         self.traces  = 0
+        # set by the root finder once the compiled residual has reproduced the NumPy residual of a segment
+        self.checked_for_root_finder = False
 
         # trace with every float input as an argument; the inputs the residual does not read drop out of the trace
         x      = unknowns_vector(segment.state.unknowns)

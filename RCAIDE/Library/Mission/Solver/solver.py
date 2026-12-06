@@ -307,11 +307,15 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
     compiled, inputs = compile_segment(segment)
     lower, upper     = unknown_bounds(segment)
 
-    # the compiled residual takes the unknowns and returns the residuals in the solver's order: checked once on NumPy
-    expected = iterate_root_finder(unknowns, segment, layout)
-    computed = residual_of_inputs(segment, reflect_into_bounds(unknowns, lower, upper), compiled.paths, list(inputs))
-    if computed.shape != expected.shape or not np.allclose(computed, expected, rtol=1e-9, atol=1e-12):
-        raise ValueError(f"{segment.tag}: the compiled residual does not reproduce the solver's residual")
+    # the compiled residual takes the unknowns and returns the residuals in the solver's order: checked on NumPy for the
+    # first segment of each compiled structure. fsolve always solves the NumPy residual, so a later segment sharing the
+    # structure can only slow its solve with a poor Jacobian, never change its solution
+    if not compiled.checked_for_root_finder:
+        expected = iterate_root_finder(unknowns, segment, layout)
+        computed = residual_of_inputs(segment, reflect_into_bounds(unknowns, lower, upper), compiled.paths, list(inputs))
+        if computed.shape != expected.shape or not np.allclose(computed, expected, rtol=1e-9, atol=1e-12):
+            raise ValueError(f"{segment.tag}: the compiled residual does not reproduce the solver's residual")
+        compiled.checked_for_root_finder = True
 
     def scaled_jacobian(x_scaled):
         x        = x_scaled * unknown_scale
