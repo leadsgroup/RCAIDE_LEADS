@@ -147,35 +147,30 @@ def converge(segment):
             def scaled_iterate(x_scaled):
                 return iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
 
-            # finite differences of scaled_iterate by default, or the segment's compiled Jacobian
+            # finite differences of scaled_iterate by default; with compiled derivatives, the segment's compiled
+            # residual and its exact Jacobian
+            scaled_function = scaled_iterate
             scaled_jacobian = None
             if numerics.mission_solver.jacobian == "compiled":
-                scaled_jacobian = compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale,
-                                                                scaled_iterate, numerics.mission_solver.step_size)
+                scaled_function, scaled_jacobian = compiled_root_finder_functions(unknowns, segment, layout, unknown_scale,
+                                                                                  residual_scale, scaled_iterate,
+                                                                                  numerics.mission_solver.step_size)
             elif numerics.mission_solver.jacobian != "finite_difference":
                 raise ValueError(f"Unsupported mission_solver.jacobian '{numerics.mission_solver.jacobian}'. Supported "
                                  f"values are 'finite_difference', 'compiled'.")
 
             tolerance   = numerics.mission_solver.tolerance
-            x_scaled    = unknowns / unknown_scale
-            evaluations = 0
-            residual    = np.inf
-            # fsolve stops when its steps are small, which a stale Jacobian can reach before the residual is small, so
-            # it is restarted from its result while the residual is above the tolerance and still falling
-            while evaluations < numerics.mission_solver.max_evaluations:
-                x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
-                                                     x_scaled,
-                                                     fprime = scaled_jacobian,
-                                                     xtol   = tolerance,
-                                                     maxfev = numerics.mission_solver.max_evaluations - evaluations,
-                                                     epsfcn = numerics.mission_solver.step_size,
-                                                     full_output = 1)
-                evaluations  += infodict['nfev']
-                last_residual = residual
-                residual      = np.max(np.abs(infodict['fvec']))
-                if residual <= tolerance or residual >= last_residual:
-                    break
-            scaled_iterate(x_scaled)   # leaves the segment at the solution, mirrored into the bounds
+            x_scaled, ier, error_message, residual, evaluations = solve_root_finder(scaled_function, scaled_jacobian,
+                                                                                    unknowns / unknown_scale, 0,
+                                                                                    numerics.mission_solver)
+            # leaves the segment at the solution, mirrored into the bounds; a solve on the compiled residual must also
+            # meet the tolerance on the NumPy residual, or it continues on the NumPy residual
+            numpy_residual = np.max(np.abs(scaled_iterate(x_scaled)))
+            if scaled_function is not scaled_iterate and numpy_residual > tolerance and residual <= tolerance:
+                x_scaled, ier, error_message, residual, evaluations = solve_root_finder(scaled_iterate, scaled_jacobian,
+                                                                                        x_scaled, evaluations,
+                                                                                        numerics.mission_solver)
+                scaled_iterate(x_scaled)
 
         if ier != 1:
             mission_converge = False
@@ -279,26 +274,55 @@ def unknown_bounds(segment):
     return lower, upper
 
 
-def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale, scaled_iterate, step_size):
+def solve_root_finder(function, jacobian, x_scaled, evaluations, mission_solver):
     """
-    The Jacobian of the scaled residual for fsolve, from the segment's compiled residual (compile_segment): exact
-    derivatives in place of one residual evaluation per unknown. The first segment of each structure compiles it;
-    later segments and later designs with the same structure reuse it.
+    fsolve on the scaled residual from x_scaled, restarted from its result while the residual is above the tolerance and
+    still falling: fsolve stops when its steps are small, which a stale Jacobian can reach before the residual is small.
 
-    At an iterate where the compiled Jacobian is not finite (a point only NumPy can evaluate, such as a turbofan point
-    routed to its idle fallback deck), the Jacobian at that iterate is taken by forward differences of scaled_iterate,
-    as fsolve takes it on the finite-difference path, and a warning names the segment.
+    Outputs:
+       x_scaled, ier, error_message, residual (largest scaled residual), evaluations (counted from those given)
+    """
+    residual = np.inf
+    while evaluations < mission_solver.max_evaluations:
+        x_scaled, infodict, ier, error_message = scipy.optimize.fsolve(function,
+                                                                        x_scaled,
+                                                                        fprime      = jacobian,
+                                                                        xtol        = mission_solver.tolerance,
+                                                                        maxfev      = mission_solver.max_evaluations - evaluations,
+                                                                        epsfcn      = mission_solver.step_size,
+                                                                        full_output = 1)
+        evaluations  += infodict['nfev']
+        last_residual = residual
+        residual      = np.max(np.abs(infodict['fvec']))
+        if residual <= mission_solver.tolerance or residual >= last_residual:
+            break
+    return x_scaled, ier, error_message, residual, evaluations
+
+
+def compiled_root_finder_functions(unknowns, segment, layout, unknown_scale, residual_scale, scaled_iterate, step_size):
+    """
+    The scaled residual and its Jacobian for fsolve, from the segment's compiled residual (compile_segment): the
+    residual without the NumPy segment process, and exact derivatives in place of one residual evaluation per unknown.
+    The first segment of each structure compiles them; later segments and later designs with the same structure reuse
+    them.
+
+    At an iterate where the compiled residual or Jacobian is not finite (a point only NumPy evaluates, such as a
+    turbofan point routed to its idle fallback deck), that evaluation is taken on NumPy: the residual from
+    scaled_iterate, the Jacobian by forward differences of it as fsolve takes it on the finite-difference path, with a
+    warning naming the segment. The caller checks the NumPy residual at the solution.
 
     Inputs:
        unknowns                         unknowns at the start of the solve
        segment, layout                  segment and its layout, as for iterate_root_finder
        unknown_scale, residual_scale    scales of the solve
-       scaled_iterate(x_scaled)         the scaled residual fsolve solves
+       scaled_iterate(x_scaled)         the scaled NumPy residual
        step_size                        fsolve's epsfcn: relative step of the forward differences
 
     Outputs:
+       scaled_residual(x_scaled)        residual / residual_scale
        scaled_jacobian(x_scaled)        d(residual / residual_scale) / d(x_scaled), shape (residuals, unknowns)
     """
+    import jax.numpy as jnp
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, residual_of_inputs
 
     reason = compiled_jacobian_unavailable(segment)
@@ -308,14 +332,24 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
     lower, upper     = unknown_bounds(segment)
 
     # the compiled residual takes the unknowns and returns the residuals in the solver's order: checked on NumPy for the
-    # first segment of each compiled structure. fsolve always solves the NumPy residual, so a later segment sharing the
-    # structure can only slow its solve with a poor Jacobian, never change its solution
+    # first segment of each compiled structure; the solution is checked on NumPy by the caller
     if not compiled.checked_for_root_finder:
         expected = iterate_root_finder(unknowns, segment, layout)
         computed = residual_of_inputs(segment, reflect_into_bounds(unknowns, lower, upper), compiled.paths, list(inputs))
         if computed.shape != expected.shape or not np.allclose(computed, expected, rtol=1e-9, atol=1e-12):
             raise ValueError(f"{segment.tag}: the compiled residual does not reproduce the solver's residual")
         compiled.checked_for_root_finder = True
+
+    # the inputs move to JAX once per solve, not at every call
+    inputs = tuple(jnp.asarray(value) for value in inputs)
+
+    def scaled_residual(x_scaled):
+        x      = reflect_into_bounds(x_scaled * unknown_scale, lower, upper)
+        scaled = np.asarray(compiled.residual(x, inputs)) / residual_scale
+        if np.all(np.isfinite(scaled)):
+            return scaled
+        warnings.warn(f"{segment.tag}: the compiled residual is not finite at this iterate; the NumPy residual is used")
+        return scaled_iterate(x_scaled)
 
     def scaled_jacobian(x_scaled):
         x        = x_scaled * unknown_scale
@@ -325,7 +359,7 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
             return scaled
         warnings.warn(f"{segment.tag}: the compiled Jacobian is not finite at this iterate; forward differences are used")
         return forward_difference_jacobian(scaled_iterate, x_scaled, step_size)
-    return scaled_jacobian
+    return scaled_residual, scaled_jacobian
 
 
 def forward_difference_jacobian(function, x, step_size):

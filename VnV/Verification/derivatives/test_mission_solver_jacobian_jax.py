@@ -175,7 +175,7 @@ def solve_mission(jacobian):
         segment.state.numerics.mission_solver.jacobian = jacobian
         counts[segment.tag] = {'residuals': 0, 'jacobians': 0, 'gradients': 0}
 
-    residual, optimizer_derivatives, root_finder_jacobian = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian
+    residual, optimizer_derivatives, root_finder_functions = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions
     def counted_residual(unknowns, segment, *arguments):
         counts[segment.tag]['residuals'] += 1
         return residual(unknowns, segment, *arguments)
@@ -188,18 +188,18 @@ def solve_mission(jacobian):
             counts[segment.tag]['jacobians'] += 1
             return jacobian_function(x)
         return counted_gradient, counted_jacobian, none
-    def counted_root_finder_jacobian(unknowns, segment, *arguments):
-        jacobian_function = root_finder_jacobian(unknowns, segment, *arguments)
+    def counted_root_finder_functions(unknowns, segment, *arguments):
+        residual_function, jacobian_function = root_finder_functions(unknowns, segment, *arguments)
         def counted_jacobian(x):
             counts[segment.tag]['jacobians'] += 1
             return jacobian_function(x)
-        return counted_jacobian
+        return residual_function, counted_jacobian
 
-    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = counted_residual, counted_optimizer_derivatives, counted_root_finder_jacobian
+    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = counted_residual, counted_optimizer_derivatives, counted_root_finder_functions
     try:
         mission.evaluate()
     finally:
-        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = residual, optimizer_derivatives, root_finder_jacobian
+        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = residual, optimizer_derivatives, root_finder_functions
     return mission, counts
 
 

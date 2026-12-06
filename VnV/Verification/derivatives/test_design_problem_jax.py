@@ -239,7 +239,7 @@ def evaluate_counted(problem):
     solver = sys.modules['RCAIDE.Library.Mission.Solver.solver']
     counts = Data(residuals=0, jacobians=0, gradients=0)
 
-    residual, optimizer_derivatives, root_finder_jacobian = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian
+    residual, optimizer_derivatives, root_finder_functions = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions
     def counted_residual(*arguments):
         counts.residuals += 1
         return residual(*arguments)
@@ -252,19 +252,19 @@ def evaluate_counted(problem):
             counts.jacobians += 1
             return jacobian(x_scaled)
         return counted_gradient, counted_jacobian, none
-    def counted_root_finder_jacobian(*arguments):
-        jacobian = root_finder_jacobian(*arguments)
+    def counted_root_finder_functions(*arguments):
+        residual_function, jacobian = root_finder_functions(*arguments)
         def counted_jacobian(x_scaled):
             counts.jacobians += 1
             return jacobian(x_scaled)
-        return counted_jacobian
+        return residual_function, counted_jacobian
 
     design = {variable[0]: variable[1] for variable in problem.variables}
-    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = counted_residual, counted_optimizer_derivatives, counted_root_finder_jacobian
+    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = counted_residual, counted_optimizer_derivatives, counted_root_finder_functions
     try:
         outputs = evaluate_design(problem, design, derivatives=False).outputs
     finally:
-        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = residual, optimizer_derivatives, root_finder_jacobian
+        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = residual, optimizer_derivatives, root_finder_functions
     return outputs, counts
 
 
