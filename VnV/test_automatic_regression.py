@@ -79,6 +79,7 @@ modules = [
     'Verification/analysis_stability/test_crosswind_sideslip.py',
     'Verification/analysis_weights/operating_empty_weight_test.py',
     'Verification/analysis_weights/cg_and_moi_test.py',
+    'Verification/analysis_weights/test_update_moments_of_inertia.py',
     'Verification/analysis_weights/test_evtol_operating_empty_weight.py',
     'Verification/analysis_weights/test_mass_properties_repeatable.py',
     'Verification/analysis_weights/test_flops_weights_vs_aviary.py',

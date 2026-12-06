@@ -103,7 +103,7 @@ def update_fuel_tank_moment_of_inertia(fuel_tank,state):
     s       = center_of_gravity - fuel_CG
     term_1  = xp.sum(s * s, axis=1)[:,None, None] * xp.ones((1,3,3))
     term_2  = xp.eye(3)[None,:,:]
-    term_3  = s[:, :, None] * s[0][None, None, :]
+    term_3  = s[:, :, None] * s[:, None, :]
 
     # parallel axis moment
     I_fuel_par        = M_fuel[:,:, None] *  (term_1* term_2 - term_3 )
