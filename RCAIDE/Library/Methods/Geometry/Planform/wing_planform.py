@@ -7,7 +7,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE 
-from RCAIDE.Library.Methods.Geometry.Planform.convert_sweep import convert_sweep_segments, convert_sweep 
+from RCAIDE.Library.Methods.Geometry.Planform.convert_sweep import convert_sweep_segments
 from RCAIDE.Library.Methods.Geometry.Airfoil                import  compute_naca_4series, import_airfoil_geometry
 from RCAIDE.Library.Methods.Geometry.Planform.compute_segment_centroid import compute_segment_centroid
 
@@ -259,16 +259,19 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
         swet       = 2.*span/2.*(chord_root+chord_tip) *  (1.0 + 0.2*t_c_w) 
         mac        = 2./3.*( chord_root+chord_tip - chord_root*chord_tip/(chord_root+chord_tip) )
         
+        # a one-sided wing (a vertical tail) has the sweep offsets of a mirrored wing of twice its aspect ratio
+        mirrored_ar = ar * (2 - sym)
+
         # calculate leading edge sweep
         if wing.sweeps.leading_edge == None:
-            le_sweep = np.arctan( np.tan(sweep) - (4./ar)*(0.-0.25)*(1.-taper)/(1.+taper) )
+            le_sweep = np.arctan( np.tan(sweep) - (4./mirrored_ar)*(0.-0.25)*(1.-taper)/(1.+taper) )
             wing.sweeps.leading_edge = le_sweep
         else:
             le_sweep = wing.sweeps.leading_edge
-            wing.sweeps.quarter_chord = convert_sweep(wing,old_ref_chord_fraction = 0.0,new_ref_chord_fraction = 0.25)
+            wing.sweeps.quarter_chord = np.arctan( np.tan(le_sweep) - 4*0.25*(1-taper)/(mirrored_ar*(1+taper)) )
         
-        # estimating aerodynamic center coordinates
-        y_coord = span / 6. * (( 1. + 2. * taper ) / (1. + taper))
+        # estimating aerodynamic center coordinates: the mean aerodynamic chord is a third of the semispan out, weighted by taper
+        y_coord = span * (2 - sym) / 6. * (( 1. + 2. * taper ) / (1. + taper))
         x_coord = mac * 0.25 + y_coord * np.tan(le_sweep)
         z_coord = y_coord * np.tan(dihedral)
             
@@ -281,7 +284,7 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
             y_coord = 0    
         
         # Total length calculation
-        total_length = np.tan(le_sweep)*span/2. + chord_tip
+        total_length = np.tan(le_sweep)*semispan + chord_tip
             
         # update
         wing.chords.root                = chord_root
