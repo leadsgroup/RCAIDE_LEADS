@@ -13,6 +13,7 @@ from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Utilities.Linear_Interpolator import Linear_Interpolator
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 from RCAIDE.Framework.Analyses.Analysis import Analysis
+from RCAIDE.Library.Attributes.Materials.Solid import Solid
 
 # compiled residuals by segment signature, shared by every segment with the same structure
 COMPILED_SEGMENTS = {}
@@ -324,7 +325,7 @@ def collect_inputs(item, path, references, static, seen, skip=()):
         static.append((path, 'seen'))
         return
     seen.add(id(item))
-    static.append((path, type(item).__qualname__))
+    static.append((path, structure_type(item)))
 
     # the unknowns are arguments of the residual; what the solve writes about itself (convergence, counters) is a result
     if path in ('state.unknowns', 'state.numerics.mission_solver') or path in NOT_END_STATE:
@@ -350,6 +351,17 @@ def collect_inputs(item, path, references, static, seen, skip=()):
         for i, value in enumerate(item):
             collect_value(item, i, value, 'item', f"{path}[{i}]", references, static, seen)
     return
+
+
+def structure_type(item):
+    """The type of a container as part of the structure. A material whose class only sets its properties is data: its
+    properties are inputs and its class name a label, so designs that differ only in materials share a compiled residual."""
+    kind = type(item)
+    if isinstance(item, Solid):
+        own_classes = kind.__mro__[:kind.__mro__.index(Solid)]
+        if all(name == '__defaults__' for cls in own_classes for name, value in vars(cls).items() if callable(value)):
+            return Solid.__qualname__
+    return kind.__qualname__
 
 
 def collect_value(container, key, value, kind, path, references, static, seen):

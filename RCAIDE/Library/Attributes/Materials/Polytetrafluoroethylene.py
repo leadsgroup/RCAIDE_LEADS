@@ -49,9 +49,9 @@ class Polytetrafluoroethylene(Solid):
         """
         self.electrical_permittivity    = 2.1
         self.dielectric_strength        = 7E7 # [6E7, 8E7] # [V/m]
-        self.density                    = 2170
+        self.density                    = 2170.0
         self.thermal_conductivity       = 0.25
-        self.melting_point              = 600 
+        self.melting_point              = 600.0
         self.temperature_range          = [183 , 533]  
         self.modulus_of_elasticity      = 0.49E9
         self.yield_tensile_strength     = 24E6

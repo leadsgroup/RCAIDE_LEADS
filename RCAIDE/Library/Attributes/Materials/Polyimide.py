@@ -50,10 +50,10 @@ class Polyimide(Solid):
         """
         self.electrical_permittivity    = 3.5 
         self.dielectric_strength        = 6E7  # [V/m] 
-        self.density                    = 1280 
+        self.density                    = 1280.0
         self.thermal_conductivity       = 0.4
         self.thermal_resistivity        = 1 / self.thermal_conductivity
-        self.melting_point              = 653       # Kelvin
+        self.melting_point              = 653.0      # Kelvin
         self.temperature_range          = [33, 533] # Kelvin
         self.modulus_of_elasticity      = 3.1E9
         self.yield_tensile_strength     = 96E6 
