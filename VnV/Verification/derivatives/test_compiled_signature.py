@@ -1,10 +1,14 @@
-# test_compiled_signature_materials.py
+# test_compiled_signature.py
 #
-# The compiled residual is reused between segments with equal signatures. A material whose class only sets its
-# properties is data: designs that differ only in tank materials must share one signature, and the material properties
-# must reach the residual as inputs. A material with its own methods (Copper's temperature-dependent conductivity)
-# stays part of the structure.
+# The compiled residual is reused between segments with equal signatures, so what differs from design to design in a
+# sweep must be an input or a label, never part of the signature:
+#   - a material whose class only sets its properties is data: its properties are inputs. A material with its own
+#     methods (Copper's temperature-dependent conductivity) stays part of the structure.
+#   - an analysis's tag and the file its surrogate is stored in are labels.
+#   - the weights pass's center of gravity table (for plots) is not read by the residual.
 
+import numpy as np
+import pandas as pd
 import RCAIDE
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Mission.Solver.compiled_residual import collect_inputs
@@ -16,6 +20,8 @@ def main():
     check_property_only_materials_share_a_signature()
     check_material_properties_are_inputs()
     check_materials_with_methods_keep_their_type()
+    check_analysis_labels_are_not_structure()
+    check_center_of_gravity_table_is_not_structure()
     return
 
 
@@ -64,6 +70,34 @@ def check_materials_with_methods_keep_their_type():
     print('signature entry of a copper structure:', [entry for entry in static_copper if entry[0] == 'tank.inner_structure.material'])
     assert ('tank.inner_structure.material', 'Copper') in static_copper
     assert static_copper != static_aluminum, 'a material with its own methods lost its type in the signature'
+    return
+
+
+def check_analysis_labels_are_not_structure():
+    statics = []
+    for sample in (1, 2):
+        aerodynamics          = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+        aerodynamics.tag      = f'aerodynamic_surrogate{sample}'
+        aerodynamics.filename = f'/sweep/BWB_aerodynamic_surrogate{sample}_aero_training_data.pkl'
+        references, static    = [], []
+        collect_inputs(aerodynamics, 'analyses.aerodynamics', references, static, set())
+        statics.append(static)
+    assert statics[0] == statics[1], 'analyses differing only in tag and surrogate file have different compiled signatures'
+    assert not any(entry[0] in ('analyses.aerodynamics.tag', 'analyses.aerodynamics.filename') for entry in statics[0])
+    return
+
+
+def check_center_of_gravity_table_is_not_structure():
+    statics = []
+    for x_cg in (21.4, 22.0):
+        mass_properties                             = Data()
+        mass_properties.center_of_gravity_breakdown = pd.DataFrame({'component': ['wing'], 'x': [x_cg]})
+        mass_properties.operating_empty             = 76125.0
+        references, static                          = [], []
+        collect_inputs(mass_properties, 'analyses.vehicle.mass_properties', references, static, set())
+        statics.append(static)
+    assert statics[0] == statics[1], 'designs differing only in their center of gravity table have different compiled signatures'
+    assert [path for container, key, kind, path in references] == ['analyses.vehicle.mass_properties.operating_empty']
     return
 
 

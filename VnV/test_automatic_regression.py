@@ -120,7 +120,7 @@ modules = [
     'Verification/solver_numerics/test_soft_max_power.py',
     'Verification/solver_numerics/test_segment_layout.py',
     'Verification/derivatives/test_derivative_check.py',
-    'Verification/derivatives/test_compiled_signature_materials.py',
+    'Verification/derivatives/test_compiled_signature.py',
     'Verification/derivatives/test_core_functions_jax.py',
     'Verification/derivatives/test_mission_framework_jax.py',
     'Verification/derivatives/test_mission_derivative_jax.py',
