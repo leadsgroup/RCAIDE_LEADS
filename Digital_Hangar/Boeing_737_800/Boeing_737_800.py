@@ -528,7 +528,7 @@ def vehicle_setup():
     first_class.number_of_seats_abrest                 = 4
     first_class.number_of_rows                         = 4
     first_class.galley_lavatory_percent_x_locations    = [0]       
-    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_I()
     cabin_exit.tag                = 'front_exit'
     cabin_exit.percent_x_location = 0.2
     first_class.append_exit(cabin_exit)
@@ -551,7 +551,7 @@ def vehicle_setup():
     cabin_exit.tag                = 'overwing_exit_2'
     cabin_exit.percent_x_location = 0.15
     economy_class.append_exit(cabin_exit)
-    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_I()
     cabin_exit.tag                = 'rear_exit'
     cabin_exit.percent_x_location = 0.99
     economy_class.append_exit(cabin_exit)

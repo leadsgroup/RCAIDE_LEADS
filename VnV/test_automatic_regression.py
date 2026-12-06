@@ -27,6 +27,7 @@ modules = [
     'Verification/network_turbofan/test_turbofan_matching_floor.py',
     'Verification/network_turbojet/test_turbojet_matching_floor.py',
     'Verification/network_turbofan/test_turbofan_offtake.py',
+    'Verification/network_turbofan/test_turbofan_nozzle_sizing.py',
     'Verification/powertrain/test_compute_battery_properties.py',
     'Verification/powertrain/test_battery_segment_continuity.py',
     'Verification/powertrain/test_battery_recharge_segment.py',
@@ -67,7 +68,8 @@ modules = [
     'Verification/analysis_emissions/LTO_Emissions.py',   
     'Verification/analysis_aeroacoustics/digital_elevation_test.py',  
     'Verification/analysis_aeroacoustics/frequency_domain_test.py', 
-    'Verification/analysis_aeroacoustics/empirical_jet_noise_test.py',    
+    'Verification/analysis_aeroacoustics/empirical_jet_noise_test.py',
+    'Verification/analysis_aeroacoustics/test_EPNL_noise_metric.py',
     'Verification/analysis_stability/trimmed_flight_test.py', 
     'Verification/analysis_stability/untrimmed_flight_test.py', 
     'Verification/analysis_stability/test_lateral_derivative_signs.py',
@@ -147,9 +149,11 @@ modules = [
     'Validation/converters/test_pmsm_motor_validation.py',
     'Validation/converters/test_rotor_validation.py',
     'Validation/propulsors/test_turbofan_validation.py',
+    'Validation/aeroacoustics/test_Boeing_737_noise_certification.py',
     'Validation/aerodynamic_and_stability/test_CRM_aerodynamics.py',
     'Validation/aerodynamic_and_stability/test_navion_stability.py',
     'Validation/aircraft_performance/test_Boeing_787_payload_range.py',
+    'Validation/powertrain/test_cryogenic_tank_self_pressurization.py',
 ]
 
 def run_module_test(module_path):
