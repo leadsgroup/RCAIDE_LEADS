@@ -40,6 +40,10 @@ def main():
 
     # points no solver matches (combustor exit below the inlet stagnation temperature) are NaN, not a wrong number
     check_unmatched_points_are_nan(turbofan)
+
+    # the performance method a mission calls, with the station values the noise and emissions models read
+    check_offdesign_performance(turbofan, altitude=10668., mach_number=0.78, throttle=np.array([0.70, 0.80, 0.90]))
+    check_offdesign_performance(turbofan, altitude=3000.,  mach_number=0.40, throttle=np.array([0.60, 0.85, 1.00]))
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -125,6 +129,46 @@ def check_unmatched_points_are_nan(turbofan):
     assert bool(matched[0]) and not bool(matched[1])
     assert np.isfinite(outputs['thrust'][0]) and np.isnan(outputs['thrust'][1])
     print('unmatched point returns NaN')
+
+
+def check_offdesign_performance(turbofan, altitude, mach_number, throttle):
+    import RCAIDE
+    from RCAIDE.Library.Methods.Powertrain import setup_operating_conditions
+    from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan import compute_turbofan_performance_offdesign
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from RCAIDE.Framework.Core import array_namespace
+
+    def performance(throttle):
+        xp      = array_namespace(throttle)
+        network = RCAIDE.Framework.Networks.Fuel()
+        bus     = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
+        network.distributors.append(bus)
+        atmosphere = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976().compute_values(altitude)
+        state      = setup_operating_conditions(turbofan, bus, velocity_range=np.array([mach_number * atmosphere.speed_of_sound[0, 0]]), altitude=altitude)
+        state.conditions.expand_rows(len(throttle))
+        state.conditions.energy.propulsors[turbofan.tag].throttle = xp.reshape(throttle, (-1, 1))
+        state.unknowns.network['electrical_power'] = np.zeros((len(throttle), 1))
+        # the NumPy matching is converged tightly, so its finite differences resolve the derivative
+        _, outputs, _, _ = compute_turbofan_performance_offdesign(turbofan, state, network, matching_tolerance=1e-14)
+
+        propulsor = state.conditions.energy.propulsors[turbofan.tag]
+        combustor = state.conditions.energy.converters[turbofan.combustor.tag]
+        noise     = state.conditions.aeroacoustics.propulsors[turbofan.tag]
+        return xp.concatenate([xp.ravel(outputs.thrust[:, 0]), xp.ravel(propulsor.fuel_mass_flow_rate),
+                               xp.ravel(combustor.inputs.stagnation_temperature), xp.ravel(combustor.inputs.stagnation_pressure),
+                               xp.ravel(combustor.outputs.stagnation_temperature), xp.ravel(noise.core_nozzle.exit_velocity),
+                               xp.ravel(noise.fan_nozzle.exit_velocity), xp.ravel(noise.fan.angular_velocity)])
+
+    # the combustor exit is the fraction of the design Tt4 the throttle asks for, as on develop
+    values   = performance(throttle)
+    n        = len(throttle)
+    expected = turbofan.offdesign_matching.reference_point.Tt4 * turbofan.rated_takeoff_temperature_ratio * throttle
+    assert np.allclose(values[4 * n:5 * n], expected, rtol=1e-12), 'combustor exit temperature is not the throttled Tt4'
+
+    report = check_derivatives(performance, (throttle,), value_tolerance=1e-10, derivative_tolerance=1e-6)
+    print(f'turbofan performance at {altitude:.0f} m, Mach {mach_number}: values {report.value_error:.1e}, compiled {report.compiled_error:.1e}, '
+          f'JVP vs FD {report.jvp_error:.1e}, JVP vs VJP {report.vjp_consistency_error:.1e}')
+    assert report.passed, report
 
 
 if __name__ == '__main__':

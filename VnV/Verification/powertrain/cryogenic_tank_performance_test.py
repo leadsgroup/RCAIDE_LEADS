@@ -124,6 +124,12 @@ def run_case(fuel, design_inlet_temperature, chemical_power_demand, label, n_nod
     assert mass_error < 1e-3, f"{label}: mass conservation violated by {mass_error:.3e} kg"
     assert np.all(m_g > 0) and np.all(m_l > 0), f"{label}: non-physical negative mass in solution"
 
+    # first law: the tank's internal energy changes by the heat and enthalpy that cross its boundary (a spurious
+    # heat source, such as a temperature barrier acting inside the property range, shows up here)
+    energy_error = tank_conditions.energy_balance_error[-1, 0]
+    print(f"  Energy balance error over the segment: {energy_error:+.4f} of the heat input")
+    assert abs(energy_error) < 0.05, f"{label}: energy not conserved, imbalance {energy_error:+.3f} of the heat input"
+
     (T_l_lo, T_l_hi), _ = fuel.property_table_range(phase='liquid')
     T_l_clamped  = np.clip(tank_conditions.fuel_temperature[:,0], T_l_lo, T_l_hi)
     rho_l_check  = fuel.cryogen_properties(T_l_clamped, "Density (kg/m3)", phase='liquid')

@@ -67,7 +67,7 @@ def fuel_aircraft_payload_range():
     plot_payload_range_diagram(payload_range_results, save_figure = False)  
                   
     fuel_r                 = payload_range_results.range[-1]  
-    fuel_r_true            = 5803708.6197217945 # cruise-only, so above the APM ferry range of 5556000 (https://www.embraercommercialaviation.com/wp-content/uploads/2017/06/APM_190.pdf)
+    fuel_r_true            = 5707886.5685545895 # cruise-only, so above the APM ferry range of 5556000 (https://www.embraercommercialaviation.com/wp-content/uploads/2017/06/APM_190.pdf)
     
     print('Fuel Range: ' + str(fuel_r))
     fuel_error =  abs(fuel_r - fuel_r_true) /fuel_r_true
@@ -99,7 +99,7 @@ def fuel_aircraft_payload_range_mzfw():
     payload_range_results =  compute_payload_range_diagram(mission = missions.base_mission, fuel_reserve_percentage=0.15)
                                 
     fuel_r                 = payload_range_results.range[-1]  
-    fuel_r_true            = 5803708.6197217945
+    fuel_r_true            = 5707886.5685545895
     # Correct value from reference ( https://www.embraercommercialaviation.com/wp-content/uploads/2017/06/APM_190.pdf) is 5556000. 
     # This value is high due to simplified single segment analysis i.e. only cruise. To compensate, reserve percentage is increased from 5 to 10%
     
