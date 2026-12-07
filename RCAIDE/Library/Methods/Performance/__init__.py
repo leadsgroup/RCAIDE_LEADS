@@ -18,6 +18,7 @@ RCAIDE.Library.Methods.Aerodynamics
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+from .                                      import Constraint_Analysis
 from .aircraft_aerodynamic_analysis         import aircraft_aerodynamic_analysis
 from .compute_load_and_trim_diagram         import compute_load_and_trim_diagram
 from .compute_noise_certification_metrics   import compute_noise_certification_metrics
