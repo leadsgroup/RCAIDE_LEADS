@@ -163,6 +163,11 @@ def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, x
         for iteration in range(iterations):
             newton  = np.linalg.solve(state_jacobian(residual, y, scale, r), r)
             update  = newton / max(1.0, np.max(np.abs(newton) / limit))
+            size    = np.max(np.abs(newton) / scale)
+            if size <= tolerance:
+                # a converged update is taken without its residual, which only the line search and the next iteration use
+                y = y - update
+                break
             norm    = np.max(np.abs(r) / scale)
             length  = 1.0
             trial   = y - update
@@ -174,9 +179,6 @@ def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, x
                 trial   = y - length * update
                 r_trial = residual(trial)
             y, r = trial, r_trial
-            size = np.max(np.abs(newton) / scale)
-            if size <= tolerance:
-                break
         return y, size
 
     import jax
@@ -195,9 +197,13 @@ def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, x
                 length, trial, r_trial, halving = search
                 trial = y - 0.5 * length * update
                 return 0.5 * length, trial, residual(trial), halving + 1
-            first = y - update
-            _, trial, r_trial, _ = jax.lax.while_loop(worse, halve, (jnp.ones_like(norm), first, residual(first), 0))
-            return trial, r_trial, iteration + 1, jnp.max(jnp.abs(newton) / scale)
+            size = jnp.max(jnp.abs(newton) / scale)
+            def search(y):
+                first = y - update
+                return jax.lax.while_loop(worse, halve, (jnp.ones_like(norm), first, residual(first), 0))[1:3]
+            # a converged update is taken without its residual, which only the line search and the next iteration use
+            trial, r_trial = jax.lax.cond(size <= tolerance, lambda y: (y - update, r), search, y)
+            return trial, r_trial, iteration + 1, size
         def unconverged(carry):
             return (carry[2] < iterations) & (carry[3] > tolerance)
         y, _, _, size = jax.lax.while_loop(unconverged, iterate,
