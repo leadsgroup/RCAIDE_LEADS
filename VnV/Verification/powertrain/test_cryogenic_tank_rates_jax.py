@@ -19,12 +19,13 @@ from test_cryogenic_tank_rates_kernel import build_tank_case, regime_state, REGI
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
     # The cryogenic tank right-hand side (tank_state_rates: rates of the ullage and liquid mass and temperature, and
-    # the diagnostics) runs on NumPy and on JAX. On JAX the heat-leak and liquid-height root solves are bisections with
-    # derivatives by the implicit function theorem, in place of Brent's method per node. Checked here on a liquid
-    # hydrogen tank at 35,000 ft, at every control point of the segment, for each regime of the model (nominal, heater,
-    # vent, availability gate, thermal floor, temperatures out of the tables) and each geometry: the array heat
-    # balances against the numba ones, NumPy against JAX and compiled JAX, the derivatives against central
-    # differences, and stored values.
+    # the diagnostics) runs on NumPy and on JAX. On JAX the heat leak is solved by bracketed Newton and the liquid
+    # height by bisection, with derivatives by the implicit function theorem, in place of Brent's method per node.
+    # Checked here on a liquid hydrogen tank at 35,000 ft, at every control point of the segment, for each regime of
+    # the model (nominal, heater, vent, availability gate, thermal floor, temperatures out of the tables) and each
+    # geometry: the array heat balances against the numba ones, the JAX heat leak against Brent over the range of
+    # ambient and cryogen temperatures and insulation, NumPy against JAX and compiled JAX, the derivatives against
+    # central differences, and stored values.
     try:
         import jax
     except ImportError:
@@ -33,6 +34,7 @@ def main():
     jax.config.update("jax_enable_x64", True)
 
     check_heat_balances()
+    check_heat_leak_range()
     for geometry, symmetric in (('cylindrical', False), ('cylindrical', True), ('conformal', False)):
         for regime in REGIMES:
             check_numpy_against_jax(geometry, symmetric, regime)
@@ -59,6 +61,28 @@ def check_heat_balances():
                 worst = max(worst, abs(a - b) / max(abs(b), 1e-12))
     print(f'  array heat balances against the numba kernels: {worst:.1e}')
     assert worst < 1e-12, f'array heat balances differ from the numba kernels by {worst:.1e}'
+    return
+
+
+def check_heat_leak_range():
+    # the JAX heat leak (bracketed Newton) against Brent's method (solve_heat_leak) for ambient air from a cold
+    # stratosphere to a hot ramp, cryogens from liquid hydrogen to liquid natural gas, and insulation from thin to thick
+    # and from good to poor, for both geometries
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak import solve_heat_leak, heat_leak_jax
+    T_env, T_cold, t_ins, k_ins = (np.ravel(v) for v in np.meshgrid([200.0, 216.65, 260.0, 288.15, 330.0], [18.0, 20.3, 25.0, 111.7, 140.0],
+                                                                     [0.01, 0.05, 0.2], [0.005, 0.03, 0.5], indexing='ij'))
+    air   = (0.024, 1.5e-5, 2.1e-5, 0.71)            # k_air, nu, alpha_th, Pr
+    worst = 0.
+    for geometry, dimensions in ((CYLINDER, (1.2, 1.19, 5.0)), (CUBOID, (6.1, 1.7, 1.5, 0.004))):
+        solve    = jax.jit(lambda *a: heat_leak_jax(geometry, *a[:2], a[2], 0.02, a[3], *air, 0.04, dimensions))
+        Te, Q    = (np.asarray(v) for v in solve(*(jnp.asarray(v) for v in (T_env, T_cold, t_ins, k_ins))))
+        for i in range(T_env.size):
+            Te_b, Q_b = solve_heat_leak(geometry, (t_ins[i], T_env[i], T_cold[i], 0.02, k_ins[i], *air, 0.04, *dimensions))
+            worst     = max(worst, abs(Te[i] - Te_b) / (T_env[i] - T_cold[i]), abs(Q[i] - Q_b) / abs(Q_b))
+    print(f'  JAX heat leak against Brent over {2 * T_env.size} conditions: {worst:.1e} (surface temperature and heat leak, relative)')
+    assert worst < 1e-10, f'the JAX heat leak differs from Brent by {worst:.1e}'
     return
 
 

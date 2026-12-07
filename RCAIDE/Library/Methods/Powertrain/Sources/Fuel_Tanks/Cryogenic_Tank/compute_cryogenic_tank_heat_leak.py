@@ -372,17 +372,16 @@ def heat_balance_cuboid(Te, t_ins, Ta, Ti, k_mat, k_ins_mat, k_air, nu, alpha_th
 
 
 def heat_leak_jax(geometry, T_env, T_cold, t_ins, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, dimensions,
-                  bisections=80):
+                  iterations=10):
     """
     Equilibrium insulation surface temperature Te and heat leak Q on JAX, for arrays of ambient and cryogen
-    temperatures and air properties: bisection on [min(T_env, T_cold), max(T_env, T_cold)], where the heat balance
-    changes sign, with derivatives by the implicit function theorem (jax.lax.custom_root, one equation per point).
-    dimensions are (ro, ri, li) for CYLINDER and (l_o, w_o, h_o, th) for CUBOID. Where T_env and T_cold are within
-    1e-9 K, Te = T_cold, as solve_heat_leak.
+    temperatures and air properties: bracketed Newton (bracketed_newton) on [min(T_env, T_cold), max(T_env, T_cold)],
+    where the heat balance changes sign, with derivatives by the implicit function theorem (jax.lax.custom_root, one
+    equation per point). dimensions are (ro, ri, li) for CYLINDER and (l_o, w_o, h_o, th) for CUBOID. Where T_env and
+    T_cold are within 1e-9 K, Te = T_cold, as solve_heat_leak.
     """
     import jax
     import jax.numpy as jnp
-    from RCAIDE.Framework.Core import fori_loop
     balance = heat_balance_cylinder if geometry == CYLINDER else heat_balance_cuboid
 
     def residual(Te):
@@ -392,14 +391,7 @@ def heat_leak_jax(geometry, T_env, T_cold, t_ins, k_mat, k_ins_mat, k_air, nu, a
     upper = jax.lax.stop_gradient(jnp.maximum(T_env, T_cold))
 
     def solve(residual, guess):
-        lower_positive = residual(lower) > 0.0
-        def halve(iteration, bracket):
-            a, b   = bracket
-            middle = 0.5 * (a + b)
-            same   = (residual(middle) > 0.0) == lower_positive
-            return jnp.where(same, middle, a), jnp.where(same, b, middle)
-        a, b = fori_loop(bisections, halve, (lower, upper), jnp)
-        return 0.5 * (a + b)
+        return bracketed_newton(residual, lower, upper, iterations)
 
     def tangent_solve(linear_map, y):
         return y / linear_map(jnp.ones_like(y))
@@ -408,3 +400,27 @@ def heat_leak_jax(geometry, T_env, T_cold, t_ins, k_mat, k_ins_mat, k_air, nu, a
     Te = jnp.where(jnp.abs(T_env - T_cold) < 1e-9, T_cold, Te)
     Q  = balance(Te, t_ins, T_env, T_cold, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, *dimensions, jnp)[1]
     return Te, Q
+
+
+def bracketed_newton(residual, lower, upper, iterations):
+    """
+    Roots of an elementwise residual on JAX, with residual(lower) and residual(upper) of opposite sign: Newton's method
+    from the midpoint, with a bisection step wherever the Newton step leaves the bracket, which shrinks on the sign of
+    the residual at each iterate (Press et al., Numerical Recipes, 3rd ed., 2007, Sec. 9.4, rtsafe). Converges
+    quadratically where the residual is smooth at the root, and like bisection otherwise.
+    """
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Framework.Core import fori_loop
+    lower_positive = residual(lower) > 0.0
+
+    def iterate(iteration, carry):
+        a, b, x = carry
+        f, df   = jax.jvp(residual, (x,), (jnp.ones_like(x),))
+        same    = (f > 0.0) == lower_positive
+        a, b    = jnp.where(same, x, a), jnp.where(same, b, x)
+        newton  = x - f / jnp.where(df == 0.0, 1.0, df)
+        inside  = (df != 0.0) & (newton >= jnp.minimum(a, b)) & (newton <= jnp.maximum(a, b))
+        return a, b, jnp.where(f == 0.0, x, jnp.where(inside, newton, 0.5 * (a + b)))
+
+    return fori_loop(iterations, iterate, (lower, upper, 0.5 * (lower + upper)), jnp)[2]
