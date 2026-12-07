@@ -63,6 +63,7 @@ def converge(segment):
 
         # Comment suppression of console window output.
         if numerics.mission_solver.verbose == False:
+            previous_stdout = sys.stdout
             devnull = open(os.devnull,'w')
             sys.stdout = devnull
 
@@ -120,9 +121,12 @@ def converge(segment):
                     f"are 'scipy', 'pyopt'."
                 )
         finally:
-            # Terminate suppression of console window output
+            # Terminate suppression of console window output. Restores the stdout that
+            # was active before suppression (not sys.__stdout__ unconditionally) so a
+            # caller that wraps sys.stdout (e.g. to tee output to a log file) doesn't have
+            # that wrapper silently discarded the first time a verbose=False segment runs.
             if numerics.mission_solver.verbose == False:
-                sys.stdout = sys.__stdout__
+                sys.stdout = previous_stdout
 
     elif numerics.mission_solver.type  == "root_finder":
         layout   = Segment_Layout(segment.state)
@@ -139,15 +143,28 @@ def converge(segment):
             unknown_scale  = magnitude_scale(unknowns)
             residual_scale = magnitude_scale(iterate_root_finder(unknowns, segment, layout))
 
+            # TEMP DIAGNOSTIC (2026-12-02): trace fsolve's actual (unscaled) iterate and
+            # residual per function eval, to check whether a root_finder segment with no
+            # bounds is drifting into an unphysical region rather than converging. Opt-in via
+            # env var so it never fires unless explicitly asked for. Remove once
+            # arriving_transition_1 is resolved.
+            _debug_root_finder = os.environ.get('RCAIDE_DEBUG_ROOT_FINDER') == '1'
+            _eval_count = [0]
+
             def scaled_iterate(x_scaled):
-                return iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
+                residual = iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
+                if _debug_root_finder:
+                    _eval_count[0] += 1
+                    print(f"[root_finder#{_eval_count[0]}] {segment.tag}: x={x_scaled * unknown_scale}, "
+                          f"residual={residual}, |residual|={np.linalg.norm(residual):.3e}")
+                return residual
 
             x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
                                                  unknowns / unknown_scale,
                                                  xtol   = numerics.mission_solver.tolerance,
                                                  maxfev = numerics.mission_solver.max_evaluations,
                                                  epsfcn = numerics.mission_solver.step_size,
-                                                 full_output = 1) 
+                                                 full_output = 1)
             scaled_iterate(x_scaled)
 
         if ier !=1:
