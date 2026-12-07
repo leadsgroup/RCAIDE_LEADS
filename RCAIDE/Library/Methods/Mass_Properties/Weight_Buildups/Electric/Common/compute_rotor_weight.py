@@ -6,7 +6,6 @@
 #-------------------------------------------------------------------------------
 # Imports
 #-------------------------------------------------------------------------------
-from RCAIDE.Library.Attributes.Materials import  Bidirectional_Carbon_Fiber, Carbon_Fiber_Honeycomb, Paint, Unidirectional_Carbon_Fiber, Epoxy, Nickel, Aluminum_6061_Alloy
 import numpy as np
 import copy as cp
 
@@ -86,68 +85,49 @@ def compute_rotor_weight(rotor,
     # Unpack Material Properties
     #-------------------------------------------------------------------------------
 
-    try:
-        torsMat = rotor.materials.skin_materials.torsion_carrier
-    except AttributeError:
-        torsMat = Bidirectional_Carbon_Fiber()
+    torsMat = rotor.structural.construction.torsion_carrier
     torsUSS = torsMat.ultimate_shear_strength
     torsMGT = torsMat.minimum_gage_thickness
     torsDen = torsMat.density
 
-    try:
-        shearMat = rotor.materials.spar_materials.shear_carrier
-    except AttributeError:
-        shearMat = Bidirectional_Carbon_Fiber()
+    shearMat = rotor.structural.construction.shear_carrier
     shearUSS = shearMat.ultimate_shear_strength
     shearMGT = shearMat.minimum_gage_thickness
     shearDen = shearMat.density
 
-    try:
-        bendMat = rotor.materials.flap_materials.bending_carrier
-    except AttributeError:
-        bendMat = Unidirectional_Carbon_Fiber()
+    bendMat = rotor.structural.construction.bending_carrier
     bendDen = bendMat.density
     bendUTS = bendMat.ultimate_tensile_strength
     bendUSS = bendMat.ultimate_shear_strength
 
-    try:
-        coreMat = rotor.materials.skin_materials.core
-    except AttributeError:
-        coreMat = Carbon_Fiber_Honeycomb()
-    coreDen = coreMat.density
+    # a blade without a sandwich core or adhesive carries no core or adhesive mass
+    coreMat = rotor.structural.construction.core
+    if coreMat is None:
+        coreDen = 0.0
+    else:
+        coreDen = coreMat.density
 
-    try:
-        ribMat = rotor.materials.rib_materials.structural
-    except AttributeError:
-        ribMat = Aluminum_6061_Alloy()
+    ribMat = rotor.structural.construction.rib
     ribWid = ribMat.minimum_width
     ribMGT = ribMat.minimum_gage_thickness
     ribDen = ribMat.density
 
-    try:
-        rootMat = rotor.materials.root_materials.structural
-    except AttributeError:
-        rootMat = Aluminum_6061_Alloy()
+    rootMat = rotor.structural.construction.root
     rootDen = rootMat.density
     rootUTS = rootMat.ultimate_tensile_strength
 
-    try:
-        leMat = rotor.materials.skin_materials.leading_edge
-    except:
-        leMat = Nickel()
+    leMat = rotor.structural.construction.leading_edge
     leDen = leMat.density
     
-    try:
-        glueMat = rotor.materials.skin_materials.adhesive
-    except AttributeError:
-        glueMat = Epoxy()
-    glueMGT = glueMat.minimum_gage_thickness
-    glueDen = glueMat.density
+    glueMat = rotor.structural.construction.adhesive
+    if glueMat is None:
+        glueMGT = 0.0
+        glueDen = 0.0
+    else:
+        glueMGT = glueMat.minimum_gage_thickness
+        glueDen = glueMat.density
     
-    try:
-        coverMat = rotor.materials.skin_materials.cover
-    except:
-        coverMat = Paint()
+    coverMat = rotor.structural.construction.covering
     coverMGT = coverMat.minimum_gage_thickness
     coverDen = coverMat.density
 

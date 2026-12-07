@@ -149,6 +149,14 @@ class Wing(Component):
         - spar_cutouts : list
             Circular spar web holes, each Data(spar, percent_span_location, diameter, bay_length),
             used only when the aerostructures setting spar_cutouts is True
+        - construction : Data
+            Materials of the physics-based eVTOL weight build-up: torsion_carrier, shear_carrier,
+            bending_carrier and rib (7075 aluminum), core and adhesive of a sandwich skin (None, no sandwich),
+            covering (paint). An eVTOL with a carbon fiber sandwich wing sets them in its vehicle script
+
+    winglet_fraction : float
+        Winglet length as a fraction of the semispan, modeled as a straight extension of the beam in the
+        physics-based eVTOL wing weight build-up, defaults to 0.0
 
     Notes
     -----
@@ -180,6 +188,7 @@ class Wing(Component):
         self.xz_plane_symmetric                     = True 
         self.vertical                               = False
         self.t_tail                                 = False 
+        self.winglet_fraction                       = 0.0
         self.taper                                  = 0.0
         self.dihedral                               = 0.0
         self.aspect_ratio                           = 0.0
@@ -246,6 +255,14 @@ class Wing(Component):
         self.structural.rib_spacing                 = 0.6
         self.structural.rib_thickness               = 0.004
         self.structural.spar_cutouts                = []
+        self.structural.construction                 = Data()
+        self.structural.construction.torsion_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.shear_carrier   = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.bending_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.rib             = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.core            = None
+        self.structural.construction.adhesive        = None
+        self.structural.construction.covering        = RCAIDE.Library.Attributes.Materials.Paint()
 
     def append_segment(self, segment):
         """

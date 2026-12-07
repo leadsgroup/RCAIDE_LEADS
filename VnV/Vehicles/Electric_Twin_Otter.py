@@ -643,6 +643,19 @@ def vehicle_setup(cell_chemistry, btms_type):
     #   Vehicle Definition Complete
     # ------------------------------------------------------------------
     
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the propeller blades
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
+
     return vehicle
 
 # ---------------------------------------------------------------------

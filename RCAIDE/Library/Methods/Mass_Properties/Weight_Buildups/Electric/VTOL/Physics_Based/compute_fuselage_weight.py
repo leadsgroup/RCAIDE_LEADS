@@ -8,7 +8,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
  
 # RCAIDE imports   
-from RCAIDE.Library.Attributes.Materials import Bidirectional_Carbon_Fiber, Carbon_Fiber_Honeycomb, Paint, Unidirectional_Carbon_Fiber, Acrylic, Steel
 
 # package imports 
 import numpy as np
@@ -58,45 +57,27 @@ def compute_fuselage_weight(fuse,maxSpan, MTOW,
     # Unpack Material Properties
     #-------------------------------------------------------------------------------
 
-    try:
-        rbmMat = fuse.keel_materials.root_bending_moment_carrier
-    except AttributeError:
-        rbmMat = Unidirectional_Carbon_Fiber()
+    rbmMat = fuse.structural.construction.bending_carrier
     rbmDen = rbmMat.density
     rbmUTS = rbmMat.ultimate_tensile_strength
 
-    try:
-        shearMat = fuse.keel_materials.shear_carrier
-    except AttributeError:
-        shearMat = Bidirectional_Carbon_Fiber()
+    shearMat = fuse.structural.construction.shear_carrier
     shearDen = shearMat.density
     shearUSS = shearMat.ultimate_shear_strength
 
-    try:
-        bearingMat = fuse.keel_materials.bearing_carrier
-    except AttributeError:
-        bearingMat = Bidirectional_Carbon_Fiber()
+    bearingMat = fuse.structural.construction.bearing_carrier
     bearingDen = bearingMat.density
     bearingUBS = bearingMat.ultimate_bearing_strength
 
-    try:
-        boltMat = fuse.materials.bolt_materials.landing_pad_bolt
-    except AttributeError:
-        boltMat = Steel()
+    boltMat = fuse.structural.construction.landing_pad_bolt
     boltUSS = boltMat.ultimate_shear_strength
 
 
     # Calculate Skin & Canopy Weight Per Unit Area (arealWeight) based on material
 
-    try:
-        skinArealWeight = np.sum([(mat.minimum_gage_thickness * mat.density) for mat in fuse.skin_materials])
-    except AttributeError:
-        skinArealWeight = 1.2995 # Stack of bidirectional CFRP, Honeycomb Core, Paint
+    skinArealWeight = np.sum([(mat.minimum_gage_thickness * mat.density) for mat in fuse.structural.construction.skin])
 
-    try:
-        canopyArealWeight = np.sum([(mat.minimum_gage_thickness * mat.density) for mat in fuse.canopy_materials])
-    except AttributeError:
-        canopyArealWeight = 3.7465 # Acrylic
+    canopyArealWeight = np.sum([(mat.minimum_gage_thickness * mat.density) for mat in fuse.structural.construction.canopy])
 
     # Calculate fuselage area (using assumption of ellipsoid), and weight:
 

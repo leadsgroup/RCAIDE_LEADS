@@ -8,6 +8,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 
  # RCAIDE imports 
+import RCAIDE
 from RCAIDE.Framework.Core                              import Data , Units, Container
 from RCAIDE.Library.Components.Powertrain.Converters    import Converter  
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.append_rotor_conditions import  append_rotor_conditions
@@ -103,6 +104,13 @@ class Rotor(Converter):
         
     nonuniform_freestream : bool
         Flag for nonuniform inflow conditions. Default is False.
+
+    structural : Data
+        - construction : Data
+            Materials of the physics-based rotor weight build-up: torsion_carrier, shear_carrier and
+            bending_carrier (7075 aluminum), rib and root (6061 aluminum), leading_edge (nickel), core and
+            adhesive of a sandwich blade (None, no sandwich), covering (paint). A rotor with carbon fiber
+            sandwich blades sets them in its vehicle script
 
     Notes
     -----
@@ -220,6 +228,18 @@ class Rotor(Converter):
         self.start_angle                       = 0.0         # angle of first blade from vertical
         self.start_angle_idx                   = 0           # azimuthal index at which the blade is started  
         self.electric_propulsion_fraction      = 1.0
+
+        self.structural                              = Data()
+        self.structural.construction                 = Data()
+        self.structural.construction.torsion_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.shear_carrier   = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.bending_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.rib             = RCAIDE.Library.Attributes.Materials.Aluminum_6061_Alloy()
+        self.structural.construction.root            = RCAIDE.Library.Attributes.Materials.Aluminum_6061_Alloy()
+        self.structural.construction.leading_edge    = RCAIDE.Library.Attributes.Materials.Nickel()
+        self.structural.construction.core            = None
+        self.structural.construction.adhesive        = None
+        self.structural.construction.covering        = RCAIDE.Library.Attributes.Materials.Paint()
  
         # blade optimization parameters     
         self.optimization_parameters                                    = Data() 

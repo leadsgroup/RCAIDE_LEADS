@@ -120,6 +120,12 @@ class Fuselage(Component):
     segments : Container
         Collection of fuselage segment components, initialized empty
 
+    structural : Data
+        - construction : Data
+            Materials of the physics-based eVTOL weight build-up: bending_carrier, shear_carrier and
+            bearing_carrier of the keel (7075 aluminum), landing_pad_bolt (steel), skin (list: 7075 aluminum,
+            paint) and canopy (list: acrylic). An eVTOL with a carbon fiber fuselage sets them in its vehicle script
+
     Notes
     -----
     This class serves as the foundation for all fuselage types in RCAIDE, providing:
@@ -195,7 +201,15 @@ class Fuselage(Component):
         self.operational_items.tag                  = 'operational_items'
         self.vsp_data                               = Data()
         self.vsp_data.xsec_id                       = ''       
-        self.vsp_data.shape                         = ''                
+        self.vsp_data.shape                         = ''
+        self.structural                               = Data()
+        self.structural.construction                  = Data()
+        self.structural.construction.bending_carrier  = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.shear_carrier    = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.bearing_carrier  = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.landing_pad_bolt = RCAIDE.Library.Attributes.Materials.Steel()
+        self.structural.construction.skin             = [RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy(), RCAIDE.Library.Attributes.Materials.Paint()]
+        self.structural.construction.canopy           = [RCAIDE.Library.Attributes.Materials.Acrylic()]
         
     def append_segment(self,segment):
         """
