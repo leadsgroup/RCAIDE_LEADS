@@ -47,9 +47,9 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     uses its fixed power_split_ratio share for the segment; an empty tank's unmet demand is not reassigned to
     other tanks on the same distributor.
 
-    The time integration is the tank's boil_off_solver unless method is given. 'BDF2' marches with
-    boil_off_substeps implicit steps per interval between control points (march_cryogenic_tank), the same scheme on
-    NumPy and JAX; on JAX it is part of the compiled graph, with exact derivatives in forward and reverse mode.
+    The time integration is the tank's boil_off_solver unless method is given. 'BDF2' marches by variable-step BDF2
+    with local error boil_off_tolerance (march_cryogenic_tank), the same scheme on NumPy and JAX; on JAX it is part
+    of the compiled graph, with exact derivatives in forward and reverse mode.
 
     Any other method is a scipy solve_ivp method (default LSODA) to rtol and atol (1e-8 and 1e-10). The solve is
     differentiated by finite differences, by the mission solver on NumPy and by central differences of relative size
@@ -98,10 +98,10 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
         if cached is not None and cache_key_matches(cached[0], drivers):
             solved = cached[1]
         else:
-            solved = solve_cryogenic_tank(tank, network, *drivers, rtol=rtol, atol=atol, method=method, substeps=tank.boil_off_substeps)
+            solved = solve_cryogenic_tank(tank, network, *drivers, rtol=rtol, atol=atol, method=method, tolerance=tank.boil_off_tolerance)
             tank_conditions.boil_off_solve_cache = (tuple(np.array(driver, copy=True) for driver in drivers), solved)
     elif method == 'BDF2':
-        solved = solve_cryogenic_tank(tank, network, *drivers, method=method, substeps=tank.boil_off_substeps)
+        solved = solve_cryogenic_tank(tank, network, *drivers, method=method, tolerance=tank.boil_off_tolerance)
     else:
         solved = solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivative_step, derivative_rtol, derivative_atol)
 
@@ -151,13 +151,13 @@ def solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts, volume_capped
 
 def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts,
                          stationary_pts, refuel_target_arr, y0, integrate, rtol=1e-8, atol=1e-10, method='LSODA',
-                         substeps=8):
+                         tolerance=1e-3):
     """
     Integrates the tank across a segment from its state y0 (ullage mass, liquid mass, ullage temperature, liquid
     temperature) at the first control point and the driving inputs at the control points t.
 
-    method 'BDF2' marches with substeps implicit steps per interval between control points (march_cryogenic_tank), on
-    NumPy or JAX. Any other method is a scipy solve_ivp method to tolerances rtol and atol, on NumPy only.
+    method 'BDF2' marches by variable-step BDF2 with local error tolerance relative to each state's scale
+    (march_cryogenic_tank), on NumPy or JAX. Any other method is a scipy solve_ivp method to tolerances rtol and atol, on NumPy only.
 
     Outputs:
        solved    dict of 1-D arrays, one value per control point, for every name in SOLVED_FIELDS and 'chemical_power'
@@ -229,7 +229,7 @@ def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air
 
         states, refuel_pts_eff, volume_capped = march_cryogenic_tank(
             rates, t, xp.asarray(y0, dtype=float), refuel_pts, refuel_target_arr[0], tank.volume_properties.net_volume,
-            liquid_density, 1e-3 * tank.design_full_liquid_mass, 5e-4 * tank.design_full_liquid_mass, substeps, xp)   # tank_state_rates' availability gate
+            liquid_density, 1e-3 * tank.design_full_liquid_mass, 5e-4 * tank.design_full_liquid_mass, tolerance, xp)   # tank_state_rates' availability gate
         m_g, m_l, T_g, T_l = states
     else:
         # Per-state atol instead of one scalar across mass/temp.

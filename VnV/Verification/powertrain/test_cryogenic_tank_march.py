@@ -8,7 +8,7 @@
 import warnings
 import numpy as np
 
-from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.march_cryogenic_tank import march_cryogenic_tank
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.march_cryogenic_tank import march_cryogenic_tank, local_error_factor, bdf2_coefficients
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_performance import solve_cryogenic_tank
 
 from test_cryogenic_tank_rates_kernel import build_tank_case, regime_state
@@ -19,13 +19,15 @@ STATES = ('ullage_mass', 'fuel_mass', 'ullage_temperature', 'fuel_temperature')
 #  main
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
-    # The BDF2 march of the cryogenic tank (boil_off_solver = 'BDF2'): a fixed number of implicit steps per interval
-    # between control points, each solved by Newton to convergence, on NumPy and JAX. Checked here: second order
-    # against an exact solution, the tank against LSODA at tight tolerance (each regime and a refuel that stops at
-    # its target), NumPy against JAX and compiled JAX, forward and reverse derivatives against central differences,
-    # and stored values. The tank is the liquid hydrogen tank of test_cryogenic_tank_rates_kernel, 2 h at 35,000 ft.
+    # The BDF2 march of the cryogenic tank (boil_off_solver = 'BDF2'): variable-step BDF2 with local error control,
+    # each step solved by Newton to convergence, on NumPy and JAX. Checked here: the local error estimate against the
+    # exact local error, the global error against an exact solution as the tolerance falls, the tank against LSODA at
+    # tight tolerance (each regime, a refuel that stops at its target, and a tank that runs dry), NumPy against JAX
+    # and compiled JAX, forward and reverse derivatives against central differences, and stored values. The tank is
+    # the liquid hydrogen tank of test_cryogenic_tank_rates_kernel, 2 h at 35,000 ft.
     warnings.simplefilter('ignore')     # the fixture tank has no network, so its heater cap is the fallback (warned)
-    check_second_order()
+    check_local_error_estimate()
+    check_global_error()
     for regime in ('nominal', 'heater', 'vent'):
         check_against_lsoda(regime, refuel=False)
     check_against_lsoda('nominal', refuel=True)
@@ -47,35 +49,60 @@ def main():
 # ----------------------------------------------------------------------------------------------------------------------
 #  Checks
 # ----------------------------------------------------------------------------------------------------------------------
-def check_second_order():
-    # y' = -k y, exact y0 exp(-k t), on unevenly spaced control points (variable steps): halving the step quarters
-    # the error
-    t      = 100. * (1 - np.cos(np.linspace(0, np.pi, 9))) / 2
-    k      = np.array([0.01, 0.03, 0.002, 0.05])
-    y0     = np.array([1.0, 2.0, 3.0, 4.0])
-    exact  = y0[:, None] * np.exp(-k[:, None] * t[None, :])
+def check_local_error_estimate():
+    # one step of y' = -k y from exact history on uneven steps (h_1 = 1.6 h, h_2 = 0.7 h): the estimate of
+    # local_error_factor against the exact local error, whose ratio tends to 1 as the step falls
+    k, ratios = 0.3, []
+    for h in (0.2, 0.1, 0.05, 0.025):
+        h_1, h_2 = 1.6 * h, 0.7 * h
+        y, y_1, y_2, exact = np.exp(-k * np.array([0., -h_1, -h_1 - h_2, h]))
+        for euler in (True, False):
+            a, b, c   = bdf2_coefficients(0.0 if euler else h / h_1)
+            y_next    = (a * y - b * y_1) / (1 + c * h * k)
+            linear    = y + (h / h_1) * (y - y_1)
+            quadratic = (y * (h + h_1) * (h + h_1 + h_2) / (h_1 * (h_1 + h_2)) - y_1 * h * (h + h_1 + h_2) / (h_1 * h_2)
+                         + y_2 * h * (h + h_1) / (h_2 * (h_1 + h_2)))
+            estimate  = local_error_factor(h, h_1, h_2, a, b, euler, np) * (y_next - (linear if euler else quadratic))
+            ratios.append(estimate / (exact - y_next))
+    ratios = np.array(ratios).reshape(4, 2)
+    print(f'  local error estimate / exact local error, h = 0.2 to 0.025: Euler {", ".join(f"{r:.3f}" for r in ratios[:, 0])}; '
+          f'BDF2 {", ".join(f"{r:.3f}" for r in ratios[:, 1])}')
+    assert np.all(np.abs(ratios[-1] - 1) < 0.05), f'the local error estimate is off: {ratios[-1]}'
+    assert np.all(np.abs(ratios[-1] - 1) < np.abs(ratios[0] - 1)), 'the local error estimate does not improve as the step falls'
+    return
+
+
+def check_global_error():
+    # y' = -k y, exact y0 exp(-k t), on unevenly spaced control points: the march error, relative to each state's
+    # scale, against the tolerance
+    t     = 100. * (1 - np.cos(np.linspace(0, np.pi, 9))) / 2
+    k     = np.array([0.01, 0.03, 0.002, 0.05])
+    y0    = np.array([1.0, 2.0, 3.0, 4.0])
+    exact = y0[:, None] * np.exp(-k[:, None] * t[None, :])
     errors = []
-    for substeps in (4, 8, 16, 32):
+    for rtol in (1e-3, 1e-4, 1e-5, 1e-6):
         states = march_cryogenic_tank(lambda time, y, fraction: -k * y, t, y0, 0 * t, np.nan, 1.0, lambda T: 1.0,
-                                      0.0, 0.0, substeps, np)[0]
-        errors.append(np.max(np.abs(states - exact)))
-    orders = np.log2(np.array(errors[:-1]) / np.array(errors[1:]))
-    print(f'  order of convergence against y0 exp(-k t): {", ".join(f"{order:.3f}" for order in orders)}')
-    assert np.all(np.abs(orders - 2.0) < 0.1), f'BDF2 march is not second order: {orders}'
+                                      0.0, 0.0, rtol, np)[0]
+        errors.append(np.max(np.abs(states - exact) / y0[:, None]))
+    # a second-order march with its error per step held to the tolerance has a global error near tolerance^(2/3)
+    errors = np.array(errors)
+    slope  = np.log(errors[0] / errors[-1]) / np.log(1e3)
+    print(f'  global error against y0 exp(-k t) at tolerance 1e-3 to 1e-6: {", ".join(f"{e:.1e}" for e in errors)} (tolerance^{slope:.2f})')
+    assert np.all(errors[1:] < errors[:-1]) and slope > 0.5, f'the march error does not follow the tolerance: {errors}'
     return
 
 
 def check_against_lsoda(regime, refuel):
-    # the march at 32 substeps against LSODA at rtol 1e-11, error relative to each state's change over the segment
+    # the march at tolerance 1e-5 against LSODA at rtol 1e-11, error relative to each state's change over the segment
     tank, drivers = tank_case(regime, refuel)
     reference = solve_cryogenic_tank(tank, None, *drivers, rtol=1e-11, atol=1e-13)
-    march     = solve_cryogenic_tank(tank, None, *drivers, method='BDF2', substeps=32)
+    march     = solve_cryogenic_tank(tank, None, *drivers, method='BDF2', tolerance=1e-5)
     worst     = 0.
     for field in STATES:
         change = max(np.ptp(reference[field]), 1e-12)
         worst  = max(worst, np.max(np.abs(march[field] - reference[field])) / change)
     label = f'{regime}{" refuel" if refuel else ""}'
-    print(f'  {label}: march (32 substeps) against LSODA {worst:.1e} of the change over the segment')
+    print(f'  {label}: march (tolerance 1e-5) against LSODA {worst:.1e} of the change over the segment')
     assert worst < BOUNDS_AGAINST_LSODA[label], f'{label}: the march differs from LSODA by {worst:.1e} of the change'
     if refuel:
         # the fill stops at the target, as LSODA's terminal event
@@ -88,7 +115,7 @@ def check_against_lsoda(regime, refuel):
 
 def check_running_dry():
     # a 20 MW draw empties the tank about two thirds into the segment: the availability gate stops the draw at the
-    # unusable liquid, which the march (default 8 substeps) must reach without passing it
+    # unusable liquid, which the march (default tolerance) must reach without passing it
     tank, drivers = tank_case('nominal', False)
     drivers       = (drivers[0], np.full_like(drivers[0], 2.0e7)) + drivers[2:]
     reference     = solve_cryogenic_tank(tank, None, *drivers, rtol=1e-11, atol=1e-13)
@@ -102,7 +129,7 @@ def check_running_dry():
 
 
 def check_stored_values():
-    # states at the last control point, nominal regime, 8 substeps (the default)
+    # states at the last control point, nominal regime, default tolerance
     tank, drivers = tank_case('nominal', False)
     march    = solve_cryogenic_tank(tank, None, *drivers, method='BDF2')
     computed = [float(march[field][-1]) for field in STATES]
@@ -181,8 +208,8 @@ def tank_case(regime, refuel):
     return tank, drivers
 
 
-BOUNDS_AGAINST_LSODA = {'nominal': 2e-3, 'heater': 5e-3, 'vent': 5e-3, 'nominal refuel': 5e-3}
-STORED_STATES        = [1.3776308647828246, 859.5671987419329, 23.822730664478684, 20.639087849788663]   # kg, kg, K, K
+BOUNDS_AGAINST_LSODA = {'nominal': 1e-3, 'heater': 1e-3, 'vent': 1e-3, 'nominal refuel': 1e-3}
+STORED_STATES        = [1.3775342762349247, 859.56729533048, 23.82614127968961, 20.64323994617104]   # kg, kg, K, K
 
 
 if __name__ == '__main__':

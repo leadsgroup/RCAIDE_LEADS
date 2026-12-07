@@ -56,10 +56,10 @@ class Cryogenic_Tank(Non_Integral_Tank):
         draw, with no boil-off.
     boil_off_solver : str
         Time integration of the boil-off model across a segment: 'LSODA' (default) or another scipy solve_ivp method,
-        adaptive and NumPy only (on JAX through a host callback, differentiated by finite differences), or 'BDF2', a
-        fixed number of implicit steps that runs the same on NumPy and JAX, compiled with exact derivatives.
-    boil_off_substeps : int
-        BDF2 steps per interval between a segment's control points (default: 8).
+        adaptive and NumPy only (on JAX through a host callback, differentiated by finite differences), or 'BDF2',
+        variable-step implicit BDF2 that runs the same on NumPy and JAX, compiled with exact derivatives.
+    boil_off_tolerance : float
+        BDF2 local error allowed per step, relative to each tank state's scale.
     heater_power_margin : float
         Multiple of the takeoff pressurant demand the heater is sized to when ``Heater.design_power``
         is not set (default: 1.5).
@@ -120,7 +120,7 @@ class Cryogenic_Tank(Non_Integral_Tank):
         self.safety_factor                  = 1.6
         self.boil_off_model                 = 'quasi_steady'
         self.boil_off_solver                = 'LSODA'
-        self.boil_off_substeps              = 8
+        self.boil_off_tolerance             = 1e-3
         self.heater_direct_boiloff_fraction = 0.1
         self.ullage_interface_convection_coefficient = 0.27
         self.liquid_interface_convection_coefficient = 0.27
