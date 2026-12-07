@@ -11,7 +11,7 @@ from scipy.optimize import brentq
 from scipy.integrate import solve_ivp
 
 import RCAIDE
-from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak import compute_cryogenic_tank_heat_leak, compute_cryogenic_tank_heat_leak_cuboid
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak import compute_cryogenic_tank_heat_leak, compute_cryogenic_tank_heat_leak_cuboid, heat_leak_jax, CYLINDER, CUBOID
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heater_design_power import compute_cryogenic_tank_heater_design_power
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.cryogenic_tank_rates_kernel import cryogenic_tank_rates, cryogenic_tank_rates_tables, cryogenic_tank_node_diagnostics, soft_temperature_barrier, liquid_height_residual, DELTA_T
 from RCAIDE.Framework.Core.Physical_Constants import UNIVERSAL_GAS_CONSTANT
@@ -433,10 +433,11 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     -P dV_l enters the liquid energy balance and dV_l depends on dT_l, dT_l is solved in closed form. Masses
     and temperatures are clamped before property lookups; the temperature barrier still sees the raw value.
     """
-    m_g_c = np.clip(m_g, 1e-6, None)
-    m_l_c = np.clip(m_l, 1e-6, None)
-    T_g_c = np.clip(T_g, T_g_lo, T_g_hi)
-    T_l_c = np.clip(T_l, T_l_lo, T_l_hi)
+    xp    = array_namespace(m_g, m_l, T_g, T_l, chemical_power, T_env, m_dot_refuel)
+    m_g_c = xp.clip(m_g, 1e-6, None)
+    m_l_c = xp.clip(m_l, 1e-6, None)
+    T_g_c = xp.clip(T_g, T_g_lo, T_g_hi)
+    T_l_c = xp.clip(T_l, T_l_lo, T_l_hi)
 
     # Liquid volume/density and their derivative, needed for V_g below and the
     # -P*dV_l coupling further down. drho_l_dT_l is a centered finite difference
@@ -447,14 +448,14 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     h_l    = h_l    * 1000.0
     u_l    = u_l    * 1000.0
     V_l_c = m_l_c / rho_l
-    V_g_c = np.clip(tank.volume_properties.gross_volume - V_l_c, 1e-6, None)
+    V_g_c = xp.clip(tank.volume_properties.gross_volume - V_l_c, 1e-6, None)
 
     dT_fd   = 0.01  # K
-    T_plus  = np.clip(T_l_c + dT_fd, T_l_lo, T_l_hi)
-    T_minus = np.clip(T_l_c - dT_fd, T_l_lo, T_l_hi)
+    T_plus  = xp.clip(T_l_c + dT_fd, T_l_lo, T_l_hi)
+    T_minus = xp.clip(T_l_c - dT_fd, T_l_lo, T_l_hi)
     rho_l_plus  = fuel.cryogen_properties(T_plus,  "Density (kg/m3)", phase='liquid')
     rho_l_minus = fuel.cryogen_properties(T_minus, "Density (kg/m3)", phase='liquid')
-    drho_l_dT_l = (rho_l_plus - rho_l_minus) / np.clip(T_plus - T_minus, 1e-6, None)
+    drho_l_dT_l = (rho_l_plus - rho_l_minus) / xp.clip(T_plus - T_minus, 1e-6, None)
 
     # Engine fuel offtake demand: distributor's chemical power demand, split by power_split_ratio.
     m_dot_l_engine = chemical_power / fuel.lower_heating_value
@@ -469,13 +470,13 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     h_g  = h_g  * 1000.0
     u_g  = u_g  * 1000.0
     P         = Z * rho_g * R_specific * T_g_c   # Pa
-    P_clamped = np.clip(P / Units.MPa, P_lo, P_hi)          # table pressure column is in MPa
+    P_clamped = xp.clip(P / Units.MPa, P_lo, P_hi)          # table pressure column is in MPa
     T_int     = fuel.saturation_temperature(P_clamped)
 
     # Interface geometry from the current liquid volume. A symmetric pair's stored geometry is one side of it,
     # so each side holds half the liquid and the pair has twice the interface and shell area.
     n_sides = 2 if tank.xz_plane_symmetric else 1
-    L_int, A_int, A_wet_frac = compute_interface_geometric_properties(tank, V_l_c / n_sides)
+    L_int, A_int, A_wet_frac = compute_interface_geometric_properties(tank, V_l_c / n_sides, xp)
     A_int = A_int * n_sides
 
     # Bulk ullage/liquid enthalpy and internal energy, at each region's own bulk
@@ -490,53 +491,68 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     # Environment heat leak through the sized wall + insulation, at actual flight
     # ambient conditions, split liquid/ullage by current wetted-area fraction
     # (same conduction-network physics as the design-time insulation sizing solve).
-    T_env  = np.atleast_1d(T_env)
-    nu_air = np.atleast_1d(nu_air)
-    Pr_air = np.atleast_1d(Pr_air)
-    k_air  = np.atleast_1d(k_air)
+    T_env  = xp.atleast_1d(T_env)
+    nu_air = xp.atleast_1d(nu_air)
+    Pr_air = xp.atleast_1d(Pr_air)
+    k_air  = xp.atleast_1d(k_air)
     alpha_air = nu_air / Pr_air
 
     t_ins     = tank.insulation.thickness
     k_mat     = tank.inner_structure.material.thermal_conductivity
     k_ins_mat = tank.insulation.material.thermal_conductivity
 
-    n_nodes   = len(T_env)
-    Q_env_liq = np.zeros(n_nodes)
-    Q_env_gas = np.zeros(n_nodes)
+    if xp is np:
+        n_nodes   = len(T_env)
+        Q_env_liq = np.zeros(n_nodes)
+        Q_env_gas = np.zeros(n_nodes)
 
-    # the heat-leak root solves are scalar; Python floats make each residual evaluation several times cheaper than numpy scalars
-    scalar  = lambda v: np.asarray(v, dtype=float).item()
-    t_ins_s, k_mat_s, k_ins_s = scalar(t_ins), scalar(k_mat), scalar(k_ins_mat)
-    T_env_l, T_l_l, T_g_l     = T_env.tolist(), np.ravel(T_l_c).tolist(), np.ravel(T_g_c).tolist()
-    k_air_l, nu_l, alpha_l, Pr_l = k_air.tolist(), nu_air.tolist(), alpha_air.tolist(), Pr_air.tolist()
+        # the heat-leak root solves are scalar; Python floats make each residual evaluation several times cheaper than numpy scalars
+        scalar  = lambda v: np.asarray(v, dtype=float).item()
+        t_ins_s, k_mat_s, k_ins_s = scalar(t_ins), scalar(k_mat), scalar(k_ins_mat)
+        T_env_l, T_l_l, T_g_l     = T_env.tolist(), np.ravel(T_l_c).tolist(), np.ravel(T_g_c).tolist()
+        k_air_l, nu_l, alpha_l, Pr_l = k_air.tolist(), nu_air.tolist(), alpha_air.tolist(), Pr_air.tolist()
 
-    if tank.geometry_type == 'cylindrical':
-        ro = scalar(tank.inner_structure.diameters.external / 2)
-        ri = scalar(tank.inner_structure.diameters.internal / 2)
-        li = scalar(tank.inner_structure.lengths.internal)
-        for i in range(n_nodes):
-            _, Q_env_liq[i] = compute_cryogenic_tank_heat_leak(
-                t_ins_s, T_env_l[i], T_l_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, ro, ri, li)
-            _, Q_env_gas[i] = compute_cryogenic_tank_heat_leak(
-                t_ins_s, T_env_l[i], T_g_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, ro, ri, li)
+        if tank.geometry_type == 'cylindrical':
+            ro = scalar(tank.inner_structure.diameters.external / 2)
+            ri = scalar(tank.inner_structure.diameters.internal / 2)
+            li = scalar(tank.inner_structure.lengths.internal)
+            for i in range(n_nodes):
+                _, Q_env_liq[i] = compute_cryogenic_tank_heat_leak(
+                    t_ins_s, T_env_l[i], T_l_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, ro, ri, li)
+                _, Q_env_gas[i] = compute_cryogenic_tank_heat_leak(
+                    t_ins_s, T_env_l[i], T_g_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, ro, ri, li)
+        else:
+            # Conformal/prismatic tanks: same heat-leak model, using flat-plate
+            # free-convection correlations per face instead of cylinder/sphere ones.
+            l_o = scalar(tank.inner_structure.lengths.external)
+            w_o = scalar(tank.inner_structure.widths.external)
+            h_o = scalar(tank.inner_structure.heights.external)
+            th  = scalar(tank.inner_structure.thickness)
+            for i in range(n_nodes):
+                _, Q_env_liq[i] = compute_cryogenic_tank_heat_leak_cuboid(
+                    t_ins_s, T_env_l[i], T_l_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, l_o, w_o, h_o, th)
+                _, Q_env_gas[i] = compute_cryogenic_tank_heat_leak_cuboid(
+                    t_ins_s, T_env_l[i], T_g_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, l_o, w_o, h_o, th)
+
     else:
-        # Conformal/prismatic tanks: same heat-leak model, using flat-plate
-        # free-convection correlations per face instead of cylinder/sphere ones.
-        l_o = scalar(tank.inner_structure.lengths.external)
-        w_o = scalar(tank.inner_structure.widths.external)
-        h_o = scalar(tank.inner_structure.heights.external)
-        th  = scalar(tank.inner_structure.thickness)
-        for i in range(n_nodes):
-            _, Q_env_liq[i] = compute_cryogenic_tank_heat_leak_cuboid(
-                t_ins_s, T_env_l[i], T_l_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, l_o, w_o, h_o, th)
-            _, Q_env_gas[i] = compute_cryogenic_tank_heat_leak_cuboid(
-                t_ins_s, T_env_l[i], T_g_l[i], k_mat_s, k_ins_s, k_air_l[i], nu_l[i], alpha_l[i], Pr_l[i], tank.surface_emissivity, l_o, w_o, h_o, th)
+        # the same heat balances, solved for every node at once on JAX with exact derivatives (heat_leak_jax)
+        parameters = (t_ins, k_mat, k_ins_mat, k_air, nu_air, alpha_air, Pr_air, tank.surface_emissivity)
+        if tank.geometry_type == 'cylindrical':
+            geometry   = CYLINDER
+            dimensions = (tank.inner_structure.diameters.external / 2, tank.inner_structure.diameters.internal / 2,
+                          tank.inner_structure.lengths.internal)
+        else:
+            geometry   = CUBOID
+            dimensions = (tank.inner_structure.lengths.external, tank.inner_structure.widths.external,
+                          tank.inner_structure.heights.external, tank.inner_structure.thickness)
+        Q_env_liq = heat_leak_jax(geometry, T_env, T_l_c, *parameters, dimensions)[1]
+        Q_env_gas = heat_leak_jax(geometry, T_env, T_g_c, *parameters, dimensions)[1]
 
     Q_e_l = n_sides * Q_env_liq * A_wet_frac
     Q_e_g = n_sides * Q_env_gas * (1 - A_wet_frac)
 
     # A mixer run while stationary dissipates its power into the liquid (Lin, Van Dresar and Hasan 2004, Eq. 7)
-    mixer_power = np.atleast_1d(stationary) * tank.mixer_power
+    mixer_power = xp.atleast_1d(stationary) * tank.mixer_power
 
     # Natural boil-off from interfacial heat transfer
     m_dot_bo = (Q_l_i + Q_g_i) / (h_g - h_l)
@@ -546,7 +562,7 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     # model's 0-100% fill validity (Adler & Martins 2025, Sec. III); demand it cannot meet is reported as a deficit.
     m_l_floor   = 1e-3 * tank.design_full_liquid_mass
     m_avail_eps = 5e-4 * tank.design_full_liquid_mass
-    s_avail     = np.clip((m_l - m_l_floor) / m_avail_eps, 0.0, 1.0)
+    s_avail     = xp.clip((m_l - m_l_floor) / m_avail_eps, 0.0, 1.0)
     m_dot_avail = s_avail**2 * (3 - 2 * s_avail)
     m_dot_bo    = m_dot_bo * m_dot_avail
 
@@ -558,25 +574,25 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     # Heater feed-forward below the setpoint: vapor to backfill drawn liquid, less natural boil-off
     P_min            = tank.minimum_operating_pressure
     gain             = V_g_c / (R_specific * T_g_c * tau)
-    s_ff             = 1.0 / (1.0 + np.exp(np.clip(100.0 * (P - P_min) / P_min, -50.0, 50.0)))
+    s_ff             = 1.0 / (1.0 + xp.exp(xp.clip(100.0 * (P - P_min) / P_min, -50.0, 50.0)))
     m_dot_ff         = rho_g * (m_dot_l_engine * m_dot_avail - m_dot_refuel) / rho_l - m_dot_bo
     m_dot_heat       = gain * (P_min - P) + s_ff * m_dot_ff
     m_dot_relief     = V_g_c / (R_specific * T_g_c * tau_vent) * (P - tank.design_pressure)
     eps              = 1e-6  # kg/s, smoothing width
-    m_dot_heater_boi = 0.5 * (m_dot_heat + np.sqrt(m_dot_heat**2 + eps**2)) * m_dot_avail
-    m_dot_vent       = 0.5 * (m_dot_relief + np.sqrt(m_dot_relief**2 + eps**2))
+    m_dot_heater_boi = 0.5 * (m_dot_heat + xp.sqrt(m_dot_heat**2 + eps**2)) * m_dot_avail
+    m_dot_vent       = 0.5 * (m_dot_relief + xp.sqrt(m_dot_relief**2 + eps**2))
 
     # Refuel vapor return to the ground, holding minimum_operating_pressure (Mangold et al. 2022, Sec. 2.4.1)
     m_dot_recover = V_g_c / (R_specific * T_g_c * tau_vent) * (P - tank.minimum_operating_pressure)
-    m_dot_return  = np.where(m_dot_refuel > 0.0, 0.5 * (m_dot_recover + np.sqrt(m_dot_recover**2 + eps**2)), 0.0)
+    m_dot_return  = xp.where(m_dot_refuel > 0.0, 0.5 * (m_dot_recover + xp.sqrt(m_dot_recover**2 + eps**2)), 0.0)
 
     # Heater power split, Adler & Martins (2025) Eqs. 13, 17 and 24: a fraction eta_h of heater power boils
     # liquid at the interface and the rest warms the liquid. eta_h = 0 is guarded against division by zero.
     eta_h                 = tank.heater_direct_boiloff_fraction
-    heater_power_uncapped = m_dot_heater_boi * (h_g - h_l) / np.maximum(eta_h, 1e-9)
+    heater_power_uncapped = m_dot_heater_boi * (h_g - h_l) / xp.maximum(eta_h, 1e-9)
 
     # Cap at the heater's rated power and rescale the heater boil-off to match; heater_saturated reports the cap
-    heater_power      = np.minimum(heater_power_uncapped, max_heater_power)
+    heater_power      = xp.minimum(heater_power_uncapped, max_heater_power)
     heater_saturated  = heater_power_uncapped > max_heater_power
     m_dot_heater_boi  = heater_power * eta_h / (h_g - h_l)
     m_dot_bo_final    = m_dot_bo + m_dot_heater_boi
@@ -592,7 +608,7 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
 
     # dV_l = dm_l/rho_l - (m_l/rho_l^2) drho_l/dT_l dT_l enters the liquid energy balance through -P dV_l, so
     # dT_l = RHS0 / (m_l_thermal cp_liq - P (m_l_c/rho_l^2) drho_l/dT_l); m_l_thermal floors the mass near empty
-    m_l_thermal = np.maximum(m_l_c, m_l_floor)
+    m_l_thermal = xp.maximum(m_l_c, m_l_floor)
     A_thermal   = m_l_thermal * cp_liq
     B_coupling  = P * m_l_c / rho_l**2 * drho_l_dT_l
     RHS0        = -Q_l_i + Q_e_l + mixer_power + Q_h_to_liquid - P * dm_l / rho_l + dm_l * (h_l - u_l)
@@ -610,14 +626,14 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     P_dot      = P * (dm_g / m_g_c + dT_g / T_g_c - dV_g / V_g_c)
     P_sat_l    = fuel.cryogen_properties(T_l_c, "Pressure (MPa)", phase='liquid') * Units.MPa
     dPsat_dT_l = (fuel.cryogen_properties(T_plus,  "Pressure (MPa)", phase='liquid') -
-                  fuel.cryogen_properties(T_minus, "Pressure (MPa)", phase='liquid')) * Units.MPa / np.clip(T_plus - T_minus, 1e-6, None)
+                  fuel.cryogen_properties(T_minus, "Pressure (MPa)", phase='liquid')) * Units.MPa / xp.clip(T_plus - T_minus, 1e-6, None)
     dP_fd      = 1e-3 * P_clamped
-    dTsat_dP   = (fuel.saturation_temperature(np.clip(P_clamped + dP_fd, P_lo, P_hi)) -
-                  fuel.saturation_temperature(np.clip(P_clamped - dP_fd, P_lo, P_hi))) / (2 * dP_fd * Units.MPa)
-    m_dot_bb   = np.abs(V_g_c / (Z * R_specific * T_g_c) * (dPsat_dT_l * dT_l - P_dot))
-    m_dot_cc   = np.abs(P * V_g_c / (Z * R_specific * T_g_c**2) * (dTsat_dP * P_dot - dT_g))
-    s_bb       = 1.0 / (1.0 + np.exp(np.clip(W_S * (P - P_sat_l) / P_sat_l, -50, 50)))
-    s_cc       = 1.0 / (1.0 + np.exp(np.clip(W_S * (T_g_c - T_int) / T_int, -50, 50)))
+    dTsat_dP   = (fuel.saturation_temperature(xp.clip(P_clamped + dP_fd, P_lo, P_hi)) -
+                  fuel.saturation_temperature(xp.clip(P_clamped - dP_fd, P_lo, P_hi))) / (2 * dP_fd * Units.MPa)
+    m_dot_bb   = xp.abs(V_g_c / (Z * R_specific * T_g_c) * (dPsat_dT_l * dT_l - P_dot))
+    m_dot_cc   = xp.abs(P * V_g_c / (Z * R_specific * T_g_c**2) * (dTsat_dP * P_dot - dT_g))
+    s_bb       = 1.0 / (1.0 + xp.exp(xp.clip(W_S * (P - P_sat_l) / P_sat_l, -50, 50)))
+    s_cc       = 1.0 / (1.0 + xp.exp(xp.clip(W_S * (T_g_c - T_int) / T_int, -50, 50)))
     m_dot_bb   = s_bb * m_dot_bb * m_dot_avail
     m_dot_cc   = s_cc * m_dot_cc
     m_dot_bbcc = m_dot_bb - m_dot_cc
@@ -633,8 +649,8 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     # Smooth restoring term outside the property tables' range, so the integrator cannot drift beyond the tabulated states
     T_barrier_rate = 0.05  # 1/s, restoring-rate strength per K of excess
     T_eps          = 0.1   # K, smoothing width
-    dT_g = dT_g + T_barrier_rate * soft_temperature_barrier(np.atleast_1d(T_g), T_g_lo, T_g_hi, T_eps)
-    dT_l = dT_l + T_barrier_rate * soft_temperature_barrier(np.atleast_1d(T_l), T_l_lo, T_l_hi, T_eps)
+    dT_g = dT_g + T_barrier_rate * temperature_barrier(xp.atleast_1d(T_g), T_g_lo, T_g_hi, T_eps, xp)
+    dT_l = dT_l + T_barrier_rate * temperature_barrier(xp.atleast_1d(T_l), T_l_lo, T_l_hi, T_eps, xp)
 
     # Observability, not correction: exported as-is so a run relying on the
     # floors/barriers above to stay numerically alive is visible in the output.
@@ -656,6 +672,14 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
                         m_dot_deficit=m_dot_deficit, m_dot_avail=m_dot_avail,
                         heater_saturated=heater_saturated, m_dot_return=m_dot_return, mixer_power=mixer_power)
     return derivatives, diagnostics
+
+
+def temperature_barrier(T, T_lo, T_hi, eps, xp):
+    """soft_temperature_barrier (the numba kernel's) on NumPy or JAX: the restoring temperature excess outside
+    [T_lo, T_hi], zero inside, quadratic over the first eps of the excess and linear beyond it."""
+    above = xp.minimum(xp.maximum(T - T_hi, 0.0), eps)**2 / (2 * eps) + xp.maximum(T - T_hi - eps, 0.0)
+    below = xp.minimum(xp.maximum(T_lo - T, 0.0), eps)**2 / (2 * eps) + xp.maximum(T_lo - T - eps, 0.0)
+    return below - above
 
 
 def compute_tank_energy_balance_error(fuel, m_g, m_l, T_g, T_l, diag, m_dot_refuel, integrate, T_g_range, T_l_range):
@@ -686,19 +710,21 @@ def compute_tank_energy_balance_error(fuel, m_g, m_l, T_g, T_l, diag, m_dot_refu
 
 
 def Q_liq_to_int(T_liq, T_int, A_int, L_int, rho_l, cp_l, mu_l, k_l, C=0.27, n=0.25):
+    xp = array_namespace(T_liq, T_int)
     beta_l = 1.0 / T_liq
     dT = T_liq - T_int
     GrPr = (L_int**3 * rho_l**2 * 9.81 * beta_l *
-            np.sqrt(dT**2 + DELTA_T**2) * cp_l) / (mu_l * k_l + 1e-12)
+            xp.sqrt(dT**2 + DELTA_T**2) * cp_l) / (mu_l * k_l + 1e-12)
     alpha = C * (k_l / L_int) * (GrPr**n)
     return alpha * A_int * dT
 
 
 def Q_gas_to_int(T_g, T_int, A_int, L_int, rho_g, cp_g, mu_g, k_g, C=0.27, n=0.25):
+    xp = array_namespace(T_g, T_int)
     beta_g = 1.0 / T_g
     dT = T_g - T_int
     GrPr = (L_int**3 * rho_g**2 * 9.81 * beta_g *
-            np.sqrt(dT**2 + DELTA_T**2) * cp_g) / (mu_g * k_g + 1e-12)
+            xp.sqrt(dT**2 + DELTA_T**2) * cp_g) / (mu_g * k_g + 1e-12)
     alpha = C * (k_g / L_int) * (GrPr**n)
     return alpha * A_int * dT
 
@@ -719,7 +745,7 @@ def compute_liquid_height(r, l, v_array):
     return h_array
 
 
-def compute_interface_geometric_properties(tank, v_l):
+def compute_interface_geometric_properties(tank, v_l, xp=np):
     """
     Returns the interface length/area (liquid-vapor free surface) and the
     fraction of the tank's shell surface currently wetted by liquid, from the
@@ -736,13 +762,13 @@ def compute_interface_geometric_properties(tank, v_l):
         r_in = tank.inner_structure.diameters.internal / 2
         l_in = tank.inner_structure.lengths.internal
 
-        h = compute_liquid_height(r_in, l_in, v_l)
+        h = compute_liquid_height(r_in, l_in, v_l) if xp is np else liquid_height_jax(r_in, l_in, v_l)
 
         lamda = h / (2 * r_in)
-        L_int = 4 * r_in * np.sqrt(lamda - lamda**2)
+        L_int = 4 * r_in * xp.sqrt(lamda - lamda**2)
         A_int = (np.pi * 2 * r_in * L_int**2 / 4) + L_int * l_in
 
-        A_wet_frac = np.arccos(np.clip((r_in - h) / r_in, -1.0, 1.0)) / np.pi
+        A_wet_frac = xp.arccos(xp.clip((r_in - h) / r_in, -1.0, 1.0)) / np.pi
 
         return L_int, A_int, A_wet_frac
 
@@ -751,10 +777,40 @@ def compute_interface_geometric_properties(tank, v_l):
         w_in = tank.inner_structure.widths.internal
         H_in = tank.inner_structure.heights.internal
 
-        v_l   = np.clip(np.atleast_1d(np.asarray(v_l, dtype=float)), 0.0, l_in * w_in * H_in)
+        v_l   = xp.clip(xp.atleast_1d(v_l), 0.0, l_in * w_in * H_in)
         h     = v_l / (l_in * w_in)
-        L_int = np.sqrt(l_in * w_in) * np.ones_like(h)
-        A_int = l_in * w_in * np.ones_like(h)
-        A_wet_frac = np.clip(h / H_in, 0.0, 1.0)
+        L_int = np.sqrt(l_in * w_in) * xp.ones_like(h)
+        A_int = l_in * w_in * xp.ones_like(h)
+        A_wet_frac = xp.clip(h / H_in, 0.0, 1.0)
 
         return L_int, A_int, A_wet_frac
+
+
+def liquid_height_jax(r, l, v, bisections=80):
+    """Liquid height in a rounded-end cylinder on JAX: bisection on liquid_height_residual over (1e-9, 2r - 1e-9),
+    with the volume clipped as compute_liquid_height, and derivatives by the implicit function theorem."""
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Framework.Core import fori_loop
+    v_full = np.pi * r**2 * l + (4 / 3) * np.pi * r**3
+    v      = jnp.clip(jnp.clip(jnp.atleast_1d(v), 0.0, None), 1e-9, v_full - 1e-9)
+
+    def residual(h):
+        return l * (r**2 * jnp.arccos((r - h) / r) - (r - h) * jnp.sqrt(2 * r * h - h**2)) + (np.pi / 3) * h**2 * (3 * r - h) - v
+
+    lower = jax.lax.stop_gradient(1e-9 + 0. * v)
+    upper = jax.lax.stop_gradient(2 * r - 1e-9 + 0. * v)
+
+    def solve(residual, guess):
+        def halve(iteration, bracket):
+            a, b     = bracket
+            middle   = 0.5 * (a + b)
+            positive = residual(middle) > 0.0                    # the residual increases with the height
+            return jnp.where(positive, a, middle), jnp.where(positive, middle, b)
+        a, b = fori_loop(bisections, halve, (lower, upper), jnp)
+        return 0.5 * (a + b)
+
+    def tangent_solve(linear_map, y):
+        return y / linear_map(jnp.ones_like(y))
+
+    return jax.lax.custom_root(residual, 0.5 * (lower + upper), solve, tangent_solve)

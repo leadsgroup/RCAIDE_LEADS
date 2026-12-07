@@ -7,6 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
 
+from RCAIDE.Framework.Core import array_namespace
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  vapor_table_arrays
 # ----------------------------------------------------------------------------------------------------------------------
@@ -58,20 +60,27 @@ def vapor_table_set_interpolator(T_grid, s_grid, rho_ref, values):
     n_T, n_s     = len(T_grid), len(s_grid)
 
     def interpolate(T, rho):
-        T, rho = np.broadcast_arrays(np.asarray(T, dtype=float), np.asarray(rho, dtype=float))
-        if np.any(T < T_min):
-            raise ValueError(f"A value ({np.min(T)}) is below the interpolation range's minimum value ({T_min}).")
-        if np.any(T > T_max):
-            raise ValueError(f"A value ({np.max(T)}) is above the interpolation range's maximum value ({T_max}).")
-        s = np.clip(rho / np.interp(T, T_grid, rho_ref), s_grid[0], s_grid[-1])
+        xp = array_namespace(T, rho)
+        if xp is np:
+            T, rho = np.broadcast_arrays(np.asarray(T, dtype=float), np.asarray(rho, dtype=float))
+            if np.any(T < T_min):
+                raise ValueError(f"A value ({np.min(T)}) is below the interpolation range's minimum value ({T_min}).")
+            if np.any(T > T_max):
+                raise ValueError(f"A value ({np.max(T)}) is above the interpolation range's maximum value ({T_max}).")
+        else:
+            # on JAX the range is not checked (a traced value cannot raise); callers clamp to the table first
+            T, rho = xp.broadcast_arrays(T, rho)
+        # the grids indexed by the cell indices are arrays of the same library as the indices
+        T_cells, s_cells, tables = (T_grid, s_grid, values) if xp is np else (xp.asarray(T_grid), xp.asarray(s_grid), xp.asarray(values))
+        s = xp.clip(rho / xp.interp(T, T_grid, rho_ref), s_grid[0], s_grid[-1])
 
         # cell indices and weights in each direction
-        i = np.clip(np.searchsorted(T_grid, T, side='right') - 1, 0, n_T - 2)
-        j = np.clip(np.searchsorted(s_grid, s, side='right') - 1, 0, n_s - 2)
-        a = (T - T_grid[i]) / (T_grid[i + 1] - T_grid[i])
-        b = (s - s_grid[j]) / (s_grid[j + 1] - s_grid[j])
+        i = xp.clip(xp.searchsorted(T_cells, T, side='right') - 1, 0, n_T - 2)
+        j = xp.clip(xp.searchsorted(s_cells, s, side='right') - 1, 0, n_s - 2)
+        a = (T - T_cells[i]) / (T_cells[i + 1] - T_cells[i])
+        b = (s - s_cells[j]) / (s_cells[j + 1] - s_cells[j])
 
         return [(1 - a) * (1 - b) * v[i, j] + a * (1 - b) * v[i + 1, j] + (1 - a) * b * v[i, j + 1] + a * b * v[i + 1, j + 1]
-                for v in values]
+                for v in tables]
 
     return interpolate
