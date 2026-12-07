@@ -143,21 +143,8 @@ def converge(segment):
             unknown_scale  = magnitude_scale(unknowns)
             residual_scale = magnitude_scale(iterate_root_finder(unknowns, segment, layout))
 
-            # TEMP DIAGNOSTIC (2026-12-02): trace fsolve's actual (unscaled) iterate and
-            # residual per function eval, to check whether a root_finder segment with no
-            # bounds is drifting into an unphysical region rather than converging. Opt-in via
-            # env var so it never fires unless explicitly asked for. Remove once
-            # arriving_transition_1 is resolved.
-            _debug_root_finder = os.environ.get('RCAIDE_DEBUG_ROOT_FINDER') == '1'
-            _eval_count = [0]
-
             def scaled_iterate(x_scaled):
-                residual = iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
-                if _debug_root_finder:
-                    _eval_count[0] += 1
-                    print(f"[root_finder#{_eval_count[0]}] {segment.tag}: x={x_scaled * unknown_scale}, "
-                          f"residual={residual}, |residual|={np.linalg.norm(residual):.3e}")
-                return residual
+                return iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
 
             x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
                                                  unknowns / unknown_scale,

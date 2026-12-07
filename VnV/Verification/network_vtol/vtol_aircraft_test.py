@@ -106,11 +106,8 @@ def tiltrotor_transition_test(update_regression_values):
     approach_throttle        = TR_results.segments.approach_pattern_curve.conditions.energy.propulsors['front_port_propulsor'].throttle[-1][0]
     approach_tva             = TR_results.segments.approach_pattern_curve.conditions.energy.propulsors['front_port_propulsor'].commanded_thrust_vector_angle[-1][0]
 
-    # arriving_transition_1a's own converged trim, from THIS run (LL uncoupled, 2026-12-06) --
-    # the point of running uncoupled is to get a fast, real (not isolated/BEMT) chained trim to
-    # seed the real LL-coupled attempt with, instead of guessing. First and last control points
-    # both pulled since throttle/tva genuinely vary across the segment (speed 90kts->70mph,
-    # altitude 500->275ft), not just a single flat value.
+    # First and last control points pulled since throttle/tva genuinely vary across the
+    # segment (speed 90kts->70mph, altitude 500->275ft), not just a single flat value.
     a1a_converged            = TR_results.segments.arriving_transition_1a.state.numerics.mission_solver.converged
     a1a_throttle_start        = TR_results.segments.arriving_transition_1a.conditions.energy.propulsors['front_port_propulsor'].throttle[0][0]
     a1a_throttle_end          = TR_results.segments.arriving_transition_1a.conditions.energy.propulsors['front_port_propulsor'].throttle[-1][0]
@@ -130,26 +127,6 @@ def tiltrotor_transition_test(update_regression_values):
     print('arriving_transition_1a converged: ', a1a_converged)
     print('arriving_transition_1a throttle start/end: ', a1a_throttle_start, ' / ', a1a_throttle_end)
     print('arriving_transition_1a thrust_vector_angle (deg) start/end: ', a1a_tva_start*180/3.14159265, ' / ', a1a_tva_end*180/3.14159265)
-
-    # Saved to a dedicated file (not just printed) so these survive even if the console/log
-    # output is thousands of lines of free_wake/tqdm noise by the time the run finishes.
-    import json
-    handoff_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'arriving_transition_1a_handoff.json')
-    with open(handoff_path, 'w') as f:
-        json.dump({
-            'descent_3_throttle'         : float(descent_3_throttle),
-            'descent_3_tva_rad'          : float(descent_3_tva),
-            'descent_3_tva_deg'          : float(descent_3_tva*180/3.14159265),
-            'approach_pattern_throttle'  : float(approach_throttle),
-            'approach_pattern_tva_rad'   : float(approach_tva),
-            'approach_pattern_tva_deg'   : float(approach_tva*180/3.14159265),
-            'arriving_transition_1a_converged'       : bool(a1a_converged) if a1a_converged is not None else None,
-            'arriving_transition_1a_throttle_start'  : float(a1a_throttle_start),
-            'arriving_transition_1a_throttle_end'    : float(a1a_throttle_end),
-            'arriving_transition_1a_tva_start_deg'   : float(a1a_tva_start*180/3.14159265),
-            'arriving_transition_1a_tva_end_deg'     : float(a1a_tva_end*180/3.14159265),
-        }, f, indent=2)
-    print('Saved handoff values to: ' + handoff_path)
 
     tf                   = time.time()
     elapsed_time         = round((tf-ti)/60,2)
@@ -907,15 +884,10 @@ def TR_mission_setup(analyses):
     # ------------------------------------------------------------------
     #  Arriving Transition 1a (90kts/500ft -> 70mph/275ft)
     # ------------------------------------------------------------------
-    # Split 2026-12-03: arriving_transition_1 wasn't just spanning a large speed+altitude
-    # range -- thrust_vector_angle itself has to sweep ~84deg (descent_3/Approach_Pattern_Curve's
-    # BEMT-converged 90kts trim) down to ~23deg (arriving_transition_2's BEMT-converged
-    # 35mph/10kts trim, see its own comment below: 22.43-22.75deg) within one segment. That's a
-    # convention this file previously had backwards (2026-12-02's bounds/guess fix assumed tva
-    # should INCREASE toward hover; the validated neighbor segments show it decreases toward
-    # hover instead -- tva is evidently measured from vertical here, not from forward). Splitting
-    # into two halves lets each one bound/guess against its own, narrower, internally-consistent
-    # tva range instead of one guess/bound pair trying to cover the whole 84->23deg sweep.
+    # Split from arriving_transition_1 (2026-12-03): thrust_vector_angle sweeps ~84deg
+    # (descent_3/Approach_Pattern_Curve's trim) down to ~23deg (arriving_transition_2's trim)
+    # across the full transition -- tva is measured from vertical here, so it DECREASES toward
+    # hover. Splitting lets each half bound/guess against its own narrower tva range.
     segment                          = Segments.Descent.Linear_Speed_Constant_Rate(base_segment)
     segment.tag                      = "arriving_transition_1a"
     segment.analyses.extend(analyses.low_speed_transition)
@@ -926,37 +898,16 @@ def TR_mission_setup(analyses):
     segment.altitude_end               = 275.0 * Units.ft
     segment.true_course                = 0 * Units.degree
     segment.state.numerics.number_of_control_points = 8
-    # root_finder (throttle+tva only) with tva widened to [10,90] found an interior, non-clipped
-    # trim (throttle 0.26-0.38, tva ~21-24deg) -- but the LL model's own diagnostic there read
-    # "edgewise advance ratio mu=[38.99,25.04] exceeds mu_max=10.0 ... not iterating on these
-    # [control points]". Low tva (near-hover nacelle angle) at still-high (~90kts) forward speed
-    # drives mu outside the LL method's valid range, so that "converged" trim is against
-    # frozen/invalid physics, not a real equilibrium. Pulling tva back to [60,90] (still inside
-    # descent_3's own validated [65,90] neighborhood) made BOTH hp-pieces stall completely
-    # (|residual| ~1-2, nowhere near tolerance) -- with only throttle+tva as DOF (pitch_angle
-    # fixed/inactive), there may be no valid high-tva equilibrium at all: trimming at 90kts
-    # plausibly needs the wing to carry more lift, which needs pitch_angle free to adjust AoA,
-    # not just rotor throttle/tilt. descent_3 (same ~90kts/500-600ft condition) DOES have
-    # pitch_angle active and converges fine at optimize -- the two previous optimize+pitch_angle
-    # attempts both failed (linesearch/singular-matrix) but both used wide tva bounds ([45,90]
-    # then [10,90]) that plausibly let SLSQP's own FD/line-search probing wander into the same
-    # invalid-mu region and corrupt its gradient before ever finding the good interior point.
-    # optimize + pitch_angle retried a 3rd time with ALL bounds tightened to mirror descent_3's
-    # own proven-valid box exactly ([0.15,0.5] throttle, [65,90]deg tva) -- zero mu-violation
-    # messages this time (confirmed: physics stayed valid everywhere), yet SLSQP STILL failed
-    # both pieces with "Positive directional derivative for linesearch", pinned exactly at the
-    # throttle/tva lower bounds. This rules out mu/invalid-physics as the cause and matches
-    # d938bf610's precedent exactly: SLSQP just doesn't work on this throttle+tva(+pitch_angle)
-    # design regardless of bounds/DOF/validity. Giving up on optimize for this segment for good.
-    #
-    # Real fix (2026-12-06): pitch_angle was free with only force_x/force_z as residuals -- an
-    # unconstrained extra DOF that only optimize can absorb, which is exactly the shape SLSQP
-    # keeps failing on. Adding moment_y as a 3rd residual, pairing with pitch_angle, makes the
-    # system square again (throttle, tva, pitch_angle vs force_x, force_z, moment_y) -- proper
-    # 3-DOF longitudinal trim, the same force_x/z + moment_y + pitch_angle pattern already
-    # validated elsewhere in this codebase (VnV/Verification/analysis_stability/
-    # trimmed_flight_test.py). Square means root_finder (fsolve) can handle it directly --
-    # root_finder is what actually works reliably in this codebase (d938bf610); no SLSQP needed.
+    # throttle+tva alone (2 controls, force_x/force_z residuals) is square but has no DOF to
+    # trim without forcing tva toward near-hover values at still-high forward speed, which
+    # drives the LL wake model's edgewise advance ratio (mu) past its valid range (mu_max) and
+    # freezes those control points' physics. SLSQP (optimize) can't be substituted either --
+    # confirmed on this exact throttle+tva(+pitch_angle) design across three independent bound
+    # configurations (including one with zero mu-violations), matching precedent d938bf610.
+    # Fix: add moment_y as a 3rd residual, paired with pitch_angle, for a proper square 3-DOF
+    # longitudinal trim (throttle, tva, pitch_angle vs force_x, force_z, moment_y) -- the same
+    # pattern already validated in VnV/Verification/analysis_stability/trimmed_flight_test.py.
+    # Solvable directly by root_finder (fsolve); no SLSQP needed.
     segment.state.numerics.mission_solver.type      = 'root_finder'
     segment.state.numerics.mission_solver.step_size = 5E-2
     segment.state.numerics.mission_solver.tolerance = 1E-6
@@ -969,37 +920,23 @@ def TR_mission_setup(analyses):
     segment.assigned_control_variables.throttle.active                                = True
     segment.assigned_control_variables.throttle.assigned_propulsors                   = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    # Tightened to mirror descent_3's own bounds exactly (2026-12-06, 3rd optimize attempt) --
-    # proven to hold a valid LL trim at essentially the same flight condition (90kts/500-600ft).
+    # Bounds mirror descent_3's own proven-valid box at essentially the same flight condition.
     segment.assigned_control_variables.throttle.bounds                                = [[0.15, 0.5]]
     segment.assigned_control_variables.throttle.initial_guess_values              = [[0.26]]
 
     segment.assigned_control_variables.thrust_vector_angle.active                     = True
     segment.assigned_control_variables.thrust_vector_angle.assigned_propulsors        = [['front_port_propulsor','front_starboard_propulsor','outboard_port_propulsor',
                                                                                         'outboard_starboard_propulsor','rear_port_propulsor','rear_starboard_propulsor']]
-    # Direction corrected: tva DECREASES toward hover (84deg at 90kts -> ~23deg at 35mph/10kts).
-    # Guess set to the actual hand-off (BEMT-truth 84deg trim at 90kts/Approach_Pattern_Curve,
-    # same condition this segment starts from) instead of an assumed 75deg -- the isolated-test
-    # guess of 75deg converged standalone but failed in the real full-mission chain (ier=4, "not
-    # making good progress") because the true upstream state sits closer to 84deg.
-    # Tightened to mirror descent_3's own bounds exactly (2026-12-06, 3rd optimize attempt) --
-    # proven to hold a valid LL trim at essentially the same flight condition.
+    # Guess set to the actual upstream hand-off (Approach_Pattern_Curve's 84deg trim at 90kts),
+    # not an assumed value -- this segment's real initial state in the chained mission.
     segment.assigned_control_variables.thrust_vector_angle.bounds                     = [[65.0 * Units.degree, 90.0 * Units.degree]]
     segment.assigned_control_variables.thrust_vector_angle.initial_guess_values       = [[84.0 * Units.degree]]
 
-    # Re-added (2026-12-06, 3rd attempt): same bounds/guess as descent_3, the segment this one
-    # picks up from -- the missing DOF that plausibly lets the trim stay near continuity instead
-    # of being forced toward low tva (see mission_solver.type comment above).
     segment.assigned_control_variables.pitch_angle.active                            = True
     segment.assigned_control_variables.pitch_angle.bounds                            = [[-2.0 * Units.degrees, 15.0 * Units.degrees]]
     segment.assigned_control_variables.pitch_angle.initial_guess_values              = [[4.3 * Units.degrees]]
 
     mission.append_segment(segment)
-    return mission
-    """
-    # TRUNCATED 2026-12-05 for debugging arriving_transition_1a's failure in the real full-mission
-    # chain -- segments below are temporarily disabled to shorten the debug cycle. Remove this
-    # triple-quote block (and the early `return mission` above) to restore the full mission.
     # ------------------------------------------------------------------
     #  Arriving Transition 1b (70mph/275ft -> 35mph/50ft)
     # ------------------------------------------------------------------
@@ -1109,10 +1046,9 @@ def TR_mission_setup(analyses):
 
     mission.append_segment(segment)
     return mission
-    """
 
 
-def TW_mission_setup(analyses ): 
+def TW_mission_setup(analyses ):
 
      # ------------------------------------------------------------------
     #   Initialize the Mission
