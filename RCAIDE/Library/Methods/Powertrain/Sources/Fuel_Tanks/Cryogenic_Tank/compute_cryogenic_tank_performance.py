@@ -13,6 +13,7 @@ from scipy.integrate import solve_ivp
 import RCAIDE
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak import compute_cryogenic_tank_heat_leak, compute_cryogenic_tank_heat_leak_cuboid, heat_leak_jax, CYLINDER, CUBOID
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heater_design_power import compute_cryogenic_tank_heater_design_power
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.march_cryogenic_tank import march_cryogenic_tank
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.cryogenic_tank_rates_kernel import cryogenic_tank_rates, cryogenic_tank_rates_tables, cryogenic_tank_node_diagnostics, soft_temperature_barrier, liquid_height_residual, DELTA_T
 from RCAIDE.Framework.Core.Physical_Constants import UNIVERSAL_GAS_CONSTANT
 from RCAIDE.Framework.Core import Units, array_namespace, set_at
@@ -29,7 +30,7 @@ SOLVED_FIELDS = ('ullage_mass', 'fuel_mass', 'ullage_volume', 'fuel_volume', 'ul
 # ----------------------------------------------------------------------------------------------------------------------
 #  Cryogenic Tank In-Flight Boil-Off Performance
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-10, method='LSODA', derivative_step=1e-5,
+def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-10, method=None, derivative_step=1e-5,
                                        derivative_rtol=1e-11, derivative_atol=1e-13):
     """
     Two-phase lumped-parameter boil-off model of a cryogenic tank, after Adler & Martins (2025).
@@ -46,11 +47,16 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     uses its fixed power_split_ratio share for the segment; an empty tank's unmet demand is not reassigned to
     other tanks on the same distributor.
 
-    method, rtol and atol default to LSODA, 1e-8 and 1e-10. The solve is differentiated by finite differences, by the
-    mission solver on NumPy and by central differences of relative size derivative_step along each direction on JAX
-    (solve_cryogenic_tank_jax), so integration error must stay well below those perturbations. On JAX the two solves
-    of a difference are integrated to derivative_rtol and derivative_atol: at rtol 1e-8 the difference of two solves
-    is good to about 0.5 percent, at 1e-11 to about 2e-6, for 2.3 times the time of a solve.
+    The time integration is the tank's boil_off_solver unless method is given. 'BDF2' marches with
+    boil_off_substeps implicit steps per interval between control points (march_cryogenic_tank), the same scheme on
+    NumPy and JAX; on JAX it is part of the compiled graph, with exact derivatives in forward and reverse mode.
+
+    Any other method is a scipy solve_ivp method (default LSODA) to rtol and atol (1e-8 and 1e-10). The solve is
+    differentiated by finite differences, by the mission solver on NumPy and by central differences of relative size
+    derivative_step along each direction on JAX (solve_cryogenic_tank_jax), so integration error must stay well below
+    those perturbations. On JAX the two solves of a difference are integrated to derivative_rtol and derivative_atol:
+    at rtol 1e-8 the difference of two solves is good to about 0.5 percent, at 1e-11 to about 2e-6, for 2.3 times the
+    time of a solve.
 
     Notes
     -----
@@ -85,14 +91,17 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     drivers = (t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts,
                refuel_target_arr, y0, state.numerics.time.integrate)
 
+    method = tank.boil_off_solver if method is None else method
     if xp is np:
         # the solve of the last evaluation is kept: a segment evaluates its tanks again with the same drivers
         cached = tank_conditions.boil_off_solve_cache
         if cached is not None and cache_key_matches(cached[0], drivers):
             solved = cached[1]
         else:
-            solved = solve_cryogenic_tank(tank, network, *drivers, rtol=rtol, atol=atol, method=method)
+            solved = solve_cryogenic_tank(tank, network, *drivers, rtol=rtol, atol=atol, method=method, substeps=tank.boil_off_substeps)
             tank_conditions.boil_off_solve_cache = (tuple(np.array(driver, copy=True) for driver in drivers), solved)
+    elif method == 'BDF2':
+        solved = solve_cryogenic_tank(tank, network, *drivers, method=method, substeps=tank.boil_off_substeps)
     else:
         solved = solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivative_step, derivative_rtol, derivative_atol)
 
@@ -110,7 +119,7 @@ def cache_key_matches(cached, current):
 
 def solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts, volume_capped, energy_balance_error):
     """The arrays a solve writes to the tank conditions, by field, and the chemical power drawn."""
-    ones = np.ones_like(m_g)
+    ones = array_namespace(m_g).ones_like(m_g)
     return {'ullage_mass'                    : m_g,
             'fuel_mass'                      : m_l,
             # the volumes are algebraic outputs (V_l = m_l/rho_l(T_l)), not states
@@ -141,52 +150,39 @@ def solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts, volume_capped
 
 
 def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts,
-                         stationary_pts, refuel_target_arr, y0, integrate, rtol=1e-8, atol=1e-10, method='LSODA'):
+                         stationary_pts, refuel_target_arr, y0, integrate, rtol=1e-8, atol=1e-10, method='LSODA',
+                         substeps=8):
     """
-    Integrates the tank across a segment on NumPy, from its state y0 (ullage mass, liquid mass, ullage temperature,
-    liquid temperature) at the first control point and the driving inputs at the control points t.
+    Integrates the tank across a segment from its state y0 (ullage mass, liquid mass, ullage temperature, liquid
+    temperature) at the first control point and the driving inputs at the control points t.
+
+    method 'BDF2' marches with substeps implicit steps per interval between control points (march_cryogenic_tank), on
+    NumPy or JAX. Any other method is a scipy solve_ivp method to tolerances rtol and atol, on NumPy only.
 
     Outputs:
        solved    dict of 1-D arrays, one value per control point, for every name in SOLVED_FIELDS and 'chemical_power'
     """
+    xp         = array_namespace(t, chemical_power_pts, T_env_pts, refuel_pts, y0)
     tag        = tank.tag
     fuel       = tank.fuel
     (T_l_lo, T_l_hi), (P_lo, P_hi) = fuel.property_table_range(phase='liquid')
     T_g_lo, T_g_hi                 = fuel.vapor_temperature_range()
-    R_specific = UNIVERSAL_GAS_CONSTANT / fuel.molecular_weight  # J/(kg*K)
+    R_specific       = UNIVERSAL_GAS_CONSTANT / fuel.molecular_weight  # J/(kg*K)
+    max_heater_power = tank_heater_power_cap(tank, network)
 
-    # Heater cap: Heater.design_power when set, else sized to the takeoff pressurant demand, else a multiple of design heat leak
-    max_heater_power = compute_cryogenic_tank_heater_design_power(tank, network) if network is not None else None
-    heater_sized     = max_heater_power is not None
-    if max_heater_power is None:
-        max_heater_power = tank.heater_heat_leak_power_ratio * tank.design_total_heat_transfer
-    if network is not None:
-        for converter in getattr(network, 'converters', []):
-            if isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) and \
-               getattr(converter, 'assigned_tank', None) == tag and converter.design_power is not None:
-                max_heater_power = converter.design_power
-                heater_sized     = True
-                break
-        if not heater_sized:
-            warnings.warn(f"Cryogenic tank '{tag}': no propulsor on its fuel line reports sealevel_static_chemical_power; "
-                          f"heater capped at heater_heat_leak_power_ratio x the design heat leak. Set Heater.design_power to size it.")
-
-    if t.size < 2:
-        m_g, m_l, T_g, T_l = (np.array([v]) for v in y0)
+    if t.shape[0] < 2:
+        m_g, m_l, T_g, T_l = (xp.atleast_1d(v) for v in y0)
         _, diag = tank_state_rates(
             tank, fuel, R_specific, m_g, m_l, T_g, T_l,
             chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts,
             T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
         return solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts, 0.0, 0.0)
 
-    # Per-state atol instead of one scalar across mass/temp.
-    state_floors = np.array([1e-3, 1e-3, 1.0, 1.0])
-    atol_vec = atol * np.maximum(np.abs(y0), state_floors)
-
-    # Compiled right-hand side (cryogenic_tank_rates_kernel); the Python one below only runs when the kernel
-    # flags a heat-leak solve that needs its fallback path.
-    rate_tables = cryogenic_tank_rates_tables(tank, R_specific, T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
-    t_nodes     = np.ascontiguousarray(t, dtype=float)
+    if xp is np:
+        # Compiled right-hand side (cryogenic_tank_rates_kernel); the Python one below only runs when the kernel
+        # flags a heat-leak solve that needs its fallback path.
+        rate_tables = cryogenic_tank_rates_tables(tank, R_specific, T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
+        t_nodes     = np.ascontiguousarray(t, dtype=float)
 
     def build_rhs(refuel_pts_local):
         inputs = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_local, stationary_pts]), dtype=float)
@@ -211,88 +207,119 @@ def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air
             return [dm_g[0], dm_l[0], dT_g[0], dT_l[0]]
         return rhs
 
-    refuel_target = refuel_target_arr[0]
-    net_volume    = tank.volume_properties.net_volume
-    filling       = np.isfinite(refuel_target) and y0[1] < refuel_target
-    volume_capped = False
+    if method == 'BDF2':
+        if xp is np:
+            inputs_fill = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts]), dtype=float)
+            def rates(t_i, y, fraction):
+                inputs     = inputs_fill.copy()
+                inputs[5] *= fraction
+                values, _, status = cryogenic_tank_rates(t_i, y, t_nodes, inputs, *rate_tables)
+                return values if status == 0 else np.asarray(build_rhs(refuel_pts * fraction)(t_i, y))
+        else:
+            def rates(t_i, y, fraction):
+                inputs = [xp.interp(t_i, t, row)[None] for row in (chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts)]
+                refuel = fraction * xp.interp(t_i, t, refuel_pts)[None]
+                still  = xp.interp(t_i, t, stationary_pts)[None]
+                derivatives = tank_state_rates(tank, fuel, R_specific, y[0:1], y[1:2], y[2:3], y[3:4], *inputs, refuel, still,
+                                               T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)[0]
+                return xp.concatenate(derivatives)
 
-    if filling:
-        def liquid_volume(m_l, T_l):
-            rho_l = fuel.cryogen_properties(np.atleast_1d(np.clip(T_l, T_l_lo, T_l_hi)), "Density (kg/m3)", phase='liquid')
-            return m_l / rho_l
+        def liquid_density(T_l):
+            return fuel.cryogen_properties(xp.atleast_1d(xp.clip(T_l, T_l_lo, T_l_hi)), "Density (kg/m3)", phase='liquid')[0]
 
-        def solve_refuel(volume_limit):
-            """Fills until the mass target or volume_limit is reached, then holds with no fill."""
-            def tank_full(t_i, y):
-                return y[1] - refuel_target
-            tank_full.terminal  = True
-            tank_full.direction = 1
+        states, refuel_pts_eff, volume_capped = march_cryogenic_tank(
+            rates, t, xp.asarray(y0, dtype=float), refuel_pts, refuel_target_arr[0], tank.volume_properties.net_volume,
+            liquid_density, substeps, xp)
+        m_g, m_l, T_g, T_l = states
+    else:
+        # Per-state atol instead of one scalar across mass/temp.
+        state_floors = np.array([1e-3, 1e-3, 1.0, 1.0])
+        atol_vec = atol * np.maximum(np.abs(y0), state_floors)
 
-            def tank_volume_full(t_i, y):
-                return liquid_volume(y[1], y[3])[0] - volume_limit
-            tank_volume_full.terminal  = True
-            tank_volume_full.direction = 1
+        refuel_target = refuel_target_arr[0]
+        net_volume    = tank.volume_properties.net_volume
+        filling       = np.isfinite(refuel_target) and y0[1] < refuel_target
+        volume_capped = False
 
-            rhs_hold = build_rhs(np.zeros_like(refuel_pts))
-            if liquid_volume(y0[1], y0[3])[0] >= volume_limit:
-                sol = solve_ivp(rhs_hold, (t[0], t[-1]), y0, method=method, t_eval=t, rtol=rtol, atol=atol_vec)
+        if filling:
+            def liquid_volume(m_l, T_l):
+                rho_l = fuel.cryogen_properties(np.atleast_1d(np.clip(T_l, T_l_lo, T_l_hi)), "Density (kg/m3)", phase='liquid')
+                return m_l / rho_l
+
+            def solve_refuel(volume_limit):
+                """Fills until the mass target or volume_limit is reached, then holds with no fill."""
+                def tank_full(t_i, y):
+                    return y[1] - refuel_target
+                tank_full.terminal  = True
+                tank_full.direction = 1
+
+                def tank_volume_full(t_i, y):
+                    return liquid_volume(y[1], y[3])[0] - volume_limit
+                tank_volume_full.terminal  = True
+                tank_volume_full.direction = 1
+
+                rhs_hold = build_rhs(np.zeros_like(refuel_pts))
+                if liquid_volume(y0[1], y0[3])[0] >= volume_limit:
+                    sol = solve_ivp(rhs_hold, (t[0], t[-1]), y0, method=method, t_eval=t, rtol=rtol, atol=atol_vec)
+                    if not sol.success:
+                        raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate: {sol.message}")
+                    return sol.y, np.zeros_like(refuel_pts), True
+
+                rhs_fill = build_rhs(refuel_pts)
+                sol      = solve_ivp(rhs_fill, (t[0], t[-1]), y0, method=method, t_eval=t,
+                                     rtol=rtol, atol=atol_vec, events=[tank_full, tank_volume_full])
                 if not sol.success:
                     raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate: {sol.message}")
-                return sol.y, np.zeros_like(refuel_pts), True
+                fired_events = [i for i, te in enumerate(sol.t_events) if te.size]
+                if not fired_events:
+                    return sol.y, refuel_pts, False
 
-            rhs_fill = build_rhs(refuel_pts)
-            sol      = solve_ivp(rhs_fill, (t[0], t[-1]), y0, method=method, t_eval=t,
-                                 rtol=rtol, atol=atol_vec, events=[tank_full, tank_volume_full])
+                # Fill reached the target or the volume limit: splice in a zero-fill hold
+                event_idx        = fired_events[0]
+                t_event, y_event = sol.t_events[event_idx][0], sol.y_events[event_idx][0]
+                t_before, t_after = t[t <= t_event], t[t > t_event]
+                sol_before = solve_ivp(rhs_fill, (t[0], t_event), y0, method=method, t_eval=t_before, rtol=rtol, atol=atol_vec)
+                if not sol_before.success:
+                    raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate (fill): {sol_before.message}")
+                y_all = sol_before.y
+                if t_after.size:
+                    sol_after = solve_ivp(rhs_hold, (t_event, t[-1]), y_event, method=method, t_eval=t_after, rtol=rtol, atol=atol_vec)
+                    if not sol_after.success:
+                        raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate (hold): {sol_after.message}")
+                    y_all = np.concatenate([y_all, sol_after.y], axis=1)
+                return y_all, np.where(t <= t_event, refuel_pts, 0.0), event_idx == 1
+
+            # Condensation and warming after the fill stops keep expanding the liquid, so the volume cutoff is
+            # lowered by the overshoot until the liquid stays within net_volume for the whole segment
+            volume_limit = net_volume
+            for iteration in range(4):
+                y_all, refuel_pts_eff, volume_capped = solve_refuel(volume_limit)
+                overshoot = np.max(liquid_volume(y_all[1], y_all[3])) - net_volume
+                if overshoot <= 1e-6 * net_volume:
+                    break
+                volume_limit -= overshoot
+            m_g, m_l, T_g, T_l = y_all
+
+            # A fill that approaches net_volume without crossing it is still volume limited
+            volume_capped = volume_capped or bool(liquid_volume(m_l[-1], T_l[-1])[0] >= net_volume * (1 - 2e-2))
+        else:
+            if np.isfinite(refuel_target):
+                # Already at/above target (e.g. topping off a nearly-full tank) -- don't add fuel.
+                refuel_pts = np.zeros_like(refuel_pts)
+            rhs = build_rhs(refuel_pts)
+            sol = solve_ivp(rhs, (t[0], t[-1]), y0, method=method, t_eval=t, rtol=rtol, atol=atol_vec)
             if not sol.success:
-                raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate: {sol.message}")
-            fired_events = [i for i, te in enumerate(sol.t_events) if te.size]
-            if not fired_events:
-                return sol.y, refuel_pts, False
-
-            # Fill reached the target or the volume limit: splice in a zero-fill hold
-            event_idx        = fired_events[0]
-            t_event, y_event = sol.t_events[event_idx][0], sol.y_events[event_idx][0]
-            t_before, t_after = t[t <= t_event], t[t > t_event]
-            sol_before = solve_ivp(rhs_fill, (t[0], t_event), y0, method=method, t_eval=t_before, rtol=rtol, atol=atol_vec)
-            if not sol_before.success:
-                raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate (fill): {sol_before.message}")
-            y_all = sol_before.y
-            if t_after.size:
-                sol_after = solve_ivp(rhs_hold, (t_event, t[-1]), y_event, method=method, t_eval=t_after, rtol=rtol, atol=atol_vec)
-                if not sol_after.success:
-                    raise RuntimeError(f"Cryogenic tank '{tag}' boil-off IVP failed to integrate (hold): {sol_after.message}")
-                y_all = np.concatenate([y_all, sol_after.y], axis=1)
-            return y_all, np.where(t <= t_event, refuel_pts, 0.0), event_idx == 1
-
-        # Condensation and warming after the fill stops keep expanding the liquid, so the volume cutoff is
-        # lowered by the overshoot until the liquid stays within net_volume for the whole segment
-        volume_limit = net_volume
-        for iteration in range(4):
-            y_all, refuel_pts_eff, volume_capped = solve_refuel(volume_limit)
-            overshoot = np.max(liquid_volume(y_all[1], y_all[3])) - net_volume
-            if overshoot <= 1e-6 * net_volume:
-                break
-            volume_limit -= overshoot
-        m_g, m_l, T_g, T_l = y_all
-
-        # A fill that approaches net_volume without crossing it is still volume limited
-        volume_capped = volume_capped or bool(liquid_volume(m_l[-1], T_l[-1])[0] >= net_volume * (1 - 2e-2))
-    else:
-        if np.isfinite(refuel_target):
-            # Already at/above target (e.g. topping off a nearly-full tank) -- don't add fuel.
-            refuel_pts = np.zeros_like(refuel_pts)
-        rhs = build_rhs(refuel_pts)
-        sol = solve_ivp(rhs, (t[0], t[-1]), y0, method=method, t_eval=t, rtol=rtol, atol=atol_vec)
-        if not sol.success:
-            raise RuntimeError(
-                f"Cryogenic tank '{tag}' internal boil-off IVP failed to integrate: {sol.message}")
-        m_g, m_l, T_g, T_l = sol.y
-        refuel_pts_eff = refuel_pts
+                raise RuntimeError(
+                    f"Cryogenic tank '{tag}' internal boil-off IVP failed to integrate: {sol.message}")
+            m_g, m_l, T_g, T_l = sol.y
+            refuel_pts_eff = refuel_pts
 
     # Recover diagnostic outputs (pressure, vent/boil-off split, heater power) at
     # the collocation points, using their own real (not re-interpolated) inputs.
-    inputs_eff = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff, stationary_pts]), dtype=float)
-    diag       = cryogenic_tank_node_diagnostics(t_nodes, m_g, m_l, T_g, T_l, inputs_eff, rate_tables)
+    diag = None
+    if xp is np:
+        inputs_eff = np.ascontiguousarray(np.vstack([chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff, stationary_pts]), dtype=float)
+        diag       = cryogenic_tank_node_diagnostics(t_nodes, m_g, m_l, T_g, T_l, inputs_eff, rate_tables)
     if diag is None:
         _, diag = tank_state_rates(
             tank, fuel, R_specific, m_g, m_l, T_g, T_l,
@@ -302,7 +329,27 @@ def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air
     # Diagnostic: the first law over the segment, which the model's own energy balances should satisfy
     energy_balance_error = compute_tank_energy_balance_error(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts_eff, integrate,
                                                               (T_g_lo, T_g_hi), (T_l_lo, T_l_hi))
-    return solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts_eff, float(volume_capped), energy_balance_error)
+    return solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts_eff, 1.0 * volume_capped, energy_balance_error)
+
+
+def tank_heater_power_cap(tank, network):
+    """Heater cap: Heater.design_power when set, else sized to the takeoff pressurant demand, else a multiple of the
+    design heat leak."""
+    max_heater_power = compute_cryogenic_tank_heater_design_power(tank, network) if network is not None else None
+    heater_sized     = max_heater_power is not None
+    if max_heater_power is None:
+        max_heater_power = tank.heater_heat_leak_power_ratio * tank.design_total_heat_transfer
+    if network is not None:
+        for converter in getattr(network, 'converters', []):
+            if isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) and \
+               getattr(converter, 'assigned_tank', None) == tank.tag and converter.design_power is not None:
+                max_heater_power = converter.design_power
+                heater_sized     = True
+                break
+        if not heater_sized:
+            warnings.warn(f"Cryogenic tank '{tank.tag}': no propulsor on its fuel line reports sealevel_static_chemical_power; "
+                          f"heater capped at heater_heat_leak_power_ratio x the design heat leak. Set Heater.design_power to size it.")
+    return max_heater_power
 
 
 def solve_cryogenic_tank_jax(tank, network, drivers, rtol, atol, method, derivative_step, derivative_rtol, derivative_atol):
@@ -694,9 +741,10 @@ def compute_tank_energy_balance_error(fuel, m_g, m_l, T_g, T_l, diag, m_dot_refu
         Running energy imbalance at each control point over the heat that has entered so far [-]. A few percent
         come from the model's own energy balances (cp form of the liquid node on saturated-liquid properties).
     """
-    T_l      = np.clip(T_l, *T_l_range)
-    T_g      = np.clip(T_g, *T_g_range)
-    rho_g    = m_g / np.clip(diag['V_g'], 1e-9, None)
+    xp       = array_namespace(m_g, m_l, T_g, T_l)
+    T_l      = xp.clip(T_l, *T_l_range)
+    T_g      = xp.clip(T_g, *T_g_range)
+    rho_g    = m_g / xp.clip(diag['V_g'], 1e-9, None)
 
     u_l, h_l = (v * 1000. for v in fuel.cryogen_property_set(T_l, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)"), phase='liquid'))
     u_g, h_g = (v * 1000. for v in fuel.vapor_properties(T_g, rho_g, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)")))
@@ -706,7 +754,7 @@ def compute_tank_energy_balance_error(fuel, m_g, m_l, T_g, T_l, diag, m_dot_refu
     enthalpy   = (m_dot_refuel - diag['m_dot_l_engine']) * h_l - (diag['m_dot_vent'] + diag['m_dot_return']) * h_g
     heat_total = (integrate @ heat_in[:, None])[:, 0]
     balance    = energy - energy[0] - heat_total - (integrate @ enthalpy[:, None])[:, 0]
-    return balance / np.maximum(np.abs(heat_total), 1e-12)
+    return balance / xp.maximum(xp.abs(heat_total), 1e-12)
 
 
 def Q_liq_to_int(T_liq, T_int, A_int, L_int, rho_l, cp_l, mu_l, k_l, C=0.27, n=0.25):
