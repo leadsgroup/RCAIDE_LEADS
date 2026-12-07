@@ -29,6 +29,7 @@ def main():
     for regime in ('nominal', 'heater', 'vent'):
         check_against_lsoda(regime, refuel=False)
     check_against_lsoda('nominal', refuel=True)
+    check_running_dry()
     check_stored_values()
     try:
         import jax
@@ -38,6 +39,7 @@ def main():
     jax.config.update("jax_enable_x64", True)
     for regime, refuel in (('nominal', False), ('heater', False), ('vent', False), ('nominal', True)):
         check_numpy_against_jax(regime, refuel)
+    check_numpy_against_jax('nominal', False, power=2.0e7)
     check_derivatives_against_finite_differences()
     print('test_cryogenic_tank_march passed')
     return
@@ -55,7 +57,7 @@ def check_second_order():
     errors = []
     for substeps in (4, 8, 16, 32):
         states = march_cryogenic_tank(lambda time, y, fraction: -k * y, t, y0, 0 * t, np.nan, 1.0, lambda T: 1.0,
-                                      substeps, np)[0]
+                                      0.0, 0.0, substeps, np)[0]
         errors.append(np.max(np.abs(states - exact)))
     orders = np.log2(np.array(errors[:-1]) / np.array(errors[1:]))
     print(f'  order of convergence against y0 exp(-k t): {", ".join(f"{order:.3f}" for order in orders)}')
@@ -84,6 +86,21 @@ def check_against_lsoda(regime, refuel):
     return
 
 
+def check_running_dry():
+    # a 20 MW draw empties the tank about two thirds into the segment: the availability gate stops the draw at the
+    # unusable liquid, which the march (default 8 substeps) must reach without passing it
+    tank, drivers = tank_case('nominal', False)
+    drivers       = (drivers[0], np.full_like(drivers[0], 2.0e7)) + drivers[2:]
+    reference     = solve_cryogenic_tank(tank, None, *drivers, rtol=1e-11, atol=1e-13)
+    march         = solve_cryogenic_tank(tank, None, *drivers, method='BDF2')
+    error         = np.max(np.abs(march['fuel_mass'] - reference['fuel_mass'])) / np.ptp(reference['fuel_mass'])
+    lowest        = np.min(march['fuel_mass'])
+    print(f'  running dry: liquid mass against LSODA {error:.1e} of the change, lowest {lowest:.4f} kg (LSODA {np.min(reference["fuel_mass"]):.4f} kg)')
+    assert error < 1e-3, f'running dry: the march liquid mass differs from LSODA by {error:.1e} of the change'
+    assert lowest >= 1e-3 * tank.design_full_liquid_mass * (1 - 1e-3), f'running dry: the liquid fell to {lowest:.4f} kg, below the unusable liquid'
+    return
+
+
 def check_stored_values():
     # states at the last control point, nominal regime, 8 substeps (the default)
     tank, drivers = tank_case('nominal', False)
@@ -95,10 +112,12 @@ def check_stored_values():
     return
 
 
-def check_numpy_against_jax(regime, refuel):
+def check_numpy_against_jax(regime, refuel, power=None):
     import jax
     import jax.numpy as jnp
     tank, drivers = tank_case(regime, refuel)
+    if power is not None:
+        drivers = (drivers[0], np.full_like(drivers[0], power)) + drivers[2:]
     fields   = STATES + ('pressure', 'heater_power', 'refuel_mass_flow_rate', 'boil_off_flow_rate')
     expected = solve_cryogenic_tank(tank, None, *drivers, method='BDF2')
     arrays   = [jnp.asarray(driver) for driver in drivers]
@@ -109,7 +128,7 @@ def check_numpy_against_jax(regime, refuel):
         scale = np.max(np.abs(expected[field])) + 1e-12
         worst = max(worst, np.max(np.abs(np.asarray(computed[field]) - expected[field])) / scale,
                     np.max(np.abs(np.asarray(compiled[field]) - expected[field])) / scale)
-    label = f'{regime}{" refuel" if refuel else ""}'
+    label = f'{regime}{" refuel" if refuel else ""}{" running dry" if power is not None else ""}'
     print(f'  {label}: JAX and compiled JAX against NumPy {worst:.1e}')
     assert worst < 1e-10, f'{label}: the JAX march differs from NumPy by {worst:.1e}'
     return

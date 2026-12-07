@@ -10,8 +10,8 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 #  Implicit march of the cryogenic tank states
 # ----------------------------------------------------------------------------------------------------------------------
-def march_cryogenic_tank(rates, t, y0, refuel_pts, refuel_target, net_volume, liquid_density, substeps, xp,
-                         tolerance=1e-10, iterations=20, failure=1e-6):
+def march_cryogenic_tank(rates, t, y0, refuel_pts, refuel_target, net_volume, liquid_density, liquid_floor, liquid_band, substeps, xp,
+                         tolerance=1e-10, iterations=20, halvings=10, failure=1e-6):
     """
     Integrates the four tank states (ullage mass, liquid mass, ullage temperature, liquid temperature) across a
     segment with a fixed number of implicit steps, on NumPy or JAX: each interval between control points is split into
@@ -39,12 +39,18 @@ def march_cryogenic_tank(rates, t, y0, refuel_pts, refuel_target, net_volume, li
         Liquid volume the refuel stops at [m^3].
     liquid_density : callable
         liquid_density(T_l) [kg/m^3].
+    liquid_floor : float
+        Liquid mass at which the availability gate has stopped every liquid outflow [kg].
+    liquid_band : float
+        Width of the gate above liquid_floor, over which the outflows fall from full to none [kg].
     substeps : int
         Steps per interval between control points.
     tolerance : float
         Newton stops when no state changes by more than tolerance times its scale.
     iterations : int
         Most Newton iterations per step.
+    halvings : int
+        Most halvings of a Newton step in its backtracking line search.
     failure : float
         A step whose last Newton update is larger than failure times the scale has not converged: the march raises on
         NumPy and returns NaN states on JAX.
@@ -84,11 +90,16 @@ def march_cryogenic_tank(rates, t, y0, refuel_pts, refuel_target, net_volume, li
             s_volume = xp.clip((net_volume * rho_l - history) / planned, 0.0, 1.0)
             return xp.where(filled, 0.0, xp.minimum(s_mass, s_volume)), s_volume < s_mass
 
-        # BDF2 carries the previous step's change, which would carry the fill past its stop: the step where the fill
-        # stops, and the one after it, are implicit Euler steps (omega = 0)
+        # BDF2 carries the previous step's change, which would carry the fill past its stop and the engine draw past
+        # empty: the step where the fill stops or the liquid reaches liquid_floor, and the one after it, are implicit
+        # Euler steps (omega = 0), which keep the liquid above the availability gate's floor
         omega       = xp.where((k == 0) | restart, 0.0, h / h_previous)
-        fraction, _ = fill_fraction(*bdf2_coefficients(omega))
-        omega       = xp.where((fraction < 1.0) & (m_dot_fill > 0.0) & ~filled, 0.0, omega)
+        a, b, c     = bdf2_coefficients(omega)
+        fraction, _ = fill_fraction(a, b, c)
+        predicted   = a * y_current[1] - b * y_previous[1] + c * h * (m_dot_other + fraction * m_dot_fill)
+        gate_top    = liquid_floor + liquid_band
+        running_dry = (predicted < gate_top) | (y_current[1] < gate_top)
+        omega       = xp.where(((fraction < 1.0) & (m_dot_fill > 0.0) & ~filled) | running_dry, 0.0, omega)
         a, b, c     = bdf2_coefficients(omega)
         fraction, volume_bound = fill_fraction(a, b, c)
         stopping    = (fraction < 1.0) & (m_dot_fill > 0.0) & ~filled
@@ -98,12 +109,18 @@ def march_cryogenic_tank(rates, t, y0, refuel_pts, refuel_target, net_volume, li
         def residual(y):
             return y - a * y_current + b * y_previous - c * h * rates(times[k + 1], y, fraction)
 
+        # the gate has no slope outside its band, so Newton started outside it bounces between full outflow and none:
+        # a step that runs dry starts in the middle of the band and moves the liquid by at most the band's width per
+        # iteration, which keeps it where the gate has a slope (the step's mass balance is monotone in the liquid mass)
         guess          = y_current + omega * (y_current - y_previous)
-        y_next, update = solve_step(residual, guess, scale, tolerance, iterations, xp)
+        outside        = running_dry & ((guess[1] > gate_top) | (guess[1] < liquid_floor))
+        guess          = xp.concatenate([guess[:1], xp.where(outside, liquid_floor + 0.5 * liquid_band, guess[1])[None], guess[2:]])
+        limit          = xp.stack([xp.inf + 0. * h, xp.where(running_dry, liquid_band, xp.inf), xp.inf + 0. * h, xp.inf + 0. * h])
+        y_next, update = solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, xp)
         worst          = xp.maximum(worst, update)
         # the liquid mass rate at the end of the step from the converged BDF2 relation, less the fill
         m_dot_other    = (y_next[1] - a * y_current[1] + b * y_previous[1]) / (c * h) - fraction * m_dot_fill
-        return (y_current, y_next, h, filled, capped, worst, stopping, m_dot_other), (y_next, fraction)
+        return (y_current, y_next, h, filled, capped, worst, stopping | running_dry, m_dot_other), (y_next, fraction)
 
     zero  = xp.zeros_like(y0[0])
     carry = (y0, y0, xp.ones_like(y0[0]), xp.asarray(False), xp.asarray(False), zero, xp.asarray(False), zero)
@@ -128,20 +145,36 @@ def march_cryogenic_tank(rates, t, y0, refuel_pts, refuel_target, net_volume, li
     return states, refuel_eff, volume_capped
 
 
-def solve_step(residual, guess, scale, tolerance, iterations, xp):
+def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, xp):
     """
-    Root of a step residual by Newton's method from guess, until no state changes by more than tolerance times its
-    scale or after iterations. The Jacobian is exact on JAX and by forward differences on NumPy. On JAX the root's
-    derivative comes from the implicit function theorem (jax.lax.custom_root), not from the iterations.
+    Root of a step residual by Newton's method from guess, until the Newton update changes no state by more than
+    tolerance times its scale or after iterations. A Newton step that would change a state by more than its limit is
+    shortened, all states alike, to that limit. Each Newton step is then halved, at most halvings times, until the
+    largest scaled residual falls (backtracking line search, Dennis and Schnabel, Numerical Methods for Unconstrained
+    Optimization and Nonlinear Equations, 1983, Sec. 6.3), so the iteration crosses the tank's switches (heater, vent,
+    availability gate) where the full Newton step overshoots. The Jacobian is exact on JAX and by forward differences
+    on NumPy. On JAX the root's derivative comes from the implicit function theorem (jax.lax.custom_root), not from
+    the iterations.
 
     Returns the root and the size of the last Newton update relative to the scale.
     """
     if xp is np:
-        y = guess
+        y, r = guess, residual(guess)
         for iteration in range(iterations):
-            update = np.linalg.solve(state_jacobian(residual, y, scale), residual(y))
-            y      = y - update
-            size   = np.max(np.abs(update) / scale)
+            newton  = np.linalg.solve(state_jacobian(residual, y, scale, r), r)
+            update  = newton / max(1.0, np.max(np.abs(newton) / limit))
+            norm    = np.max(np.abs(r) / scale)
+            length  = 1.0
+            trial   = y - update
+            r_trial = residual(trial)
+            for halving in range(halvings):
+                if np.max(np.abs(r_trial) / scale) <= (1 - 1e-4 * length) * norm:
+                    break
+                length  = 0.5 * length
+                trial   = y - length * update
+                r_trial = residual(trial)
+            y, r = trial, r_trial
+            size = np.max(np.abs(newton) / scale)
             if size <= tolerance:
                 break
         return y, size
@@ -151,12 +184,24 @@ def solve_step(residual, guess, scale, tolerance, iterations, xp):
 
     def newton(residual, guess):
         def iterate(carry):
-            y, iteration, size = carry
-            update = jnp.linalg.solve(jax.jacfwd(residual)(y), residual(y))
-            return y - update, iteration + 1, jnp.max(jnp.abs(update) / scale)
+            y, r, iteration, size = carry
+            newton = jnp.linalg.solve(jax.jacfwd(residual)(y), r)
+            update = newton / jnp.maximum(1.0, jnp.max(jnp.abs(newton) / limit))
+            norm   = jnp.max(jnp.abs(r) / scale)
+            def worse(search):
+                length, trial, r_trial, halving = search
+                return (jnp.max(jnp.abs(r_trial) / scale) > (1 - 1e-4 * length) * norm) & (halving < halvings)
+            def halve(search):
+                length, trial, r_trial, halving = search
+                trial = y - 0.5 * length * update
+                return 0.5 * length, trial, residual(trial), halving + 1
+            first = y - update
+            _, trial, r_trial, _ = jax.lax.while_loop(worse, halve, (jnp.ones_like(norm), first, residual(first), 0))
+            return trial, r_trial, iteration + 1, jnp.max(jnp.abs(newton) / scale)
         def unconverged(carry):
-            return (carry[1] < iterations) & (carry[2] > tolerance)
-        y, _, size = jax.lax.while_loop(unconverged, iterate, (guess, 0, jnp.asarray(jnp.inf, dtype=guess.dtype)))
+            return (carry[2] < iterations) & (carry[3] > tolerance)
+        y, _, _, size = jax.lax.while_loop(unconverged, iterate,
+                                            (guess, residual(guess), 0, jnp.asarray(jnp.inf, dtype=guess.dtype)))
         return y, size
 
     def tangent_solve(linear_map, y):
@@ -183,9 +228,8 @@ def bdf2_coefficients(omega):
     return a, b, c
 
 
-def state_jacobian(residual, y, scale):
-    """Jacobian of a step residual in the states by forward differences (NumPy)."""
-    r0       = residual(y)
+def state_jacobian(residual, y, scale, r0):
+    """Jacobian of a step residual in the states by forward differences (NumPy), with r0 = residual(y)."""
     jacobian = np.empty((y.size, y.size))
     for j in range(y.size):
         step           = np.sqrt(np.finfo(float).eps) * max(abs(y[j]), scale[j])

@@ -229,7 +229,7 @@ def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air
 
         states, refuel_pts_eff, volume_capped = march_cryogenic_tank(
             rates, t, xp.asarray(y0, dtype=float), refuel_pts, refuel_target_arr[0], tank.volume_properties.net_volume,
-            liquid_density, substeps, xp)
+            liquid_density, 1e-3 * tank.design_full_liquid_mass, 5e-4 * tank.design_full_liquid_mass, substeps, xp)   # tank_state_rates' availability gate
         m_g, m_l, T_g, T_l = states
     else:
         # Per-state atol instead of one scalar across mass/temp.
