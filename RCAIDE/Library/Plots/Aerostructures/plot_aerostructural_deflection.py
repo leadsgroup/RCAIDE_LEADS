@@ -1,17 +1,43 @@
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import wingbox_shape
+# RCAIDE/Library/Plots/Aerostructures/plot_aerostructural_deflection.py
+#
+# Created:  May 2026, M. Clarke
 
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_layout
-import numpy as np
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import wingbox_shape
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout         import compute_rib_layout
+import numpy   as np
 import pyvista as pv
 
-# --- Set Global PyVista Theme ---
-pv.global_theme.font.family = 'times'
-pv.global_theme.font.label_size = 14
-pv.global_theme.font.title_size = 16
+# ----------------------------------------------------------------------------------------------------------------------
+#  plot_aerostructural_deflection
+# ----------------------------------------------------------------------------------------------------------------------
+def plot_aerostructural_deflection(vehicle, structural_results, cpt = 0, scale = 1.0):
+    """
+    Renders the deformed wingbox of every wing with a beam model, colored by vertical deflection,
+    over the undeformed wingbox.
 
+    Parameters
+    ----------
+    vehicle : Vehicle
+        RCAIDE vehicle whose wings were analyzed
+    structural_results : Data
+        Results of the aerostructures analysis, keyed by wing tag, with deflection, rotation and node data
+    cpt : int, optional
+        Control point to plot (default: 0)
+    scale : float, optional
+        Factor applied to the deflections and rotations for display (default: 1.0)
 
-def plot_aerostructural_deflection(vehicle,structural_results, cpt = 0, scale=1.0):
-    
+    Notes
+    -----
+    Wings without structural results, such as vertical wings, are not drawn. Symmetric wings are mirrored
+    about their origin.
+    """
+    pv.global_theme.font.family     = 'times'
+    pv.global_theme.font.label_size = 14
+    pv.global_theme.font.title_size = 16
+
     plot = pv.Plotter()
     plot.set_background('white')
 
@@ -50,6 +76,7 @@ def plot_aerostructural_deflection(vehicle,structural_results, cpt = 0, scale=1.
     plot.show()
 
 def plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,scale):
+    """Adds the deformed skins, spars, ribs and loads of one wing, and its undeformed outline, to the plotter."""
 
     # 1. Build Geometry
     st, sb, sf, sr, caps, ribs, arrows = build_components(structural_results,wing,cpt, scale, undeformed=False)
@@ -99,7 +126,7 @@ def plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,s
     
     
 def build_components(structural_results,wing,cpt, scale=1.0, undeformed=False):
-    
+    """Builds the meshes of the skins, spar webs, end caps, ribs and load arrows of one wing."""
     res     = structural_results[wing.tag] 
     corners = get_cross_section_corners(res,wing,cpt,scale, undeformed)
     n       = corners.shape[1]

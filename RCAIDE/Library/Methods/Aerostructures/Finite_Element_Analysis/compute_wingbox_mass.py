@@ -43,8 +43,8 @@ def compute_wingbox_mass(wing, node_data, beam):
     length    = node_data.Le
     sides     = 2.0 if wing.xz_plane_symmetric else 1.0
 
-    skin_area     = section.upper_skin_length * gauges.top_skin + section.lower_skin_length * gauges.bottom_skin
-    stringer_area = section.upper_skin_length * gauges.top_stringer + section.lower_skin_length * gauges.bottom_stringer
+    skin_area     = section.upper_skin.length * gauges.top_skin + section.lower_skin.length * gauges.bottom_skin
+    stringer_area = section.upper_skin.length * gauges.top_stringer + section.lower_skin.length * gauges.bottom_stringer
     spar_area     = beam.A - skin_area - stringer_area
     _, rib_masses = compute_rib_masses(wing, node_data)
 

@@ -567,24 +567,31 @@ def neutral_point_objective(cg_location,conditions,settings,clean_wing_vehicle_n
     return  abs(dCM_dalpha)
 
 
-def _converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter):
-    """Iterate VLM<->FEA on a single (AoA,Mach) row until deflection converges.
+def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter):
+    """Iterates the VLM and FEA at one angle of attack and Mach number until the deflection converges.
 
-    Returns the converged VLM_results, structural_results (keyed by wing.tag,
-    same shape FEA() returns), and a 1D history array of the relative
-    (delta-deflection / span) convergence metric at each iteration - the
-    rigid-wing (iteration 0) solve is the starting point, not part of the
-    history, since there is no prior iterate to diff it against.
+    Assumptions:
+    The rigid-wing solve is the starting point and is not part of the history
+
+    Source:
+    N/A
+
+    Inputs:
+    conditions               flight conditions of one case                 [-]
+    settings                 VLM settings                                  [-]
+    vehicle                  vehicle                                       [-]
+    aerostructural_analyses  aerostructures analysis                       [-]
+    jig_vd                   vortex distribution of the undeformed wing    [-]
+    tol, max_iter            convergence tolerance and iteration limit     [-]
+
+    Outputs:
+    VLM_results              converged VLM results
+    structural_results       converged FEA results, keyed by wing tag
+    history                  largest deflection change over span at each iteration [-]
     """
     span = vehicle.reference_span
 
-    # FEA() returns conditions.aerostructures itself (not a copy) - calling FEA
-    # again on the SAME conditions object rebinds its wing-tag entries out from
-    # under any earlier reference. Wrap each result in Data(...) (a shallow
-    # copy of the outer dict, per RCAIDE.Framework.Core.Data's Data(d) ==
-    # copy-of-d semantics) so the convergence check below diffs a real
-    # snapshot of the previous iterate, not the same live-mutating object
-    # against itself (which always reads delta==0 and "converges" instantly).
+    # FEA returns conditions.aerostructures itself, so each result is copied to keep the previous iterate
     VLM_results        = VLM(conditions, settings, vehicle, precomputed_VD=jig_vd)
     structural_results = Data(FEA(conditions, VLM_results, VLM_results.VD,
                                    aerostructural_analyses.settings, vehicle))
@@ -643,7 +650,7 @@ def call_VLM(full_conditions,settings,vehicle,aerostructural_analyses=None,coupl
             # built once, on the first row, and reused unchanged for every row.
             if jig_vd is None:
                 jig_vd = generate_vortex_distribution(conditions, settings, vehicle)
-            VLM_results, structural_results, history = _converge_aeroelastic(
+            VLM_results, structural_results, history = converge_aeroelastic(
                 conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter)
             row_convergence           = np.full(max_iter, np.nan)
             row_convergence[:len(history)] = history

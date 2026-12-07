@@ -359,7 +359,7 @@ def apply_structural_deflection_to_vd(pts, fea_pts, deflection, rotation):
     return apply_deflection_row_mapping(mapping, pts[:, None, :], deflection, rotation)[:, 0, :]
 
 
-def _mirror_fea_reference(fea_pts, deflection, rotation):
+def mirror_fea_reference(fea_pts, deflection, rotation):
     """
     Build the FEA reference arrays for an xz-symmetric wing's mirrored half from
     the solved (positive) half.
@@ -448,7 +448,7 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
         rotation      = sr.rotation[ti]          # (n_nodes, 3)
 
         reference_pos = (fea_pts_jig, deflection, rotation)
-        reference_neg = _mirror_fea_reference(fea_pts_jig, deflection, rotation) if wing.xz_plane_symmetric else reference_pos
+        reference_neg = mirror_fea_reference(fea_pts_jig, deflection, rotation) if wing.xz_plane_symmetric else reference_pos
 
         def deform_point_set(prefix, sl, n_rows, n_cols):
             pts     = stack(prefix, sl).reshape(n_rows, n_cols, 3)

@@ -95,8 +95,8 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
 
     # web panels between ribs
     plate_stiffness = shear_buckling_coefficient * np.pi**2 * E / (12.0 * (1.0 - nu**2))
-    buckling.front_web_buckling_stress = plate_stiffness * (gauges.front_web / np.minimum(section.front_web_height, rib_pitch))**2
-    buckling.rear_web_buckling_stress  = plate_stiffness * (gauges.rear_web  / np.minimum(section.rear_web_height,  rib_pitch))**2
+    buckling.front_web_buckling_stress = plate_stiffness * (gauges.front_web / np.minimum(section.front_spar.web_height, rib_pitch))**2
+    buckling.rear_web_buckling_stress  = plate_stiffness * (gauges.rear_web  / np.minimum(section.rear_spar.web_height,  rib_pitch))**2
     buckling.front_web_margin = buckling.front_web_buckling_stress / (factor_of_safety * np.maximum(stresses.front_web_shear, 1e-6)) - 1.0
     buckling.rear_web_margin  = buckling.rear_web_buckling_stress  / (factor_of_safety * np.maximum(stresses.rear_web_shear,  1e-6)) - 1.0
 

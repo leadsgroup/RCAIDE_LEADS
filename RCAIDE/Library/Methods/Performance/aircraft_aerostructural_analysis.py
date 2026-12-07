@@ -197,7 +197,7 @@ def aircraft_aerostructural_analysis(analyses                         = None,
     coupled = (analyses.aerostructures.settings.aeroelastic_coupling == 'coupled')
 
     if coupled:
-        FEA_results = _run_coupled_rows(conditions, analyses.aerodynamics.settings,
+        FEA_results = run_coupled_rows(conditions, analyses.aerodynamics.settings,
                                         analyses.vehicle, analyses.aerostructures)
     else:
         # run aerodynamics analyses
@@ -215,11 +215,11 @@ def aircraft_aerostructural_analysis(analyses                         = None,
     return FEA_results
 
 
-def _run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
+def run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
     """Per-(AoA,Mach)-row VLM<->FEA convergence for a direct (no-surrogate,
     no-mission) analysis, e.g. a benchmark comparison case. Reuses the same
     per-row iteration used for surrogate training (train_VLM_surrogates.py's
-    _converge_aeroelastic) so both paths solve the identical fixed-point
+    converge_aeroelastic) so both paths solve the identical fixed-point
     problem; only the row-slicing differs, since this function's conditions
     carries fields (frames.wind, freestream.u/v/w) the surrogate trainer
     never populates.
@@ -229,7 +229,7 @@ def _run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyse
     NaN-padded relative-deflection trace for plotting iteration vs. deflection,
     and .lift_coefficient (n_cases, 1) of the converged deformed wing.
     """
-    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import _converge_aeroelastic
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import converge_aeroelastic
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution
 
     num_cases  = len(full_conditions.aerodynamics.angles.alpha)
@@ -265,7 +265,7 @@ def _run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyse
         if jig_vd is None:
             jig_vd = generate_vortex_distribution(conditions, settings, vehicle)
 
-        VLM_results_i, structural_i, history_i = _converge_aeroelastic(
+        VLM_results_i, structural_i, history_i = converge_aeroelastic(
             conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter)
 
         conv_delta[i, :len(history_i)] = history_i

@@ -351,7 +351,7 @@ def check_stress_signs():
     wing, nodes, beam = build_beam()
     P, L              = 1.0e4, SEMI_SPAN
     zeros             = np.zeros_like(nodes.Le)
-    bending           = P * L * beam.section.upper_skin_distance[0] / beam.Ixx[0]
+    bending           = P * L * beam.section.upper_skin.distance[0] / beam.Ixx[0]
 
     up   = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2,  P)), zeros, zeros, zeros, zeros)
     down = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, -P)), zeros, zeros, zeros, zeros)
@@ -367,8 +367,8 @@ def check_stress_signs():
     aft      = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 0, P)), zeros, zeros, zeros, zeros)
     section  = beam.section
     chordwise = P * L / beam.Izz[0]
-    assert np.allclose(aft.corner_stress[0], chordwise * np.array([section.front_spar_distance[0], -section.rear_spar_distance[0],
-                                                                    section.front_spar_distance[0], -section.rear_spar_distance[0]]), rtol=1e-9)
+    assert np.allclose(aft.corner_stress[0], chordwise * np.array([section.front_spar.distance[0], -section.rear_spar.distance[0],
+                                                                    section.front_spar.distance[0], -section.rear_spar.distance[0]]), rtol=1e-9)
     return
 
 
@@ -380,7 +380,7 @@ def check_web_shear():
     zeros             = np.zeros_like(nodes.Le)
     stresses          = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, V)), zeros, zeros, zeros, zeros)
     section, gauges   = beam.section, beam.section.gauges
-    expected          = V / (section.front_web_height * gauges.front_web + section.rear_web_height * gauges.rear_web)
+    expected          = V / (section.front_spar.web_height * gauges.front_web + section.rear_spar.web_height * gauges.rear_web)
     assert np.allclose(stresses.front_web_shear, expected, rtol=1e-9) and np.allclose(stresses.rear_web_shear, expected, rtol=1e-9)
     assert np.all(stresses.skin_shear < 1e-9 * expected)
 
@@ -415,7 +415,7 @@ def check_skin_buckling():
     assert abs(F * np.sqrt(sigma_cr * t * E / L_r) - sigma_cr) < 1e-12 * sigma_cr
 
     # margin of the upper skin at ultimate load, by hand; the lower skin is in tension and does not buckle
-    compression       = P * SEMI_SPAN * beam.section.upper_skin_distance[0] / beam.Ixx[0]
+    compression       = P * SEMI_SPAN * beam.section.upper_skin.distance[0] / beam.Ixx[0]
     allowable         = min(sigma_cr, material.yield_compressive_strength)
     assert abs(buckling.upper_skin_margin[0] - (allowable / (1.5 * compression) - 1)) < 1e-9 * abs(buckling.upper_skin_margin[0])
     assert np.all(buckling.lower_skin_margin > 1e6)
@@ -442,7 +442,7 @@ def check_web_buckling():
     V                 = 1.0e4
     stresses          = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, V)), zeros, zeros, zeros, zeros)
     buckling          = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
-    h                 = beam.section.front_web_height[0]
+    h                 = beam.section.front_spar.web_height[0]
     b                 = min(h, compute_rib_layout(wing, nodes).pitch)
     expected          = 5.35 * np.pi**2 * E / (12 * (1 - nu**2)) * (structure.front_spar.t_web / b)**2
     assert abs(buckling.front_web_buckling_stress[0] - expected) < 1e-12 * expected
@@ -487,8 +487,8 @@ def check_swept_section():
     wing, nodes, beam       = build_beam()
     swept, s_nodes, s_beam  = build_beam(sweep=sweep)
     assert np.allclose(s_beam.w_box, beam.w_box * np.cos(sweep), rtol=1e-12)
-    assert np.allclose(s_beam.section.front_web_height, beam.section.front_web_height, rtol=1e-12)
-    assert np.allclose(s_beam.section.rear_web_height,  beam.section.rear_web_height,  rtol=1e-12)
+    assert np.allclose(s_beam.section.front_spar.web_height, beam.section.front_spar.web_height, rtol=1e-12)
+    assert np.allclose(s_beam.section.rear_spar.web_height,  beam.section.rear_spar.web_height,  rtol=1e-12)
     assert np.allclose(s_beam.enclosed_area, beam.enclosed_area * np.cos(sweep), rtol=1e-12)
 
     mass, s_mass = compute_wingbox_mass(wing, nodes, beam), compute_wingbox_mass(swept, s_nodes, s_beam)
@@ -499,7 +499,7 @@ def check_swept_section():
     # is (1 - cos) of 2 w t z^2, and the curved skins of the section are within a few percent of it
     structure = wing.structural
     t         = structure.top_skin_thickness + structure.stringer_smeared_thickness
-    z         = beam.section.upper_skin_distance[0]
+    z         = beam.section.upper_skin.distance[0]
     lost      = (1 - np.cos(sweep)) * 2 * beam.w_box[0] * t * z**2
     assert 0.85 * lost < beam.Ixx[0] - s_beam.Ixx[0] < 1.0 * lost, (beam.Ixx[0] - s_beam.Ixx[0], lost)
     return
@@ -572,7 +572,7 @@ def check_upper_and_lower_covers():
     area    = w * (t_u + t_l) + 2 * h * t_w
     z_c     = (w * t_u - w * t_l) * (h / 2) / area
     assert np.isclose(section.A, area, rtol=1e-12)
-    assert np.isclose(section.upper_skin_distance, h / 2 - z_c, rtol=1e-12) and np.isclose(section.lower_skin_distance, h / 2 + z_c, rtol=1e-12)
+    assert np.isclose(section.upper_skin.distance, h / 2 - z_c, rtol=1e-12) and np.isclose(section.lower_skin.distance, h / 2 + z_c, rtol=1e-12)
     Ixx     = w * t_u**3 / 12 + w * t_u * (h / 2 - z_c)**2 + w * t_l**3 / 12 + w * t_l * (h / 2 + z_c)**2 + 2 * (t_w * h**3 / 12 + h * t_w * z_c**2)
     assert np.isclose(section.Ixx, Ixx, rtol=1e-12)
     # the torsion constant takes the skins alone: 4 (w h)^2 over w / 0.006 + w / 0.004 + 2 h / t_w

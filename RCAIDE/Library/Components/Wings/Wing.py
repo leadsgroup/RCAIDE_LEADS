@@ -131,6 +131,25 @@ class Wing(Component):
     fuel_tanks : Container
         Collection of fuel tanks, initialized empty
 
+    structural : Data
+        Wingbox layout and gauges used by the aerostructures analysis
+
+        - front_spar_percent_chord, rear_spar_percent_chord : float
+            Chordwise spar positions
+        - material : Material
+            Wingbox material, defaults to 7075 aluminum
+        - top_skin_thickness, bottom_skin_thickness : float
+            Skin thicknesses [m]
+        - stringer_smeared_thickness : float
+            Stringer area smeared over the skin [m]
+        - rib_spacing : float
+            Distance between two ribs [m]
+        - rib_thickness : float
+            Rib thickness [m]
+        - spar_cutouts : list
+            Circular spar web holes, each Data(spar, percent_span_location, diameter, bay_length),
+            used only when the aerostructures setting spar_cutouts is True
+
     Notes
     -----
     The Wing class serves as the foundation for all lifting surfaces in RCAIDE. 
@@ -224,9 +243,9 @@ class Wing(Component):
         self.structural.top_skin_thickness          = 0.0065
         self.structural.bottom_skin_thickness       = 0.0065
         self.structural.stringer_smeared_thickness  = 0.00376
-        self.structural.rib_spacing                 = 0.6 # in Meters - space between two ribs
+        self.structural.rib_spacing                 = 0.6
         self.structural.rib_thickness               = 0.004
-        self.structural.spar_cutouts                = [] # circular spar web holes, each Data(spar, percent_span_location, diameter, bay_length); used only when the aerostructures setting spar_cutouts is True
+        self.structural.spar_cutouts                = []
 
     def append_segment(self, segment):
         """

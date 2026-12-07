@@ -209,16 +209,12 @@ def evaluate_no_surrogate(state,settings,vehicle):
     MAC           = vehicle.reference_chord
     b             =  vehicle.reference_span
 
-    # Only the baseline (undeflected-query) VLM solve below is aeroelastically
-    # coupled. The stability-derivative perturbations further down this
-    # function stay rigid - converging each of those too would multiply the
-    # cost of every mission point several times over for a second-order
-    # correction to an already-approximate finite-difference slope.
+    # only the baseline solve is aeroelastically coupled; the stability-derivative perturbations below stay rigid
     aerostructural_analyses = getattr(state.analyses, 'aerostructures', None)
     coupled = (aerostructural_analyses is not None
                and aerostructural_analyses.settings.aeroelastic_coupling == 'coupled')
     if coupled:
-        VLM_results, convergence = _evaluate_coupled_baseline(conditions, settings, vehicle, aerostructural_analyses)
+        VLM_results, convergence = evaluate_coupled_baseline(conditions, settings, vehicle, aerostructural_analyses)
         conditions.aerostructures.convergence = convergence
     else:
         VLM_results = VLM(conditions,settings,vehicle)
@@ -535,17 +531,27 @@ def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coeffici
     d['CM_' + suffix] = (VLM_results.CM - baseline_coefficients['CM']) / denom
     d['CN_' + suffix] = (VLM_results.CN - baseline_coefficients['CN']) / denom
 
-def _evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
-    """Per-control-point VLM<->FEA convergence for the baseline (no-surrogate)
-    aerodynamic evaluation only - see the call site in evaluate_no_surrogate
-    for why the stability-derivative perturbations are excluded.
+def evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
+    """Converges the VLM and FEA at each control point for the baseline evaluation without a surrogate.
 
-    Returns (VLM_results, convergence) where VLM_results carries just the
-    fields evaluate_no_surrogate reads from the baseline call, and
-    convergence.delta is a (n_cpts, max_iter) NaN-padded relative-deflection
-    trace (see _converge_aeroelastic).
+    Assumptions:
+    The stability-derivative perturbations are not coupled
+
+    Source:
+    N/A
+
+    Inputs:
+    full_conditions          mission conditions                            [-]
+    settings                 VLM settings                                  [-]
+    vehicle                  vehicle                                       [-]
+    aerostructural_analyses  aerostructures analysis                       [-]
+    tol, max_iter            convergence tolerance and iteration limit     [-]
+
+    Outputs:
+    VLM_results              baseline VLM results read by evaluate_no_surrogate
+    convergence.delta        relative deflection change per iteration, NaN-padded (n_cpts, max_iter)
     """
-    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import _converge_aeroelastic
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import converge_aeroelastic
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution
 
     num_cases  = len(full_conditions.aerodynamics.angles.alpha)
@@ -563,8 +569,6 @@ def _evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructura
         conditions.freestream.velocity                   = np.atleast_2d(full_conditions.freestream.velocity[i,:])
         conditions.freestream.density                    = np.atleast_2d(full_conditions.freestream.density[i,:])
         conditions.freestream.dynamic_pressure            = np.atleast_2d(full_conditions.freestream.dynamic_pressure[i,:])
-        # FEA() expects gravitational_acceleration; mission conditions carry
-        # the same quantity as freestream.gravity.
         conditions.freestream.gravitational_acceleration  = np.atleast_2d(full_conditions.freestream.gravity[i,:])
         conditions.aerodynamics.angles.alpha              = np.atleast_2d(full_conditions.aerodynamics.angles.alpha[i,:])
         conditions.aerodynamics.angles.beta               = np.atleast_2d(full_conditions.aerodynamics.angles.beta[i,:])
@@ -583,7 +587,7 @@ def _evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructura
         if jig_vd is None:
             jig_vd = generate_vortex_distribution(conditions, settings, vehicle)
 
-        VLM_i, _, history_i = _converge_aeroelastic(
+        VLM_i, _, history_i = converge_aeroelastic(
             conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter)
 
         conv_delta[i, :len(history_i)] = history_i

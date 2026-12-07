@@ -353,7 +353,7 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     wing carries the case's lift, found by the secant method from the static aeroelastic model's angle of attack.
     """
     # imported here: the vortex lattice training imports the finite element package, which holds this file
-    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import _converge_aeroelastic
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import converge_aeroelastic
 
     vehicle  = analyses.vehicle
     wing     = vehicle.wings[wing_tag]
@@ -382,7 +382,7 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
         for fuel_tag, mass in fuel_of_each.items():
             conditions.weights.components.mass[fuel_tag] = np.array([[mass]])
         jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, vehicle)
-        VLM_results, structural, history = _converge_aeroelastic(conditions, analyses.aerodynamics.settings, vehicle, analyses.aerostructures, jig_VD, tolerance, maximum_iterations)
+        VLM_results, structural, history = converge_aeroelastic(conditions, analyses.aerodynamics.settings, vehicle, analyses.aerostructures, jig_VD, tolerance, maximum_iterations)
         return VLM_results, structural, len(history) < maximum_iterations
 
     # secant on the angle of attack, starting from the model's angle and lift-curve slope. The load factor of the

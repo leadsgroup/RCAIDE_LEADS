@@ -1,5 +1,6 @@
 # RCAIDE/Library/Methods/Aerostructures/__init__.py
-# 
+#
+# Created:  Mar 2026, S. Sharma
 
 
 

@@ -1,5 +1,6 @@
 # RCAIDE/Framework/Analyses/Aerostructures/__init__.py
-# 
+#
+# Created:  Mar 2026, S. Sharma
 
 """RCAIDE Package Setup
 """

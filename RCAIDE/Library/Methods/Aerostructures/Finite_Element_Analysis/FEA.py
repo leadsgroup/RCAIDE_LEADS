@@ -378,13 +378,13 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     M_torsion   = q_local[:, 4]
     M_bend_z    = q_local[:, 5]
 
-    z_corner = np.column_stack(( section.upper_skin_distance,  section.upper_skin_distance, -section.lower_skin_distance, -section.lower_skin_distance))
-    x_corner = np.column_stack((-section.front_spar_distance,  section.rear_spar_distance,  -section.front_spar_distance,  section.rear_spar_distance))
+    z_corner = np.column_stack(( section.upper_skin.distance,  section.upper_skin.distance, -section.lower_skin.distance, -section.lower_skin.distance))
+    x_corner = np.column_stack((-section.front_spar.distance,  section.rear_spar.distance,  -section.front_spar.distance,  section.rear_spar.distance))
     corner_stress = (N_axial / beam.A)[:, None] + (M_bend_x / beam.Ixx)[:, None] * z_corner - (M_bend_z / beam.Izz)[:, None] * x_corner
 
     shear_flow      = np.abs(M_torsion) / (2.0 * beam.enclosed_area)
-    web_area        = section.front_web_height * gauges.front_web + section.rear_web_height * gauges.rear_web
-    skin_area       = section.upper_skin_length * gauges.top_skin + section.lower_skin_length * gauges.bottom_skin
+    web_area        = section.front_spar.web_height * gauges.front_web + section.rear_spar.web_height * gauges.rear_web
+    skin_area       = section.upper_skin.length * gauges.top_skin + section.lower_skin.length * gauges.bottom_skin
     web_shear       = np.abs(V_vertical) / web_area
     front_web_shear = shear_flow / gauges.front_web + web_shear
     rear_web_shear  = shear_flow / gauges.rear_web + web_shear
