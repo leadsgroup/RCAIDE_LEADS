@@ -329,10 +329,10 @@ def vehicle_setup(redesign_rotors=True):
         regression_prop_rotor_propulsor = deepcopy(prop_rotor_propulsor)        
         design_electric_rotor(regression_prop_rotor_propulsor, iterations=2)
         loaded_propulsor = load_propulsor(os.path.join(sys.path[0], 'vahana_tilt_rotor_propulsor.res'))
-        for key,item in prop_rotor_propulsor.rotor.items():
-            prop_rotor_propulsor.rotor[key] = loaded_propulsor.rotor[key]
-        for key,item in prop_rotor_propulsor.motor.items():
-            prop_rotor_propulsor.motor[key] = loaded_propulsor.motor[key]
+        for key,item in loaded_propulsor.rotor.items():
+            prop_rotor_propulsor.rotor[key] = item
+        for key,item in loaded_propulsor.motor.items():
+            prop_rotor_propulsor.motor[key] = item
         prop_rotor_propulsor.rotor.airfoils.airfoil.coordinate_file  =  airfoil_file_path + 'NACA_4412.txt'
         prop_rotor_propulsor.rotor.airfoils.airfoil.polar_files      = [polar_file_path + 'NACA_4412_polar_Re_50000.txt' ,
                                                                          polar_file_path + 'NACA_4412_polar_Re_100000.txt' ,
@@ -399,6 +399,31 @@ def vehicle_setup(redesign_rotors=True):
         
     # append energy network 
     vehicle.append_energy_network(network)  
+
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the wings, fuselage and rotors
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for wing in vehicle.wings:
+        wing.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+        wing.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+        wing.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+        wing.structural.construction.rib             = Materials.Aluminum_6061_Alloy()
+        wing.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+        wing.structural.construction.adhesive        = Materials.Epoxy()
+    for fuselage in vehicle.fuselages:
+        fuselage.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+        fuselage.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+        fuselage.structural.construction.bearing_carrier = Materials.Bidirectional_Carbon_Fiber()
+        fuselage.structural.construction.skin            = [Materials.Bidirectional_Carbon_Fiber(), Materials.Carbon_Fiber_Honeycomb(), Materials.Paint()]
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
 
     return vehicle
 
