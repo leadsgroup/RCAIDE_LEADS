@@ -229,25 +229,33 @@ def local_error_factor(h, h_1, h_2, a, b, euler, xp):
     return C / (P - C)
 
 
-def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, xp):
+def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, xp, contraction=0.25):
     """
-    Root of a step residual by Newton's method from guess, until the Newton update changes no state by more than
-    tolerance times its scale or after iterations. A Newton step that would change a state by more than its limit is
-    shortened, all states alike, to that limit. Each Newton step is then halved, at most halvings times, until the
-    largest scaled residual falls (backtracking line search, Dennis and Schnabel, Numerical Methods for Unconstrained
-    Optimization and Nonlinear Equations, 1983, Sec. 6.3), so the iteration crosses the tank's switches (heater, vent,
-    availability gate) where the full Newton step overshoots. The Jacobian is exact on JAX and by forward differences
-    on NumPy. On JAX the root's derivative comes from the implicit function theorem (jax.lax.custom_root), not from
-    the iterations.
+    Root of a step residual by simplified Newton iterations from guess, until the update changes no state by more
+    than tolerance times its scale or after iterations. The Jacobian is kept from one iteration to the next and
+    recomputed only on the first iteration, after a shortened step, or when the update shrank by less than the factor
+    contraction since the previous iteration (simplified Newton with a contraction estimate, Hairer and Wanner,
+    Solving Ordinary Differential Equations II, 2nd ed., Sec. IV.8; the value of contraction is an assumption, tuned
+    on the BWB cruise tank). An update that would change a state by more than its limit is shortened, all states
+    alike, to that limit. Each step is then halved, at most halvings times, until the largest scaled residual falls
+    (backtracking line search, Dennis and Schnabel, Numerical Methods for Unconstrained Optimization and Nonlinear
+    Equations, 1983, Sec. 6.3), so the iteration crosses the tank's switches (heater, vent, availability gate) where
+    the full step overshoots. The Jacobian is exact on JAX and by forward differences on NumPy. On JAX the root's
+    derivative comes from the implicit function theorem (jax.lax.custom_root), not from the iterations.
 
-    Returns the root and the size of the last Newton update relative to the scale.
+    Returns the root and the size of the last update relative to the scale.
     """
     if xp is np:
-        y, r = guess, residual(guess)
+        y, r     = guess, residual(guess)
+        previous = np.inf
+        length   = 1.0
         for iteration in range(iterations):
-            newton  = np.linalg.solve(state_jacobian(residual, y, scale, r), r)
-            update  = newton / max(1.0, np.max(np.abs(newton) / limit))
-            size    = np.max(np.abs(newton) / scale)
+            if iteration == 0 or length < 1.0 or size > contraction * previous:
+                jacobian = state_jacobian(residual, y, scale, r)
+            previous = np.inf if iteration == 0 else size
+            newton   = np.linalg.solve(jacobian, r)
+            update   = newton / max(1.0, np.max(np.abs(newton) / limit))
+            size     = np.max(np.abs(newton) / scale)
             if size <= tolerance:
                 # a converged update is taken without its residual, which only the line search and the next iteration use
                 y = y - update
@@ -270,10 +278,13 @@ def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, x
 
     def newton(residual, guess):
         def iterate(carry):
-            y, r, iteration, size = carry
-            newton = jnp.linalg.solve(jax.jacfwd(residual)(y), r)
-            update = newton / jnp.maximum(1.0, jnp.max(jnp.abs(newton) / limit))
-            norm   = jnp.max(jnp.abs(r) / scale)
+            y, r, jacobian, iteration, size, previous, length = carry
+            stale    = (iteration == 0) | (length < 1.0) | (size > contraction * previous)
+            jacobian = jax.lax.cond(stale, jax.jacfwd(residual), lambda y: jacobian, y)
+            previous = jnp.where(iteration == 0, jnp.inf, size)
+            newton   = jnp.linalg.solve(jacobian, r)
+            update   = newton / jnp.maximum(1.0, jnp.max(jnp.abs(newton) / limit))
+            norm     = jnp.max(jnp.abs(r) / scale)
             def worse(search):
                 length, trial, r_trial, halving = search
                 return (jnp.max(jnp.abs(r_trial) / scale) > (1 - 1e-4 * length) * norm) & (halving < halvings)
@@ -284,14 +295,17 @@ def solve_step(residual, guess, scale, limit, tolerance, iterations, halvings, x
             size = jnp.max(jnp.abs(newton) / scale)
             def search(y):
                 first = y - update
-                return jax.lax.while_loop(worse, halve, (jnp.ones_like(norm), first, residual(first), 0))[1:3]
+                length, trial, r_trial, _ = jax.lax.while_loop(worse, halve, (jnp.ones_like(norm), first, residual(first), 0))
+                return trial, r_trial, length
             # a converged update is taken without its residual, which only the line search and the next iteration use
-            trial, r_trial = jax.lax.cond(size <= tolerance, lambda y: (y - update, r), search, y)
-            return trial, r_trial, iteration + 1, size
+            trial, r_trial, length = jax.lax.cond(size <= tolerance, lambda y: (y - update, r, jnp.ones_like(norm)), search, y)
+            return trial, r_trial, jacobian, iteration + 1, size, previous, length
         def unconverged(carry):
-            return (carry[2] < iterations) & (carry[3] > tolerance)
-        y, _, _, size = jax.lax.while_loop(unconverged, iterate,
-                                            (guess, residual(guess), 0, jnp.asarray(jnp.inf, dtype=guess.dtype)))
+            return (carry[3] < iterations) & (carry[4] > tolerance)
+        infinity = jnp.asarray(jnp.inf, dtype=guess.dtype)
+        start    = (guess, residual(guess), jnp.zeros((guess.size, guess.size), guess.dtype), 0, infinity, infinity,
+                    jnp.ones((), guess.dtype))
+        y, _, _, _, size, _, _ = jax.lax.while_loop(unconverged, iterate, start)
         return y, size
 
     def tangent_solve(linear_map, y):
