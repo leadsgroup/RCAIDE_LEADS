@@ -225,7 +225,7 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     section.rear_spar.web_height     = h_rear + 0.0 * Am
     section.fiber_distance           = np.maximum(section.upper_skin.distance, section.lower_skin.distance)
     section.fiber_distance_chordwise = np.maximum(section.rear_spar.distance, section.front_spar.distance)
-    section.gauges              = Data(top_skin=t_top + 0.0 * Am, bottom_skin=t_bot + 0.0 * Am,
+    section.gauges                   = Data(top_skin=t_top + 0.0 * Am, bottom_skin=t_bot + 0.0 * Am,
                                        top_stringer=np.asarray(gauges.top_stringer) + 0.0 * Am, bottom_stringer=np.asarray(gauges.bottom_stringer) + 0.0 * Am,
                                        front_web=t_front + 0.0 * Am, rear_web=t_rear + 0.0 * Am)
     section.enclosed_area  = Am

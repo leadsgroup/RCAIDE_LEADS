@@ -99,40 +99,40 @@ class Segment(Component):
         """
         Sets default values for the wing segment attributes.
         """         
-        self.tag                                       = 'segment'
-        self.prev                                      = None
-        self.next                                      = None  
-        self.percent_span_location                     = 0.0
-        self.twist                                     = 0.0
-        self.taper                                     = 0.0
-        self.root_chord_percent                        = 0.0
-        self.dihedral_outboard                         = 0.0
-        self.thickness_to_chord                        = 0.0
-        self.ignore_segment                            = False
-        self.sweeps                                    = Data()
-        self.sweeps.quarter_chord                      = None
-        self.sweeps.leading_edge                       = None 
-        self.chords                                    = Data()
-        self.chords.mean_aerodynamic                   = 0.0 
-        self.chords.reference_area_root                = False 
-        self.areas                                     = Data()
-        self.areas.reference                           = 0.0
-        self.areas.exposed                             = 0.0
-        self.areas.wetted                              = 0.0   
-        self.structural                                     = Data()
-        self.structural.front_spar                          = Data()
-        self.structural.front_spar.percent_chord_location   = 0.1
-        self.structural.front_spar.web_thickness            = None
-        self.structural.rear_spar                           = Data()
-        self.structural.rear_spar.percent_chord_location    = 0.6
-        self.structural.rear_spar.web_thickness             = None
-        self.structural.top_skin                            = Data()
-        self.structural.top_skin.thickness                  = None
-        self.structural.top_skin.stringer_smeared_thickness = None
-        self.structural.bottom_skin                         = Data()
-        self.structural.bottom_skin.thickness               = None
+        self.tag                                               = 'segment'
+        self.prev                                              = None
+        self.next                                              = None  
+        self.percent_span_location                             = 0.0
+        self.twist                                             = 0.0
+        self.taper                                             = 0.0
+        self.root_chord_percent                                = 0.0
+        self.dihedral_outboard                                 = 0.0
+        self.thickness_to_chord                                = 0.0
+        self.ignore_segment                                    = False
+        self.sweeps                                            = Data()
+        self.sweeps.quarter_chord                              = None
+        self.sweeps.leading_edge                               = None 
+        self.chords                                            = Data()
+        self.chords.mean_aerodynamic                           = 0.0 
+        self.chords.reference_area_root                        = False 
+        self.areas                                             = Data()
+        self.areas.reference                                   = 0.0
+        self.areas.exposed                                     = 0.0
+        self.areas.wetted                                      = 0.0   
+        self.structural                                        = Data()
+        self.structural.front_spar                             = Data()
+        self.structural.front_spar.percent_chord_location      = 0.1
+        self.structural.front_spar.web_thickness               = None
+        self.structural.rear_spar                              = Data()
+        self.structural.rear_spar.percent_chord_location       = 0.6
+        self.structural.rear_spar.web_thickness                = None
+        self.structural.top_skin                               = Data()
+        self.structural.top_skin.thickness                     = None
+        self.structural.top_skin.stringer_smeared_thickness    = None
+        self.structural.bottom_skin                            = Data()
+        self.structural.bottom_skin.thickness                  = None
         self.structural.bottom_skin.stringer_smeared_thickness = None
-        self.airfoil                                   = None
+        self.airfoil                                           = None
         
         
     def append_airfoil(self, airfoil):

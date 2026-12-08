@@ -144,8 +144,8 @@ def check_unequal_webs():
     # a front web twice as thick as the rear one moves the centroid forward of the middle of the box. With web areas
     # A_f and A_r at x = 0 and x = w and skins of area A_s centred at w/2, the centroid is at
     # x_c = (A_r w + A_s w/2) / A, and the chordwise inertia about it follows from the parallel axis theorem
-    wing      = RCAIDE.Library.Components.Wings.Main_Wing()
-    structure = wing.structural
+    wing                               = RCAIDE.Library.Components.Wings.Main_Wing()
+    structure                          = wing.structural
     structure.front_spar.web_thickness = 2 * structure.rear_spar.web_thickness
     t_s, t_f, t_r = structure.top_skin.thickness + structure.top_skin.stringer_smeared_thickness, structure.front_spar.web_thickness, structure.rear_spar.web_thickness
     w, h      = 1.0, 0.3
@@ -210,19 +210,19 @@ def check_rib_layout():
 
     # ribs that stand on a node load the element outboard of it, and the tip rib the last element: with a spacing
     # of 1 m on 50 elements of 0.2 m, every fifth element carries one rib and the last carries two
-    wing.structural.rib.spacing = 1.0
-    plain  = RCAIDE.Library.Components.Wings.Main_Wing().structural.rib.thickness
+    wing.structural.rib.spacing   = 1.0
+    plain                         = RCAIDE.Library.Components.Wings.Main_Wing().structural.rib.thickness
     wing.structural.rib.thickness = 0.0
-    walls  = self_weight_load(wing, nodes, beam, 1.0)
+    walls                         = self_weight_load(wing, nodes, beam, 1.0)
     wing.structural.rib.thickness = plain
-    ribs   = walls - self_weight_load(wing, nodes, beam, 1.0)
+    ribs                          = walls - self_weight_load(wing, nodes, beam, 1.0)
     assert np.allclose(ribs / ribs[0], np.where(np.arange(50) % 5 == 0, 1.0, 0.0) + np.where(np.arange(50) == 49, 1.0, 0.0), atol=1e-9)
     wing.structural.rib.spacing = 0.6
 
     # the pitch grows with the spacing allowed until one rib fewer is enough: 10 m is exactly 10 bays of 1 m
     for spacing, bays in ((1.0, 10), (0.999, 11), (1.11, 10), (1.12, 9), (20.0, 1)):
         wing.structural.rib.spacing = spacing
-        layout = compute_rib_layout(wing, nodes)
+        layout                      = compute_rib_layout(wing, nodes)
         assert layout.number_of_ribs == bays + 1 and layout.pitch <= spacing + 1e-12, (spacing, layout.number_of_ribs)
     return
 
@@ -421,11 +421,11 @@ def check_skin_buckling():
     assert np.all(buckling.lower_skin_margin > 1e6)
 
     # the compressive yield takes over where the panel is thick enough: sigma_cr = F_cy at t = F_cy L_r / (F^2 E)
-    t_cross           = material.yield_compressive_strength * L_r / (F**2 * E)
+    t_cross                      = material.yield_compressive_strength * L_r / (F**2 * E)
     structure.top_skin.thickness = 1.01 * t_cross - structure.top_skin.stringer_smeared_thickness
-    thick             = assemble_beam(wing, nodes, SETTINGS)
-    stresses          = recover_stresses(wing, nodes, thick, solve_beam(thick, tip_load(thick, 2, P)), zeros, zeros, zeros, zeros)
-    buckling          = compute_buckling_margins(wing, nodes, thick, stresses, factor_of_safety=1.5, panel_efficiency=F)
+    thick                        = assemble_beam(wing, nodes, SETTINGS)
+    stresses                     = recover_stresses(wing, nodes, thick, solve_beam(thick, tip_load(thick, 2, P)), zeros, zeros, zeros, zeros)
+    buckling                     = compute_buckling_margins(wing, nodes, thick, stresses, factor_of_safety=1.5, panel_efficiency=F)
     assert buckling.upper_skin_buckling_stress[0] > material.yield_compressive_strength
     assert abs(buckling.upper_skin_margin[0] - (material.yield_compressive_strength / (1.5 * stresses.upper_skin_compression[0]) - 1)) < 1e-9 * abs(buckling.upper_skin_margin[0])
     return
@@ -454,7 +454,7 @@ def check_web_buckling():
 
     # ribs closer together than the web is deep make the rib pitch the shorter side
     structure.rib.spacing = 0.5 * h
-    close             = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
+    close                 = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
     assert abs(close.front_web_buckling_stress[0] / expected - (h / compute_rib_layout(wing, nodes).pitch)**2) < 1e-9
     assert 4.0 <= (h / compute_rib_layout(wing, nodes).pitch)**2 < 4.2
     return
@@ -557,9 +557,9 @@ def check_upper_and_lower_covers():
     wing, nodes, beam = build_beam()
     structure         = wing.structural
     for segment in wing.segments:
-        segment.structural.top_skin.thickness                = 0.006
+        segment.structural.top_skin.thickness                     = 0.006
         segment.structural.top_skin.stringer_smeared_thickness    = 0.003
-        segment.structural.bottom_skin.thickness             = 0.004
+        segment.structural.bottom_skin.thickness                  = 0.004
         segment.structural.bottom_skin.stringer_smeared_thickness = 0.001
     gauges = wingbox_gauges(wing, np.array([0.0, 5.0, 10.0]), SEMI_SPAN)
     assert np.allclose(gauges.top_stringer, 0.003) and np.allclose(gauges.bottom_stringer, 0.001)
