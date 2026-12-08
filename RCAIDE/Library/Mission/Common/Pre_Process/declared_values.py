@@ -112,10 +112,17 @@ def find_undeclared_values(mission):
         vehicle = segment.analyses.vehicle
         vehicles[id(vehicle)] = vehicle
 
+    paths = []
+    for vehicle in vehicles.values():
+        paths += undeclared_vehicle_paths(vehicle)
+    return sorted(set(paths))
+
+
+def undeclared_vehicle_paths(vehicle):
+    """Paths of the values on one vehicle that no class declares, such as 'vehicle.wings.main_wing.made_up'."""
     paths    = []
     defaults = {}
-    for vehicle in vehicles.values():
-        walk_declared_values(vehicle, fresh_default(vehicle, defaults), 'vehicle', paths, set(), defaults)
+    walk_declared_values(vehicle, fresh_default(vehicle, defaults), 'vehicle', paths, set(), defaults)
     return sorted(set(paths))
 
 
