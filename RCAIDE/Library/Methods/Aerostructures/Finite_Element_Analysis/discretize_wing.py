@@ -339,26 +339,6 @@ def apply_deflection_row_mapping(mapping, pts_grid, deflection, rotation):
     return a0 + trans + r_rot
 
 
-def apply_structural_deflection_to_vd(pts, fea_pts, deflection, rotation):
-    """
-    Point-wise convenience wrapper around prepare/apply_deflection_row_mapping,
-    for arbitrary (unstructured) points that don't share rows -- see those two
-    functions for the batched form used across a VLM mesh's point-sets.
-
-    Args:
-        pts        : (N,3) point positions in the undeformed (jig) shape
-        fea_pts    : (M,3) undeformed FEA node positions, ordered along the beam, same frame as pts
-        deflection : (M,3) FEA nodal translation (dx,dy,dz)
-        rotation   : (M,3) FEA nodal rotation vector (rx,ry,rz) about the global axes
-
-    Returns:
-        (N,3) deformed point positions
-    """
-    pts     = np.atleast_2d(pts)
-    mapping = prepare_deflection_row_mapping(pts[:, 1], fea_pts)
-    return apply_deflection_row_mapping(mapping, pts[:, None, :], deflection, rotation)[:, 0, :]
-
-
 def mirror_fea_reference(fea_pts, deflection, rotation):
     """
     Build the FEA reference arrays for an xz-symmetric wing's mirrored half from

@@ -61,7 +61,7 @@ def plot_aerostructural_deflection(vehicle, structural_results, cpt = 0, scale =
         max_def = np.maximum(max_def,np.max(structural_results[wing.tag].deflection[cpt,:,2]))
 
     for wing in wings:
-        plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,scale) 
+        plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,scale,sbar_args)
     
     # Cartesian reference grid
     plot.show_grid(
@@ -75,7 +75,7 @@ def plot_aerostructural_deflection(vehicle, structural_results, cpt = 0, scale =
     plot.show_axes()
     plot.show()
 
-def plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,scale):
+def plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,scale,sbar_args):
     """Adds the deformed skins, spars, ribs and loads of one wing, and its undeformed outline, to the plotter."""
 
     # 1. Build Geometry
@@ -104,7 +104,7 @@ def plot_wing_deflection(plot,cmap,min_def,max_def,structural_results,wing,cpt,s
     plot.add_mesh(ghost_mesh, color='grey', opacity=0.1, style='wireframe')
 
     # Skins
-    plot.add_mesh(st, cmap=cmap, clim=[min_def, max_def], opacity=0.6, show_edges=False, show_scalar_bar=True)
+    plot.add_mesh(st, cmap=cmap, clim=[min_def, max_def], opacity=0.6, show_edges=False, show_scalar_bar=True, scalar_bar_args=sbar_args)
     plot.add_mesh(sb, cmap=cmap, clim=[min_def, max_def], opacity=0.6, show_edges=False, show_scalar_bar=False)
 
     # Spar Webs

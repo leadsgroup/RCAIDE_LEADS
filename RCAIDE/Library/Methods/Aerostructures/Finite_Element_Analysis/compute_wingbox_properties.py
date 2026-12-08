@@ -412,14 +412,3 @@ def get_spar_properties(spar_type, h, t_web, w_cap=0, t_cap=0, cut_height=0.0):
         A = 0; I_xx = 0; I_yy = 0
 
     return A, I_xx, I_yy
-
-def get_skin_properties(width, thickness, dist_from_center):
-    """
-    Calculates Area and contribution to Ixx using Parallel Axis Theorem.
-    """
-    A = width * thickness
-    I_local = width * thickness**3 / 12
-    I_parallel = A * dist_from_center**2
-    # Total I contribution
-    I_total = I_local + I_parallel
-    return A, I_total

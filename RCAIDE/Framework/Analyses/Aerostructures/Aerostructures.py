@@ -11,8 +11,6 @@
 from RCAIDE.Framework.Core     import Data
 from RCAIDE.Framework.Analyses import Analysis  
 
-# package imports 
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Aerostructures

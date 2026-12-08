@@ -6,7 +6,6 @@
 #  Imports
 # ----------------------------------------------------------------------
 # Import Supporting Functions
-import RCAIDE
 from RCAIDE.Framework.Core                                                                              import Data
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties           import compute_wingbox_properties 
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_3d_transformation_matrix     import compute_3d_transformation_matrix
@@ -20,14 +19,9 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_l
 
 # Python Imports
 import numpy as np
-import pyvista as pv
 from scipy.sparse         import coo_matrix
 from scipy.sparse.linalg  import splu
 
-# --- Global PyVista Theme ---
-pv.global_theme.font.family             = 'times'
-pv.global_theme.font.label_size         = 14
-pv.global_theme.font.title_size         = 16
 
 # ----------------------------------------------------------------------
 #  Finite Element Analysis
