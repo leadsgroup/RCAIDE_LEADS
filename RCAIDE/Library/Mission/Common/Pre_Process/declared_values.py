@@ -48,12 +48,13 @@ def record_undeclared_values(mission):
 # ----------------------------------------------------------------------------------------------------------------------
 def check_undeclared_values(mission):
     """
-    Raises an error if a setup method added a value to the mission vehicle that no class declares.
+    Raises an error if a method added a value to the mission vehicle that no class declares. It runs at the end of
+    the setup and again after the mission is solved, so methods of the solve and the post-processing are checked too.
 
     Parameters
     ----------
     mission : Mission
-        The mission at the end of its setup, with mission.undeclared_vehicle_values from record_undeclared_values.
+        With mission.undeclared_vehicle_values from record_undeclared_values.
 
     Returns
     -------
@@ -69,8 +70,25 @@ def check_undeclared_values(mission):
         recorded = []
     added = [path for path in find_undeclared_values(mission) if path not in recorded]
     if len(added) > 0:
-        raise AttributeError('setup methods added values that no class declares: ' + ', '.join(added))
+        vehicle = mission.segments[0].analyses.vehicle
+        lines   = [f"  {path}  (declare it in {owner_class_name(vehicle, path)}.__defaults__)" for path in added]
+        raise AttributeError("Methods added values to the vehicle that no class declares:\n" + "\n".join(lines) + "\n"
+                             "Give each a default value in the class named, or write it to the segment results "
+                             "(segment.state.conditions) instead of the vehicle.")
     return
+
+
+def owner_class_name(vehicle, path):
+    """The class of the nearest object on a vehicle path that has its own class, which is where the value is declared."""
+    node  = vehicle
+    owner = type(vehicle).__name__
+    for key in path.split('.')[1:-1]:
+        if key not in node.keys():
+            break
+        node = node[key]
+        if type(node) not in (Data, Container):
+            owner = type(node).__name__
+    return owner
 
 
 # ----------------------------------------------------------------------------------------------------------------------

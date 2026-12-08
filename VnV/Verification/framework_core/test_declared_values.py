@@ -17,6 +17,7 @@ def main():
     check_script_value_warns()
     check_method_value_raises()
     check_method_output_container()
+    check_checked_after_solve()
     print('test_declared_values passed')
     return
 
@@ -61,6 +62,8 @@ def check_method_value_raises():
         check_undeclared_values(mission)
     except AttributeError as error:
         assert 'vehicle.wings.main_wing.method_value' in str(error), str(error)
+        assert 'Main_Wing.__defaults__' in str(error), str(error)
+        print(f"  {error}")
         return
     raise AssertionError('check_undeclared_values did not raise for a value a method added')
 
@@ -72,6 +75,16 @@ def check_method_output_container():
     vehicle.mass_properties.weight_breakdown            = Data()
     vehicle.mass_properties.weight_breakdown.structural = 100.0
     check_undeclared_values(mission)
+    return
+
+
+def check_checked_after_solve():
+    # the check runs at the end of the setup and again after the segments are solved
+    mission, vehicle = build_mission()
+    steps = list(mission.process.keys())
+    assert 'check_undeclared_values' in mission.process.initialize.keys(), 'no check at the end of the setup'
+    assert 'check_undeclared_values' in steps, 'no check after the solve'
+    assert steps.index('check_undeclared_values') > steps.index('converge'), f'the check runs before the solve: {steps}'
     return
 
 
