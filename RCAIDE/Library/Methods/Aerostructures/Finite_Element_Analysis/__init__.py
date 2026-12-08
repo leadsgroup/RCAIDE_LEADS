@@ -9,7 +9,7 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
 from .FEA                              import FEA
-from .evaluate_FEA                     import evaluate_surrogate, evaluate_no_surrogate
+from .evaluate_FEA                     import evaluate_surrogate, evaluate_no_surrogate, evaluate_reduced_order_model
 from .build_FEA_surrogate              import build_FEA_surrogates
 from .compute_element_stiffness_arrays import compute_element_stiffness_arrays
 from .compute_3d_transformation_matrix import compute_3d_transformation_matrix

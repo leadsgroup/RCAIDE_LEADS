@@ -13,19 +13,31 @@ from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_r
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis import (
     evaluate_surrogate,
     evaluate_no_surrogate,
+    evaluate_reduced_order_model,
     build_FEA_surrogates,
+    build_static_aeroelastic_model,
 )
+
+# package imports
+import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Finite_Element_Analysis
 # ----------------------------------------------------------------------------------------------------------------------
 class Finite_Element_Analysis(Aerostructures):
-    """Aerostructural analysis using Euler-Bernoulli FEA on the wing wingbox.
+    """Aerostructural analysis of the wings with the vortex lattice method and a beam finite element model of
+    each wingbox.
 
-    In surrogate mode (default) the analysis trains once over an AoA × Mach grid
-    at initialisation and then evaluates via a RegularGridInterpolator during
-    mission analysis.  In direct mode (use_surrogate = False) VLM + FEA are run
-    at every mission control point.
+    Settings:
+    use_reduced_order_model True: the static aeroelastic model of build_static_aeroelastic_model, built once for
+                            each vehicle configuration and solved at each control point with its dynamic pressure,
+                            angle of attack, gravity and the fuel in each tank
+    use_surrogate           without the reduced-order model, True: trained once over an angle of attack and Mach
+                            grid at initialization, then interpolated at each control point; False: the vortex
+                            lattice and the beam solved at every control point
+    aeroelastic_coupling    'decoupled' or 'coupled' (see Aerostructures)
+    reduced_order_model     mach_numbers, angles_of_attack and number_of_stations of the reduced-order model;
+                            with mach_numbers None, the subsonic Mach numbers of the aerodynamics training are used
     """
 
     def __defaults__(self):
@@ -37,7 +49,13 @@ class Finite_Element_Analysis(Aerostructures):
         self.process.compute.structural   = None   # wired in initialize()
 
         # --- Settings (inherited: discretization=400, load_factor=1.0) ---
-        self.settings.use_surrogate       = True
+        self.settings.use_surrogate                          = True
+        self.settings.use_reduced_order_model                = False
+        self.settings.reduced_order_model                    = Data()
+        self.settings.reduced_order_model.mach_numbers       = None
+        self.settings.reduced_order_model.angles_of_attack   = np.linspace(-8.0, 12.0, 6) * np.pi / 180
+        self.settings.reduced_order_model.number_of_stations = 16
+        self.static_aeroelastic_model                        = None
 
         # --- Training data (populated by copy_structural_training from VLM) ---
         self.training                     = Data()
@@ -57,19 +75,27 @@ class Finite_Element_Analysis(Aerostructures):
 
     # ------------------------------------------------------------------------------------------------------------------
     def initialize(self, vehicle, aerodynamics=None):
-        """Build the FEA surrogate.
+        """Builds the reduced-order model or the surrogate, as the settings select.
 
         Args:
-            vehicle      : RCAIDE vehicle
-            aerodynamics : (optional) already-initialised VLM analysis whose training
-                           object already contains structural deflection/twist data
-                           (populated when VLM was trained with aerostructural_analyses
-                           passed to train_VLM_surrogates).  When provided, the
-                           structural data is copied directly — no second VLM run.
+            vehicle      : RCAIDE vehicle, with its geometry preprocessed
+            aerodynamics : initialized vortex lattice analysis. The surrogate copies the structural data of its
+                           training (trained with the aerostructures analysis), and the reduced-order model uses its
+                           settings and training Mach numbers.
         """
-        use_surrogate = self.settings.use_surrogate
-
-        if use_surrogate:
+        if self.settings.use_reduced_order_model:
+            if aerodynamics is None:
+                raise RuntimeError("The reduced-order model needs the vortex lattice analysis: call initialize(vehicle, aerodynamics).")
+            rom          = self.settings.reduced_order_model
+            mach_numbers = rom.mach_numbers
+            if mach_numbers is None:
+                mach_numbers = aerodynamics.training.Mach[aerodynamics.training.Mach < 1.0]
+            print("\n Building the static aeroelastic reduced-order model ...")
+            self.static_aeroelastic_model   = build_static_aeroelastic_model(vehicle, aerodynamics.settings, self.settings, np.sort(mach_numbers),
+                                                                             angles_of_attack=rom.angles_of_attack,
+                                                                             number_of_stations=rom.number_of_stations)
+            self.process.compute.structural = evaluate_reduced_order_model
+        elif self.settings.use_surrogate:
             if aerodynamics is not None and self.has_structural_training_data(aerodynamics):
                 # Reuse the structural data that train_VLM_surrogates already computed
                 self.copy_structural_training(aerodynamics)

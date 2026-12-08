@@ -12,12 +12,12 @@ import RCAIDE
 #  aerostructures
 # ----------------------------------------------------------------------------------------------------------------------
 def aerostructures(mission):
-    """Initializes FEA surrogate models for each mission segment.
+    """Initializes the aerostructures analysis of each mission segment.
 
-    Runs after the aerodynamics pre-process so that VLM training data
-    (including FEA deflections) is already populated.  For the first segment
-    the FEA surrogate is built by copying structural training data from the
-    already-initialized VLM analysis.  Subsequent segments reuse the surrogate.
+    Runs after the aerodynamics pre-process. With use_reduced_order_model, one static aeroelastic model is built
+    for each vehicle configuration and shared by the segments that fly it, since a configuration with deflected
+    flaps has a different lattice. Otherwise the first segment builds the surrogate from the structural data of
+    the vortex lattice training (or selects the direct solve), and the later segments reuse it.
 
     Parameters
     ----------
@@ -26,6 +26,7 @@ def aerostructures(mission):
         analyses.aerodynamics.
     """
     last_tag = None
+    built    = {}
 
     for tag, segment in mission.segments.items():
 
@@ -35,21 +36,30 @@ def aerostructures(mission):
                              RCAIDE.Framework.Mission.Segments.Vertical_Flight.Descent):
             continue
 
-        if segment.analyses.aerostructures is None:
+        aerostructures = segment.analyses.aerostructures
+        if aerostructures is None:
             continue
 
-        if last_tag is not None and 'compute' in mission.segments[last_tag].analyses.aerostructures.process.keys():
+        if aerostructures.settings.use_reduced_order_model:
+            # one reduced-order model for each vehicle configuration, shared by the segments that fly it
+            configuration = segment.analyses.vehicle.tag
+            if configuration in built:
+                aerostructures.static_aeroelastic_model   = built[configuration].static_aeroelastic_model
+                aerostructures.process.compute.structural = built[configuration].process.compute.structural
+            else:
+                aerostructures.initialize(segment.analyses.vehicle, segment.analyses.aerodynamics)
+                built[configuration] = aerostructures
+
+        elif last_tag is not None and 'compute' in mission.segments[last_tag].analyses.aerostructures.process.keys():
             # Reuse surrogate already built for the first segment
             prev_fea = mission.segments[last_tag].analyses.aerostructures
-            segment.analyses.aerostructures.process.compute.structural = prev_fea.process.compute.structural
-            segment.analyses.aerostructures.surrogates                 = prev_fea.surrogates
-            segment.analyses.aerostructures.training                   = prev_fea.training
+            aerostructures.process.compute.structural = prev_fea.process.compute.structural
+            aerostructures.surrogates                 = prev_fea.surrogates
+            aerostructures.training                   = prev_fea.training
 
         else:
             # First segment: VLM has already been trained (including FEA data)
-            segment.analyses.aerostructures.initialize(
-                segment.analyses.vehicle,
-                segment.analyses.aerodynamics)
+            aerostructures.initialize(segment.analyses.vehicle, segment.analyses.aerodynamics)
             last_tag = tag
 
     return

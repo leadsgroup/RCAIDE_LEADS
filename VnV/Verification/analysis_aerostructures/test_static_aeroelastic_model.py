@@ -14,6 +14,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aero
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 from RCAIDE.Library.Methods.Geometry.Planform                                                import wing_planform
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                           import VLM
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_FEA              import evaluate_reduced_order_model
 
 from copy import deepcopy
 import numpy as np
@@ -45,6 +46,7 @@ def main():
     check_feedback_vanishes_without_dynamic_pressure(model, flight)
     check_vertical_wings_are_left_out(model, flight)
     check_lift_of_each_wing(model, flight)
+    check_mission_segment_with_the_reduced_order_model(model, flight)
 
     # a straight wing whose elastic axis (35% chord) is behind its aerodynamic center diverges in torsion; a small
     # angle of attack keeps the deflections small at every dynamic pressure
@@ -282,6 +284,51 @@ def check_lift_of_each_wing(model, flight):
     for tag in ('main_wing', 'horizontal_stabilizer'):
         reference = rigid.CLift_wings[tag][0, 0] * analyses.vehicle.wings[tag].areas.reference / analyses.vehicle.reference_area
         assert abs(one_way[tag].CLift - reference) < 0.01 * abs(rigid.CLift[0, 0]), (tag, one_way[tag].CLift, reference)
+    return
+
+
+def check_mission_segment_with_the_reduced_order_model(model, flight):
+    # with use_reduced_order_model the analysis builds the model at initialization and a segment solves it at each
+    # control point with that point's angle of attack and the fuel then in each tank. The model built by the analysis
+    # is the one of build_model, so each point is its direct solve
+    analyses = build_analyses(coupled=True, flight=flight)
+    geometry_preprocess_routine(analyses)
+    aerostructures = analyses.aerostructures
+    aerostructures.settings.use_reduced_order_model                = True
+    aerostructures.settings.reduced_order_model.mach_numbers       = np.array([flight.mach])
+    aerostructures.settings.reduced_order_model.angles_of_attack   = np.array([0.0, 3.0, 6.0]) * Units.degrees
+    aerostructures.settings.reduced_order_model.number_of_stations = 4
+    aerostructures.initialize(analyses.vehicle, analyses.aerodynamics)
+
+    # two control points: the flight condition with full tanks, and 1 degree higher with the tanks half empty
+    alphas     = np.array([[flight.alpha], [flight.alpha + 1.0 * Units.degrees]])
+    tank_fuel  = [dict(flight.fuel_masses), {tank: 0.5 * mass for tank, mass in flight.fuel_masses.items()}]
+    conditions = RCAIDE.Framework.Mission.Common.Results()
+    conditions.aerodynamics.angles.alpha  = alphas
+    conditions.freestream.mach_number     = np.ones((2, 1)) * flight.mach
+    conditions.freestream.dynamic_pressure = np.ones((2, 1)) * dynamic_pressure(flight)
+    conditions.freestream.gravity         = np.ones((2, 1)) * 9.81
+    for tank in flight.fuel_masses:
+        conditions.energy.sources[tank]           = Data()
+        conditions.energy.sources[tank].fuel_mass = np.array([[tank_fuel[0][tank]], [tank_fuel[1][tank]]])
+    state            = Data()
+    state.conditions = conditions
+    state.analyses   = analyses
+    aerostructures.process.compute.structural(state, aerostructures.settings, analyses.vehicle)
+    assert aerostructures.process.compute.structural is evaluate_reduced_order_model
+
+    for i in range(2):
+        direct = solve_static_aeroelastic_model(model, flight.mach, dynamic_pressure(flight), alphas[i, 0], fuel_masses=tank_fuel[i], coupled=True)
+        for tag in ('main_wing', 'horizontal_stabilizer'):
+            segment = state.conditions.aerostructures[tag]
+            assert np.allclose(segment.deflection[i], direct[tag].deflection, rtol=1e-10, atol=1e-14), tag
+            assert np.allclose(segment.rotation[i], direct[tag].rotation, rtol=1e-10, atol=1e-14), tag
+            assert np.allclose(segment.margin_of_safety[i], direct[tag].margin_of_safety, rtol=1e-10), tag
+        assert state.conditions.aerostructures.within_validated_range[i, 0] == direct.within_validated_range
+
+    # less fuel relieves the wing less, so the half-empty tanks at the higher angle of attack bend the tip further up
+    tip = state.conditions.aerostructures.main_wing.deflection[:, -1, 2]
+    assert tip[1] > tip[0], tip
     return
 
 
