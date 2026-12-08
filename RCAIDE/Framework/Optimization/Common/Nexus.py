@@ -50,7 +50,7 @@ class Nexus(Data):
         self.procedure              = Process()
         self.results                = Data()
         self.summary                = Data()
-        self.optimization_problem   = None
+        self.optimization_problem   = Data()
         self.fidelity_level         = 1
         self.last_inputs            = None
         self.last_fidelity          = None
