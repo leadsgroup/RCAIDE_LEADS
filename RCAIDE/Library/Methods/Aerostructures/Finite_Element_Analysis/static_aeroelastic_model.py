@@ -14,6 +14,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wi
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses      import assign_component_masses
 
 import numpy as np
+from scipy.optimize import brentq
 
 # ----------------------------------------------------------------------
 #  build_static_aeroelastic_model
@@ -315,6 +316,44 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
 # ----------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------
+def trim_static_aeroelastic_model(model, mach, dynamic_pressure, lift_coefficient, wing_tag='main_wing', load_factor=1.0, gravity=9.81,
+                                  fuel_masses=None, coupled=True, minimum_angle_of_attack=-12.0*np.pi/180, maximum_angle_of_attack=30.0*np.pi/180,
+                                  tolerance=1e-7, factor_of_safety=1.5, panel_efficiency=0.8, shear_buckling_coefficient=5.35):
+    """
+    Angle of attack at which the deformed wing carries a given lift coefficient, and the solution there.
+
+    The wing carries the whole lift: the lift of the fuselage and the load of the tail are not included. The angle
+    is found by Brent's method between the two bounds.
+
+    Assumptions:
+    The lift coefficient of the wing is monotonic in angle of attack between the bounds
+
+    Source:
+    Brent, R. P., Algorithms for Minimization without Derivatives, Prentice-Hall, 1973
+
+    Inputs:
+    model                   static aeroelastic model of build_static_aeroelastic_model
+    mach, dynamic_pressure  flight condition                                                    [-, Pa]
+    lift_coefficient        lift coefficient the wing carries, on the vehicle reference area    [-]
+    wing_tag                wing that carries it                                                [-]
+    load_factor, gravity, fuel_masses, coupled, factor_of_safety, panel_efficiency, shear_buckling_coefficient
+                            as in solve_static_aeroelastic_model
+    minimum_angle_of_attack, maximum_angle_of_attack   bounds of the search                     [rad]
+    tolerance               tolerance on the angle of attack                                    [rad]
+
+    Outputs:
+    alpha                   angle of attack                                                     [rad]
+    results                 solve_static_aeroelastic_model at alpha
+    """
+    def solve(alpha):
+        return solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_factor=load_factor, gravity=gravity, fuel_masses=fuel_masses,
+                                              coupled=coupled, factor_of_safety=factor_of_safety, panel_efficiency=panel_efficiency,
+                                              shear_buckling_coefficient=shear_buckling_coefficient)
+
+    alpha = brentq(lambda a: solve(a)[wing_tag].CLift - lift_coefficient, minimum_angle_of_attack, maximum_angle_of_attack, xtol=tolerance)
+    return alpha, solve(alpha)
+
+
 def divergence_dynamic_pressure(model, mach, alpha=0.0):
     """
     Lowest dynamic pressure [Pa] at which the wings diverge, where (I - q S G) becomes singular, or infinity if

@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Core                                                          import Data
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import FEA
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model import solve_static_aeroelastic_model
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model import solve_static_aeroelastic_model, trim_static_aeroelastic_model
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                  import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import CONTROL_SURFACE_TYPES
 from RCAIDE.Library.Methods.Utilities                                                import Cubic_Spline_Blender
@@ -174,12 +174,16 @@ def evaluate_no_surrogate(state, settings, vehicle):
 def evaluate_reduced_order_model(state, settings, vehicle):
     """Structural response at each control point of a mission segment from the static aeroelastic reduced-order model.
 
-    The model built at initialization is solved at each control point with its Mach number, dynamic pressure,
-    angle of attack and gravity, the fuel in each tank, and the load factor and coupling of the settings.
+    The model built at initialization is solved at each control point with its Mach number, dynamic pressure and
+    gravity, the fuel in each tank, and the coupling of the settings. With settings.reduced_order_model
+    trim_to_mission_lift, the angle of attack is the one at which the deformed main wing carries the lift coefficient
+    of the mission (see trim_static_aeroelastic_model); otherwise it is the mission's. With attitude_load_factor,
+    the inertial load factor is the cosine of the pitch attitude, cos(gamma + alpha), with the flight path angle
+    gamma of the inertial velocity and the mission's angle of attack; otherwise it is settings.load_factor.
 
     Assumptions:
-    The angle of attack is that of the mission; the model is linear in the deformation (see
-    solve_static_aeroelastic_model for the range in which it is validated)
+    With trim_to_mission_lift the main wing carries the whole lift of the mission; the model is linear in the
+    deformation (see solve_static_aeroelastic_model for the range in which it is validated)
 
     Source:
     MSC Nastran Aeroelastic Analysis User's Guide, 2023.1, Eq. 2-109
@@ -193,7 +197,8 @@ def evaluate_reduced_order_model(state, settings, vehicle):
     conditions.aerostructures, one Data by wing tag with, at each control point, deflection and rotation
     (n_cpts, n_nodes, 3), elastic_twist (n_cpts, n_nodes, 1), normal_stress, shear_stress, margin_of_safety,
     strength_margin and buckling_margin (n_cpts, n_elements), tip_deflection_ratio (n_cpts, 1) and
-    structural_node_data, and divergence_determinant and within_validated_range (n_cpts, 1) of the model
+    structural_node_data, and angle_of_attack, load_factor, divergence_determinant and within_validated_range
+    (n_cpts, 1) of the model
     """
     conditions = state.conditions
     model      = state.analyses.aerostructures.static_aeroelastic_model
@@ -214,16 +219,30 @@ def evaluate_reduced_order_model(state, settings, vehicle):
         results[tag].tip_deflection_ratio      = np.zeros((n_cpts, 1))
         for field in ('normal_stress', 'shear_stress', 'margin_of_safety', 'strength_margin', 'buckling_margin'):
             results[tag][field]                = np.zeros((n_cpts, n_elements))
+    results.angle_of_attack                    = np.zeros((n_cpts, 1))
+    results.load_factor                        = np.zeros((n_cpts, 1))
     results.divergence_determinant             = np.zeros((n_cpts, 1))
     results.within_validated_range             = np.zeros((n_cpts, 1), dtype=bool)
 
+    rom = settings.reduced_order_model
     for i in range(n_cpts):
         fuel_masses = {tank: conditions.energy.sources[tank].fuel_mass[i, 0] for tank in fuel_tanks}
-        solution    = solve_static_aeroelastic_model(model, conditions.freestream.mach_number[i, 0], conditions.freestream.dynamic_pressure[i, 0],
-                                                     conditions.aerodynamics.angles.alpha[i, 0], load_factor=settings.load_factor,
-                                                     gravity=conditions.freestream.gravity[i, 0], fuel_masses=fuel_masses, coupled=coupled,
-                                                     factor_of_safety=settings.factor_of_safety, panel_efficiency=settings.stiffened_panel_efficiency,
-                                                     shear_buckling_coefficient=settings.web_shear_buckling_coefficient)
+        mach, q, g  = conditions.freestream.mach_number[i, 0], conditions.freestream.dynamic_pressure[i, 0], conditions.freestream.gravity[i, 0]
+        alpha       = conditions.aerodynamics.angles.alpha[i, 0]
+        load_factor = settings.load_factor
+        if rom.attitude_load_factor:
+            velocity    = conditions.frames.inertial.velocity_vector[i]                 # z is down
+            load_factor = np.cos(np.arctan2(-velocity[2], velocity[0]) + alpha)
+        allowables  = dict(factor_of_safety=settings.factor_of_safety, panel_efficiency=settings.stiffened_panel_efficiency,
+                           shear_buckling_coefficient=settings.web_shear_buckling_coefficient)
+        if rom.trim_to_mission_lift:
+            alpha, solution = trim_static_aeroelastic_model(model, mach, q, conditions.aerodynamics.coefficients.lift.total[i, 0], load_factor=load_factor,
+                                                            gravity=g, fuel_masses=fuel_masses, coupled=coupled, **allowables)
+        else:
+            solution = solve_static_aeroelastic_model(model, mach, q, alpha, load_factor=load_factor, gravity=g, fuel_masses=fuel_masses,
+                                                      coupled=coupled, **allowables)
+        results.angle_of_attack[i] = alpha
+        results.load_factor[i]     = load_factor
         for tag in model.wings.keys():
             results[tag].deflection[i]           = solution[tag].deflection
             results[tag].rotation[i]             = solution[tag].rotation

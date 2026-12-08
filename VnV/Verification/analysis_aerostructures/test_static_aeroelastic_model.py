@@ -9,7 +9,7 @@ import RCAIDE
 from RCAIDE.Framework.Core                                                                   import Units, Data
 from RCAIDE.Library.Methods.Performance                                                      import aircraft_aerostructural_analysis
 from RCAIDE.Library.Mission.Common.Pre_Process                                               import geometry_preprocess_routine
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import build_static_aeroelastic_model, solve_static_aeroelastic_model, aerodynamic_conditions, divergence_dynamic_pressure
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, aerodynamic_conditions, divergence_dynamic_pressure
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 from RCAIDE.Library.Methods.Geometry.Planform                                                import wing_planform
@@ -298,6 +298,8 @@ def check_mission_segment_with_the_reduced_order_model(model, flight):
     aerostructures.settings.reduced_order_model.mach_numbers       = np.array([flight.mach])
     aerostructures.settings.reduced_order_model.angles_of_attack   = np.array([0.0, 3.0, 6.0]) * Units.degrees
     aerostructures.settings.reduced_order_model.number_of_stations = 4
+    aerostructures.settings.reduced_order_model.trim_to_mission_lift = False
+    aerostructures.settings.reduced_order_model.attitude_load_factor = False
     aerostructures.initialize(analyses.vehicle, analyses.aerodynamics)
 
     # two control points: the flight condition with full tanks, and 1 degree higher with the tanks half empty
@@ -329,6 +331,23 @@ def check_mission_segment_with_the_reduced_order_model(model, flight):
     # less fuel relieves the wing less, so the half-empty tanks at the higher angle of attack bend the tip further up
     tip = state.conditions.aerostructures.main_wing.deflection[:, -1, 2]
     assert tip[1] > tip[0], tip
+
+    # with the defaults the angle of attack is the one at which the deformed main wing carries the mission lift, and
+    # the inertial load factor is cos(gamma + alpha); in a 5 degree climb at a lift coefficient of 0.4 this is the
+    # trimmed solution of the model at that load factor
+    aerostructures.settings.reduced_order_model.trim_to_mission_lift = True
+    aerostructures.settings.reduced_order_model.attitude_load_factor = True
+    gamma = 5.0 * Units.degrees
+    conditions.aerodynamics.coefficients.lift.total = np.ones((2, 1)) * 0.4
+    conditions.frames.inertial.velocity_vector      = np.tile([np.cos(gamma), 0.0, -np.sin(gamma)], (2, 1)) * 100.0
+    aerostructures.process.compute.structural(state, aerostructures.settings, analyses.vehicle)
+    for i in range(2):
+        n_z             = np.cos(gamma + alphas[i, 0])
+        alpha, direct   = trim_static_aeroelastic_model(model, flight.mach, dynamic_pressure(flight), 0.4, load_factor=n_z, fuel_masses=tank_fuel[i])
+        results         = state.conditions.aerostructures
+        assert abs(results.angle_of_attack[i, 0] - alpha) < 1e-12 and abs(results.load_factor[i, 0] - n_z) < 1e-15
+        assert abs(direct.main_wing.CLift - 0.4) < 1e-6
+        assert np.allclose(results.main_wing.deflection[i], direct.main_wing.deflection, rtol=1e-10, atol=1e-14)
     return
 
 

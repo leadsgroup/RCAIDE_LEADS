@@ -37,7 +37,10 @@ class Finite_Element_Analysis(Aerostructures):
                             lattice and the beam solved at every control point
     aeroelastic_coupling    'decoupled' or 'coupled' (see Aerostructures)
     reduced_order_model     mach_numbers, angles_of_attack and number_of_stations of the reduced-order model;
-                            with mach_numbers None, the subsonic Mach numbers of the aerodynamics training are used
+                            with mach_numbers None, the subsonic Mach numbers of the aerodynamics training are used.
+                            trim_to_mission_lift: solve at the angle of attack at which the deformed main wing
+                            carries the mission lift; attitude_load_factor: inertial load factor cos(gamma + alpha)
+                            (see evaluate_reduced_order_model)
     """
 
     def __defaults__(self):
@@ -55,6 +58,8 @@ class Finite_Element_Analysis(Aerostructures):
         self.settings.reduced_order_model.mach_numbers       = None
         self.settings.reduced_order_model.angles_of_attack   = np.linspace(-8.0, 12.0, 6) * np.pi / 180
         self.settings.reduced_order_model.number_of_stations = 16
+        self.settings.reduced_order_model.trim_to_mission_lift = True
+        self.settings.reduced_order_model.attitude_load_factor = True
         self.static_aeroelastic_model                        = None
 
         # --- Training data (populated by copy_structural_training from VLM) ---

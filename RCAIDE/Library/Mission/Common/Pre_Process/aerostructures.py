@@ -41,8 +41,10 @@ def aerostructures(mission):
             continue
 
         if aerostructures.settings.use_reduced_order_model:
-            # one reduced-order model for each vehicle configuration, shared by the segments that fly it
-            configuration = segment.analyses.vehicle.tag
+            # one reduced-order model for each vehicle configuration, shared by the segments that fly it. A
+            # configuration is identified by its control surface deflections, which set the vortex lattice; the
+            # segments' vehicles are separate copies (see the geometry pre-process)
+            configuration = control_surface_deflections(segment.analyses.vehicle)
             if configuration in built:
                 aerostructures.static_aeroelastic_model   = built[configuration].static_aeroelastic_model
                 aerostructures.process.compute.structural = built[configuration].process.compute.structural
@@ -63,3 +65,12 @@ def aerostructures(mission):
             last_tag = tag
 
     return
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  control_surface_deflections
+# ----------------------------------------------------------------------------------------------------------------------
+def control_surface_deflections(vehicle):
+    """Deflection of every control surface of the vehicle's wings, as a tuple of (wing tag, surface tag, deflection),
+    which identifies the vehicle configuration for the reduced-order model."""
+    return tuple((wing.tag, surface.tag, float(surface.deflection)) for wing in vehicle.wings for surface in wing.control_surfaces)

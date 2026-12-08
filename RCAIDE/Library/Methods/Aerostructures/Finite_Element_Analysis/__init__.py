@@ -20,5 +20,5 @@ from .compute_rib_layout               import compute_rib_layout, compute_rib_ma
 from .compute_wingbox_mass             import compute_wingbox_mass
 from .discretize_wing                  import discretize_wing
 from .converge_aeroelastic             import converge_aeroelastic
-from .static_aeroelastic_model         import build_static_aeroelastic_model, solve_static_aeroelastic_model, divergence_dynamic_pressure, update_static_aeroelastic_model_structure
+from .static_aeroelastic_model         import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, divergence_dynamic_pressure, update_static_aeroelastic_model_structure
 from .size_wingbox_to_limit_loads      import size_wingbox_to_limit_loads

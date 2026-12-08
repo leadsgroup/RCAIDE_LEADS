@@ -66,6 +66,7 @@ def geometry(mission):
             # Ensures that changes in configuration are not overwritten. 
             vehicle_0 = deepcopy(segment.analyses.vehicle)
             segment.analyses.vehicle = deepcopy(mission.segments[i-1].analyses.vehicle)
+            segment.analyses.vehicle.tag = vehicle_0.tag
             for wing in segment.analyses.vehicle.wings:
                 for control_surface in wing.control_surfaces:
                     control_surface.deflection = vehicle_0.wings[wing.tag].control_surfaces[control_surface.tag].deflection
