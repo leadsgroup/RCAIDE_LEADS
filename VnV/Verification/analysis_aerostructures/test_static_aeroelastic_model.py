@@ -10,7 +10,7 @@ from RCAIDE.Framework.Core                                                      
 from RCAIDE.Library.Methods.Performance                                                      import aircraft_aerostructural_analysis
 from RCAIDE.Library.Mission.Common.Pre_Process                                               import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import build_static_aeroelastic_model, solve_static_aeroelastic_model, aerodynamic_conditions, divergence_dynamic_pressure
-from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates          import converge_aeroelastic
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 from RCAIDE.Library.Methods.Geometry.Planform                                                import wing_planform
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                           import VLM

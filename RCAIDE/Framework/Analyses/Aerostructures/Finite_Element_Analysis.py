@@ -9,6 +9,7 @@
 from RCAIDE.Framework.Core                                         import Data
 from RCAIDE.Framework.Analyses                                     import Process
 from .Aerostructures                                               import Aerostructures
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import CONTROL_SURFACE_TYPES
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis import (
     evaluate_surrogate,
     evaluate_no_surrogate,
@@ -107,7 +108,6 @@ class Finite_Element_Analysis(Aerostructures):
         dst_sub.rotation_z           = src_sub.rotation_z
 
         # Control-surface structural derivatives, if any were trained.
-        from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import CONTROL_SURFACE_TYPES
         for cls, letter, name, channel, flag, deflection_attr in CONTROL_SURFACE_TYPES:
             if getattr(aerodynamics, flag, False):
                 for field in ('ddeflection_u_ddelta_', 'ddeflection_v_ddelta_', 'ddeflection_w_ddelta_', 'delastic_twist_ddelta_',

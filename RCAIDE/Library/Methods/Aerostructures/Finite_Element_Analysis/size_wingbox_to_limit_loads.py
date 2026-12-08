@@ -9,6 +9,7 @@ from RCAIDE.Framework.Core                                                      
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution     import generate_vortex_distribution
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import compute_margins_of_safety, assemble_beam
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing              import discretize_wing
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses      import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass         import compute_wingbox_mass
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties   import wingbox_gauges
@@ -352,8 +353,6 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     A load case with the coupled iteration of the vortex lattice and the beam, at the angle of attack at which the
     wing carries the case's lift, found by the secant method from the static aeroelastic model's angle of attack.
     """
-    # imported here: the vortex lattice training imports the finite element package, which holds this file
-    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import converge_aeroelastic
 
     vehicle  = analyses.vehicle
     wing     = vehicle.wings[wing_tag]
