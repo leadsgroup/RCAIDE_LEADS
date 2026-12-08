@@ -111,9 +111,6 @@ def initialize_conditions(segment):
     if v0 == vf:
         vf = vf + 0.01
         
-    # repack
-    segment.air_speed_start = v0
-    segment.air_speed_end   = vf
     
     initialized_velocity = (vf - v0)*segment.state.numerics.dimensionless.control_points + v0
     
