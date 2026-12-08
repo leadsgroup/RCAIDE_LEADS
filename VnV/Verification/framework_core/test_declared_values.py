@@ -17,8 +17,22 @@ def main():
     check_script_value_warns()
     check_method_value_raises()
     check_method_output_container()
+    check_checked_after_solve()
     print('test_declared_values passed')
     return
+
+
+def build_mission():
+    # a mission with one segment flying a vehicle with one main wing
+    vehicle      = RCAIDE.Vehicle()
+    wing         = RCAIDE.Library.Components.Wings.Main_Wing()
+    vehicle.append_component(wing)
+    segment      = RCAIDE.Framework.Mission.Segments.Cruise.Constant_Speed_Constant_Altitude()
+    segment.tag  = 'cruise'
+    segment.analyses.vehicle = vehicle
+    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
+    mission.append_segment(segment)
+    return mission, vehicle
 
 
 def check_declared_vehicle():
@@ -48,6 +62,8 @@ def check_method_value_raises():
         check_undeclared_values(mission)
     except AttributeError as error:
         assert 'vehicle.wings.main_wing.method_value' in str(error), str(error)
+        assert 'Main_Wing.__defaults__' in str(error), str(error)
+        print(f"  {error}")
         return
     raise AssertionError('check_undeclared_values did not raise for a value a method added')
 
@@ -62,17 +78,14 @@ def check_method_output_container():
     return
 
 
-def build_mission():
-    # a mission with one segment flying a vehicle with one main wing
-    vehicle      = RCAIDE.Vehicle()
-    wing         = RCAIDE.Library.Components.Wings.Main_Wing()
-    vehicle.append_component(wing)
-    segment      = RCAIDE.Framework.Mission.Segments.Cruise.Constant_Speed_Constant_Altitude()
-    segment.tag  = 'cruise'
-    segment.analyses.vehicle = vehicle
-    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
-    mission.append_segment(segment)
-    return mission, vehicle
+def check_checked_after_solve():
+    # the check runs at the end of the setup and again after the segments are solved
+    mission, vehicle = build_mission()
+    steps = list(mission.process.keys())
+    assert 'check_undeclared_values' in mission.process.initialize.keys(), 'no check at the end of the setup'
+    assert 'check_undeclared_values' in steps, 'no check after the solve'
+    assert steps.index('check_undeclared_values') > steps.index('converge'), f'the check runs before the solve: {steps}'
+    return
 
 
 if __name__ == '__main__':
