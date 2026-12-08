@@ -18,9 +18,6 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroel
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads  import size_wingbox_to_limit_loads, required_gauge_ratio, set_station_gauges, solve_case, solve_case_coupled
 import numpy as np
 
-SEMI_SPAN = 10.0
-CHORD     = 2.0
-
 # ----------------------------------------------------------------------------------------------------------------------
 #  Main
 # ----------------------------------------------------------------------------------------------------------------------
@@ -47,21 +44,21 @@ def base_gauges(wing):
 
 def build_analyses(with_flap=False):
     """A rectangular, unswept wing of three segment stations, with its vortex lattice and beam analyses, and, if
-    with_flap, a flap of 25% of the chord from 10% to 60% of the semispan, not deflected."""
+    with_flap, a flap of 25% of the chord from 10% to 60% of the semispan, not deflected. Semispan 10 m, chord 2 m."""
     vehicle                             = RCAIDE.Vehicle()
     vehicle.tag                         = 'straight_wing'
-    vehicle.reference_area              = 2 * SEMI_SPAN * CHORD
+    vehicle.reference_area              = 40.0
     vehicle.mass_properties.max_takeoff = 9000.0
 
     wing                         = RCAIDE.Library.Components.Wings.Main_Wing()
     wing.tag                     = 'main_wing'
-    wing.spans.projected         = 2 * SEMI_SPAN
-    wing.chords.root             = CHORD
-    wing.chords.tip              = CHORD
-    wing.chords.mean_aerodynamic = CHORD
+    wing.spans.projected         = 20.0
+    wing.chords.root             = 2.0
+    wing.chords.tip              = 2.0
+    wing.chords.mean_aerodynamic = 2.0
     wing.taper                   = 1.0
-    wing.areas.reference         = 2 * SEMI_SPAN * CHORD
-    wing.aspect_ratio            = 2 * SEMI_SPAN / CHORD
+    wing.areas.reference         = 40.0
+    wing.aspect_ratio            = 10.0
     wing.thickness_to_chord      = 0.15
     wing.sweeps.quarter_chord    = 0.0
     wing.xz_plane_symmetric      = True
@@ -213,7 +210,7 @@ def check_sized_wing():
     model    = build_static_aeroelastic_model(vehicle, analyses.aerodynamics.settings, settings, np.unique([c.mach_number for c in cases]),
                                               angles_of_attack=np.linspace(-12.0, 20.0, 9) * Units.degrees, number_of_stations=6)
     w        = model.wings.main_wing
-    nearest  = np.argmin(np.abs(np.abs(w.node_data.Y_elems)[:, None] / SEMI_SPAN - sizing.station_span_fraction[None, :]), axis=1)
+    nearest  = np.argmin(np.abs(np.abs(w.node_data.Y_elems)[:, None] / w.node_data.total_span - sizing.station_span_fraction[None, :]), axis=1)
     largest  = np.zeros((3, 3))
     for case in cases:
         solution = solve_case(model, case, 'main_wing', settings)

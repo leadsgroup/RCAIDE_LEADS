@@ -19,10 +19,6 @@ import numpy as np
 # The closed forms below are the solutions of the Euler-Bernoulli beam equation E I w'''' = load, and of
 # G J theta' = torque, for a uniform cantilever of length L clamped at s = 0.
 
-SEMI_SPAN = 10.0
-CHORD     = 2.0
-SETTINGS  = Data(spar_cutouts=False)
-
 # ----------------------------------------------------------------------------------------------------------------------
 #  Main
 # ----------------------------------------------------------------------------------------------------------------------
@@ -60,12 +56,12 @@ def build_beam(sweep=0.0, elements=50, dihedral=0.0):
     """Uniform rectangular wing, 10 m semi-span and 2 m chord, as a cantilever beam along its mid-spar line."""
     wing                         = RCAIDE.Library.Components.Wings.Main_Wing()
     wing.tag                     = 'main_wing'
-    wing.spans.projected         = 2 * SEMI_SPAN
-    wing.chords.root             = CHORD
-    wing.chords.tip              = CHORD
+    wing.spans.projected         = 20.0
+    wing.chords.root             = 2.0
+    wing.chords.tip              = 2.0
     wing.taper                   = 1.0
-    wing.areas.reference         = 2 * SEMI_SPAN * CHORD
-    wing.aspect_ratio            = 2 * SEMI_SPAN / CHORD
+    wing.areas.reference         = 40.0
+    wing.aspect_ratio            = 10.0
     wing.thickness_to_chord      = 0.15
     wing.sweeps.quarter_chord    = sweep
     wing.xz_plane_symmetric      = True
@@ -80,7 +76,7 @@ def build_beam(sweep=0.0, elements=50, dihedral=0.0):
         wing.append_segment(segment)
     wing_planform(wing)
     node_data = discretize_wing(wing, elements)
-    beam      = assemble_beam(wing, node_data, SETTINGS)
+    beam      = assemble_beam(wing, node_data, Data(spar_cutouts=False))
     return wing, node_data, beam
 
 
@@ -101,8 +97,9 @@ def tip_load(beam, dof, value):
 def check_tip_force():
     # w(s) = P s^2 (3L - s) / (6 E I), slope at the tip P L^2 / (2 E I)
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     EI, _, _          = stiffnesses(wing, beam)
-    P, L, s           = 1.0e4, SEMI_SPAN, nodes.y_local
+    P, L, s           = 1.0e4, semi_span, nodes.y_local
     u                 = solve_beam(beam, tip_load(beam, 2, P))
     assert np.allclose(u[2::6], P * s**2 * (3 * L - s) / (6 * EI), rtol=1e-9, atol=1e-12)
     assert abs(abs(u[-3]) - P * L**2 / (2 * EI)) < 1e-9 * P * L**2 / (2 * EI)     # rotation about x at the tip
@@ -112,8 +109,9 @@ def check_tip_force():
 def check_uniform_load():
     # w(s) = w_0 s^2 (6 L^2 - 4 L s + s^2) / (24 E I)
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     EI, _, _          = stiffnesses(wing, beam)
-    w_0, L, s         = 2.0e3, SEMI_SPAN, nodes.y_local
+    w_0, L, s         = 2.0e3, semi_span, nodes.y_local
     zeros             = np.zeros_like(nodes.Le)
     u                 = solve_beam(beam, nodal_force_vector(beam, nodes, zeros, zeros, w_0 + zeros, zeros))
     assert np.allclose(u[2::6], w_0 * s**2 * (6 * L**2 - 4 * L * s + s**2) / (24 * EI), rtol=1e-9, atol=1e-12)
@@ -186,12 +184,13 @@ def check_box_lies_inside_the_wing():
     # (Abbott and von Doenhoff, Theory of Wing Sections, Eq. 6.2). The skins of the box must lie on it, the webs
     # must be as deep as the section at the spars, and nothing may reach beyond half the largest thickness
     wing, nodes, beam = build_beam()
+    chord             = wing.chords.root
     x, z_upper, z_lower = wingbox_shape(wing, nodes.Y_elems, nodes.chord_elems, nodes.spar_f_elems, nodes.spar_r_elems, nodes.total_span)
-    half_thickness    = naca_half_thickness(x / CHORD, 0.15) * CHORD
-    assert np.allclose(z_upper,  half_thickness, atol=1e-4 * CHORD)
-    assert np.allclose(z_lower, -half_thickness, atol=1e-4 * CHORD)
-    assert np.all(beam.fiber_distance <= 0.15 * CHORD / 2 * (1 + 1e-3))
-    assert np.all(beam.enclosed_area < beam.w_box * 0.15 * CHORD)
+    half_thickness    = naca_half_thickness(x / chord, 0.15) * chord
+    assert np.allclose(z_upper,  half_thickness, atol=1e-4 * chord)
+    assert np.allclose(z_lower, -half_thickness, atol=1e-4 * chord)
+    assert np.all(beam.fiber_distance <= 0.15 * chord / 2 * (1 + 1e-3))
+    assert np.all(beam.enclosed_area < beam.w_box * 0.15 * chord)
     return
 
 
@@ -203,9 +202,10 @@ def check_rib_layout():
     # a rib closes the box at the root and at the tip, and the ribs between are equally spaced at no more than the
     # rib spacing: 10 m at 0.6 m needs 17 bays, so 18 ribs at 10/17 m
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     layout            = compute_rib_layout(wing, nodes)
-    assert layout.number_of_ribs == 18 and abs(layout.pitch - SEMI_SPAN / 17) < 1e-12
-    assert layout.positions[0] == 0.0 and abs(layout.positions[-1] - SEMI_SPAN) < 1e-12
+    assert layout.number_of_ribs == 18 and abs(layout.pitch - semi_span / 17) < 1e-12
+    assert layout.positions[0] == 0.0 and abs(layout.positions[-1] - semi_span) < 1e-12
     assert np.allclose(np.diff(layout.positions), layout.pitch)
 
     # ribs that stand on a node load the element outboard of it, and the tip rib the last element: with a spacing
@@ -230,8 +230,8 @@ def check_rib_layout():
 def check_wing_without_a_beam_is_refused():
     # a wing whose segments have not been placed along the span (its geometry was not preprocessed) has no beam
     wing                 = RCAIDE.Library.Components.Wings.Main_Wing()
-    wing.spans.projected = 2 * SEMI_SPAN
-    wing.chords.root     = CHORD
+    wing.spans.projected = 20.0
+    wing.chords.root     = 2.0
     for tag, span_location in [('root', 0.0), ('tip', 1.0)]:
         segment                       = RCAIDE.Library.Components.Wings.Segments.Segment()
         segment.tag                   = tag
@@ -249,6 +249,7 @@ def check_self_weight():
     # a plate over the wing's own section between the spars, found here from the NACA four-digit thickness
     # distribution, and each rib loads the element it is in
     wing, nodes, beam = build_beam()
+    semi_span, chord  = wing.spans.projected / 2, wing.chords.root
     structure         = wing.structural
     rho               = structure.material.density
     w, h              = 1.0, 0.2
@@ -256,8 +257,8 @@ def check_self_weight():
     beam.A            = np.full_like(nodes.Le, float(section.A))
     walls             = rho * float(section.A)
     x                 = np.linspace(0.10, 0.60, 20001)
-    half              = naca_half_thickness(x, 0.15) * CHORD
-    enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * CHORD))
+    half              = naca_half_thickness(x, 0.15) * chord
+    enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * chord))
     layout            = compute_rib_layout(wing, nodes)
     load              = self_weight_load(wing, nodes, beam, 9.81)
 
@@ -267,7 +268,7 @@ def check_self_weight():
     assert abs(rib - rho * enclosed * structure.rib.thickness) < 1e-3 * rib
     ribs_in_element   = -(load / 9.81 + walls) * nodes.Le / rib
     assert np.allclose(ribs_in_element[[0, 1, 2, -1]], [1.0, 0.0, 1.0, 1.0], atol=1e-9)
-    assert abs(np.sum(load * nodes.Le) + (walls * SEMI_SPAN + rib * layout.number_of_ribs) * 9.81) < 1e-9 * abs(np.sum(load * nodes.Le))
+    assert abs(np.sum(load * nodes.Le) + (walls * semi_span + rib * layout.number_of_ribs) * 9.81) < 1e-9 * abs(np.sum(load * nodes.Le))
 
     # the load follows the gravity it is given, which carries the load factor
     assert np.allclose(self_weight_load(wing, nodes, beam, 2.5 * 9.80665), load * 2.5 * 9.80665 / 9.81, rtol=1e-12)
@@ -279,18 +280,19 @@ def check_wingbox_mass():
     # distribution: each skin runs along the section between the spars, each web is as deep as the section at its
     # spar, and a rib fills the area between them. Both half wings are counted.
     wing, nodes, beam = build_beam()
+    semi_span, chord  = wing.spans.projected / 2, wing.chords.root
     structure         = wing.structural
     rho               = structure.material.density
     x                 = np.linspace(0.10, 0.60, 20001)
-    half              = naca_half_thickness(x, 0.15) * CHORD
-    skin_length       = np.sum(np.sqrt(np.diff(x * CHORD)**2 + np.diff(half)**2))
+    half              = naca_half_thickness(x, 0.15) * chord
+    skin_length       = np.sum(np.sqrt(np.diff(x * chord)**2 + np.diff(half)**2))
     web_depth         = 2 * (half[0] + half[-1])
-    enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * CHORD))
+    enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * chord))
 
     mass = compute_wingbox_mass(wing, nodes, beam)
-    assert abs(mass.skins     - 2 * rho * SEMI_SPAN * skin_length * (structure.top_skin.thickness + structure.bottom_skin.thickness)) < 2e-4 * mass.skins
-    assert abs(mass.stringers - 2 * rho * SEMI_SPAN * skin_length * (structure.top_skin.stringer_smeared_thickness + structure.bottom_skin.stringer_smeared_thickness)) < 2e-4 * mass.stringers
-    assert abs(mass.spars     - 2 * rho * SEMI_SPAN * web_depth * structure.front_spar.web_thickness) < 2e-4 * mass.spars
+    assert abs(mass.skins     - 2 * rho * semi_span * skin_length * (structure.top_skin.thickness + structure.bottom_skin.thickness)) < 2e-4 * mass.skins
+    assert abs(mass.stringers - 2 * rho * semi_span * skin_length * (structure.top_skin.stringer_smeared_thickness + structure.bottom_skin.stringer_smeared_thickness)) < 2e-4 * mass.stringers
+    assert abs(mass.spars     - 2 * rho * semi_span * web_depth * structure.front_spar.web_thickness) < 2e-4 * mass.spars
     # the box is a polygon of 21 points on each skin, inside the curved section, so it encloses 0.06% less
     assert abs(mass.ribs      - 2 * rho * enclosed * structure.rib.thickness * compute_rib_layout(wing, nodes).number_of_ribs) < 1e-3 * mass.ribs
     assert abs(mass.total - (mass.skins + mass.stringers + mass.spars + mass.ribs)) < 1e-12 * mass.total
@@ -315,8 +317,9 @@ def check_tip_torque():
 def check_chordwise_tip_force():
     # the same cubic in the chordwise plane, on E I_zz
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     _, EIz, _         = stiffnesses(wing, beam)
-    P, L, s           = 1.0e4, SEMI_SPAN, nodes.y_local
+    P, L, s           = 1.0e4, semi_span, nodes.y_local
     u                 = solve_beam(beam, tip_load(beam, 0, P))
     assert np.allclose(u[0::6], P * s**2 * (3 * L - s) / (6 * EIz), rtol=1e-9, atol=1e-12)
     return
@@ -326,11 +329,12 @@ def check_root_bending_stress():
     # a tip force P gives a root moment P L and an outer-fibre stress P L c / I, with c half the largest thickness
     # of the section between the spars (at 30% of chord for the NACA four-digit thickness distribution)
     wing, nodes, beam = build_beam()
-    P, L              = 1.0e4, SEMI_SPAN
+    semi_span, chord  = wing.spans.projected / 2, wing.chords.root
+    P, L              = 1.0e4, semi_span
     zeros             = np.zeros_like(nodes.Le)
     u                 = solve_beam(beam, tip_load(beam, 2, P))
     stresses          = recover_stresses(wing, nodes, beam, u, zeros, zeros, zeros, zeros)
-    c                 = naca_half_thickness(0.30, 0.15) * CHORD
+    c                 = naca_half_thickness(0.30, 0.15) * chord
     expected          = P * L * c / beam.Ixx[0]
     assert abs(stresses.normal_stress[0] - expected) < 5e-4 * expected, (stresses.normal_stress[0], expected)     # the section is read from 201 airfoil points
     assert np.all(np.diff(stresses.normal_stress) < 0)     # the moment falls linearly to the tip
@@ -349,7 +353,8 @@ def check_stress_signs():
     # same amount on this section, which is symmetric about its chord line. A downward force reverses them. A force
     # along the beam is a uniform tension N / A, and an aft tip force puts the front spar in tension.
     wing, nodes, beam = build_beam()
-    P, L              = 1.0e4, SEMI_SPAN
+    semi_span         = wing.spans.projected / 2
+    P, L              = 1.0e4, semi_span
     zeros             = np.zeros_like(nodes.Le)
     bending           = P * L * beam.section.upper_skin.distance[0] / beam.Ixx[0]
 
@@ -398,6 +403,7 @@ def check_skin_buckling():
     # load per unit width P_w and a rib pitch L_r is F sqrt(P_w E / L_r). With F = 0.8 and E = 72 GPa the report
     # gives 0.22e6 sqrt(P_w / L_r) (its Eq. 75).
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     structure         = wing.structural
     material          = structure.material
     E, L_r, F         = material.youngs_modulus, compute_rib_layout(wing, nodes).pitch, 0.8
@@ -415,7 +421,7 @@ def check_skin_buckling():
     assert abs(F * np.sqrt(sigma_cr * t * E / L_r) - sigma_cr) < 1e-12 * sigma_cr
 
     # margin of the upper skin at ultimate load, by hand; the lower skin is in tension and does not buckle
-    compression       = P * SEMI_SPAN * beam.section.upper_skin.distance[0] / beam.Ixx[0]
+    compression       = P * semi_span * beam.section.upper_skin.distance[0] / beam.Ixx[0]
     allowable         = min(sigma_cr, material.yield_compressive_strength)
     assert abs(buckling.upper_skin_margin[0] - (allowable / (1.5 * compression) - 1)) < 1e-9 * abs(buckling.upper_skin_margin[0])
     assert np.all(buckling.lower_skin_margin > 1e6)
@@ -423,7 +429,7 @@ def check_skin_buckling():
     # the compressive yield takes over where the panel is thick enough: sigma_cr = F_cy at t = F_cy L_r / (F^2 E)
     t_cross                      = material.yield_compressive_strength * L_r / (F**2 * E)
     structure.top_skin.thickness = 1.01 * t_cross - structure.top_skin.stringer_smeared_thickness
-    thick                        = assemble_beam(wing, nodes, SETTINGS)
+    thick                        = assemble_beam(wing, nodes, Data(spar_cutouts=False))
     stresses                     = recover_stresses(wing, nodes, thick, solve_beam(thick, tip_load(thick, 2, P)), zeros, zeros, zeros, zeros)
     buckling                     = compute_buckling_margins(wing, nodes, thick, stresses, factor_of_safety=1.5, panel_efficiency=F)
     assert buckling.upper_skin_buckling_stress[0] > material.yield_compressive_strength
@@ -466,9 +472,10 @@ def check_swept_beam():
     # with components cos(Lambda) about x and sin(Lambda) about y. The y component is the nose-down wash-out.
     sweep             = 30.0 * Units.degrees
     wing, nodes, beam = build_beam(sweep=sweep)
+    semi_span         = wing.spans.projected / 2
     EI, _, _          = stiffnesses(wing, beam)
     P                 = 1.0e4
-    L_b               = SEMI_SPAN / np.cos(sweep)
+    L_b               = semi_span / np.cos(sweep)
     assert abs(nodes.y_local[-1] - L_b) < 1e-9 * L_b
     u                 = solve_beam(beam, tip_load(beam, 2, P))
     slope             = P * L_b**2 / (2 * EI)
@@ -510,11 +517,12 @@ def check_swept_beam_with_dihedral():
     # lattice lays the wing out the same way), and its length is that of the straight line to the tip
     sweep, dihedral   = 30.0 * Units.degrees, 5.0 * Units.degrees
     wing, nodes, beam = build_beam(sweep=sweep, dihedral=dihedral)
+    semi_span         = wing.spans.projected / 2
     span              = nodes.Y_nodes - nodes.Y_nodes[0]
-    assert abs(span[-1] - SEMI_SPAN) < 1e-9 * SEMI_SPAN
+    assert abs(span[-1] - semi_span) < 1e-9 * semi_span
     assert np.allclose(nodes.Z_nodes - nodes.Z_nodes[0], span * np.tan(dihedral), rtol=1e-12, atol=1e-12)
     assert np.allclose(nodes.X_nodes - nodes.X_nodes[0], span * np.tan(sweep),    rtol=1e-12, atol=1e-12)
-    length            = SEMI_SPAN * np.sqrt(1 + np.tan(sweep)**2 + np.tan(dihedral)**2)
+    length            = semi_span * np.sqrt(1 + np.tan(sweep)**2 + np.tan(dihedral)**2)
     assert abs(nodes.y_local[-1] - length) < 1e-9 * length
 
     # the element axis of the transformation points along the beam
@@ -528,6 +536,7 @@ def check_gauges_along_the_span():
     # a thickness set on a segment holds at its station and varies linearly to the next station, so it is continuous
     # across a segment; a thickness a segment leaves unset is the wing's
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     middle                       = RCAIDE.Library.Components.Wings.Segments.Segment()
     middle.tag                   = 'middle'
     middle.percent_span_location = 0.4
@@ -542,11 +551,11 @@ def check_gauges_along_the_span():
     root.structural.top_skin.thickness, middle.structural.top_skin.thickness, tip.structural.top_skin.thickness = 0.008, 0.005, 0.002
 
     y      = np.array([0.0, 2.0, 4.0 - 1e-9, 4.0, 4.0 + 1e-9, 7.0, 10.0])
-    gauges = wingbox_gauges(wing, y, SEMI_SPAN)
+    gauges = wingbox_gauges(wing, y, semi_span)
     assert np.allclose(gauges.top_skin, [0.008, 0.0065, 0.005, 0.005, 0.005, 0.0035, 0.002], rtol=0, atol=1e-11)
     assert np.allclose(gauges.bottom_skin, wing.structural.bottom_skin.thickness)       # unset on the segments
     assert np.allclose(gauges.front_web,   wing.structural.front_spar.web_thickness)
-    assert np.allclose(wingbox_gauges(wing, -y, SEMI_SPAN).top_skin, gauges.top_skin)   # the other half wing
+    assert np.allclose(wingbox_gauges(wing, -y, semi_span).top_skin, gauges.top_skin)   # the other half wing
     return
 
 
@@ -555,13 +564,14 @@ def check_upper_and_lower_covers():
     # section with a thicker upper cover the centroid moves up by the first moment of the two covers over the area,
     # and the buckling stress of each skin follows its own cover thickness
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     structure         = wing.structural
     for segment in wing.segments:
         segment.structural.top_skin.thickness                     = 0.006
         segment.structural.top_skin.stringer_smeared_thickness    = 0.003
         segment.structural.bottom_skin.thickness                  = 0.004
         segment.structural.bottom_skin.stringer_smeared_thickness = 0.001
-    gauges = wingbox_gauges(wing, np.array([0.0, 5.0, 10.0]), SEMI_SPAN)
+    gauges = wingbox_gauges(wing, np.array([0.0, 5.0, 10.0]), semi_span)
     assert np.allclose(gauges.top_stringer, 0.003) and np.allclose(gauges.bottom_stringer, 0.001)
     assert np.allclose(gauges.top_skin, 0.006) and np.allclose(gauges.bottom_skin, 0.004)
 
@@ -578,7 +588,7 @@ def check_upper_and_lower_covers():
     # the torsion constant takes the skins alone: 4 (w h)^2 over w / 0.006 + w / 0.004 + 2 h / t_w
     assert np.isclose(section.J, 4 * (w * h)**2 / (w / 0.006 + w / 0.004 + 2 * h / t_w), rtol=1e-12)
 
-    beam     = assemble_beam(wing, nodes, SETTINGS)
+    beam     = assemble_beam(wing, nodes, Data(spar_cutouts=False))
     zeros    = np.zeros_like(nodes.Le)
     stresses = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, 1.0e3)), zeros, zeros, zeros, zeros)
     buckling = compute_buckling_margins(wing, nodes, beam, stresses)
@@ -595,6 +605,7 @@ def check_tapered_gauge_beam():
     # of a wing with the thicknesses at its middle, and under a tip force P the tip deflects by the sum over the
     # elements of P / (E I) times the integral of (L - s)^2 over the element (unit load method)
     wing, nodes, beam = build_beam()
+    semi_span         = wing.spans.projected / 2
     structure         = wing.structural
     parts             = [('top_skin', 'thickness'), ('bottom_skin', 'thickness'), ('top_skin', 'stringer_smeared_thickness'),
                          ('bottom_skin', 'stringer_smeared_thickness'), ('front_spar', 'web_thickness'), ('rear_spar', 'web_thickness')]
@@ -603,20 +614,20 @@ def check_tapered_gauge_beam():
         for (part, field), value in root_values.items():
             segment.structural[part][field] = factor * value
     nodes = discretize_wing(wing, 50)
-    beam  = assemble_beam(wing, nodes, SETTINGS)
+    beam  = assemble_beam(wing, nodes, Data(spar_cutouts=False))
 
     # one element against a wing of uniform thickness equal to that at the element's middle
     e                 = 20
-    factor            = 1.0 - (2.0 / 3.0) * nodes.Y_elems[e] / SEMI_SPAN
+    factor            = 1.0 - (2.0 / 3.0) * nodes.Y_elems[e] / semi_span
     uniform, _, _     = build_beam()
     for (part, field), value in root_values.items():
         uniform.structural[part][field] = factor * value
-    reference         = assemble_beam(uniform, discretize_wing(uniform, 50), SETTINGS)
+    reference         = assemble_beam(uniform, discretize_wing(uniform, 50), Data(spar_cutouts=False))
     for key in ('A', 'Ixx', 'Izz', 'J', 'thinnest_wall'):
         assert np.isclose(beam[key][e], reference[key][e], rtol=1e-12), key
     assert beam.Ixx[0] > beam.Ixx[-1] and beam.thinnest_wall[0] > beam.thinnest_wall[-1]
 
-    P, L, s  = 1.0e4, SEMI_SPAN, nodes.y_local
+    P, L, s  = 1.0e4, semi_span, nodes.y_local
     E        = structure.material.youngs_modulus
     expected = np.sum(P / (E * beam.Ixx) * ((L - s[:-1])**3 - (L - s[1:])**3) / 3)
     u        = solve_beam(beam, tip_load(beam, 2, P))

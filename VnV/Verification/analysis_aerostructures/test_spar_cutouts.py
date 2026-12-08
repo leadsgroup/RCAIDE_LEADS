@@ -13,10 +13,6 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingb
 import numpy as np
 from scipy.integrate import quad
 
-# front spar hole and the rib bay that holds it [m]; the web is 0.234 m deep
-DIAMETER   = 0.14
-BAY_LENGTH = 0.234
-
 # ----------------------------------------------------------------------------------------------------------------------
 #  Main
 # ----------------------------------------------------------------------------------------------------------------------
@@ -57,8 +53,9 @@ def build_wing():
     wing.structural.front_spar.web_thickness = 0.004
     wing.structural.rear_spar.web_thickness  = 0.004
 
-    # front spar hole: D/h = 0.6 and D/b = 0.6, inside Kuhn's tested range
-    wing.structural.spar_cutouts = [Data(spar='front', percent_span_location=0.5, diameter=DIAMETER, bay_length=BAY_LENGTH)]
+    # front spar hole of 0.14 m in a rib bay of 0.234 m [m]; the web is 0.234 m deep, so D/h = 0.6 and D/b = 0.6,
+    # inside Kuhn's tested range
+    wing.structural.spar_cutouts = [Data(spar='front', percent_span_location=0.5, diameter=0.14, bay_length=0.234)]
     return wing
 
 
@@ -99,7 +96,7 @@ def check_toggle_off_is_unchanged():
 
 def check_flexibility_is_mesh_independent():
     wing  = build_wing()
-    D, yc = DIAMETER, 5.0
+    D, yc = wing.structural.spar_cutouts[0].diameter, 5.0
     t     = wing.structural.front_spar.web_thickness
 
     # independent reference: integrate 1/Ixx(y) across the hole, where the web loses a centred cut of height c(y).
@@ -125,8 +122,9 @@ def check_bay_uses_kuhn_thickness_in_torsion():
     h_front = box[1][0] - box[2][0]
 
     # an element inside the bay but outside the hole keeps its full web for bending and Kuhn's thickness for torsion
-    e   = int(np.argmin(np.abs(geom.Y_elems - (5.0 + 0.4 * BAY_LENGTH))))
-    eta = kuhn_shear_stiffness_factor(DIAMETER, BAY_LENGTH, h_front)
+    cutout = wing.structural.spar_cutouts[0]
+    e      = int(np.argmin(np.abs(geom.Y_elems - (5.0 + 0.4 * cutout.bay_length))))
+    eta    = kuhn_shear_stiffness_factor(cutout.diameter, cutout.bay_length, h_front)
     J_expected = section_properties(wing, *box, eta_front=eta).J
     assert abs(section.J[e] - J_expected) / J_expected < 1e-10, (section.J[e], J_expected)
     assert abs(section.Ixx[e] - section_properties(wing, *box).Ixx) < 1e-12
