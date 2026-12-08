@@ -124,6 +124,15 @@ class Finite_Element_Analysis(Aerostructures):
 
     # ------------------------------------------------------------------------------------------------------------------
     def evaluate(self, state, vehicle):
+        """Structural response at the control points of a mission segment, with the surrogate or directly.
+
+        Inputs:
+        state     mission segment state with its conditions
+        vehicle   vehicle
+
+        Outputs:
+        results   conditions.aerostructures, one Data per wing tag
+        """
         settings = self.settings
         results  = self.process.compute(state, settings, vehicle)
         return results

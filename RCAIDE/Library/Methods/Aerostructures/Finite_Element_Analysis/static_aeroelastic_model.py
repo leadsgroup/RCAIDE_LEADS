@@ -320,6 +320,14 @@ def divergence_dynamic_pressure(model, mach, alpha=0.0):
     Lowest dynamic pressure [Pa] at which the wings diverge, where (I - q S G) becomes singular, or infinity if
     there is none. This is the divergence eigenvalue problem of the MSC Nastran Aeroelastic Analysis User's Guide
     (2023.1, Eq. 2-145) on the station degrees of freedom.
+
+    Inputs:
+    model    static aeroelastic model of build_static_aeroelastic_model
+    mach     Mach number, interpolated in the model's Mach table           [-]
+    alpha    angle of attack of the aerodynamic feedback                    [rad]
+
+    Outputs:
+    q_D      divergence dynamic pressure                                    [Pa]
     """
     m_lo, m_hi, m_w = bracket(model.mach, mach, hold_ends=True)
     f_w             = (alpha - model.feedback_alpha[0]) / (model.feedback_alpha[1] - model.feedback_alpha[0])

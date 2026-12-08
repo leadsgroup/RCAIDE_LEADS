@@ -12,6 +12,30 @@ import numpy as np
 # compute_element_stiffness_arrays
 # ----------------------------------------------------------------------
 def compute_element_stiffness_arrays(E, G, A, J, I_xx, I_zz, Le, num_elem):
+    """Stiffness matrix of each two-node, six-degree-of-freedom Euler-Bernoulli beam element in its own axes.
+
+    The degrees of freedom of each node are ordered u, v, w, theta_x, theta_y, theta_z, with v along the element
+    axis, u chordwise and w vertical, so the element carries axial force, torsion about its axis, and bending in the
+    vertical and chordwise planes, uncoupled.
+
+    Assumptions:
+    Euler-Bernoulli bending without shear deformation; section properties constant along each element
+
+    Source:
+    Przemieniecki, J. S., Theory of Matrix Structural Analysis, McGraw-Hill, 1968
+
+    Inputs:
+    E, G        Young's and shear moduli                                    [Pa]
+    A           section area of each element                                [m^2]
+    J           torsion constant of each element                            [m^4]
+    I_xx        bending inertia in the vertical plane of each element       [m^4]
+    I_zz        bending inertia in the chordwise plane of each element      [m^4]
+    Le          element lengths                                             [m]
+    num_elem    number of elements                                          [-]
+
+    Outputs:
+    K_e         element stiffness matrices in element axes (num_elem, 12, 12)
+    """
     K_e = np.zeros((num_elem, 12, 12))
     
     C_EA_L = E * A / Le

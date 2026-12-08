@@ -55,6 +55,17 @@ def compute_rib_masses(wing, node_data):
 
     Assumptions:
         The ribs stand normal to the beam axis. Holes in the ribs are not taken out.
+
+    Source:
+        None
+
+    Inputs:
+        wing        wing whose structural data give the rib spacing, rib thickness and material
+        node_data   beam discretization of the wing (see discretize_wing)
+
+    Outputs:
+        layout      rib positions along the beam (see compute_rib_layout)
+        masses      mass of each rib [kg]
     """
     layout   = compute_rib_layout(wing, node_data)
     nodes    = np.append(0.0, np.cumsum(node_data.Le))

@@ -12,9 +12,27 @@ import numpy as np
 # compute_3d_transformation_matrix
 # ----------------------------------------------------------------------
 def compute_3d_transformation_matrix(sweep_arr, dihedral_arr, twist_arr, num_elements):
-    """
-    Vectorized 12x12 transformation matrix. 
-    Accepts arrays for sweep, dihedral, and twist to handle cranked/multi-segment wings.
+    """Transformation matrix of each beam element from its own axes to the wing's axes.
+
+    The rotation of each element is its sweep about the vertical axis, then its dihedral about the chordwise axis,
+    then its twist about the element axis, R = R_sweep R_dihedral R_twist, so that u_global = R u_local. The same
+    3x3 rotation is applied to the translations and the rotations of both nodes. The angles are given per element,
+    so a cranked wing of several segments is handled.
+
+    Assumptions:
+    Small deflections: the transformation is that of the undeformed wing
+
+    Source:
+    Przemieniecki, J. S., Theory of Matrix Structural Analysis, McGraw-Hill, 1968
+
+    Inputs:
+    sweep_arr      sweep of each element                                    [rad]
+    dihedral_arr   dihedral of each element                                 [rad]
+    twist_arr      twist of each element                                    [rad]
+    num_elements   number of elements                                       [-]
+
+    Outputs:
+    T_all          transformation matrices from element to wing axes (num_elements, 12, 12)
     """
     c_sw, s_sw = np.cos(sweep_arr), np.sin(sweep_arr)
     c_di, s_di = np.cos(dihedral_arr), np.sin(dihedral_arr)

@@ -27,11 +27,31 @@ from scipy.sparse.linalg  import splu
 #  Finite Element Analysis
 # ----------------------------------------------------------------------
 def FEA(conditions,VLM_results,VD,settings,geometry):
-    """
-    Main Aero-Structural integration bridge.
+    """Static response of each wing's beam to the vortex lattice loads and the inertial loads at each control point.
 
-    Vertical wings are left out: the beam discretization measures span along y, which is zero on a vertical wing,
-    so they have no entry in the results.
+    For each wing that is not vertical, the beam is discretized along the semispan, the lattice panel forces are
+    moved to the beam axis, the weight of the structure, ribs, fuel, batteries and other components is added at
+    the load factor, and the cantilever beam is solved. Stresses and margins of safety in strength and in buckling
+    are then recovered at every element.
+
+    Assumptions:
+    Linear static analysis of a cantilever beam clamped at the wing root. Vertical wings are left out: the beam
+    discretization measures span along y, which is zero on a vertical wing, so they have no entry in the results.
+
+    Source:
+    Przemieniecki, J. S., Theory of Matrix Structural Analysis, McGraw-Hill, 1968
+
+    Inputs:
+    conditions     flight conditions: freestream.dynamic_pressure and gravitational_acceleration, weights.components.mass
+    VLM_results    vortex lattice results at each control point
+    VD             vortex distribution the results were computed on
+    settings       aerostructures settings (discretization, load_factor, factor_of_safety, ...)
+    geometry       vehicle
+
+    Outputs:
+    structural_results   conditions.aerostructures, one Data per wing tag with, at each control point, the nodal
+                         deflection and rotation, elastic_twist, element loads, normal and shear stresses, the
+                         margin_of_safety and its strength and buckling parts, compliance, and structural_node_data
     """
     q_dyn         = conditions.freestream.dynamic_pressure
     n             = settings.load_factor

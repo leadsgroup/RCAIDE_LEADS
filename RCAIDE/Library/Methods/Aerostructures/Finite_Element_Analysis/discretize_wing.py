@@ -10,8 +10,26 @@ from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
 
 def discretize_wing(wing, num_elements):
-    """
-    Translates RCAIDE wing geometry into high-resolution FEA nodes.
+    """Nodes and elements of the beam along one semispan of a wing, distributed over its segments.
+
+    The elements are shared among the segments in proportion to their span, and the nodes follow the wing's
+    sweep, dihedral and twist from the exposed root to the tip, so a cranked wing is followed segment by segment.
+
+    Assumptions:
+    The beam lies midway between the front and rear spars of each segment
+
+    Source:
+    None
+
+    Inputs:
+    wing           wing with segments                                       [-]
+    num_elements   number of elements along the semispan                    [-]
+
+    Outputs:
+    geom           Data with, at the nodes, X_nodes, Y_nodes, Z_nodes, chord_nodes, spar_f_nodes, spar_r_nodes,
+                   sweep_nodes, twist_nodes and t_c_nodes, and at the elements, Le, X_elems, Y_elems, Z_elems,
+                   chord_elems, spar_f_elems, spar_r_elems, t_c_elems, t_elems, sweep_mid_elems, dihedral_elems
+                   and twist_elems, with y_local along the beam and total_span the semispan [m, rad]
     """
      
     symmetric = wing.xz_plane_symmetric
