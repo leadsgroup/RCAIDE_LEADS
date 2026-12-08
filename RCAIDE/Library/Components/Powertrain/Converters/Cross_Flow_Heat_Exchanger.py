@@ -13,8 +13,6 @@ from RCAIDE.Library.Attributes.Coolants.Glycol_Water                            
 from RCAIDE.Library.Methods.Powertrain.Converters.Cross_Flow_Heat_Exchanger  import  compute_cross_flow_heat_exchanger_performance, append_cross_flow_heat_exchanger_conditions, append_cross_flow_hex_segment_conditions
 from RCAIDE.Library.Plots.Thermal_Management.plot_cross_flow_heat_exchanger_conditions    import plot_cross_flow_heat_exchanger_conditions 
 
-import os
-import numpy as np 
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Cross Flow Heat Exchanger 
@@ -223,10 +221,6 @@ class Cross_Flow_Heat_Exchanger(Component):
         self.pressure_drop_hot                                      = 9.05e3 #Pa 
         self.pressure_drop_cold                                     = 8.79e3 #Pa 
 
-
-        # Enterance and Exit pressure loss coefficients  
-        self.kc_values                                              = load_kc_values()
-        self.ke_values                                              = load_ke_values()
         return  
 
     def append_operating_conditions(self, segment, coolant_line):
@@ -307,35 +301,3 @@ class Cross_Flow_Heat_Exchanger(Component):
         plot_cross_flow_heat_exchanger_conditions(self, results, coolant_line, save_figure,
                                                 show_legend, save_filename, file_type, width, height)
         return    
-
-    def load_kc_values(): 
-        """
-        Loads entrance loss coefficient data from file.
-
-        Returns
-        -------
-        ndarray
-            Array of entrance loss coefficients
-        """
-        ospath    = os.path.abspath(__file__)
-        separator = os.path.sep
-        rel_path  = os.path.dirname(ospath) + separator   
-        x         = np.loadtxt(rel_path + 'rectangular_passage_Kc.csv', dtype=float, 
-                             delimiter=',', comments='Kc') 
-        return x 
-    
-    def load_ke_values():  
-        """
-        Loads exit loss coefficient data from file.
-
-        Returns
-        -------
-        ndarray
-            Array of exit loss coefficients
-        """
-        ospath    = os.path.abspath(__file__)
-        separator = os.path.sep
-        rel_path  = os.path.dirname(ospath) + separator 
-        x         = np.loadtxt(rel_path +'rectangular_passage_Ke.csv', dtype=float, 
-                             delimiter=',', comments='Ke')
-        return x 
