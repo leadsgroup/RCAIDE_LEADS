@@ -40,9 +40,9 @@ def main():
 def base_gauges(wing):
     """The wing's own thicknesses at each of its three segment stations."""
     structure = wing.structural
-    return Data(top_skin=np.full(3, structure.top_skin_thickness), bottom_skin=np.full(3, structure.bottom_skin_thickness),
-                top_stringer=np.full(3, structure.stringer_smeared_thickness), bottom_stringer=np.full(3, structure.stringer_smeared_thickness),
-                front_web=np.full(3, structure.front_spar.t_web), rear_web=np.full(3, structure.rear_spar.t_web))
+    return Data(top_skin=np.full(3, structure.top_skin.thickness), bottom_skin=np.full(3, structure.bottom_skin.thickness),
+                top_stringer=np.full(3, structure.top_skin.stringer_smeared_thickness), bottom_stringer=np.full(3, structure.bottom_skin.stringer_smeared_thickness),
+                front_web=np.full(3, structure.front_spar.web_thickness), rear_web=np.full(3, structure.rear_spar.web_thickness))
 
 
 def build_analyses(with_flap=False):
@@ -261,7 +261,7 @@ def check_result_without_convergence_is_one_wing():
     assert np.allclose(sizing.upper_cover_gauge_factor * base.top_skin,    sizing.gauges.top_skin,    rtol=1e-12)
     assert np.allclose(sizing.lower_cover_gauge_factor * base.bottom_skin, sizing.gauges.bottom_skin, rtol=1e-12)
     assert np.allclose(sizing.web_gauge_factor * base.front_web,           sizing.gauges.front_web,   rtol=1e-12)
-    assert np.allclose([segment.structural.top_skin_thickness for segment in wing.segments], sizing.gauges.top_skin, rtol=1e-12)
+    assert np.allclose([segment.structural.top_skin.thickness for segment in wing.segments], sizing.gauges.top_skin, rtol=1e-12)
     nodes    = discretize_wing(wing, settings.discretization)
     assert abs(compute_wingbox_mass(wing, nodes, assemble_beam(wing, nodes, settings)).total - sizing.mass.total) < 1e-9 * sizing.mass.total
     return
@@ -294,14 +294,14 @@ def check_inputs_are_checked():
     impossible.lift_coefficient = 50.0
     assert refused(cases=[impossible])
     for segment in wing.segments:
-        assert abs(segment.structural.top_skin_thickness - wing.structural.top_skin_thickness) < 1e-15
-        assert abs(segment.structural.front_spar_web_thickness - wing.structural.front_spar.t_web) < 1e-15
+        assert abs(segment.structural.top_skin.thickness - wing.structural.top_skin.thickness) < 1e-15
+        assert abs(segment.structural.front_spar.web_thickness - wing.structural.front_spar.web_thickness) < 1e-15
     # a deflection of a control surface that the wing does not have
     unknown = Data(cases[0])
     unknown.control_surface_deflections = {'slat': 0.1}
     assert refused(cases=[unknown])
     # a rib spacing of zero
-    wing.structural.rib_spacing = 0.0
+    wing.structural.rib.spacing = 0.0
     assert refused()
     return
 

@@ -50,7 +50,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
         3781, 1957, Eq. 28 and Fig. 23: k_s = 5.35 for a long plate with simply supported edges.
 
     Args:
-        wing                       : wing, with structural.material and structural.rib_spacing (see compute_rib_layout)
+        wing                       : wing, with structural.material and structural.rib.spacing (see compute_rib_layout)
         node_data                  : discretization of the wing (see discretize_wing)
         beam                       : beam model of the wing (see assemble_beam)
         stresses                   : stresses of the elements (see recover_stresses)

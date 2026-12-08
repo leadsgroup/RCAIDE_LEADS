@@ -59,27 +59,28 @@ def wingbox_gauges(wing, y, semi_span):
     Skin, smeared stringer and spar web thicknesses of the wingbox at spanwise stations y [m].
 
     Each wing segment gives the thicknesses at its station. A thickness a segment leaves as None is that of the
-    wing; the wing has one smeared stringer thickness, which then holds for the stringers of both skins. Between
-    segments the thicknesses vary linearly along the span, as the chord does, so they are continuous across a
-    segment.
+    wing. Between segments the thicknesses vary linearly along the span, as the chord does, so they are continuous
+    across a segment.
 
     Returns:
         Data with top_skin, bottom_skin, top_stringer, bottom_stringer, front_web and rear_web [m], each of shape (len(y),)
     """
     structure = wing.structural
-    fields    = [('top_skin',        'top_skin_thickness',                structure.top_skin_thickness),
-                 ('bottom_skin',     'bottom_skin_thickness',             structure.bottom_skin_thickness),
-                 ('top_stringer',    'top_stringer_smeared_thickness',    structure.stringer_smeared_thickness),
-                 ('bottom_stringer', 'bottom_stringer_smeared_thickness', structure.stringer_smeared_thickness),
-                 ('front_web',       'front_spar_web_thickness',          structure.front_spar.t_web),
-                 ('rear_web',        'rear_spar_web_thickness',           structure.rear_spar.t_web)]
+    # gauge name, part of the wingbox, and its field on the wing and on each segment
+    fields    = [('top_skin',        'top_skin',    'thickness'),
+                 ('bottom_skin',     'bottom_skin', 'thickness'),
+                 ('top_stringer',    'top_skin',    'stringer_smeared_thickness'),
+                 ('bottom_stringer', 'bottom_skin', 'stringer_smeared_thickness'),
+                 ('front_web',       'front_spar',  'web_thickness'),
+                 ('rear_web',        'rear_spar',   'web_thickness')]
     segments  = list(wing.segments)
     stations  = np.array([segment.percent_span_location for segment in segments]) * semi_span
     y         = np.abs(np.atleast_1d(y))
 
     gauges = Data()
-    for name, segment_field, wing_value in fields:
-        at_stations = [wing_value if segment.structural[segment_field] is None else segment.structural[segment_field] for segment in segments]
+    for name, part, field in fields:
+        wing_value  = structure[part][field]
+        at_stations = [wing_value if segment.structural[part][field] is None else segment.structural[part][field] for segment in segments]
         gauges[name] = np.interp(y, stations, at_stations)
     return gauges
 
@@ -108,7 +109,7 @@ def wingbox_shape(wing, y, chord, front_spar, rear_spar, semi_span, box_points=2
     upper_station = np.zeros((len(segments), box_points))
     lower_station = np.zeros((len(segments), box_points))
     for k, segment in enumerate(segments):
-        front, rear      = segment.structural.front_spar_percent_chord, segment.structural.rear_spar_percent_chord
+        front, rear      = segment.structural.front_spar.percent_chord_location, segment.structural.rear_spar.percent_chord_location
         x_over_c         = front + fraction * (rear - front)
         upper_station[k], lower_station[k] = segment_surfaces(wing, segment, x_over_c, airfoil_points)
 
@@ -158,9 +159,9 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     """
     structure   = wing.structural
     if gauges is None:
-        gauges  = Data(top_skin=structure.top_skin_thickness, bottom_skin=structure.bottom_skin_thickness,
-                       top_stringer=structure.stringer_smeared_thickness, bottom_stringer=structure.stringer_smeared_thickness,
-                       front_web=structure.front_spar.t_web, rear_web=structure.rear_spar.t_web)
+        gauges  = Data(top_skin=structure.top_skin.thickness, bottom_skin=structure.bottom_skin.thickness,
+                       top_stringer=structure.top_skin.stringer_smeared_thickness, bottom_stringer=structure.bottom_skin.stringer_smeared_thickness,
+                       front_web=structure.front_spar.web_thickness, rear_web=structure.rear_spar.web_thickness)
     t_top, t_bot, t_front, t_rear = np.asarray(gauges.top_skin), np.asarray(gauges.bottom_skin), np.asarray(gauges.front_web), np.asarray(gauges.rear_web)
     skin_t_top  = t_top + np.asarray(gauges.top_stringer)
     skin_t_bot  = t_bot + np.asarray(gauges.bottom_stringer)
@@ -175,9 +176,9 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
 
     # 1. Spars: area, vertical inertia about their own mid-height, lateral inertia about their own thickness
     A_fs, I_fs_xx, I_fs_yy = get_spar_properties(structure.front_spar.type, h_front, t_front,
-                                                 structure.front_spar.w_cap, structure.front_spar.t_cap, cut_front)
+                                                 structure.front_spar.cap_width, structure.front_spar.cap_thickness, cut_front)
     A_rs, I_rs_xx, I_rs_yy = get_spar_properties(structure.rear_spar.type, h_rear, t_rear,
-                                                 structure.rear_spar.w_cap, structure.rear_spar.t_cap, cut_rear)
+                                                 structure.rear_spar.cap_width, structure.rear_spar.cap_thickness, cut_rear)
 
     # 2. Skins, as straight strips between the points of each surface, with their moments about x = 0 and z = 0
     top     = skin_strips(x, z_upper, skin_t_top[..., None])

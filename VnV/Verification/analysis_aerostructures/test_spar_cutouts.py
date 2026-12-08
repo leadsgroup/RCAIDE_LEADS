@@ -54,8 +54,8 @@ def build_wing():
         segment.dihedral_outboard     = 0.0
         wing.append_segment(segment)
     wing_planform(wing)
-    wing.structural.front_spar.t_web = 0.004
-    wing.structural.rear_spar.t_web  = 0.004
+    wing.structural.front_spar.web_thickness = 0.004
+    wing.structural.rear_spar.web_thickness  = 0.004
 
     # front spar hole: D/h = 0.6 and D/b = 0.6, inside Kuhn's tested range
     wing.structural.spar_cutouts = [Data(spar='front', percent_span_location=0.5, diameter=DIAMETER, bay_length=BAY_LENGTH)]
@@ -100,7 +100,7 @@ def check_toggle_off_is_unchanged():
 def check_flexibility_is_mesh_independent():
     wing  = build_wing()
     D, yc = DIAMETER, 5.0
-    t     = wing.structural.front_spar.t_web
+    t     = wing.structural.front_spar.web_thickness
 
     # independent reference: integrate 1/Ixx(y) across the hole, where the web loses a centred cut of height c(y).
     # The section is symmetric, so the cut is centred on its centroid

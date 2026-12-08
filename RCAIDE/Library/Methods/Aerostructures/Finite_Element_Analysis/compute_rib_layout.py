@@ -26,7 +26,7 @@ def compute_rib_layout(wing, node_data):
         None
 
     Args:
-        wing      : wing, with structural.rib_spacing, the largest rib pitch allowed [m]
+        wing      : wing, with structural.rib.spacing, the largest rib pitch allowed [m]
         node_data : discretization of the wing (see discretize_wing)
 
     Returns:
@@ -35,10 +35,10 @@ def compute_rib_layout(wing, node_data):
           pitch          : distance between two ribs [m]
           number_of_ribs : number of ribs on one side of the wing
     """
-    if not wing.structural.rib_spacing > 0:
-        raise ValueError(f"wing '{wing.tag}' needs a rib spacing above zero, not {wing.structural.rib_spacing}")
+    if not wing.structural.rib.spacing > 0:
+        raise ValueError(f"wing '{wing.tag}' needs a rib spacing above zero, not {wing.structural.rib.spacing}")
     length = float(np.sum(node_data.Le))
-    bays   = max(int(np.ceil(length / wing.structural.rib_spacing - 1e-9)), 1)
+    bays   = max(int(np.ceil(length / wing.structural.rib.spacing - 1e-9)), 1)
 
     layout                = Data()
     layout.positions      = np.linspace(0.0, length, bays + 1)
@@ -76,4 +76,4 @@ def compute_rib_masses(wing, node_data):
     x        = x * np.cos(node_data.sweep_mid_elems[element])[:, None]
     height   = z_upper - z_lower
     area     = np.sum(0.5 * (height[:, 1:] + height[:, :-1]) * np.diff(x, axis=1), axis=1)
-    return layout, wing.structural.material.density * area * wing.structural.rib_thickness
+    return layout, wing.structural.material.density * area * wing.structural.rib.thickness

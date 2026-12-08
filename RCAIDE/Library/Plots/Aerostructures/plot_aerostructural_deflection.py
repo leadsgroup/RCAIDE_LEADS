@@ -162,13 +162,13 @@ def build_components(structural_results,wing,cpt, scale=1.0, undeformed=False):
         return make_strip(pts_L, pts_R)  
     
 
-    f_type, f_w = wing.structural.front_spar.type, wing.structural.front_spar.w_cap 
+    f_type, f_w = wing.structural.front_spar.type, wing.structural.front_spar.cap_width 
     if f_type == 'I_Beam':
         caps_list.extend([make_cap_strip(corners[0], f_w, 'center'), make_cap_strip(corners[3], f_w, 'center')])
     elif f_type == 'C_Channel':
         caps_list.extend([make_cap_strip(corners[0], f_w, 'inward_front'), make_cap_strip(corners[3], f_w, 'inward_front')])
 
-    r_type, r_w = wing.structural.rear_spar.type ,wing.structural.rear_spar.w_cap
+    r_type, r_w = wing.structural.rear_spar.type ,wing.structural.rear_spar.cap_width
     if r_type == 'I_Beam':
         caps_list.extend([make_cap_strip(corners[1], r_w, 'center'), make_cap_strip(corners[2], r_w, 'center')])
     elif r_type == 'C_Channel':

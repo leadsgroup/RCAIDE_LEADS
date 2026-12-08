@@ -70,8 +70,8 @@ def discretize_wing(wing, num_elements):
     first_inboard_seg  = wing.segments[seg_list[0]]
     next_seg           = wing.segments[seg_list[1]]
     dih_0              = first_inboard_seg.dihedral_outboard or 0.0
-    mid_spar_0         = (first_inboard_seg.structural.front_spar_percent_chord + first_inboard_seg.structural.rear_spar_percent_chord) / 2
-    mid_spar_1         = (next_seg.structural.front_spar_percent_chord          + next_seg.structural.rear_spar_percent_chord)          / 2
+    mid_spar_0         = (first_inboard_seg.structural.front_spar.percent_chord_location + first_inboard_seg.structural.rear_spar.percent_chord_location) / 2
+    mid_spar_1         = (next_seg.structural.front_spar.percent_chord_location          + next_seg.structural.rear_spar.percent_chord_location)          / 2
     inboard_x_ea       = first_inboard_seg.origin[0][0] + mid_spar_0 * first_inboard_seg.root_chord_percent * wing.chords.root
     inboard_y_ea       = first_inboard_seg.origin[0][1]
     outboard_x_ea      = next_seg.origin[0][0]          + mid_spar_1 * next_seg.root_chord_percent          * wing.chords.root
@@ -98,12 +98,12 @@ def discretize_wing(wing, num_elements):
         n_nodes = n_elem + 1
         
         # Interpolate the spars
-        front_spar_pts = np.linspace(inboard_seg.structural.front_spar_percent_chord, outboard_seg.structural.front_spar_percent_chord, n_nodes)
-        rear_spar_pts  = np.linspace(inboard_seg.structural.rear_spar_percent_chord, outboard_seg.structural.rear_spar_percent_chord, n_nodes)
+        front_spar_pts = np.linspace(inboard_seg.structural.front_spar.percent_chord_location, outboard_seg.structural.front_spar.percent_chord_location, n_nodes)
+        rear_spar_pts  = np.linspace(inboard_seg.structural.rear_spar.percent_chord_location, outboard_seg.structural.rear_spar.percent_chord_location, n_nodes)
         
         # Calculate Sweep of the Elastic Axis (mid-spar) using physical distances
-        mid_spar_in   = (inboard_seg.structural.front_spar_percent_chord  + inboard_seg.structural.rear_spar_percent_chord)  / 2
-        mid_spar_out  = (outboard_seg.structural.front_spar_percent_chord + outboard_seg.structural.rear_spar_percent_chord) / 2
+        mid_spar_in   = (inboard_seg.structural.front_spar.percent_chord_location  + inboard_seg.structural.rear_spar.percent_chord_location)  / 2
+        mid_spar_out  = (outboard_seg.structural.front_spar.percent_chord_location + outboard_seg.structural.rear_spar.percent_chord_location) / 2
         inboard_x_ea  = inboard_seg.origin[0][0]  + mid_spar_in  * inboard_seg.root_chord_percent  * wing.chords.root
         inboard_y_ea  = inboard_seg.origin[0][1]
         outboard_x_ea = outboard_seg.origin[0][0] + mid_spar_out * outboard_seg.root_chord_percent * wing.chords.root

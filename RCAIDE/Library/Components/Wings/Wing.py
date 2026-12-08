@@ -134,18 +134,15 @@ class Wing(Component):
     structural : Data
         Wingbox layout and gauges used by the aerostructures analysis
 
-        - front_spar_percent_chord, rear_spar_percent_chord : float
-            Chordwise spar positions
         - material : Material
             Wingbox material, defaults to 7075 aluminum
-        - top_skin_thickness, bottom_skin_thickness : float
-            Skin thicknesses [m]
-        - stringer_smeared_thickness : float
-            Stringer area smeared over the skin [m]
-        - rib_spacing : float
-            Distance between two ribs [m]
-        - rib_thickness : float
-            Rib thickness [m]
+        - front_spar, rear_spar : Data
+            type ('Rectangular' or 'I_Beam'), percent_chord_location (chordwise position as a fraction of chord),
+            web_thickness, cap_width and cap_thickness [m]
+        - top_skin, bottom_skin : Data
+            thickness of the skin and stringer_smeared_thickness, the stringer area smeared over it [m]
+        - rib : Data
+            spacing, the largest distance between two ribs, and thickness [m]
         - spar_cutouts : list
             Circular spar web holes, each Data(spar, percent_span_location, diameter, bay_length),
             used only when the aerostructures setting spar_cutouts is True
@@ -233,28 +230,30 @@ class Wing(Component):
         self.segments                               = Container()
         self.control_surfaces                       = Container()
    
-        self.structural                             = Data()  
-        self.structural.rib                         = False
-        self.structural.front_spar_percent_chord    = 0.1
-        self.structural.rear_spar_percent_chord     = 0.6
-        self.structural.material                    = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
-        self.structural.front_spar                  = Data() 
-        self.structural.front_spar.type             = 'Rectangular'
-        self.structural.front_spar.t_web            = 0.0065
-        self.structural.front_spar.w_cap            = 0.0
-        self.structural.front_spar.t_cap            = 0.0
-        self.structural.rear_spar                   = Data() 
-        self.structural.rear_spar.type              = 'Rectangular'
-        self.structural.rear_spar.t_web             = 0.0065
-        self.structural.rear_spar.w_cap             = 0.0           
-        self.structural.rear_spar.t_cap             = 0.0     
-        self.structural.stringer_percent_chords     = []       
-        self.structural.top_skin_thickness          = 0.0065
-        self.structural.bottom_skin_thickness       = 0.0065
-        self.structural.stringer_smeared_thickness  = 0.00376
-        self.structural.rib_spacing                 = 0.6
-        self.structural.rib_thickness               = 0.004
-        self.structural.spar_cutouts                = []
+        self.structural                                     = Data()
+        self.structural.material                            = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.front_spar                          = Data()
+        self.structural.front_spar.type                     = 'Rectangular'
+        self.structural.front_spar.percent_chord_location   = 0.1
+        self.structural.front_spar.web_thickness            = 0.0065
+        self.structural.front_spar.cap_width                = 0.0
+        self.structural.front_spar.cap_thickness            = 0.0
+        self.structural.rear_spar                           = Data()
+        self.structural.rear_spar.type                      = 'Rectangular'
+        self.structural.rear_spar.percent_chord_location    = 0.6
+        self.structural.rear_spar.web_thickness             = 0.0065
+        self.structural.rear_spar.cap_width                 = 0.0
+        self.structural.rear_spar.cap_thickness             = 0.0
+        self.structural.top_skin                            = Data()
+        self.structural.top_skin.thickness                  = 0.0065
+        self.structural.top_skin.stringer_smeared_thickness = 0.00376
+        self.structural.bottom_skin                         = Data()
+        self.structural.bottom_skin.thickness               = 0.0065
+        self.structural.bottom_skin.stringer_smeared_thickness = 0.00376
+        self.structural.rib                                 = Data()
+        self.structural.rib.spacing                         = 0.6
+        self.structural.rib.thickness                       = 0.004
+        self.structural.spar_cutouts                        = []
         self.structural.construction                 = Data()
         self.structural.construction.torsion_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
         self.structural.construction.shear_carrier   = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()

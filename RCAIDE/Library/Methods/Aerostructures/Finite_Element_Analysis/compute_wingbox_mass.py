@@ -29,7 +29,7 @@ def compute_wingbox_mass(wing, node_data, beam):
         None
 
     Args:
-        wing      : wing, with structural.material, structural.rib_thickness and structural.rib_spacing
+        wing      : wing, with structural.material, structural.rib.thickness and structural.rib.spacing
         node_data : discretization of the wing (see discretize_wing)
         beam      : beam model of the wing (see assemble_beam)
 

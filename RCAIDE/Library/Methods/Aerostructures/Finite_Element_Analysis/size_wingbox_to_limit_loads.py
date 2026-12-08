@@ -239,12 +239,12 @@ def set_station_gauges(wing, base, upper_cover_factor, lower_cover_factor, web_f
     """Sets the thicknesses of each segment station of the wing: the upper cover, the lower cover and the webs to
     their factor times the base thicknesses."""
     for k, segment in enumerate(wing.segments):
-        segment.structural.top_skin_thickness                = upper_cover_factor[k] * base.top_skin[k]
-        segment.structural.top_stringer_smeared_thickness    = upper_cover_factor[k] * base.top_stringer[k]
-        segment.structural.bottom_skin_thickness             = lower_cover_factor[k] * base.bottom_skin[k]
-        segment.structural.bottom_stringer_smeared_thickness = lower_cover_factor[k] * base.bottom_stringer[k]
-        segment.structural.front_spar_web_thickness          = web_factor[k] * base.front_web[k]
-        segment.structural.rear_spar_web_thickness           = web_factor[k] * base.rear_web[k]
+        segment.structural.top_skin.thickness                = upper_cover_factor[k] * base.top_skin[k]
+        segment.structural.top_skin.stringer_smeared_thickness    = upper_cover_factor[k] * base.top_stringer[k]
+        segment.structural.bottom_skin.thickness             = lower_cover_factor[k] * base.bottom_skin[k]
+        segment.structural.bottom_skin.stringer_smeared_thickness = lower_cover_factor[k] * base.bottom_stringer[k]
+        segment.structural.front_spar.web_thickness          = web_factor[k] * base.front_web[k]
+        segment.structural.rear_spar.web_thickness           = web_factor[k] * base.rear_web[k]
     return
 
 
