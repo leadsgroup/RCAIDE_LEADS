@@ -86,8 +86,6 @@ class Liquid_Natural_Gas(Propellant):
                 Particulate matter (1166)
             - Contrails : float
                 Contrail formation factor in kg CO2e/km (11)
-    materials_properties : dict
-        Interpolated thermophysical property data loaded from ``LNG_properties.res``
 
     Notes
     -----
@@ -173,8 +171,6 @@ class Liquid_Natural_Gas(Propellant):
         self.global_warming_potential_100.NOx       = 52    # [CO2e/kg]    nitrogen oxides
         self.global_warming_potential_100.Soot      = 1166  # [CO2e/kg]    soot / black carbon
         self.global_warming_potential_100.Contrails = 11    # [CO2e/km]    contrail radiative forcing
-
-        self.materials_properties = self.cryogen_properties()
 
     def cryogen_properties(self, T, prop_name, phase='liquid'):
         """
