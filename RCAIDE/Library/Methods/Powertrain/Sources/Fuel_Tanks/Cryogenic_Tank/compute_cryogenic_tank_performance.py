@@ -332,6 +332,12 @@ def solve_cryogenic_tank(tank, network, t, chemical_power_pts, T_env_pts, nu_air
     return solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts_eff, 1.0 * volume_capped, energy_balance_error)
 
 
+def solved_by_heater(tank, network):
+    """True when an active heater on the network supplies the tank: the heater solves it in the converter loop."""
+    return network is not None and any(isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) and converter.active
+                                       and converter.assigned_tank == tank.tag for converter in getattr(network, 'converters', []))
+
+
 def tank_heater_power_cap(tank, network):
     """Heater cap: Heater.design_power when set, else sized to the takeoff pressurant demand, else a multiple of the
     design heat leak."""

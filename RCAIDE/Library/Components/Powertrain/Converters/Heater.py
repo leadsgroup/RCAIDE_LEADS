@@ -42,3 +42,8 @@ class Heater(Converter):
 
         inputs, outputs, stored_results_flag, stored_converter_tag =  compute_heater_performance(self,state,network)
         return inputs, outputs, stored_results_flag, stored_converter_tag
+
+    def reuse_stored_data(self, state, network, stored_converter_tag):
+        # each heater solves its own tank, so it never takes another heater's results
+        inputs, outputs, _, _ = compute_heater_performance(self, state, network)
+        return inputs, outputs

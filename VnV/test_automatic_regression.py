@@ -157,6 +157,7 @@ modules = [
     'Verification/powertrain/test_cryogenic_tank_jax.py',
     'Verification/powertrain/test_cryogenic_tank_rates_jax.py',
     'Verification/powertrain/test_cryogenic_tank_march.py',
+    'Verification/powertrain/test_cryogenic_tank_heater_solve.py',
     'Verification/powertrain/test_wake_model.py',
     'Validation/converters/test_dc_motor_validation.py',
     'Validation/converters/test_pmsm_motor_validation.py',
