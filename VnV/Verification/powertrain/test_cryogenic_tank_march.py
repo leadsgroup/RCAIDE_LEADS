@@ -9,7 +9,7 @@ import warnings
 import numpy as np
 
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.march_cryogenic_tank import march_cryogenic_tank, local_error_factor, bdf2_coefficients
-from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_performance import solve_cryogenic_tank
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_performance import solve_cryogenic_tank, tank_heater_power_cap
 
 from test_cryogenic_tank_rates_kernel import build_tank_case, regime_state
 
@@ -95,8 +95,8 @@ def check_global_error():
 def check_against_lsoda(regime, refuel):
     # the march at tolerance 1e-5 against LSODA at rtol 1e-11, error relative to each state's change over the segment
     tank, drivers = tank_case(regime, refuel)
-    reference = solve_cryogenic_tank(tank, None, *drivers, rtol=1e-11, atol=1e-13)
-    march     = solve_cryogenic_tank(tank, None, *drivers, method='BDF2', tolerance=1e-5)
+    reference = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *drivers, rtol=1e-11, atol=1e-13)
+    march     = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *drivers, method='BDF2', tolerance=1e-5)
     worst     = 0.
     for field in STATES:
         change = max(np.ptp(reference[field]), 1e-12)
@@ -118,8 +118,8 @@ def check_running_dry():
     # unusable liquid, which the march (default tolerance) must reach without passing it
     tank, drivers = tank_case('nominal', False)
     drivers       = (drivers[0], np.full_like(drivers[0], 2.0e7)) + drivers[2:]
-    reference     = solve_cryogenic_tank(tank, None, *drivers, rtol=1e-11, atol=1e-13)
-    march         = solve_cryogenic_tank(tank, None, *drivers, method='BDF2')
+    reference     = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *drivers, rtol=1e-11, atol=1e-13)
+    march         = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *drivers, method='BDF2')
     error         = np.max(np.abs(march['fuel_mass'] - reference['fuel_mass'])) / np.ptp(reference['fuel_mass'])
     lowest        = np.min(march['fuel_mass'])
     print(f'  running dry: liquid mass against LSODA {error:.1e} of the change, lowest {lowest:.4f} kg (LSODA {np.min(reference["fuel_mass"]):.4f} kg)')
@@ -131,7 +131,7 @@ def check_running_dry():
 def check_stored_values():
     # states at the last control point, nominal regime, default tolerance
     tank, drivers = tank_case('nominal', False)
-    march    = solve_cryogenic_tank(tank, None, *drivers, method='BDF2')
+    march    = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *drivers, method='BDF2')
     computed = [float(march[field][-1]) for field in STATES]
     print(f'  states at the last control point: {computed}')
     for value, stored in zip(computed, STORED_STATES):
@@ -146,10 +146,10 @@ def check_numpy_against_jax(regime, refuel, power=None):
     if power is not None:
         drivers = (drivers[0], np.full_like(drivers[0], power)) + drivers[2:]
     fields   = STATES + ('pressure', 'heater_power', 'refuel_mass_flow_rate', 'boil_off_flow_rate')
-    expected = solve_cryogenic_tank(tank, None, *drivers, method='BDF2')
+    expected = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *drivers, method='BDF2')
     arrays   = [jnp.asarray(driver) for driver in drivers]
-    computed = solve_cryogenic_tank(tank, None, *arrays, method='BDF2')
-    compiled = jax.jit(lambda *values: solve_cryogenic_tank(tank, None, *values, method='BDF2'))(*arrays)
+    computed = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *arrays, method='BDF2')
+    compiled = jax.jit(lambda *values: solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), *values, method='BDF2'))(*arrays)
     worst    = 0.
     for field in fields:
         scale = np.max(np.abs(expected[field])) + 1e-12
@@ -167,11 +167,11 @@ def check_derivatives_against_finite_differences():
     from RCAIDE.Framework.Core import array_namespace
     from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
     tank, drivers = tank_case('nominal', False)
-    t, rest, tail = drivers[0], drivers[3:9], drivers[10:]
+    t, rest = drivers[0], drivers[3:9]
 
     def march(m_g, m_l, T_g, T_l, chemical_power, T_env):
         xp     = array_namespace(m_g, chemical_power)
-        solved = solve_cryogenic_tank(tank, None, t, chemical_power, T_env, *rest, xp.stack([m_g, m_l, T_g, T_l]), *tail, method='BDF2')
+        solved = solve_cryogenic_tank(tank, tank_heater_power_cap(tank, None), t, chemical_power, T_env, *rest, xp.stack([m_g, m_l, T_g, T_l]), method='BDF2')
         return xp.concatenate([solved[field] for field in STATES + ('pressure',)])
 
     # the liquid property tables are linear between nodes 1 K apart, so their derivative jumps at a node: the case's
@@ -193,7 +193,6 @@ def tank_case(regime, refuel):
     tank, R, bounds, tables, t, inputs, y0 = build_tank_case()
     y0        = regime_state(tank, bounds, y0, regime)
     n         = t.size
-    integrate = np.tril(np.ones((n, n))) * np.gradient(t)[None, :]
     power     = np.array(inputs[0])
     fill      = np.array(inputs[5])
     target    = np.full(n, np.nan)
@@ -204,7 +203,7 @@ def tank_case(regime, refuel):
         y0        = y0.copy()
         y0[1]     = 0.5 * y0[1]
     drivers = (t, power, np.array(inputs[1]), np.array(inputs[2]), np.array(inputs[3]), np.array(inputs[4]), fill,
-               np.array(inputs[6]), target, y0, integrate)
+               np.array(inputs[6]), target, y0)
     return tank, drivers
 
 
