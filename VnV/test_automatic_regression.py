@@ -123,6 +123,7 @@ modules = [
     'Verification/solver_numerics/test_compiled_jacobian_fallback.py',
     'Verification/derivatives/test_derivative_check.py',
     'Verification/derivatives/test_compiled_signature.py',
+    'Verification/derivatives/test_compiled_program_sharing.py',
     'Verification/derivatives/test_core_functions_jax.py',
     'Verification/derivatives/test_mission_framework_jax.py',
     'Verification/derivatives/test_mission_derivative_jax.py',

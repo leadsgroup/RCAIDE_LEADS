@@ -28,7 +28,10 @@ def compile_segment(segment, setup=False):
     The residual of the segment's iterate steps is compiled with jax.jit as a function of the unknowns and of every
     float the steps read from the analyses (vehicle, surrogate tables, engine design), the state and the initials.
     Segments with the same signature (see segment_inputs) share one compiled function, so a new design with the same
-    structure does not compile again.
+    structure does not compile again. A segment with a new signature whose trace, with its derivative, is the program
+    of a segment compiled before (same operations, constants, inputs, state outputs and Python callbacks) shares that
+    segment's compiled functions: signatures also differ in what the traced steps never read, such as settings only
+    the initialize steps use and the unknowns of the segment before.
 
     With setup, the segment's initialize steps run before its iterate steps, so the state arrays are also a function of
     the end state of the segment before it (the inputs at initials paths): the link between two segments.
@@ -47,7 +50,9 @@ def compile_segment(segment, setup=False):
     if setup:
         signature += tuple(('setup step', describe(step)) for step in iterate_steps(segment.process.initialize))
     if signature not in COMPILED_SEGMENTS:
-        COMPILED_SEGMENTS[signature] = Compiled_Segment(segment, references, setup)
+        candidate = Compiled_Segment(segment, references, setup)
+        compiled  = {id(earlier): earlier for earlier in COMPILED_SEGMENTS.values()}.values()
+        COMPILED_SEGMENTS[signature] = next((earlier for earlier in compiled if earlier.same_program(candidate)), candidate)
     compiled = COMPILED_SEGMENTS[signature]
     compiled.segment = segment
     by_path  = {path: (container, key, kind, path) for container, key, kind, path in references}
@@ -101,8 +106,10 @@ class Compiled_Segment:
         x      = unknowns_vector(segment.state.unknowns)
         paths  = [path for container, key, kind, path in references]
         values = [jnp.asarray(read_input(reference), dtype=float) for reference in references]
+        located = []
         def traced_outputs(x, values):
             residual, state_paths, arrays = evaluate_segment(segment, x, paths, values, setup)
+            located[:] = state_paths
             return (residual, [jnp.asarray(array, dtype=float) for array in arrays]) if setup else residual
         traced = jax.make_jaxpr(traced_outputs)(jnp.asarray(x), values)
         read   = set()
@@ -112,6 +119,16 @@ class Compiled_Segment:
         used   = [i for i, variable in enumerate(traced.jaxpr.invars[1:]) if variable in read]
 
         self.paths = [paths[i] for i in used]
+
+        # what another segment must match to share this program (same_program): first its inputs, their shapes and the
+        # state outputs, then, traced only when those match, the program with its derivative
+        used_values = [values[i] for i in used]
+        self.program_key = (tuple((path, np.shape(value)) for path, value in zip(self.paths, used_values)), tuple(located), setup)
+        def program_outputs(x, used_values):
+            residual, state_paths, arrays = evaluate_segment(segment, x, self.paths, used_values, setup)
+            return residual, [jnp.asarray(array, dtype=float) for array in arrays]
+        self.program_trace = (program_outputs, jnp.asarray(x), used_values)
+        self.parts         = None
 
         def residual(x, inputs):
             self.traces += 1
@@ -183,6 +200,100 @@ class Compiled_Segment:
             self.reached[input_paths] = [path for path, variable in zip(self.state_paths, traced.jaxpr.outvars)
                                          if type(variable).__name__ != 'Literal' and variable in dependent]
         return self.reached[input_paths]
+
+    def same_program(self, other):
+        """True when other traced to this program: the same inputs and state outputs, and the same program with its
+        derivative (traced_parts, traced once per compiled segment and only when the inputs and outputs match)."""
+        if self.program_key != other.program_key:
+            return False
+        for compiled in (self, other):
+            if compiled.parts is None:
+                compiled.parts = traced_parts(*compiled.program_trace)
+        return same_parts(self.parts, other.parts)
+
+
+def traced_parts(function, *arguments):
+    """
+    What decides the compiled program of function at arguments: traced with its derivative (jvp), so that custom
+    derivative rules are part of it. Outputs (text, constants, functions): the operations as text, the constants of the
+    program and of every program nested in it, and the Python functions it calls back to, which the text does not
+    identify.
+    """
+    import jax
+    import jax.numpy as jnp
+    def linearized(*arguments):
+        return jax.jvp(function, arguments, jax.tree_util.tree_map(jnp.ones_like, arguments))
+    traced    = jax.make_jaxpr(linearized)(*arguments)
+    constants = [np.asarray(constant) for constant in traced.consts]
+    functions = []
+    nested_parts(traced.jaxpr, constants, functions)
+    return str(traced.jaxpr), constants, functions
+
+
+def same_parts(parts, other):
+    """True when two traced_parts give the same program: equal text, equal constants and the same functions."""
+    text, constants, functions                   = parts
+    other_text, other_constants, other_functions = other
+    return (text == other_text and len(functions) == len(other_functions) and same_value(constants, other_constants)
+            and all(same_value(a, b) for a, b in zip(functions, other_functions)))
+
+
+def nested_parts(jaxpr, constants, functions):
+    """Appends the constants of every program nested in jaxpr (control flow, custom rules) to constants, and every
+    Python function an operation keeps as a parameter (host callbacks) to functions."""
+    from jax.extend.core import ClosedJaxpr, Jaxpr
+    def visit(value):
+        if isinstance(value, ClosedJaxpr):
+            constants.extend(np.asarray(constant) for constant in value.consts)
+            nested_parts(value.jaxpr, constants, functions)
+        elif isinstance(value, Jaxpr):
+            nested_parts(value, constants, functions)
+        elif isinstance(value, (tuple, list)):
+            for item in value:
+                visit(item)
+        elif callable(value) and not isinstance(value, type):
+            functions.append(value)
+    for equation in jaxpr.eqns:
+        for value in equation.params.values():
+            visit(value)
+    return
+
+
+def same_value(a, b, depth=0):
+    """
+    True when a and b behave alike as captured by a traced program: numbers, strings and arrays equal in value,
+    sequences and plain dicts item by item, functions with the same code and the same captured values, and any other
+    object only when it is the same object (a component, a segment, a Data).
+    """
+    import types, functools, dataclasses
+    import jax
+    if a is b:
+        return True
+    if type(a) is not type(b) or depth > 10:
+        return False
+    if isinstance(a, (bool, int, float, complex, str, bytes)):
+        return a == b or (a != a and b != b)
+    if isinstance(a, (np.ndarray, jax.Array)):
+        a, b = np.asarray(a), np.asarray(b)
+        return a.dtype == b.dtype and a.shape == b.shape and np.array_equal(a, b, equal_nan=a.dtype.kind in 'fc')
+    if isinstance(a, (tuple, list)):
+        return len(a) == len(b) and all(same_value(x, y, depth + 1) for x, y in zip(a, b))
+    if type(a) is dict:
+        return a.keys() == b.keys() and all(same_value(a[key], b[key], depth + 1) for key in a)
+    if isinstance(a, jax.tree_util.PyTreeDef):
+        return a == b
+    if isinstance(a, functools.partial):
+        return same_value((a.func, a.args, tuple(sorted(a.keywords.items()))), (b.func, b.args, tuple(sorted(b.keywords.items()))), depth + 1)
+    if isinstance(a, types.MethodType):
+        return a.__self__ is b.__self__ and same_value(a.__func__, b.__func__, depth + 1)
+    if isinstance(a, types.FunctionType):
+        cells_a = tuple(cell.cell_contents for cell in a.__closure__ or ())
+        cells_b = tuple(cell.cell_contents for cell in b.__closure__ or ())
+        return (a.__code__ is b.__code__ and same_value(a.__defaults__, b.__defaults__, depth + 1)
+                and same_value(a.__kwdefaults__, b.__kwdefaults__, depth + 1) and same_value(cells_a, cells_b, depth + 1))
+    if dataclasses.is_dataclass(a):
+        return all(same_value(getattr(a, field.name), getattr(b, field.name), depth + 1) for field in dataclasses.fields(a))
+    return False
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  The residual as a function of the unknowns and the inputs
