@@ -175,6 +175,11 @@ def free_wake(rotor, wake_inputs, conditions):
             # Verified bit-identical against the original per-(i,cp,j)-task dispatch on a real
             # pipeline run (Vertical_Climb, LL-coupled), max_abs_diff=0.0.
             M  = _B[i]*_Nwake1[i]
+            # _Gamma_rc_sign_cache[(s,cp)] depends only on (s,cp), not j -- cp is fixed for this
+            # whole task (now that the j-loop lives inside one (i,cp) task, see this function's
+            # own docstring above), so hoisting the per-s lookup out of the j-loop turns G[i].J
+            # redundant dict lookups per s into exactly one. Same cached tuples, same values.
+            _cache_for_cp = [_Gamma_rc_sign_cache[(s, cp)] for s in range(n_rot)]
             for j in range(G[i].J):
                 # P is the same field-point set for every rotor s and for both the wake and blade
                 # contribution below -- split to contiguous SoA components once per task instead of
@@ -240,8 +245,10 @@ def free_wake(rotor, wake_inputs, conditions):
                     Dz = np.empty(Mc_s); Dz[:Mw_s] = r_w_end[:, 2];   Dz[Mw_s:] = B_blade[:, 2]
                     # Gamma_c/rc_c/CW depend only on (s,cp), not j -- precomputed once above
                     # instead of re-concatenated on every (i,cp,j) task (see
-                    # _Gamma_rc_sign_cache's comment).
-                    Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _Gamma_rc_sign_cache[(s, cp)]
+                    # _Gamma_rc_sign_cache's comment), and fetched from _cache_for_cp (hoisted
+                    # out of this j-loop, see this function's top) instead of re-keying the
+                    # dict on every j.
+                    Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _cache_for_cp[s]
                     # Cx/Cy/Cz/Dx/Dy/Dz are np.concatenate(...) results -- already freshly
                     # allocated and C-contiguous by construction, so the ascontiguousarray()
                     # this used to wrap them in was a pure no-op paying for a redundant check
