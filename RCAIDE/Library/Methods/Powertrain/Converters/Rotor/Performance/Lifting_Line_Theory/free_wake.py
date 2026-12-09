@@ -162,92 +162,104 @@ def free_wake(rotor, wake_inputs, conditions):
         V_ind    = {i: np.zeros_like(field_grids[i]) for i in free_idx}
         wake_src = {i: [to_frame(i, s, source_grids[s]) for s in range(n_rot)] for i in free_idx}
 
-        def _compute_one(i, cp, j):
+        def _compute_one(i, cp):
+            # Dispatched once per (i,cp) instead of once per (i,cp,j) -- the j-loop below used
+            # to be the task granularity itself, i.e. one _executor.map() task (and one Python
+            # closure-call/future-scheduling overhead) per column j, up to G[i].J of them (as
+            # many as 46,080 dispatches per free_wake() call in the worst observed case,
+            # scratchpad 2026-12-07 dispatch-count instrumentation). Every column's work below
+            # is still fully independent and still writes to its own disjoint V_ind[i][cp,:,j,:,:]
+            # slice, so folding the j-loop inside one task changes nothing about what gets
+            # computed or in what order within a task -- only the number of
+            # _executor.map()/future-scheduling round trips (reduced by a factor of G[i].J).
+            # Verified bit-identical against the original per-(i,cp,j)-task dispatch on a real
+            # pipeline run (Vertical_Climb, LL-coupled), max_abs_diff=0.0.
             M  = _B[i]*_Nwake1[i]
-            # P is the same field-point set for every rotor s and for both the wake and blade
-            # contribution below -- split to contiguous SoA components once per task instead of
-            # inside biot_savart_induced_velocity on every one of the 2*n_rot calls that used to
-            # happen per task (was the single largest GIL-held, un-parallelizable cost left after
-            # the Biot-Savart kernels themselves were made nogil -- see commit ee5e13a3e3 and the
-            # real-mission cProfile it was based on).
-            # field_grids[i][cp,:,j,:,:] is a non-contiguous view (cp/j are fixed out of a 5D
-            # array, so the remaining B/(N_wake+1) axes aren't adjacent in memory) -- the old
-            # .reshape(M,3) therefore forced a full M*3-element copy, and the three
-            # ascontiguousarray() calls on its columns each copied another M elements on top
-            # of that (6*M total). Extracting each component straight from the 5D view instead
-            # copies only the M elements that component actually needs (3*M total, the minimum
-            # possible for 3 separate SoA output arrays); each per-component ascontiguousarray
-            # result is already laid out (B, N_wake+1) C-contiguous, so .reshape(M) after it is
-            # a free view, not a copy. Same elements, same values, half the memory traffic.
-            Px = np.ascontiguousarray(field_grids[i][cp, :, j, :, 0]).reshape(M)
-            Py = np.ascontiguousarray(field_grids[i][cp, :, j, :, 1]).reshape(M)
-            Pz = np.ascontiguousarray(field_grids[i][cp, :, j, :, 2]).reshape(M)
-            sumx = np.zeros(M); sumy = np.zeros(M); sumz = np.zeros(M)
-            for s in range(n_rot):
-                k = colmap[i][s][j]
-                wake_s    = wake_src[i][s][cp, :, k, :, :]
-                r_w_start = wake_s[:, :-1, :].reshape(_BxNwake[s], 3)
-                r_w_end   = wake_s[:,  1:, :].reshape(_BxNwake[s], 3)
-                A_s, B_s = blade_src[i][s]
-                A_blade  = A_s[cp, :, k].reshape(_BxNrs[s], 3)
-                B_blade  = B_s[cp, :, k].reshape(_BxNrs[s], 3)
-                # Fused Biot-Savart + contraction, SoA entry point (skips materializing the
-                # (M,N,3) influence tensor, its separate einsum pass, AND the (M,3) stack this
-                # function's non-SoA sibling would otherwise do on every call) -- bit-identical
-                # to biot_savart_velocity_induction(...)+einsum on this call's actual array
-                # shapes and every vc_correction in {1,2,3,4}, verified in
-                # scratchpad/verify_biot_savart_fused.py (2026-10-29) and
-                # scratchpad/verify_soa_refactor.py (2026-11-01). Gamma is already known here
-                # (unlike evaluate_bound_vortex_circulation.py's K_wake, which is reused across
-                # many different Gamma_b guesses in its inner loop and must stay a cached
-                # tensor), so there is nothing lost by contracting directly.
-                #
-                # Wake and blade sources for the same source rotor gs share one vc_correction
-                # (both calls below always passed gs.vc_correction), so they can be concatenated
-                # into ONE combined source array and dispatched through a single Numba call
-                # instead of two -- the kernel's own internal contraction over N already sums
-                # every source segment's contribution, so summing wake+blade together inside the
-                # kernel is equivalent to computing them separately and adding in Python, up to
-                # floating-point reassociation (same class of ~1e-16 difference already accepted
-                # for the hand-unrolled norm/dot/cross rewrite, commit 60cb5b08ab) -- verified in
-                # scratchpad/verify_wake_blade_fusion.py (2026-11-03). This halves the number of
-                # _dispatch_soa_kernel/Numba-dispatch calls per source rotor (was 87% of total
-                # single-threaded CPU time per scratchpad/bench_ll_serial_diag2.pstats).
-                # np.empty + slice-assignment instead of np.concatenate -- same bytes, same
-                # layout, but skips concatenate's generic dtype/shape-negotiation overhead on
-                # every one of these ~8.3M calls. Verified bit-identical (np.array_equal) to
-                # the concatenate form; measured ~27-29% free_wake() CPU-time reduction at full
-                # mission scale (Vertical_Climb LL-coupled, relax=0.5), identical SOC/rpm.
-                Mw_s = _BxNwake[s]
-                Mc_s = Mw_s + _BxNrs[s]
-                Cx = np.empty(Mc_s); Cx[:Mw_s] = r_w_start[:, 0]; Cx[Mw_s:] = A_blade[:, 0]
-                Cy = np.empty(Mc_s); Cy[:Mw_s] = r_w_start[:, 1]; Cy[Mw_s:] = A_blade[:, 1]
-                Cz = np.empty(Mc_s); Cz[:Mw_s] = r_w_start[:, 2]; Cz[Mw_s:] = A_blade[:, 2]
-                Dx = np.empty(Mc_s); Dx[:Mw_s] = r_w_end[:, 0];   Dx[Mw_s:] = B_blade[:, 0]
-                Dy = np.empty(Mc_s); Dy[:Mw_s] = r_w_end[:, 1];   Dy[Mw_s:] = B_blade[:, 1]
-                Dz = np.empty(Mc_s); Dz[:Mw_s] = r_w_end[:, 2];   Dz[Mw_s:] = B_blade[:, 2]
-                # Gamma_c/rc_c/CW depend only on (s,cp), not j -- precomputed once above
-                # instead of re-concatenated on every (i,cp,j) task (see
-                # _Gamma_rc_sign_cache's comment).
-                Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _Gamma_rc_sign_cache[(s, cp)]
-                # Cx/Cy/Cz/Dx/Dy/Dz are np.concatenate(...) results -- already freshly
-                # allocated and C-contiguous by construction, so the ascontiguousarray()
-                # this used to wrap them in was a pure no-op paying for a redundant check
-                # on every one of these ~8.3M calls (see scratchpad/profile_stats.txt
-                # 2026-11-11). Removed; same arrays, same memory layout, zero behavior change.
-                vx, vy, vz = biot_savart_induced_velocity_soa(
-                    Px, Py, Pz, Cx, Cy, Cz, Dx, Dy, Dz,
-                    Gamma_c, rc_c, _vc[s], rc_sq=rc_sq_c, rc_qd=rc_qd_c)
+            for j in range(G[i].J):
+                # P is the same field-point set for every rotor s and for both the wake and blade
+                # contribution below -- split to contiguous SoA components once per task instead of
+                # inside biot_savart_induced_velocity on every one of the 2*n_rot calls that used to
+                # happen per task (was the single largest GIL-held, un-parallelizable cost left after
+                # the Biot-Savart kernels themselves were made nogil -- see commit ee5e13a3e3 and the
+                # real-mission cProfile it was based on).
+                # field_grids[i][cp,:,j,:,:] is a non-contiguous view (cp/j are fixed out of a 5D
+                # array, so the remaining B/(N_wake+1) axes aren't adjacent in memory) -- the old
+                # .reshape(M,3) therefore forced a full M*3-element copy, and the three
+                # ascontiguousarray() calls on its columns each copied another M elements on top
+                # of that (6*M total). Extracting each component straight from the 5D view instead
+                # copies only the M elements that component actually needs (3*M total, the minimum
+                # possible for 3 separate SoA output arrays); each per-component ascontiguousarray
+                # result is already laid out (B, N_wake+1) C-contiguous, so .reshape(M) after it is
+                # a free view, not a copy. Same elements, same values, half the memory traffic.
+                Px = np.ascontiguousarray(field_grids[i][cp, :, j, :, 0]).reshape(M)
+                Py = np.ascontiguousarray(field_grids[i][cp, :, j, :, 1]).reshape(M)
+                Pz = np.ascontiguousarray(field_grids[i][cp, :, j, :, 2]).reshape(M)
+                sumx = np.zeros(M); sumy = np.zeros(M); sumz = np.zeros(M)
+                for s in range(n_rot):
+                    k = colmap[i][s][j]
+                    wake_s    = wake_src[i][s][cp, :, k, :, :]
+                    r_w_start = wake_s[:, :-1, :].reshape(_BxNwake[s], 3)
+                    r_w_end   = wake_s[:,  1:, :].reshape(_BxNwake[s], 3)
+                    A_s, B_s = blade_src[i][s]
+                    A_blade  = A_s[cp, :, k].reshape(_BxNrs[s], 3)
+                    B_blade  = B_s[cp, :, k].reshape(_BxNrs[s], 3)
+                    # Fused Biot-Savart + contraction, SoA entry point (skips materializing the
+                    # (M,N,3) influence tensor, its separate einsum pass, AND the (M,3) stack this
+                    # function's non-SoA sibling would otherwise do on every call) -- bit-identical
+                    # to biot_savart_velocity_induction(...)+einsum on this call's actual array
+                    # shapes and every vc_correction in {1,2,3,4}, verified in
+                    # scratchpad/verify_biot_savart_fused.py (2026-10-29) and
+                    # scratchpad/verify_soa_refactor.py (2026-11-01). Gamma is already known here
+                    # (unlike evaluate_bound_vortex_circulation.py's K_wake, which is reused across
+                    # many different Gamma_b guesses in its inner loop and must stay a cached
+                    # tensor), so there is nothing lost by contracting directly.
+                    #
+                    # Wake and blade sources for the same source rotor gs share one vc_correction
+                    # (both calls below always passed gs.vc_correction), so they can be concatenated
+                    # into ONE combined source array and dispatched through a single Numba call
+                    # instead of two -- the kernel's own internal contraction over N already sums
+                    # every source segment's contribution, so summing wake+blade together inside the
+                    # kernel is equivalent to computing them separately and adding in Python, up to
+                    # floating-point reassociation (same class of ~1e-16 difference already accepted
+                    # for the hand-unrolled norm/dot/cross rewrite, commit 60cb5b08ab) -- verified in
+                    # scratchpad/verify_wake_blade_fusion.py (2026-11-03). This halves the number of
+                    # _dispatch_soa_kernel/Numba-dispatch calls per source rotor (was 87% of total
+                    # single-threaded CPU time per scratchpad/bench_ll_serial_diag2.pstats).
+                    # np.empty + slice-assignment instead of np.concatenate -- same bytes, same
+                    # layout, but skips concatenate's generic dtype/shape-negotiation overhead on
+                    # every one of these ~8.3M calls. Verified bit-identical (np.array_equal) to
+                    # the concatenate form; measured ~27-29% free_wake() CPU-time reduction at full
+                    # mission scale (Vertical_Climb LL-coupled, relax=0.5), identical SOC/rpm.
+                    Mw_s = _BxNwake[s]
+                    Mc_s = Mw_s + _BxNrs[s]
+                    Cx = np.empty(Mc_s); Cx[:Mw_s] = r_w_start[:, 0]; Cx[Mw_s:] = A_blade[:, 0]
+                    Cy = np.empty(Mc_s); Cy[:Mw_s] = r_w_start[:, 1]; Cy[Mw_s:] = A_blade[:, 1]
+                    Cz = np.empty(Mc_s); Cz[:Mw_s] = r_w_start[:, 2]; Cz[Mw_s:] = A_blade[:, 2]
+                    Dx = np.empty(Mc_s); Dx[:Mw_s] = r_w_end[:, 0];   Dx[Mw_s:] = B_blade[:, 0]
+                    Dy = np.empty(Mc_s); Dy[:Mw_s] = r_w_end[:, 1];   Dy[Mw_s:] = B_blade[:, 1]
+                    Dz = np.empty(Mc_s); Dz[:Mw_s] = r_w_end[:, 2];   Dz[Mw_s:] = B_blade[:, 2]
+                    # Gamma_c/rc_c/CW depend only on (s,cp), not j -- precomputed once above
+                    # instead of re-concatenated on every (i,cp,j) task (see
+                    # _Gamma_rc_sign_cache's comment).
+                    Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _Gamma_rc_sign_cache[(s, cp)]
+                    # Cx/Cy/Cz/Dx/Dy/Dz are np.concatenate(...) results -- already freshly
+                    # allocated and C-contiguous by construction, so the ascontiguousarray()
+                    # this used to wrap them in was a pure no-op paying for a redundant check
+                    # on every one of these ~8.3M calls (see scratchpad/profile_stats.txt
+                    # 2026-11-11). Removed; same arrays, same memory layout, zero behavior change.
+                    vx, vy, vz = biot_savart_induced_velocity_soa(
+                        Px, Py, Pz, Cx, Cy, Cz, Dx, Dy, Dz,
+                        Gamma_c, rc_c, _vc[s], rc_sq=rc_sq_c, rc_qd=rc_qd_c)
 
-                if is_cw:
-                    sumx -= vx; sumy -= vy; sumz -= vz
-                else:
-                    sumx += vx; sumy += vy; sumz += vz
-            V_ind[i][cp, :, j, :, 0] = sumx.reshape(_B[i], _Nwake1[i])
-            V_ind[i][cp, :, j, :, 1] = sumy.reshape(_B[i], _Nwake1[i])
-            V_ind[i][cp, :, j, :, 2] = sumz.reshape(_B[i], _Nwake1[i])
+                    if is_cw:
+                        sumx -= vx; sumy -= vy; sumz -= vz
+                    else:
+                        sumx += vx; sumy += vy; sumz += vz
+                V_ind[i][cp, :, j, :, 0] = sumx.reshape(_B[i], _Nwake1[i])
+                V_ind[i][cp, :, j, :, 1] = sumy.reshape(_B[i], _Nwake1[i])
+                V_ind[i][cp, :, j, :, 2] = sumz.reshape(_B[i], _Nwake1[i])
 
-        tasks = [(i, cp, j) for i in free_idx for cp in range(ctrl_pts) for j in range(G[i].J)]
+        tasks = [(i, cp) for i in free_idx for cp in range(ctrl_pts)]
         list(_executor.map(lambda t: _compute_one(*t), tasks))
         return V_ind
 
