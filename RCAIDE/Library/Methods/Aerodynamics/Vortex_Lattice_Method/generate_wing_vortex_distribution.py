@@ -79,7 +79,8 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
         xz_sym_sign   = 1 if symmetry_mask[side_idx,1] == 0 else -1
         xy_sym_sign   = 1 if symmetry_mask[side_idx,2] == 0 else -1
 
-        # rows of the nodes (w), the control points (c) and the bound vortices (h) of each spanwise station
+        # rows of the nodes (w), the control points (c) and the bound vortices (h) at the two ends of each strip: a
+        # station gives one row to the strip inboard of it and one to the strip outboard of it
         x_w_rows, y_w_rows, z_w_rows = [], [], []
         x_c_rows, y_c_rows, z_c_rows = [], [], []
         x_h_rows, y_h_rows, z_h_rows = [], [], []
@@ -120,68 +121,76 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
             airfoil_x_pts_dim = station.airfoil_x*local_chord
             airfoil_z_pts_dim = station.airfoil_z*local_chord
 
-            # each control surface deflects the station by the part of the station's span that it covers
-            deflections = []
-            for moved in station.control_surfaces:
-                cs       = wing.control_surfaces[moved.tag]
-                coverage = span_coverage(cs.span_fraction_start, cs.span_fraction_end, station.span_fraction_start, station.span_fraction_end)
-                if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron:
-                    angle = cs.deflection * sym_sign
-                elif type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder:
-                    angle = cs.deflection * xz_sym_sign
-                elif type(cs) in (RCAIDE.Library.Components.Wings.Control_Surfaces.Flaperon,
-                                   RCAIDE.Library.Components.Wings.Control_Surfaces.Elevon,
-                                   RCAIDE.Library.Components.Wings.Control_Surfaces.Ruddervator):
-                    # symmetric command plus the differential command, which flips on the mirrored side
-                    angle = cs.deflection + cs.secondary_deflection * sym_sign
+            # the strips that the station bounds: the one inboard of it, then the one outboard of it
+            strips = []
+            if y_i > 0:
+                strips.append((layout.stations[y_i-1].span_fraction, station.span_fraction))
+            if station.starts_strip:
+                strips.append((station.span_fraction, layout.stations[y_i+1].span_fraction))
+
+            for strip_start, strip_end in strips:
+                # each control surface deflects a strip by the part of the strip's span that it covers
+                deflections = []
+                for moved in station.control_surfaces:
+                    cs       = wing.control_surfaces[moved.tag]
+                    coverage = span_coverage(cs.span_fraction_start, cs.span_fraction_end, strip_start, strip_end)
+                    if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron:
+                        angle = cs.deflection * sym_sign
+                    elif type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder:
+                        angle = cs.deflection * xz_sym_sign
+                    elif type(cs) in (RCAIDE.Library.Components.Wings.Control_Surfaces.Flaperon,
+                                       RCAIDE.Library.Components.Wings.Control_Surfaces.Elevon,
+                                       RCAIDE.Library.Components.Wings.Control_Surfaces.Ruddervator):
+                        # symmetric command plus the differential command, which flips on the mirrored side
+                        angle = cs.deflection + cs.secondary_deflection * sym_sign
+                    else:
+                        angle = cs.deflection
+                    deflections.append((angle*coverage, cs.chord_fraction, moved.leading_edge, moved.fixed_points))
+                airfoil_x_pts_1, airfoil_z_pts_1 = apply_control_surface_deflections(airfoil_x_pts_dim, airfoil_z_pts_dim, deflections)
+
+                diff_x = xp.diff(airfoil_x_pts_1)
+                diff_z = xp.diff(airfoil_z_pts_1)
+
+                # get bound vortex locations
+                airfoil_x_pts_1_h = airfoil_x_pts_1[:-1] + diff_x/4
+                airfoil_z_pts_1_h = airfoil_z_pts_1[:-1] + diff_z/4
+
+                # get control point locations
+                airfoil_x_pts_1_c = airfoil_x_pts_1[:-1] + 3*diff_x/4
+                airfoil_z_pts_1_c = airfoil_z_pts_1[:-1] + 3*diff_z/4
+
+                # Apply leading edge sweep
+                airfoil_x_pts_2   = delta_x + airfoil_x_pts_1
+                airfoil_x_pts_2_h = delta_x + airfoil_x_pts_1_h
+                airfoil_x_pts_2_c = delta_x + airfoil_x_pts_1_c
+
+                # Apply dihedral
+                airfoil_z_pts_3 = airfoil_z_pts_1 + delta_z
+                airfoil_z_pts_3_h = airfoil_z_pts_1_h + delta_z
+                airfoil_z_pts_3_c = airfoil_z_pts_1_c + delta_z
+
+                # Apply twist about the leading edge
+                pivot_x = delta_x
+                pivot_z = delta_z
+                airfoil_x_pts_4    = pivot_x + xp.cos(local_twist)*(airfoil_x_pts_2-pivot_x) + xp.sin(local_twist)*( airfoil_z_pts_3- pivot_z)
+                airfoil_x_pts_4_h  = pivot_x + xp.cos(local_twist)*(airfoil_x_pts_2_h-pivot_x) + xp.sin(local_twist)*( airfoil_z_pts_3_h- pivot_z)
+                airfoil_x_pts_4_c  = pivot_x + xp.cos(local_twist)*(airfoil_x_pts_2_c-pivot_x) + xp.sin(local_twist)*( airfoil_z_pts_3_c- pivot_z)
+                airfoil_z_pts_4   = pivot_z - xp.sin(local_twist)*(airfoil_x_pts_2-pivot_x) + xp.cos(local_twist)*( airfoil_z_pts_3- pivot_z)
+                airfoil_z_pts_4_h = pivot_z - xp.sin(local_twist)*(airfoil_x_pts_2_h-pivot_x) + xp.cos(local_twist)*( airfoil_z_pts_3_h- pivot_z)
+                airfoil_z_pts_4_c = pivot_z - xp.sin(local_twist)*(airfoil_x_pts_2_c-pivot_x) + xp.cos(local_twist)*( airfoil_z_pts_3_c- pivot_z)
+
+                # the spanwise coordinate is lateral, or vertical on a vertical surface
+                span_w = xp.ones(len(airfoil_x_pts_4))*delta_y
+                span_c = xp.ones(len(airfoil_x_pts_4_c))*delta_y
+                span_h = xp.ones(len(airfoil_x_pts_4_h))*delta_y
+                if wing.vertical:
+                    x_w_rows.append(airfoil_x_pts_4);   y_w_rows.append(airfoil_z_pts_4);   z_w_rows.append(span_w)
+                    x_c_rows.append(airfoil_x_pts_4_c); y_c_rows.append(airfoil_z_pts_4_c); z_c_rows.append(span_c)
+                    x_h_rows.append(airfoil_x_pts_4_h); y_h_rows.append(airfoil_z_pts_4_h); z_h_rows.append(span_h)
                 else:
-                    angle = cs.deflection
-                deflections.append((angle*coverage, cs.chord_fraction, moved.leading_edge, moved.fixed_points))
-            airfoil_x_pts_1, airfoil_z_pts_1 = apply_control_surface_deflections(airfoil_x_pts_dim, airfoil_z_pts_dim, deflections)
-
-            diff_x = xp.diff(airfoil_x_pts_1)
-            diff_z = xp.diff(airfoil_z_pts_1)
-
-            # get bound vortex locations
-            airfoil_x_pts_1_h = airfoil_x_pts_1[:-1] + diff_x/4
-            airfoil_z_pts_1_h = airfoil_z_pts_1[:-1] + diff_z/4
-
-            # get control point locations
-            airfoil_x_pts_1_c = airfoil_x_pts_1[:-1] + 3*diff_x/4
-            airfoil_z_pts_1_c = airfoil_z_pts_1[:-1] + 3*diff_z/4
-
-            # Apply leading edge sweep
-            airfoil_x_pts_2   = delta_x + airfoil_x_pts_1
-            airfoil_x_pts_2_h = delta_x + airfoil_x_pts_1_h
-            airfoil_x_pts_2_c = delta_x + airfoil_x_pts_1_c
-
-            # Apply dihedral
-            airfoil_z_pts_3 = airfoil_z_pts_1 + delta_z
-            airfoil_z_pts_3_h = airfoil_z_pts_1_h + delta_z
-            airfoil_z_pts_3_c = airfoil_z_pts_1_c + delta_z
-
-            # Apply twist about the leading edge
-            pivot_x = delta_x
-            pivot_z = delta_z
-            airfoil_x_pts_4    = pivot_x + xp.cos(local_twist)*(airfoil_x_pts_2-pivot_x) + xp.sin(local_twist)*( airfoil_z_pts_3- pivot_z)
-            airfoil_x_pts_4_h  = pivot_x + xp.cos(local_twist)*(airfoil_x_pts_2_h-pivot_x) + xp.sin(local_twist)*( airfoil_z_pts_3_h- pivot_z)
-            airfoil_x_pts_4_c  = pivot_x + xp.cos(local_twist)*(airfoil_x_pts_2_c-pivot_x) + xp.sin(local_twist)*( airfoil_z_pts_3_c- pivot_z)
-            airfoil_z_pts_4   = pivot_z - xp.sin(local_twist)*(airfoil_x_pts_2-pivot_x) + xp.cos(local_twist)*( airfoil_z_pts_3- pivot_z)
-            airfoil_z_pts_4_h = pivot_z - xp.sin(local_twist)*(airfoil_x_pts_2_h-pivot_x) + xp.cos(local_twist)*( airfoil_z_pts_3_h- pivot_z)
-            airfoil_z_pts_4_c = pivot_z - xp.sin(local_twist)*(airfoil_x_pts_2_c-pivot_x) + xp.cos(local_twist)*( airfoil_z_pts_3_c- pivot_z)
-
-            # the spanwise coordinate is lateral, or vertical on a vertical surface
-            span_w = xp.ones(len(airfoil_x_pts_4))*delta_y
-            span_c = xp.ones(len(airfoil_x_pts_4_c))*delta_y
-            span_h = xp.ones(len(airfoil_x_pts_4_h))*delta_y
-            if wing.vertical:
-                x_w_rows.append(airfoil_x_pts_4);   y_w_rows.append(airfoil_z_pts_4);   z_w_rows.append(span_w)
-                x_c_rows.append(airfoil_x_pts_4_c); y_c_rows.append(airfoil_z_pts_4_c); z_c_rows.append(span_c)
-                x_h_rows.append(airfoil_x_pts_4_h); y_h_rows.append(airfoil_z_pts_4_h); z_h_rows.append(span_h)
-            else:
-                x_w_rows.append(airfoil_x_pts_4);   y_w_rows.append(span_w); z_w_rows.append(airfoil_z_pts_4)
-                x_c_rows.append(airfoil_x_pts_4_c); y_c_rows.append(span_c); z_c_rows.append(airfoil_z_pts_4_c)
-                x_h_rows.append(airfoil_x_pts_4_h); y_h_rows.append(span_h); z_h_rows.append(airfoil_z_pts_4_h)
+                    x_w_rows.append(airfoil_x_pts_4);   y_w_rows.append(span_w); z_w_rows.append(airfoil_z_pts_4)
+                    x_c_rows.append(airfoil_x_pts_4_c); y_c_rows.append(span_c); z_c_rows.append(airfoil_z_pts_4_c)
+                    x_h_rows.append(airfoil_x_pts_4_h); y_h_rows.append(span_h); z_h_rows.append(airfoil_z_pts_4_h)
 
             cs_ws.append(local_chord)
 
@@ -215,35 +224,35 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
         else:
             side_x, side_y, side_z = 1, 1, 1
 
-        # corners of each panel
-        xa1_w = x_w[:-1,:-1]* side_x
-        ya1_w = y_w[:-1,:-1]* side_y
-        za1_w = z_w[:-1,:-1]* side_z
-        xa2_w = x_w[:-1,1:]* side_x
-        ya2_w = y_w[:-1,1:]* side_y
-        za2_w = z_w[:-1,1:]* side_z
-        xb1_w = x_w[1:,:-1]* side_x
-        yb1_w = y_w[1:,:-1]* side_y
-        zb1_w = z_w[1:,:-1]* side_z
-        xb2_w = x_w[1:,1:]* side_x
-        yb2_w = y_w[1:,1:]* side_y
-        zb2_w = z_w[1:,1:]* side_z
+        # corners of each panel: the even rows are the inboard ends of the strips, the odd rows their outboard ends
+        xa1_w = x_w[0::2,:-1]* side_x
+        ya1_w = y_w[0::2,:-1]* side_y
+        za1_w = z_w[0::2,:-1]* side_z
+        xa2_w = x_w[0::2,1:]* side_x
+        ya2_w = y_w[0::2,1:]* side_y
+        za2_w = z_w[0::2,1:]* side_z
+        xb1_w = x_w[1::2,:-1]* side_x
+        yb1_w = y_w[1::2,:-1]* side_y
+        zb1_w = z_w[1::2,:-1]* side_z
+        xb2_w = x_w[1::2,1:]* side_x
+        yb2_w = y_w[1::2,1:]* side_y
+        zb2_w = z_w[1::2,1:]* side_z
 
         # control points at the two ends of each panel
-        xac_w = x_c[:-1]* side_x
-        yac_w = y_c[:-1]* side_y
-        zac_w = z_c[:-1]* side_z
-        xbc_w = x_c[1:]* side_x
-        ybc_w = y_c[1:]* side_y
-        zbc_w = z_c[1:]* side_z
+        xac_w = x_c[0::2]* side_x
+        yac_w = y_c[0::2]* side_y
+        zac_w = z_c[0::2]* side_z
+        xbc_w = x_c[1::2]* side_x
+        ybc_w = y_c[1::2]* side_y
+        zbc_w = z_c[1::2]* side_z
 
         # ends of the bound vortex of each panel
-        xah_w = x_h[:-1]* side_x
-        yah_w = y_h[:-1]* side_y
-        zah_w = z_h[:-1]* side_z
-        xbh_w = x_h[1:]* side_x
-        ybh_w = y_h[1:]* side_y
-        zbh_w = z_h[1:]* side_z
+        xah_w = x_h[0::2]* side_x
+        yah_w = y_h[0::2]* side_y
+        zah_w = z_h[0::2]* side_z
+        xbh_w = x_h[1::2]* side_x
+        ybh_w = y_h[1::2]* side_y
+        zbh_w = z_h[1::2]* side_z
 
         xch_w = (xah_w + xbh_w)/2
         ych_w = (yah_w + ybh_w)/2
@@ -293,9 +302,11 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
         VD.XC.append(xp.ravel(xc_w)  + wing_origin_x)  # control point of the panel
         VD.YC.append(xp.ravel(yc_w)  + wing_origin_y)
         VD.ZC.append(xp.ravel(zc_w)  + wing_origin_z)
-        VD.X.append(xp.ravel(x_w) * yz_sym_sign + wing_origin_x)  # panel nodes (mirrored like the panel corners)
-        VD.Y.append(xp.ravel(y_w) * xz_sym_sign + wing_origin_y)
-        VD.Z.append(xp.ravel(z_w) * xy_sym_sign + wing_origin_z)
+        # one row of nodes per station: the inboard end of every strip and the outboard end of the last (mirrored like
+        # the panel corners)
+        VD.X.append(xp.ravel(xp.concatenate([x_w[0::2], x_w[-1:]])) * yz_sym_sign + wing_origin_x)
+        VD.Y.append(xp.ravel(xp.concatenate([y_w[0::2], y_w[-1:]])) * xz_sym_sign + wing_origin_y)
+        VD.Z.append(xp.ravel(xp.concatenate([z_w[0::2], z_w[-1:]])) * xy_sym_sign + wing_origin_z)
         VD.CS.append(xp.ravel(cs_w))
         VD.DY.append(xp.ravel(del_y))
 
@@ -368,11 +379,11 @@ def write_wing_lattice_inputs(wing, values):
     return
 
 
-def span_coverage(surface_start, surface_end, station_start, station_end):
-    """The fraction of a station's span, between two span fractions, that a control surface covers."""
+def span_coverage(surface_start, surface_end, strip_start, strip_end):
+    """The fraction of a strip's span, between two span fractions, that a control surface covers."""
     xp      = array_namespace(surface_start, surface_end)
-    covered = xp.minimum(surface_end, station_end) - xp.maximum(surface_start, station_start)
-    return xp.clip(covered/(station_end - station_start), 0., 1.)
+    covered = xp.minimum(surface_end, strip_end) - xp.maximum(surface_start, strip_start)
+    return xp.clip(covered/(strip_end - strip_start), 0., 1.)
 
 
 def spanwise_stations(span,n_sw,spc,xp):
@@ -400,7 +411,7 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
     layout.stations   one entry per spanwise station:
        segment                        index of the wing segment inboard of the station
        airfoil_x, airfoil_z           camber line of the airfoil at the station, per unit chord
-       span_fraction_start, _end      the span that the station stands for: halfway to the station on either side
+       span_fraction                  span fraction of the station; a strip spans from one station to the next
        control_surfaces               one entry per control surface of the wing that moves panels:
           tag                            tag of the control surface, read from the wing the lattice is generated for
           leading_edge                   True for a slat, which hinges at its chord fraction from the leading edge
@@ -413,10 +424,7 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
 
     y_coordinates = spanwise_stations(span,n_sw,spc,np)
 
-    # the span each station stands for, as fractions of the span
-    eta        = y_coordinates/span
-    eta_starts = np.concatenate([eta[:1], (eta[:-1] + eta[1:])/2])
-    eta_ends   = np.concatenate([(eta[:-1] + eta[1:])/2, eta[-1:]])
+    eta = y_coordinates/span
 
     wing_seg_tags = list(wing.segments.keys())
     airfoils      = {}
@@ -457,9 +465,8 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
         station.segment             = seg_idx
         station.airfoil_x           = airfoil_x
         station.airfoil_z           = airfoil_z
-        station.span_fraction_start = eta_starts[y_i]
-        station.span_fraction_end   = eta_ends[y_i]
-        station.control_surfaces    = []
+        station.span_fraction    = eta[y_i]
+        station.control_surfaces = []
 
         # every control surface of the wing is kept at every station, with the airfoil points it does not move
         airfoil_x_pts = airfoil_x*local_chord
@@ -481,7 +488,8 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
                 angle              = cs.deflection + cs.secondary_deflection
             station.control_surfaces.append(moved)
 
-            covered = span_coverage(cs.span_fraction_start, cs.span_fraction_end, eta_starts[y_i], eta_ends[y_i]) > 0
+            # the surface reaches one of the two strips that the station bounds
+            covered = span_coverage(cs.span_fraction_start, cs.span_fraction_end, eta[max(y_i-1, 0)], eta[min(y_i+1, len(eta)-1)]) > 0
             if covered and np.all(moved.fixed_points | ((hinge - airfoil_x_pts) == 0)) and (angle != 0):
                 print("Warning: Control surface deflection angle is non-zero but control surface is not actually deflecting any points. \n Check control surface chord fraction and airfoil discretization.")
 

@@ -29,6 +29,7 @@ modules = [
     'Verification/analysis_aerodynamics/test_vortex_strength_surrogate.py',
     'Verification/framework_core/test_declared_values.py',
     'Verification/analysis_aerodynamics/test_vortex_lattice_memory.py',
+    'Verification/analysis_aerodynamics/test_control_surface_span.py',
     'Verification/analysis_aerodynamics/test_vortex_lattice_training_reuse.py',
     'Verification/analysis_aerodynamics/test_vertical_surface_control.py',
     'Verification/analysis_aerodynamics/test_induced_drag_nonplanar.py',
