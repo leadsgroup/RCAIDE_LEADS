@@ -29,6 +29,7 @@ modules = [
     'Verification/framework_core/test_class_defaults.py',
     'Verification/framework_core/test_vehicle_methods_declare_values.py',
     'Verification/analysis_aerodynamics/test_vortex_lattice_memory.py',
+    'Verification/analysis_aerodynamics/test_control_surface_span.py',
     'Verification/analysis_stability/test_compute_neutral_point.py',
     'Verification/network_turbofan/test_turbofan_matching_floor.py',
     'Verification/network_turbojet/test_turbojet_matching_floor.py',
