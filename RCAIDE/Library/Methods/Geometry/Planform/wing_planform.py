@@ -353,11 +353,15 @@ def set_root_and_tip_segments(wing):
     root.sweeps.quarter_chord   = wing.sweeps.quarter_chord
     root.dihedral_outboard      = wing.dihedral
     root.thickness_to_chord     = wing.thickness_to_chord
+    root.twist                  = wing.twists.root
+    root.airfoil                = wing.airfoil
 
     tip                         = wing.segments.tip
     tip.percent_span_location   = 1.0
     tip.root_chord_percent      = taper
     tip.thickness_to_chord      = wing.thickness_to_chord
+    tip.twist                   = wing.twists.tip
+    tip.airfoil                 = wing.airfoil
     return
 
 def segment_properties(wing):
