@@ -108,7 +108,7 @@ def climb_to_cruise_altitude(missions):
 # ----------------------------------------------------------------------------------------------------------------------
 #   Outputs
 # ----------------------------------------------------------------------------------------------------------------------
-def mission_outputs(missions):
+def mission_outputs(vehicle, missions):
     # array operations only (no float()), so a reverse derivative can trace this function
     segments    = missions.base_mission.segments
     vehicle     = segments.takeoff_ground_run.analyses.vehicle
