@@ -4,7 +4,9 @@
 # RCAIDE imports
 import RCAIDE
 from RCAIDE.Framework.Core import Units, Data, base_vehicle
-from RCAIDE.Framework.Optimization.Common import Design_Problem, solve_design_problem
+from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design, solve_design_problem
+from RCAIDE.Library.Methods.Performance import estimate_take_off_field_length
+from RCAIDE.Library.Mission.Common.Pre_Process import apply_configuration
 
 # local file imports
 import Vehicles     # defines aircraft
@@ -22,6 +24,8 @@ jax.config.update("jax_enable_x64", True)
 #  Main Script
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
+    # The wing of a Boeing 737-800 that burns the least fuel on a 1500 nmi mission flown at a fixed cruise altitude and
+    # speed, without a span wider than the gates the aircraft uses or a longer runway than the original wing needs.
 
     # define optimization problem
     problem = define_optimization_problem()
@@ -37,7 +41,7 @@ def main():
     tf           = time.time()
     elapsed_time = round((tf-ti)/60,2)
     print('Simulation Time: ' + str(elapsed_time) + ' mins')
-    print('Optimizer: ' + solution.optimizer.message + ', ' + str(solution.optimizer.nit) + ' iterations')
+    print('Optimizer: ' + solution.optimizer.message + ', ' + str(len(solution.history)) + ' designs evaluated')
 
     # write optimization outputs
     print('\nOptimal design')
@@ -62,25 +66,19 @@ def define_optimization_problem():
     problem.vehicle  = base_vehicle(configs.base)
     problem.missions = Data(base_mission=missions.base_mission)
 
-    # the gradients are taken at the converged state, so the segments are solved tightly: at the default 1e-6 the
-    # range against span has the wrong sign
+    # the gradients are taken at the converged state, so the segments are solved tightly
     for segment in problem.missions.base_mission.segments.values():
         segment.state.numerics.mission_solver.tolerance = 1e-10
 
     # -------------------------------------------------------------------
-    # Variables: paths to floats of the vehicle or of a segment
+    # Variables: paths to floats of the vehicle
     # -------------------------------------------------------------------
-    # the wing is defined by its span, root chord and segments, so its area and aspect ratio follow the span. The
-    # span is limited by the gate constraint below, so its upper bound is not reached.
-    #   [ path                                              , initial          , lower bound      , upper bound       , scale            ]
+    # the wing is defined by its span, root chord and segments, so its area and aspect ratio follow these two
+    #   [ path                                      , initial , lower bound , upper bound , scale ]
     problem.variables = [
-        [ 'vehicle.wings.main_wing.spans.projected'           , 28.72            , 24.              , 40.               , 28.72            ],
-        [ 'missions.base_mission.segments.cruise.altitude'    , 10.668 * Units.km, 9.    * Units.km , 12.   * Units.km  , 10.   * Units.km ],
-        [ 'missions.base_mission.segments.cruise.distance'    , 1000 * Units.nmi , 500   * Units.nmi, 2000  * Units.nmi , 1000  * Units.nmi],
+        [ 'vehicle.wings.main_wing.spans.projected'  , 28.72   , 24.         , 40.         , 28.72 ],
+        [ 'vehicle.wings.main_wing.chords.root'      , 6.2     , 4.5         , 8.          , 6.2   ],
     ]
-
-    # the last climb ends at the cruise altitude
-    problem.update_missions = climb_to_cruise_altitude
 
     # -------------------------------------------------------------------
     # Objective and constraints, on the outputs
@@ -89,21 +87,17 @@ def define_optimization_problem():
     #   [ output, scale ]
     problem.objective   = [ 'fuel_burn', 10000. ]
     # the span stays below 36 m, the limit of aerodrome code letter C (ICAO Annex 14, Volume I, 9th edition, 2022,
-    # Table 1-1), so the aircraft keeps fitting the gates it was designed for
-    #   [ output        , sense, edge               , scale            ]
+    # Table 1-1), so the aircraft keeps fitting the gates it was designed for; the fuel burned fits in the tanks; and
+    # the takeoff field length is no longer than that of the original wing, so the aircraft keeps its airports
+    original_design      = {variable[0]: variable[1] for variable in problem.variables}
+    takeoff_field_length = evaluate_design(problem, original_design, derivatives=False).outputs['takeoff_field_length']
+    #   [ output                 , sense, edge                 , scale  ]
     problem.constraints = [
-        [ 'fuel_margin' , '>'  , 0.15               , 1.               ],
-        [ 'range'       , '>'  , 1500. * Units.nmi  , 1000. * Units.nmi],
-        [ 'span'        , '<'  , 36.                , 36.              ],
+        [ 'fuel_margin'          , '>'  , 0.                   , 1.     ],
+        [ 'span'                 , '<'  , 36.                  , 36.    ],
+        [ 'takeoff_field_length' , '<'  , takeoff_field_length , 1000.  ],
     ]
     return problem
-
-
-def climb_to_cruise_altitude(missions):
-    # the climb ends where the cruise flies
-    segments                       = missions.base_mission.segments
-    segments.climb_3.altitude_end  = segments.cruise.altitude
-    return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #   Outputs
@@ -111,14 +105,17 @@ def climb_to_cruise_altitude(missions):
 def mission_outputs(vehicle, missions):
     # array operations only (no float()), so a reverse derivative can trace this function
     segments    = missions.base_mission.segments
-    vehicle     = segments.takeoff_ground_run.analyses.vehicle
     fuel_burn   = segments.takeoff_ground_run.conditions.weights.vehicle.mass[0, 0] - segments.landing_roll.conditions.weights.vehicle.mass[-1, 0]
     max_fuel    = vehicle.mass_properties.max_fuel
-    return {'fuel_burn':   fuel_burn,
-            'fuel_margin': (max_fuel - fuel_burn) / max_fuel,
-            'range':       segments.landing_roll.conditions.frames.inertial.aircraft_range[-1, 0],
-            'span':        vehicle.wings.main_wing.spans.projected}
 
+    # the takeoff field length with the takeoff flaps and slats
+    takeoff = segments.takeoff_ground_run
+    apply_configuration(vehicle, takeoff.configuration)
+    takeoff_field_length, second_segment_climb_gradient = estimate_take_off_field_length(analyses=takeoff.analyses)
+    return {'fuel_burn':            fuel_burn,
+            'fuel_margin':          (max_fuel - fuel_burn) / max_fuel,
+            'span':                 vehicle.wings.main_wing.spans.projected,
+            'takeoff_field_length': takeoff_field_length}
 
 if __name__ == '__main__':
     main()
