@@ -7,9 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import copy
 import numpy as np
-import scipy.optimize
-
 from RCAIDE.Framework.Core import Data, DataOrdered
+from .minimize              import minimize
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Design_Problem
@@ -367,20 +366,22 @@ def set_design(problem, model, design):
 # ----------------------------------------------------------------------------------------------------------------------
 #  solve_design_problem
 # ----------------------------------------------------------------------------------------------------------------------
-def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1e-6):
+def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1e-6, package='scipy'):
     """
-    Minimizes the objective of a design problem with a SciPy optimizer that takes gradients ('SLSQP' or
-    'trust-constr'). Variables, objective and constraints are divided by their scales.
+    Minimizes the objective of a design problem with an optimizer that takes gradients. Variables, objective and
+    constraints are divided by their scales.
 
     Parameters
     ----------
     problem : Design_Problem
     optimizer : str
-        SciPy minimize method.
+        'SLSQP' with package 'scipy', or 'IPOPT' with package 'pyopt'.
     iterations : int
         Most optimizer iterations.
     tolerance : float
         Optimizer tolerance on the scaled problem.
+    package : str
+        'scipy' or 'pyopt' (pyoptsparse).
 
     Returns
     -------
@@ -388,7 +389,7 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
         solution.design      {variable path: value} at the optimum
         solution.outputs     {output name: value} at the optimum
         solution.history     one Data(design, outputs) per design evaluated, in order
-        solution.optimizer   the SciPy result
+        solution.optimizer   the optimizer's result (see minimize)
     """
     paths   = [path for path, initial, lower, upper, scale in problem.variables]
     scales  = np.array([scale for path, initial, lower, upper, scale in problem.variables], dtype=float)
@@ -410,8 +411,10 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
 
     objective_name, objective_scale = problem.objective
     def objective(x):
-        result = evaluate(x)
-        return result.outputs[objective_name] / objective_scale, result.derivatives[objective_name] * scales / objective_scale
+        return evaluate(x).outputs[objective_name] / objective_scale
+
+    def objective_gradient(x):
+        return evaluate(x).derivatives[objective_name] * scales / objective_scale
 
     # SciPy inequality constraints are satisfied when positive
     constraints = []
@@ -425,8 +428,8 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
             return sign * evaluate(x).derivatives[name] * scales / scale
         constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
 
-    result = scipy.optimize.minimize(objective, x0, jac=True, method=optimizer, bounds=bounds, constraints=constraints,
-                                     tol=tolerance, options={'maxiter': iterations})
+    result = minimize(objective, x0, bounds, constraints, objective_gradient=objective_gradient, package=package,
+                      method=optimizer, iterations=iterations, tolerance=tolerance)
     final  = evaluate(result.x)
     return Data(design={path: float(value) for path, value in zip(paths, result.x * scales)}, outputs=final.outputs,
                 history=history, optimizer=result)
