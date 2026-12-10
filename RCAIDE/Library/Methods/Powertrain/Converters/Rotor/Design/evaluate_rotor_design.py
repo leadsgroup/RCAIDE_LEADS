@@ -30,8 +30,8 @@ def update_blade_geometry(rotor):
     Returns
     -------
     None
-        rotor.chord_distribution, twist_distribution, mid_chord_alignment, max_thickness_distribution,
-        thickness_to_chord and blade_solidity are set.
+        rotor.chord_distribution, twist_distribution, mid_chord_alignment, max_thickness_distribution and
+        blade_solidity are set. thickness_to_chord, the airfoils' own, is kept from blade_geometry_setup.
     """
     airfoils = rotor.airfoils
     a_loc    = rotor.airfoil_polar_stations
@@ -44,7 +44,6 @@ def update_blade_geometry(rotor):
     # compute max thickness distribution
     blade_area = sp.integrate.cumulative_trapezoid(B*c, r-r[0])
     sigma      = blade_area[-1]/(np.pi*R**2)
-    t_c        = np.zeros(len(c))
     t_max      = np.zeros(len(c))
     if len(airfoils.keys())>0:
         for j,airfoil in enumerate(airfoils):
@@ -56,7 +55,6 @@ def update_blade_geometry(rotor):
     rotor.twist_distribution          = beta
     rotor.mid_chord_alignment         = c/4. - c[0]/4.
     rotor.max_thickness_distribution  = t_max
-    rotor.thickness_to_chord          = t_c
     rotor.blade_solidity              = sigma
     return
 
