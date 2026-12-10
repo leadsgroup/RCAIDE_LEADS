@@ -14,7 +14,6 @@ from RCAIDE.Library.Plots             import *
 
 # python imports 
 import numpy as np
-import pylab as plt 
 import sys
 import os
 

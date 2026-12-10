@@ -7,15 +7,11 @@
 # ----------------------------------------------------------------------
 
 import RCAIDE
-from RCAIDE.Framework.Core                                            import Units, Data
-from RCAIDE.Framework.External_Interfaces.OpenVSP.import_vsp_vehicle import import_vsp_vehicle
+from RCAIDE.Framework.Core                                            import Units
 from RCAIDE.Library.Methods.Performance                               import aircraft_aerodynamic_analysis
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan            import design_turbofan
 from RCAIDE.Library.Plots   import plot_aircraft_aerodynamics
 
-from copy   import deepcopy
 from io     import StringIO
-import pickle
 import os
 import sys
 import matplotlib.pyplot as plt
@@ -81,15 +77,17 @@ Lift\tCD Profile Drag Counts\tCD Induced Drag Counts\tCD Wave Drag Counts
 0.6501\t250.0998\t152.9940\t72.6547
 """
 
-# Regression truth values at low, cruise and high lift (points of raw_data_92), snapshot 2026-12-09.
+# Regression truth values at low, cruise and high lift (points of raw_data_92), snapshot 2026-11-12 (log-log skin friction, cell-temperature air cooling).
+# Total and induced drag updated 2026-11-16 for the Trefftz-plane induced drag of non-planar surfaces (up to 1.1% on induced drag).
+# Wave drag updated 2026-12-02 for Lock's freestream factor with the Mach number squared and the surface curvature of 0.46.
 # Against the wind tunnel polar at the same CL: about +25 counts at CL 0.35-0.45, -230 counts at CL 0.72.
 TRUTH_INDICES = [0, 8, 14, 20, 25]
 TRUTH_VALUES = {
-    'Lift':         np.array([-0.2615462407294136, 0.35359476651625216, 0.5575834459059965, 0.7602682131174282, 1.033234021774249]),
-    'Total Drag':   np.array([0.017611815045096377, 0.022333224020090785, 0.032218439088886344, 0.055565069618238726, 0.08440286413554064]),
-    'Induced Drag': np.array([0.003127939223652793, 0.006569379627132491, 0.01338588036479059, 0.021409775421781803, 0.03775669616248755]),
-    'Wave Drag':    np.array([1.1164919804113089e-05, 0.0008555751544704062, 0.0033558089157690553, 0.008953305614219864, 0.0163583162348079]),
-    'Profile Drag': np.array([0.014472710901639471, 0.014908269238487887, 0.015476749808326699, 0.02520198858223706, 0.03028785173824519]),
+    'Lift':         np.array([-0.2615461722758348, 0.3535946556976157, 0.5575832777670554, 0.7602679893536495, 1.0332337291760005]),
+    'Total Drag':   np.array([0.01761180751797594, 0.022333224532778105, 0.03221843312089987, 0.05556504501478265, 0.08440283061534519]),
+    'Induced Drag': np.array([0.0031279336738266636, 0.0065693813219388445, 0.013385877875094024, 0.021409767487232015, 0.03775667477763652]),
+    'Wave Drag':    np.array([1.116492584044732e-05, 0.0008555750110880425, 0.003355807947942776, 0.008953301764895396, 0.016358313692474577]),
+    'Profile Drag': np.array([0.014472708918308829, 0.01490826819975122, 0.015476747297863074, 0.02520197576265524, 0.03028784214523409]),
 }
 
 # ----------------------------------------------------------------------

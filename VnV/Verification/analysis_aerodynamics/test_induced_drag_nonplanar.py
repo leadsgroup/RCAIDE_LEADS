@@ -10,6 +10,7 @@ import numpy as np
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Mission.Common.Pre_Process.geometry import geometry_preprocess_routine
+from RCAIDE.Library.Methods.Geometry.Planform import wing_planform
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM import VLM
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -21,6 +22,7 @@ def main():
     # the angle the wake turns the flow by, so a surface is treated alike at any dihedral angle.
     check_dihedral_against_AVL()
     check_fin_is_half_wing()
+    check_continuous_through_vertical()
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -60,6 +62,21 @@ def check_fin_is_half_wing():
     assert abs(results.CDrag_induced[0, 0] - 0.005080) < 0.08 * 0.005080, f"induced drag of the surface alone {results.CDrag_induced[0, 0]} against AVL 0.005080"
     return
 
+
+def check_continuous_through_vertical():
+    # a fin canted by a small angle to either side has the induced drag of the upright fin
+    fin     = one_surface(vertical=True, sweep=20.)
+    surface = fin.wings.surface
+    upright = coefficients(fin, alpha=2., beta=4.).CDrag_induced[0, 0]
+    for cant in (-1e-4, -1e-9, 1e-9, 1e-4):
+        surface.dihedral = cant
+        wing_planform(surface)
+        canted = coefficients(fin, alpha=2., beta=4.).CDrag_induced[0, 0]
+        assert abs(canted - upright) < 1e-3 * upright, f"cant {cant} rad: induced drag {canted} against {upright} upright"
+    surface.dihedral = 0.
+    wing_planform(surface)
+    print(f"  the induced drag of a fin is continuous in its cant through the vertical ({upright:.6f})")
+    return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers

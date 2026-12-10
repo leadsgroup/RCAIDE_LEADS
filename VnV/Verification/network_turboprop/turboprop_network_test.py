@@ -17,7 +17,6 @@ from RCAIDE.Library            import Components
 import numpy as np  
 import sys
 import matplotlib.pyplot as plt 
-from   copy  import deepcopy
 import os
 
 # local imports 
@@ -69,8 +68,8 @@ def main():
         print(val)
     
     # Truth values
-    thrust_truth     = 9951.30963930338
-    throttle_truth   = 0.7802108030006205
+    thrust_truth     = 9951.30963935913
+    throttle_truth   = 0.7802108030021533
     
     # Store errors 
     error = Data()

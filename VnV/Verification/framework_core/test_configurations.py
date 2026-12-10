@@ -9,7 +9,6 @@ import os
 import sys
 from copy import deepcopy
 
-import RCAIDE
 from RCAIDE.Framework.Core import Units, Data, configuration_values
 from RCAIDE.Library.Mission.Common.Pre_Process import configurations, apply_configuration
 
