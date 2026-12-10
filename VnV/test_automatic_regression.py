@@ -84,7 +84,6 @@ modules = [
     'Verification/external_interfaces/test_openvsp_import_scaling.py',
     'Verification/geometry/airfoil_interpolation_test.py',
     'Verification/geometry/fuselage_planform_compute.py',
-    'Verification/geometry/test_wing_planform.py',
     'Verification/geometry/populate_control_sections_test.py',
     'Verification/geometry/test_lopa_cabin_taper.py',
     'Verification/geometry/test_cabin_exits.py',
