@@ -35,6 +35,7 @@ def main():
     check_refused_paths()
     check_computed_value_refused()
     check_refused_mission_updates()
+    check_decomposed_segment(first_range=1.)
     problem = define_problem()
     check_output_derivatives(problem, tolerance=1e-5)
     check_finite_difference_method(problem, tolerance=1e-5)
@@ -308,6 +309,27 @@ def build_model():
     mission  = cessna.build_mission()
     vehicle  = base_vehicle(mission.segments.climb.analyses.vehicle)
     return vehicle, Data(design=mission)
+
+
+def check_decomposed_segment(first_range):
+    # a cruise that hp_decomposition would split is refused when the missions are solved with finite differences, and
+    # accepted with the mission derivative, whose compiled segments are solved whole
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import check_design_problem, set_mission_jacobian
+
+    for method, refused in (('finite_difference', True), ('mission_derivative', False)):
+        problem                   = define_problem(first_range)
+        problem.derivative_method = method
+        problem.missions.design.segments.cruise.state.numerics.hp_decomposition.enabled = True
+        set_mission_jacobian(problem)
+        try:
+            check_design_problem(problem)
+        except ValueError as error:
+            print(f"  {method}: refused: {error}")
+            assert refused and 'hp_decomposition' in str(error), str(error)
+            continue
+        assert not refused, f"{method}: a cruise that hp_decomposition splits was accepted"
+        print(f"  {method}: accepted, the compiled cruise is solved whole")
+    return
 
 
 def define_problem(first_range=None):

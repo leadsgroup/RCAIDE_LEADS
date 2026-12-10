@@ -283,6 +283,8 @@ def evaluate_design(problem, design, derivatives=True):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
                          f"'mission_derivative', 'finite_difference' and 'reverse'.")
 
+    # set before the check and the setup: a segment with compiled derivatives is solved whole, not split
+    set_mission_jacobian(problem)
     first_evaluation = problem.moved_models is None
     if first_evaluation:
         check_design_problem(problem)
@@ -298,7 +300,6 @@ def evaluate_design(problem, design, derivatives=True):
             if value_at(model, path) != value:
                 raise ValueError(f"{path}: the setup computes this value ({value} written, {value_at(model, path)} after the setup)")
 
-    set_mission_jacobian(problem)
     for mission in problem.missions.values():
         mission.evaluate()
     outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
@@ -319,15 +320,17 @@ def set_mission_jacobian(problem):
     The derivatives the solver of each segment takes: those of the segment's compiled residual for the derivative
     methods that compile that residual anyway ('mission_derivative' and 'reverse'), and finite differences for
     'finite_difference', which then runs without JAX from end to end. A segment whose solver cannot take compiled
-    derivatives (compiled_jacobian_unavailable) keeps finite differences.
+    derivatives (compiled_jacobian_unavailable) keeps finite differences. The moved copies take the same.
     """
     from RCAIDE.Library.Mission.Solver.solver import compiled_jacobian_unavailable
 
     compiled = problem.derivative_method in ('mission_derivative', 'reverse')
-    for mission in problem.missions.values():
-        for segment in mission.segments.values():
-            available = compiled_jacobian_unavailable(segment) == ""
-            segment.state.numerics.mission_solver.jacobian = 'compiled' if compiled and available else 'finite_difference'
+    models   = [problem] if problem.moved_models is None else [problem, problem.moved_models.plus, problem.moved_models.minus]
+    for model in models:
+        for mission in model.missions.values():
+            for segment in mission.segments.values():
+                available = compiled_jacobian_unavailable(segment) == ""
+                segment.state.numerics.mission_solver.jacobian = 'compiled' if compiled and available else 'finite_difference'
     return
 
 
