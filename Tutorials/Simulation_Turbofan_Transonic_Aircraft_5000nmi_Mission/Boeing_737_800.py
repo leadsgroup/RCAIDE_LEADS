@@ -791,12 +791,6 @@ def configs_setup(vehicle):
     config.tag                                                                       = 'takeoff'    
     config.wings['main_wing'].control_surfaces.flap.deflection                       = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 30. * Units.deg 
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.rotation              = 3470. # N1 speed
-    config.networks.fuel.propulsors['port_propulsor'].fan.rotation                   = 3470. # N1 speed
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.noise_speed    = 315.
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.noise_speed         = 315.
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.noise_speed   = 415.
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.noise_speed        = 415. 
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     config.flight_envelope.V2_VS_ratio = 1.21
@@ -809,12 +803,6 @@ def configs_setup(vehicle):
     config.tag                                                                     = 'cutback'
     config.wings['main_wing'].control_surfaces.flap.deflection                     = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                     = 20. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.rotation            = 2780.  
-    config.networks.fuel.propulsors['port_propulsor'].fan.rotation                 = 2780. 
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.noise_speed  = 210.
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.noise_speed       = 210.
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.noise_speed = 360.
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.noise_speed      = 360.
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)    
@@ -827,12 +815,6 @@ def configs_setup(vehicle):
     config.tag = 'landing'
     config.wings['main_wing'].control_surfaces.flap.deflection                     = 30. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                     = 25. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.rotation            = 2780.  
-    config.networks.fuel.propulsors['port_propulsor'].fan.rotation                 = 2780. 
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.noise_speed = 92.
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.noise_speed      = 92.
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.noise_speed  = 109.3
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.noise_speed       = 109.3 
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True  
     configs.append(config)   
