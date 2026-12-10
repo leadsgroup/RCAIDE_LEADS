@@ -244,14 +244,14 @@ def evaluate_counted(problem):
         counts.residuals += 1
         return residual(*arguments)
     def counted_optimizer_derivatives(*arguments):
-        gradient, jacobian, none = optimizer_derivatives(*arguments)
+        gradient, jacobian = optimizer_derivatives(*arguments)
         def counted_gradient(x_scaled):
             counts.gradients += 1
             return gradient(x_scaled)
         def counted_jacobian(x_scaled):
             counts.jacobians += 1
             return jacobian(x_scaled)
-        return counted_gradient, counted_jacobian, none
+        return counted_gradient, counted_jacobian
     def counted_root_finder_functions(*arguments):
         residual_function, jacobian = root_finder_functions(*arguments)
         def counted_jacobian(x_scaled):
