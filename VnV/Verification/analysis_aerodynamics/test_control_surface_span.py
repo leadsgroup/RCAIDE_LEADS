@@ -10,7 +10,7 @@ import numpy as np
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Geometry.Planform import wing_planform
-from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method import VLM, generate_vortex_distribution, wing_lattice_layout
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import control_surface_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -116,10 +116,7 @@ def surface_coefficients(kind, span_fraction_start, span_fraction_end):
     conditions.aerodynamics.angles.alpha[:] = 0.0
     conditions.aerodynamics.angles.beta[:]  = 0.0
     conditions.freestream.velocity[:]       = 3.4
-    layouts = {wing.tag: wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
-                                             settings.spanwise_cosine_spacing)}
-    lattice = generate_vortex_distribution(conditions, settings, vehicle, layouts)
-    results = VLM(conditions, settings, vehicle, VD=lattice)
+    results = VLM(conditions, settings, vehicle)
     return float(np.ravel(results.CLift)[0]), abs(float(np.ravel(results.CL)[0]))
 
 
