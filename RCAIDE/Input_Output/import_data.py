@@ -12,15 +12,15 @@ from RCAIDE.Framework.Core import Data, DataOrdered
 from RCAIDE.Input_Output.load import read_RCAIDE_json_dict
 
 
-def _is_mapping(v):
+def is_mapping(v):
     return hasattr(v, 'items') and hasattr(v, '__setitem__')
 
 
-def _has_key(v, key):
+def mapping_has_key(v, key):
     return hasattr(v, 'keys') and key in v.keys()
 
 
-def _class_for_type_string(type_str):
+def class_for_type_string(type_str):
     if not type_str or not isinstance(type_str, str):
         return None
     parts = type_str.split('.')
@@ -39,12 +39,12 @@ def _class_for_type_string(type_str):
     return None
 
 
-def _make_typed_component(data, fallback_cls=None):
+def make_typed_component(data, fallback_cls=None):
     if fallback_cls is not None and isinstance(data, fallback_cls):
         return data
     ts = data.get('__type__') if hasattr(data, 'get') else None
     if ts:
-        cls = _class_for_type_string(ts)
+        cls = class_for_type_string(ts)
         if cls is not None and cls is not Data and cls is not DataOrdered:
             if not (getattr(cls, '__module__', '') or '').startswith('RCAIDE.Framework.Core'):
                 try:
@@ -74,63 +74,63 @@ _VEHICLE_CONTAINER_TABLE = [
 ]
 
 
-def _restore_vehicle_components(vehicle_obj):
+def restore_vehicle_components(vehicle_obj):
     for container_key, base_cls, map_attr in _VEHICLE_CONTAINER_TABLE:
-        if not _has_key(vehicle_obj, container_key) or not _is_mapping(vehicle_obj[container_key]):
+        if not mapping_has_key(vehicle_obj, container_key) or not is_mapping(vehicle_obj[container_key]):
             continue
         container_cls = getattr(base_cls, 'Container', None)
         if container_cls is None:
             continue
         restored = container_cls()
         for _key, item in list(vehicle_obj[container_key].items()):
-            if not _is_mapping(item):
+            if not is_mapping(item):
                 continue
-            restored.append(_make_typed_component(item, base_cls))
+            restored.append(make_typed_component(item, base_cls))
         vehicle_obj[container_key] = restored
         root_map = getattr(vehicle_obj, map_attr, None)
         if root_map is not None:
             root_map[base_cls] = restored
 
 
-def _is_serialized_airfoil(v):
-    return _is_mapping(v) and (
-        _has_key(v, 'coordinate_file') or _has_key(v, 'NACA_4_Series_code')
+def is_serialized_airfoil(v):
+    return is_mapping(v) and (
+        mapping_has_key(v, 'coordinate_file') or mapping_has_key(v, 'NACA_4_Series_code')
     )
 
 
-def _restore_airfoil_components(value):
-    if _is_mapping(value):
+def restore_airfoil_components(value):
+    if is_mapping(value):
         for key, item in list(value.items()):
-            if key == 'airfoil' and _is_serialized_airfoil(item):
-                value[key] = _make_typed_component(
+            if key == 'airfoil' and is_serialized_airfoil(item):
+                value[key] = make_typed_component(
                     item, RCAIDE.Library.Components.Airfoils.Airfoil
                 )
             else:
-                _restore_airfoil_components(item)
+                restore_airfoil_components(item)
     elif isinstance(value, list):
         for item in value:
-            _restore_airfoil_components(item)
+            restore_airfoil_components(item)
 
 
 _RESTORE_SKIP = frozenset({'__type__', '_component_root_map', '_energy_network_root_map'})
 
 
-def _restore_typed_subcomponents(obj):
-    if not _is_mapping(obj):
+def restore_typed_subcomponents(obj):
+    if not is_mapping(obj):
         return
     for key in list(obj.keys()):
         if key in _RESTORE_SKIP:
             continue
         child = obj[key]
-        if not _is_mapping(child):
+        if not is_mapping(child):
             continue
-        _restore_typed_subcomponents(child)
+        restore_typed_subcomponents(child)
         if type(child) is not DataOrdered:
             continue
         ts = child.get('__type__') if hasattr(child, 'get') else None
         if not ts or not isinstance(ts, str):
             continue
-        cls = _class_for_type_string(ts)
+        cls = class_for_type_string(ts)
         if cls is None or cls is Data or cls is DataOrdered:
             continue
         if (getattr(cls, '__module__', '') or '').startswith('RCAIDE.Framework.Core'):
@@ -145,31 +145,31 @@ def _restore_typed_subcomponents(obj):
             pass
 
 
-def _strip_unit_arguments(value):
-    if _is_mapping(value):
+def strip_unit_arguments(value):
+    if is_mapping(value):
         clean = OrderedDict()
         for key, item in value.items():
-            clean[key] = _strip_unit_arguments(item)
+            clean[key] = strip_unit_arguments(item)
         return clean
     if (isinstance(value, list) and len(value) == 2
             and isinstance(value[1], int) and not isinstance(value[1], bool)):
-        return _strip_unit_arguments(value[0])
+        return strip_unit_arguments(value[0])
     if isinstance(value, list):
-        return [_strip_unit_arguments(item) for item in value]
+        return [strip_unit_arguments(item) for item in value]
     return value
 
 
 def vehicle_setup(vehicle_raw):
-    vehicle_clean = _strip_unit_arguments(vehicle_raw)
+    vehicle_clean = strip_unit_arguments(vehicle_raw)
     vehicle = RCAIDE.Vehicle()
     vehicle.update(read_RCAIDE_json_dict(vehicle_clean))
-    _restore_vehicle_components(vehicle)
-    _restore_airfoil_components(vehicle)
-    _restore_typed_subcomponents(vehicle)
+    restore_vehicle_components(vehicle)
+    restore_airfoil_components(vehicle)
+    restore_typed_subcomponents(vehicle)
     return vehicle
 
 
-def _coerce_leaf(new_val, obj, key):
+def coerce_leaf(new_val, obj, key):
     if isinstance(new_val, list):
         try:
             if isinstance(obj[key], np.ndarray):
@@ -179,19 +179,19 @@ def _coerce_leaf(new_val, obj, key):
     return new_val
 
 
-def _apply_diff(obj, diff_dict):
+def apply_diff(obj, diff_dict):
     for key, value in diff_dict.items():
         if key == '__type__':
             continue
         if isinstance(value, (dict, OrderedDict)):
             try:
                 child = obj[key]
-                _apply_diff(child, value)
+                apply_diff(child, value)
             except (KeyError, TypeError, AttributeError):
                 pass
         else:
             try:
-                obj[key] = _coerce_leaf(value, obj, key)
+                obj[key] = coerce_leaf(value, obj, key)
             except (KeyError, TypeError, AttributeError):
                 pass
 
@@ -209,13 +209,13 @@ def configs_setup(config_data, base_vehicle):
         config.tag = name
         diff_raw = entry.get('diff', {})
         if diff_raw:
-            diff_clean = _strip_unit_arguments(diff_raw)
-            _apply_diff(config, diff_clean)
+            diff_clean = strip_unit_arguments(diff_raw)
+            apply_diff(config, diff_clean)
         configs.append(config)
     return configs
 
 
-def _apply_analysis_settings(obj, data_dict):
+def apply_analysis_settings(obj, data_dict):
     _skip = frozenset({'__type__', 'vehicle'})
     for key, value in data_dict.items():
         if key in _skip:
@@ -223,7 +223,7 @@ def _apply_analysis_settings(obj, data_dict):
         if isinstance(value, (dict, OrderedDict)):
             try:
                 child = obj[key]
-                _apply_analysis_settings(child, value)
+                apply_analysis_settings(child, value)
             except (KeyError, TypeError, AttributeError):
                 try:
                     obj[key] = value
@@ -231,7 +231,7 @@ def _apply_analysis_settings(obj, data_dict):
                     pass
         else:
             try:
-                obj[key] = _coerce_leaf(value, obj, key)
+                obj[key] = coerce_leaf(value, obj, key)
             except (KeyError, TypeError, AttributeError):
                 pass
 
@@ -243,7 +243,7 @@ def base_analysis(vehicle, sub_analyses):
         ts = entry.get('__type__', '')
         if not ts:
             continue
-        cls = _class_for_type_string(ts)
+        cls = class_for_type_string(ts)
         if cls is None:
             continue
         try:
@@ -251,8 +251,8 @@ def base_analysis(vehicle, sub_analyses):
             sub['vehicle'] = vehicle
             diff_raw = entry.get('diff', {})
             if diff_raw:
-                diff_clean = _strip_unit_arguments(diff_raw)
-                _apply_analysis_settings(sub, diff_clean)
+                diff_clean = strip_unit_arguments(diff_raw)
+                apply_analysis_settings(sub, diff_clean)
             analysis.append(sub)
         except Exception:
             pass
@@ -281,7 +281,7 @@ def analyses_setup(analysis_data, configurations):
     return analyses
 
 
-def _apply_segment_settings(obj, data_dict):
+def apply_segment_settings(obj, data_dict):
     _skip = frozenset({'__type__', 'tag', 'config_tag', 'analyses', 'vehicle', 'process', 'configuration'})
     for key, value in data_dict.items():
         if key in _skip:
@@ -289,7 +289,7 @@ def _apply_segment_settings(obj, data_dict):
         if isinstance(value, (dict, OrderedDict)):
             try:
                 child = obj[key]
-                _apply_segment_settings(child, value)
+                apply_segment_settings(child, value)
             except (KeyError, TypeError, AttributeError):
                 try:
                     obj[key] = value
@@ -297,7 +297,7 @@ def _apply_segment_settings(obj, data_dict):
                     pass
         else:
             try:
-                obj[key] = _coerce_leaf(value, obj, key)
+                obj[key] = coerce_leaf(value, obj, key)
             except (KeyError, TypeError, AttributeError):
                 pass
 
@@ -307,10 +307,10 @@ def missions_setup(mission_data, analyses=None):
     for entry in mission_data:
         if not isinstance(entry, dict):
             continue
-        clean       = _strip_unit_arguments(entry)
+        clean       = strip_unit_arguments(entry)
         mission_tag = clean.get('mission_tag', clean.get('tag', 'mission'))
         ts          = clean.get('__type__', '')
-        mission_cls = _class_for_type_string(ts) if ts else None
+        mission_cls = class_for_type_string(ts) if ts else None
         try:
             mission = mission_cls() if mission_cls else RCAIDE.Framework.Mission.Sequential_Segments()
         except Exception:
@@ -322,7 +322,7 @@ def missions_setup(mission_data, analyses=None):
             config_tag   = seg_info.get('config_tag', '')
             seg = None
             if seg_type_str:
-                cls = _class_for_type_string(seg_type_str)
+                cls = class_for_type_string(seg_type_str)
                 if cls is not None:
                     try:
                         seg     = cls()
@@ -332,7 +332,7 @@ def missions_setup(mission_data, analyses=None):
             if seg is None:
                 seg     = RCAIDE.Framework.Mission.Segments.Segment()
                 seg.tag = seg_tag
-            _apply_segment_settings(seg, seg_info)
+            apply_segment_settings(seg, seg_info)
             if config_tag and analyses is not None:
                 try:
                     seg.analyses.extend(analyses[config_tag])

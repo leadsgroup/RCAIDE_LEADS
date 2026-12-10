@@ -94,10 +94,10 @@ class Nexus(Data):
            and self.force_evaluate == False:
             pass
         else:
-            self._really_evaluate()
+            self.really_evaluate()
         
     
-    def _really_evaluate(self):
+    def really_evaluate(self):
         """Tricky little function you're not supposed to use. Doesn't check if the last inputs were already run.
             This steps through like a process through the nexus, and stores the results.
     
