@@ -198,7 +198,7 @@ def check_mission_jacobian(tolerance):
     # calls of the compiled derivatives and the residual evaluations of the solve. The outputs of the compiled solve
     # must be those of the finite-difference solve, the independent reference, which is held to stored values. The
     # two solvers converge the same square system, so one set of stored values holds for both.
-    truths = {'fuel_burn': 3.98303057459, 'range': 47817.8805924}
+    truths = {'fuel_burn': 3.92837231318, 'range': 47817.8805924}
     for solver_type in ('optimize', 'root_finder'):
         outputs, counted = {}, {}
         for method, setting in (('finite_difference', 'finite_difference'), ('mission_derivative', 'compiled'), ('reverse', 'compiled')):

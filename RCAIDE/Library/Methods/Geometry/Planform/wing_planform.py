@@ -122,8 +122,8 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
     sweeps    = stacked(xp, sweeps)
     dihedrals = stacked(xp, dihedrals)
     t_cs      = stacked(xp, t_cs)
-    if xp is np and len(span_locs) > 1 and (np.any(np.diff(span_locs) < 0) or span_locs[0] < 0 or span_locs[-1] > 1):
-        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location between 0 and 1")
+    if xp is np and len(span_locs) > 1 and (np.any(np.diff(span_locs) <= 0) or span_locs[0] < 0 or span_locs[-1] > 1):
+        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location strictly increasing between 0 and 1")
     
     # Basic calcs:
     semispan     = span/(1+sym)
@@ -291,7 +291,7 @@ def set_root_and_tip_segments(wing):
 
     Assumptions:
     Trapezoidal wing. The quarter-chord sweep defines the wing; a leading-edge sweep given at the first pass is
-    converted to it once.
+    converted to it once. The root and tip segments are remade at every pass, so edits to them are not kept.
 
     Source:
     None
