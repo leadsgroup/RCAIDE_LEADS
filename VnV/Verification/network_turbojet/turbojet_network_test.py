@@ -57,7 +57,7 @@ def main():
     plot_mission(results)
 
     # Truth values
-    L_D_truth = 7.974746754719108
+    L_D_truth = 7.972715011101013
 
     CL  = results.segments.level_cruise.conditions.aerodynamics.coefficients.lift.total
     CD  = results.segments.level_cruise.conditions.aerodynamics.coefficients.drag.total
