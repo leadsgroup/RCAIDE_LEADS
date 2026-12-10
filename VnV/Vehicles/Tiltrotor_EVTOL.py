@@ -519,7 +519,9 @@ def vehicle_setup(redesign_rotors=False) :
         design_electric_rotor(regression_prop_rotor_propulsor, iterations=2, print_iterations=True)
         loaded_propulsor = load_propulsor(os.path.join(local_path, 'tilt_rotor_propulsor.res'))  
         for key,item in propulsor.rotor.items(): 
-            propulsor.rotor[key] = loaded_propulsor.rotor[key] 
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_propulsor.rotor.keys():
+                propulsor.rotor[key] = loaded_propulsor.rotor[key]
                
         propulsor.rotor.airfoils.airfoil.coordinate_file  =  local_path + 'Airfoils' + separator + 'NACA_4412.txt'
         propulsor.rotor.airfoils.airfoil.polar_files      = [local_path + 'Airfoils' + separator + 'Polars' + separator + 'NACA_4412_polar_Re_50000.txt' ,
