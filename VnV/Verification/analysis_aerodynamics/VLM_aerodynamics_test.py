@@ -36,10 +36,10 @@ def surrogate_test():
                     'CDi': coefficients.drag.induced.total[2, 0],
                     'CDc': coefficients.drag.compressible.total[2, 0],
                     'CD' : coefficients.drag.total[2, 0]}
-    truth        = {'CL' : 0.5415662745762191,
-                    'CDi': 0.01195622018102263,
-                    'CDc': 0.0021889453515324397,
-                    'CD' : 0.02592531050146123}
+    truth        = {'CL' : 0.5415662789507002,
+                    'CDi': 0.011956211407016392,
+                    'CDc': 0.002188947145664275,
+                    'CD' : 0.025925303381989343}
     for name in truth:
         error = abs(computed[name] - truth[name]) / truth[name]
         print(f'{name}: {computed[name]}, error: {error}')

@@ -353,10 +353,9 @@ def subsonic(Z,XSQ1,RO1,XSQ2,RO2,XTY,T,B2,ZSQ,TOLSQ,X1,Y1,X2,Y2,RTV1,RTV2):
 
     QB = (FB1 - FB2) /DENOM
     ZETAPI = Z /CPI
+    # u and v are z times a finite term, so they vanish in the plane of the horseshoe without a switch (CR-2865, Eq. 27)
     U = ZETAPI *QB
-    U[ZSQ<TOLSQ] = 0.
     V = ZETAPI * (FT1 - FT2 - QB *T)
-    V[ZSQ<TOLSQ] = 0.
     W = - (QB *XTY + FT1 *Y1 - FT2 *Y2) /CPI
 
     return U, V, W
