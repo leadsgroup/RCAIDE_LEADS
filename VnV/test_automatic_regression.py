@@ -116,6 +116,7 @@ modules = [
     'Verification/network_internal_combustion_engine/ICE_constant_speed_test.py',
     'Verification/network_internal_combustion_engine/test_identical_propulsor_reuse.py',
     'Verification/optimization/optimization_packages.py',
+    'Verification/optimization/test_minimize.py',
     'Verification/solver_numerics/hp_decomposition_test.py',
     'Verification/solver_numerics/test_quadrature_weights.py',
     'Verification/solver_numerics/test_soft_max_power.py',
