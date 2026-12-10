@@ -306,7 +306,7 @@ def set_root_and_tip_segments(wing):
 
     Assumptions:
     Trapezoidal wing. The quarter-chord sweep defines the wing; a leading-edge sweep given at the first pass is
-    converted to it once.
+    converted to it once. The root and tip segments are remade at every pass, so edits to them are not kept.
 
     Source:
     None
