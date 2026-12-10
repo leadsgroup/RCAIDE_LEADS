@@ -49,6 +49,7 @@ class Generic_Fuel_Cell_Stack(Converter):
         None
         """           
         self.tag                                        = 'fuel_cell'
+        self.reverse_mode_computation                   = False
         self.provides_domain                            = 'electrical'
         self.identical_converters                       = True
         self.mass_properties.mass                       = 1.0
