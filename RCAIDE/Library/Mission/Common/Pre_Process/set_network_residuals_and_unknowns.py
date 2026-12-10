@@ -56,7 +56,7 @@ def set_network_residuals_and_unknowns(mission):
             # requires the network's electrical power before the network itself
             # has been evaluated. No unknown needed if a Battery_Pack on the same
             # bus already self-balances demand (see compute_battery_performance).
-            def _bus_has_self_balancing_battery(network, bus_tag):
+            def bus_has_self_balancing_battery(network, bus_tag):
                 for source in network.sources:
                     if source.active and source.assigned_distributors is not None and bus_tag in source.assigned_distributors[0]:
                         if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack) and source.power_split_ratio != 0.0:
@@ -72,7 +72,7 @@ def set_network_residuals_and_unknowns(mission):
                     idg_or_idm = idg or idm
                     if idg_or_idm is not None:
                         bus_tags = idg_or_idm.assigned_distributors[0] if idg_or_idm.assigned_distributors is not None else []
-                        if not any(_bus_has_self_balancing_battery(network, bus_tag) for bus_tag in bus_tags):
+                        if not any(bus_has_self_balancing_battery(network, bus_tag) for bus_tag in bus_tags):
                             has_electrical_power_circularity = True
 
             if has_electrical_power_circularity:
