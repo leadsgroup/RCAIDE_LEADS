@@ -153,16 +153,14 @@ def rotor_condition_performance(rotor, condition, noise):
     S             = np.maximum(altitude[0],rotor.optimization_parameters.noise_evaluation_distance)
     mic_positions = np.array([[0.0 , S*np.sin(theta)  ,S*np.cos(theta)]])
 
-    # Run noise model
-    conditions.aeroacoustics.relative_microphone_locations   = np.repeat(mic_positions[ np.newaxis,:,: ],1,axis=0)
+    # Run noise model, with the microphone locations as the aeroacoustics analysis passes them: (microphones, 3)
     conditions.aerodynamics.angles.alpha                     = np.ones((ctrl_pts,1))* 0. * Units.degrees
     segment                                                  = RCAIDE.Framework.Mission.Segments.Segment()
     segment.state.conditions                                 = conditions
     segment.state.conditions.expand_rows(ctrl_pts)
     noise_analysis                                           = RCAIDE.Framework.Analyses.Aeroacoustics.Physics_Based_Frequency_Domain()
     settings                                                 = noise_analysis.settings
-    conditions.aeroacoustics.number_of_microphones           = len(conditions.aeroacoustics.relative_microphone_locations[0])
-    compute_rotor_noise(conditions.aeroacoustics.relative_microphone_locations,rotor,segment,settings)
+    compute_rotor_noise(mic_positions,rotor,segment,settings)
     results.mean_SPL = np.mean(conditions.aeroacoustics.converters[rotor.tag].SPL_dBA)
     return results
 
