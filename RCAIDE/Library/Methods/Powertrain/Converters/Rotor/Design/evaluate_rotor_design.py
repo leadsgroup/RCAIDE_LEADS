@@ -149,7 +149,10 @@ def rotor_condition_performance(rotor, condition, noise):
     ctrl_pts      = 1
     theta         = rotor.optimization_parameters.noise_evaluation_angle
     S             = np.maximum(altitude[0],rotor.optimization_parameters.noise_evaluation_distance)
-    mic_positions = np.array([[0.0 , S*np.sin(theta)  ,S*np.cos(theta)]])
+    # the noise model places the source at the microphone location plus the rotated rotor origin, so the rotor origin
+    # is taken out to keep the microphone at S and theta from the hub wherever the rotor sits on the vehicle
+    hub           = conditions.frames.body.transform_to_inertial[0] @ np.array(rotor.origin)[0]
+    mic_positions = np.array([[0.0 , S*np.sin(theta)  ,S*np.cos(theta)]]) - hub
 
     # Run noise model, with the microphone locations as the aeroacoustics analysis passes them: (microphones, 3)
     conditions.aerodynamics.angles.alpha                     = np.ones((ctrl_pts,1))* 0. * Units.degrees
