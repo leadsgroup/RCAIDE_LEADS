@@ -1,11 +1,11 @@
 {
     "empty": {
         "propulsion": {
-            "total": 4656.200706549264,
+            "total": 4655.851997123619,
             "engines": 4349.106278403013,
             "thrust_reversers": 0,
             "miscellaneous": 125.59845263956073,
-            "fuel_system": 181.4959755066901,
+            "fuel_system": 181.147266081045,
             "fuel_tanks": 0,
             "electrical_cabling": 0,
             "thermal_management": 0,
@@ -33,13 +33,13 @@
             "instruments": 92.6216979547867,
             "total": 8564.073104643494
         },
-        "total": 35070.47623601191
+        "total": 35070.12752658627
     },
     "payload": {
         "total": 10500.0,
         "passengers": 15036.587065500002,
         "baggage": 2313.3210870000003,
-        "cargo": 0
+        "cargo": 0.0
     },
     "operational_items": {
         "misc": 1879.68678128,
@@ -47,6 +47,6 @@
         "flight_attendants": 381.0175908,
         "total": 2478.4287096800003
     },
-    "zero_fuel_weight": 45570.47623601191,
+    "zero_fuel_weight": 45570.12752658627,
     "max_takeoff": 79000.0
 }

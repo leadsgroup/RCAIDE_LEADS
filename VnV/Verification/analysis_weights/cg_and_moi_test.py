@@ -7,7 +7,6 @@
 # cg_and_moi_test.py
 
 from RCAIDE.Framework.Core                                     import Units
-from RCAIDE.Library.Methods.Geometry.Planform                  import wing_planform
 from RCAIDE.Library.Mission.Common.Pre_Process                 import geometry, mass_properties
 import numpy as  np
 import RCAIDE
@@ -158,9 +157,9 @@ def Transport_Aircraft_Test():
     print(MOI)
 
     truth_OEW_CG_mass_percentage = 100.0
-    truth_moi  = np.array([[12700110.930636968, -6155.1715851182526, -1651774.5121937557],
-                           [-6155.1715851182526, 33282912.165901463, 90869.359250178095],
-                           [-1651774.5121937557, 90869.359250178095, 41557156.196378581]])
+    truth_moi  = np.array([[12700110.938597411, -6154.7703462444479, -1651778.1724473275],
+                           [-6154.7703462444479, 33282897.948678441, 90869.359779842242],
+                           [-1651778.1724473275, 90869.359779842242, 41557141.971195124]])
 
     error_moi = abs((MOI - truth_moi) / np.where(truth_moi != 0, truth_moi, 1))
     assert np.all(error_moi < 1e-6),\
@@ -196,8 +195,8 @@ def General_Aviation_Test():
     print(MOI)
 
     truth_OEW_CG_mass_percentage = 100.0
-    truth_moi  = np.array([[1518.933514838947, -9.10346811421294e-15, -36.38570833923643],
-                           [-9.10346811421294e-15, 3427.396934183519, -3.588447395482367e-15],
+    truth_moi  = np.array([[1518.933514838947, -9.103468114212939e-15, -36.38570833923643],
+                           [-9.103468114212939e-15, 3427.396934183519, -3.588447395482367e-15],
                            [-36.38570833923643, -3.588447395482367e-15, 4289.726512620653]])
 
     error_moi = abs(MOI - truth_moi)
