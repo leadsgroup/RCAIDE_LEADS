@@ -747,6 +747,10 @@ def compute_tank_energy_balance_error(fuel, solved, integrate):
         come from the model's own energy balances (cp form of the liquid node on saturated-liquid properties).
     """
     xp       = array_namespace(solved['ullage_mass'], solved['fuel_mass'], solved['ullage_temperature'], solved['fuel_temperature'])
+    # one point in time has no integration: nothing has crossed the boundary yet
+    if xp.size(solved['fuel_mass']) < 2:
+        return xp.zeros_like(solved['fuel_mass'])
+
     (T_l_lo, T_l_hi), _ = fuel.property_table_range(phase='liquid')
     m_l, m_g = solved['fuel_mass'], solved['ullage_mass']
     T_l      = xp.clip(solved['fuel_temperature'],   T_l_lo, T_l_hi)
