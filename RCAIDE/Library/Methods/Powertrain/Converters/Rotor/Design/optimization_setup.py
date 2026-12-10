@@ -67,10 +67,10 @@ def optimization_setup(rotor, number_of_stations, print_iterations):
     if not (prop_rotor or type(rotor) == RCAIDE.Library.Components.Powertrain.Converters.Lift_Rotor):
         raise AssertionError('rotor must be of Lift-Rotor or Prop-Rotor class')
 
-    # the rotor is set up for blade design (airfoil polars, radial stations, OEI targets), and the design works on a
-    # copy of it turned to the hover orientation
+    # the design works on an isolated copy of the rotor, at the origin in the hover orientation
     blade_geometry_setup(rotor, number_of_stations)
     model                          = deepcopy(rotor)
+    model.origin                   = [[0.0,0.0,0.0]]
     model.orientation_euler_angles = [0.0,np.pi/2,0.0]
 
     problem         = Design_Problem()
