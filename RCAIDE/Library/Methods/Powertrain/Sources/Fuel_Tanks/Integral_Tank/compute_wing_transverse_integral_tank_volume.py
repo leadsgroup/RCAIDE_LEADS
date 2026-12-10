@@ -11,14 +11,12 @@
 # RCAIDE imports
 import  RCAIDE 
 from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry,  compute_naca_4series 
-from RCAIDE.Library.Methods.Geometry.Planform import compute_segment_meshes
 
 # Python Imports 
 import numpy as np
 from scipy.interpolate import interp1d 
 from shapely import Polygon
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Common.section_overlap import section_overlap
-import matplotlib.pyplot as plt
 import trimesh
 # ----------------------------------------------------------------------------------------------------------------------
 #  METHOD
@@ -132,7 +130,6 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     # each section's tank is the overlap of its cross section with the tank up to the section before it
     intersection_polygon = Polygon(polygon_points[0]).buffer(0)
     for seg_i in range(1, num_tank_sections):
-
         inner_polygon = intersection_polygon
         outer_polygon = Polygon(polygon_points[seg_i]).buffer(0)
 
