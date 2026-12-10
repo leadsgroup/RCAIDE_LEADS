@@ -559,6 +559,10 @@ def compute_tank_energy_balance_error(fuel, solved, integrate):
         Running energy imbalance at each control point over the heat that has entered so far [-]. A few percent
         come from the model's own energy balances (cp form of the liquid node on saturated-liquid properties).
     """
+    # one point in time has no integration: nothing has crossed the boundary yet
+    if np.size(solved['fuel_mass']) < 2:
+        return np.zeros_like(solved['fuel_mass'])
+
     (T_l_lo, T_l_hi), _ = fuel.property_table_range(phase='liquid')
     m_l, m_g = solved['fuel_mass'], solved['ullage_mass']
     T_l      = np.clip(solved['fuel_temperature'],   T_l_lo, T_l_hi)
