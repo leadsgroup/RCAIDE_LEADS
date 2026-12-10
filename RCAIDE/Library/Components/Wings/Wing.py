@@ -126,6 +126,9 @@ class Wing(Component):
     segments : Container
         Collection of wing segments, initialized empty
         
+    aft_tank_end_percent : float
+        Chord fraction at which the last transverse fuel tank sized in the wing ends, defaults to None
+
     control_surfaces : Container
         Collection of control surfaces, initialized empty
         
@@ -208,6 +211,7 @@ class Wing(Component):
         self.airfoil                                = None 
         
         self.segments                               = Container()
+        self.aft_tank_end_percent                   = None
         self.control_surfaces                       = Container()
    
         self.structural                             = Data()  
