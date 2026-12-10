@@ -62,8 +62,8 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
     """ 
     sym  = wing.xz_plane_symmetric
     span_fractions = np.array([segment.percent_span_location for segment in wing.segments])
-    if len(span_fractions) > 1 and (np.any(np.diff(span_fractions) < 0) or span_fractions[0] < 0 or span_fractions[-1] > 1):
-        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location between 0 and 1")
+    if len(span_fractions) > 1 and (np.any(np.diff(span_fractions) <= 0) or span_fractions[0] < 0 or span_fractions[-1] > 1):
+        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location strictly increasing between 0 and 1")
 
     # a wing given without segments is defined by its reference area, aspect ratio, taper and sweep: its root and tip
     # segments are set from those at every pass, so one set of formulas serves both kinds of wing and a second pass
