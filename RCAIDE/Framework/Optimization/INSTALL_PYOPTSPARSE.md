@@ -11,7 +11,7 @@ metadata contains a direct git URL dependency). It has to be installed
 separately, once, per machine.
 
 Supported method: **IPOPT** only. CONMIN and SLSQP were both tried and
-dropped -- see `pyopt_setup.py`'s `Pyoptsparse_Solve` docstring/`ValueError`
+dropped -- see `Common/minimize.py`'s `minimize` docstring/`ValueError`
 for why: CONMIN's pyoptsparse wrapper reports no exit status at all and was
 observed reporting false convergence on RCAIDE's mission segments; SLSQP
 ran 3.5-6+ hours without converging on a case scipy's SLSQP solves in
