@@ -137,6 +137,7 @@ modules = [
     'Verification/powertrain/fuel_tank_volume_test.py',
     'Verification/powertrain/test_fuel_load_rules.py',
     'Verification/powertrain/cryogenic_tank_performance_test.py',
+    'Verification/powertrain/test_cryogenic_tank_heater_solve.py',
     'Verification/powertrain/test_wake_model.py',
     'Verification/powertrain/test_section_overlap.py',
     'Verification/powertrain/test_larminie_current_density.py',

@@ -17,34 +17,13 @@ from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.cryogen
 from RCAIDE.Framework.Core.Physical_Constants import UNIVERSAL_GAS_CONSTANT
 from RCAIDE.Framework.Core import Units
 
-# Skips re-solving when a fsolve probe couldn't have changed this tank's inputs.
-def cache_key_matches(cached, current):
-    if cached is None or len(cached) != len(current):
-        return False
-    # equal_nan=True since refuel_target_mass is NaN outside Refuel segments.
-    return all(np.array_equal(a, b, equal_nan=True) for a, b in zip(cached, current))
-
-# Tank condition fields written by a solve; a cache hit restores them since segment initialization resets them in place
+# Tank condition fields written by a solve, each one value per control point
 SOLVED_FIELDS = ('ullage_mass', 'fuel_mass', 'ullage_volume', 'fuel_volume', 'ullage_temperature', 'fuel_temperature',
                  'pressure', 'vent_rate', 'boil_off_flow_rate', 'heater_power', 'refuel_mass_flow_rate',
                  'environmental_heat_leak_liquid', 'environmental_heat_leak_ullage', 'temperature_out_of_range',
                  'liquid_thermal_floor_active', 'fuel_deficit_rate', 'liquid_availability_gate',
                  'heater_saturated', 'refuel_volume_capped', 'mass_flow_rate', 'refuel_return_rate', 'energy_balance_error',
                  'mixer_power')
-
-def store_tank_solve(tank_conditions, cache_key, result):
-    """Caches a tank solve together with every condition array it wrote."""
-    solved = {field: np.array(tank_conditions[field], copy=True) for field in SOLVED_FIELDS}
-    solved['chemical_power'] = np.array(tank_conditions.outputs.power.chemical, copy=True)
-    tank_conditions._boil_off_solve_cache = (tuple(np.array(k, copy=True) for k in cache_key), result, solved)
-    return result
-
-def restore_tank_solve(tank_conditions, solved):
-    """Writes a cached solve's condition arrays back into the tank conditions."""
-    for field in SOLVED_FIELDS:
-        tank_conditions[field][:,:] = solved[field]
-    tank_conditions.outputs.power.chemical[:,:] = solved['chemical_power']
-    return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Cryogenic Tank In-Flight Boil-Off Performance
@@ -65,8 +44,11 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     uses its fixed power_split_ratio share for the segment; an empty tank's unmet demand is not reassigned to
     other tanks on the same distributor.
 
-    method, rtol and atol default to LSODA, 1e-8 and 1e-10. The mission solver differentiates through this
-    solve by finite differences, so integration error must stay well below those perturbations.
+    This function gathers the driving inputs and the heater power cap, solves the tank (solve_cryogenic_tank, which
+    does not read the network), evaluates the first-law check and writes the tank conditions.
+
+    method, rtol and atol default to LSODA, 1e-8 and 1e-10. The mission solver differentiates through this solve by
+    finite differences, so integration error must stay well below those perturbations.
 
     Notes
     -----
@@ -75,91 +57,107 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
     whole segment. Incoming fuel is at the bulk liquid temperature. The heater responds with time constant
     pressure_regulation_time_constant; its thermal inertia is not modeled.
     """
-    tag             = tank.tag
-    tank_conditions = state.conditions.energy.sources[tag]
-    fuel            = tank.fuel
+    tank_conditions = state.conditions.energy.sources[tank.tag]
+    distributor     = state.conditions.energy.distributors[tank.assigned_distributors[0][0]]
+    freestream      = state.conditions.freestream
 
-    t = np.ravel(state.numerics.time.control_points)
+    # Driving-input trajectories at the mission's own (sparse) collocation points; the integration resamples them
+    # onto the adaptive stepper's intermediate times
+    t                  = np.ravel(state.numerics.time.control_points)
+    chemical_power_pts = tank_conditions.power_split_ratio[:,0] * distributor.outputs.power.chemical[:,0]
+    T_env_pts          = freestream.temperature[:,0]
+    nu_air_pts         = freestream.kinematic_viscosity[:,0]
+    Pr_air_pts         = freestream.prandtl_number[:,0]
+    k_air_pts          = freestream.thermal_conductivity[:,0]
+    refuel_pts         = tank_conditions.refuel_mass_flow_rate[:,0]
 
+    # stationary on the ground (no sloshing to mix the liquid); without a freestream speed the tank is taken as airborne
+    speed          = freestream.get('velocity', None)
+    stationary_pts = (np.abs(speed[:,0]) < 1.0).astype(float) if speed is not None else np.zeros_like(t)
+
+    y0 = np.array([tank_conditions.ullage_mass[0,0], tank_conditions.fuel_mass[0,0],
+                   tank_conditions.ullage_temperature[0,0], tank_conditions.fuel_temperature[0,0]])
+    refuel_target_arr = tank_conditions.refuel_target_mass[:,0]
+    drivers = (t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts,
+               refuel_target_arr, y0)
+
+    # the solve of the last evaluation is kept: a segment evaluates its tanks again with the same drivers
+    cached = tank_conditions.boil_off_solve_cache
+    if cached is not None and cache_key_matches(cached[0], drivers):
+        solved = cached[1]
+    else:
+        max_heater_power = tank_heater_power_cap(tank, network)
+        solved = solve_cryogenic_tank(tank, max_heater_power, *drivers, rtol=rtol, atol=atol, method=method)
+        solved['energy_balance_error'] = compute_tank_energy_balance_error(tank.fuel, solved, state.numerics.time.integrate)
+        tank_conditions.boil_off_solve_cache = (tuple(np.array(driver, copy=True) for driver in drivers), solved)
+
+    for field in SOLVED_FIELDS:
+        tank_conditions[field][:,0] = solved[field]
+    tank_conditions.outputs.power.chemical[:,0] = solved['chemical_power']
+
+    return tank_conditions.inputs, tank_conditions.outputs, True, tank.tag
+
+
+def cache_key_matches(cached, current):
+    # equal_nan=True since refuel_target_mass is NaN outside Refuel segments.
+    return len(cached) == len(current) and all(np.array_equal(a, b, equal_nan=True) for a, b in zip(cached, current))
+
+
+def solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts, volume_capped):
+    """The arrays a solve writes to the tank conditions, by field, and the chemical power drawn."""
+    ones = np.ones_like(m_g)
+    return {'ullage_mass'                    : m_g,
+            'fuel_mass'                      : m_l,
+            # the volumes are algebraic outputs (V_l = m_l/rho_l(T_l)), not states
+            'ullage_volume'                  : diag['V_g'] * ones,
+            'fuel_volume'                    : diag['V_l'] * ones,
+            'ullage_temperature'             : T_g,
+            'fuel_temperature'               : T_l,
+            'pressure'                       : diag['P'] * ones,
+            'vent_rate'                      : diag['m_dot_vent'] * ones,
+            'boil_off_flow_rate'             : diag['m_dot_bo_final'] * ones,
+            'heater_power'                   : diag['heater_power'] * ones,
+            'refuel_mass_flow_rate'          : refuel_pts * ones,
+            # diagnostics: the heat leak into the shell the liquid and the ullage touch, against design_total_heat_transfer
+            'environmental_heat_leak_liquid' : diag['Q_e_l'] * ones,
+            'environmental_heat_leak_ullage' : diag['Q_e_g'] * ones,
+            'temperature_out_of_range'       : diag['T_out_of_range'] * ones,
+            'liquid_thermal_floor_active'    : diag['m_l_thermal_floored'] * ones,
+            'fuel_deficit_rate'              : diag['m_dot_deficit'] * ones,
+            'liquid_availability_gate'       : diag['m_dot_avail'] * ones,
+            'heater_saturated'               : diag['heater_saturated'] * ones,
+            'refuel_volume_capped'           : volume_capped * ones,
+            # net mass leaving the tank system: engine offtake, vented boil-off and refuel vapor return less the refuel inflow
+            'mass_flow_rate'                 : (diag['m_dot_l_engine'] + diag['m_dot_vent'] + diag['m_dot_return'] - refuel_pts) * ones,
+            'refuel_return_rate'             : diag['m_dot_return'] * ones,
+            'mixer_power'                    : diag['mixer_power'] * ones,
+            'engine_mass_flow_rate'          : diag['m_dot_l_engine'] * ones,
+            'chemical_power'                 : diag['m_dot_l_engine'] * fuel.lower_heating_value * ones}
+
+
+def solve_cryogenic_tank(tank, max_heater_power, t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts,
+                         refuel_pts, stationary_pts, refuel_target_arr, y0, rtol=1e-8, atol=1e-10, method='LSODA'):
+    """
+    Integrates the tank across a segment from its state y0 (ullage mass, liquid mass, ullage temperature, liquid
+    temperature) at the first control point, the driving inputs at the control points t and the heater power cap.
+
+    Outputs:
+       solved    dict of 1-D arrays, one value per control point, for every name in SOLVED_FIELDS except
+                 energy_balance_error, and 'engine_mass_flow_rate' and 'chemical_power'
+    """
+    tag        = tank.tag
+    fuel       = tank.fuel
     (T_l_lo, T_l_hi), (P_lo, P_hi) = fuel.property_table_range(phase='liquid')
     T_g_lo, T_g_hi                 = fuel.vapor_temperature_range()
     R_specific = UNIVERSAL_GAS_CONSTANT / fuel.molecular_weight  # J/(kg*K)
 
-    # Driving-input trajectories at the mission's own (sparse) collocation points --
-    # np.interp below resamples these onto the adaptive stepper's intermediate times.
-    chemical_power_pts = tank_conditions.power_split_ratio[:,0] * \
-        state.conditions.energy.distributors[tank.assigned_distributors[0][0]].outputs.power.chemical[:,0]
-    T_env_pts   = state.conditions.freestream.temperature[:,0]
-    nu_air_pts  = state.conditions.freestream.kinematic_viscosity[:,0]
-    Pr_air_pts  = state.conditions.freestream.prandtl_number[:,0]
-    k_air_pts   = state.conditions.freestream.thermal_conductivity[:,0]
-    refuel_pts  = tank_conditions.refuel_mass_flow_rate[:,0]
-    # stationary on the ground (no sloshing to mix the liquid); without a freestream speed the tank is taken as airborne
-    speed       = state.conditions.freestream.get('velocity', None)
-    stationary_pts = (np.abs(speed[:,0]) < 1.0).astype(float) if speed is not None else np.zeros_like(t)
-
-    y0 = np.array([
-        tank_conditions.ullage_mass[0,0],
-        tank_conditions.fuel_mass[0,0],
-        tank_conditions.ullage_temperature[0,0],
-        tank_conditions.fuel_temperature[0,0],
-    ])
-
-    refuel_target_arr = tank_conditions.refuel_target_mass[:,0]
-    cache_key = (t, chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts, refuel_target_arr, y0)
-    cached    = getattr(tank_conditions, '_boil_off_solve_cache', None)
-    if cached is not None and cache_key_matches(cached[0], cache_key):
-        restore_tank_solve(tank_conditions, cached[2])
-        return cached[1]
-
-    # Heater cap: Heater.design_power when set, else sized to the takeoff pressurant demand, else a multiple of design heat leak
-    max_heater_power = compute_cryogenic_tank_heater_design_power(tank, network) if network is not None else None
-    heater_sized     = max_heater_power is not None
-    if max_heater_power is None:
-        max_heater_power = tank.heater_heat_leak_power_ratio * tank.design_total_heat_transfer
-    if network is not None:
-        for converter in getattr(network, 'converters', []):
-            if isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) and \
-               getattr(converter, 'assigned_tank', None) == tag and converter.design_power is not None:
-                max_heater_power = converter.design_power
-                heater_sized     = True
-                break
-        if not heater_sized:
-            warnings.warn(f"Cryogenic tank '{tag}': no propulsor on its fuel line reports sealevel_static_chemical_power; "
-                          f"heater capped at heater_heat_leak_power_ratio x the design heat leak. Set Heater.design_power to size it.")
-
     if t.size < 2:
-        m_g0, m_l0, T_g0, T_l0 = (np.array([v]) for v in y0)
-
+        m_g, m_l, T_g, T_l = (np.array([v]) for v in y0)
         _, diag = tank_state_rates(
-            tank, fuel, R_specific, m_g0, m_l0, T_g0, T_l0,
+            tank, fuel, R_specific, m_g, m_l, T_g, T_l,
             chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts, stationary_pts,
             T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
-
-        tank_conditions.ullage_volume[:,0]      = diag['V_g']
-        tank_conditions.fuel_volume[:,0]        = diag['V_l']
-        tank_conditions.pressure[:,0]           = diag['P']
-        tank_conditions.vent_rate[:,0]          = diag['m_dot_vent']
-        tank_conditions.boil_off_flow_rate[:,0] = diag['m_dot_bo_final']
-        tank_conditions.heater_power[:,0]       = diag['heater_power']
-        tank_conditions.refuel_return_rate[:,0]     = diag['m_dot_return']
-        tank_conditions.mass_flow_rate[:,0]         = diag['m_dot_l_engine'] + diag['m_dot_vent'] + diag['m_dot_return'] - refuel_pts
-        tank_conditions.outputs.power.chemical[:,0] = diag['m_dot_l_engine'] * fuel.lower_heating_value
-        tank_conditions.environmental_heat_leak_liquid[:,0] = diag['Q_e_l']
-        tank_conditions.environmental_heat_leak_ullage[:,0] = diag['Q_e_g']
-        tank_conditions.temperature_out_of_range[:,0]  = diag['T_out_of_range']
-        tank_conditions.liquid_thermal_floor_active[:,0] = diag['m_l_thermal_floored']
-        tank_conditions.fuel_deficit_rate[:,0]         = diag['m_dot_deficit']
-        tank_conditions.liquid_availability_gate[:,0]  = diag['m_dot_avail']
-        tank_conditions.heater_saturated[:,0]          = diag['heater_saturated']
-        tank_conditions.refuel_volume_capped[:,0]      = 0.0
-        tank_conditions.energy_balance_error[:,0]      = 0.0
-        tank_conditions.mixer_power[:,0]               = diag['mixer_power']
-
-        result = tank_conditions.inputs, tank_conditions.outputs, True, tank.tag
-        return store_tank_solve(tank_conditions, cache_key, result)
-
-    duration = t[-1] - t[0]
+        return solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts, 0.0)
 
     # Per-state atol instead of one scalar across mass/temp.
     state_floors = np.array([1e-3, 1e-3, 1.0, 1.0])
@@ -193,7 +191,7 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
             return [dm_g[0], dm_l[0], dT_g[0], dT_l[0]]
         return rhs
 
-    refuel_target = tank_conditions.refuel_target_mass[0, 0]
+    refuel_target = refuel_target_arr[0]
     net_volume    = tank.volume_properties.net_volume
     filling       = np.isfinite(refuel_target) and y0[1] < refuel_target
     volume_capped = False
@@ -280,48 +278,33 @@ def compute_cryogenic_tank_performance(tank, state, network, rtol=1e-8, atol=1e-
             tank, fuel, R_specific, m_g, m_l, T_g, T_l,
             chemical_power_pts, T_env_pts, nu_air_pts, Pr_air_pts, k_air_pts, refuel_pts_eff, stationary_pts,
             T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi, max_heater_power)
+    return solved_tank_fields(fuel, m_g, m_l, T_g, T_l, diag, refuel_pts_eff, 1.0 * volume_capped)
 
-    # ------------------------------------------------------------------
-    #  Store outputs
-    # ------------------------------------------------------------------
-    tank_conditions.ullage_mass[:,0]           = m_g
-    tank_conditions.fuel_mass[:,0]             = m_l
-    # fuel_volume/ullage_volume are algebraic outputs (V_l = m_l/rho_l(T_l)), not states.
-    tank_conditions.ullage_volume[:,0]         = diag['V_g']
-    tank_conditions.fuel_volume[:,0]           = diag['V_l']
-    tank_conditions.ullage_temperature[:,0]    = T_g
-    tank_conditions.fuel_temperature[:,0]      = T_l
-    tank_conditions.pressure[:,0]              = diag['P']
-    tank_conditions.vent_rate[:,0]             = diag['m_dot_vent']
-    tank_conditions.boil_off_flow_rate[:,0]    = diag['m_dot_bo_final']
-    tank_conditions.heater_power[:,0]          = diag['heater_power']
-    tank_conditions.refuel_mass_flow_rate[:,0] = refuel_pts_eff
-    # Diagnostic-only: environmental heat leak into the liquid/ullage-contacted
-    # shell, for checking against tank.design_total_heat_transfer.
-    tank_conditions.environmental_heat_leak_liquid[:,0] = diag['Q_e_l']
-    tank_conditions.environmental_heat_leak_ullage[:,0] = diag['Q_e_g']
-    tank_conditions.temperature_out_of_range[:,0]       = diag['T_out_of_range']
-    tank_conditions.liquid_thermal_floor_active[:,0]    = diag['m_l_thermal_floored']
-    tank_conditions.fuel_deficit_rate[:,0]              = diag['m_dot_deficit']
-    tank_conditions.liquid_availability_gate[:,0]       = diag['m_dot_avail']
-    tank_conditions.heater_saturated[:,0]               = diag['heater_saturated']
-    tank_conditions.refuel_volume_capped[:,0]           = float(volume_capped)
 
-    tank_conditions.refuel_return_rate[:,0]             = diag['m_dot_return']
-    tank_conditions.mixer_power[:,0]                    = diag['mixer_power']
+def solved_by_heater(tank, network):
+    """True when an active heater on the network supplies the tank: the heater solves it in the converter loop."""
+    return network is not None and any(isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) and converter.active
+                                       and converter.assigned_tank == tank.tag for converter in getattr(network, 'converters', []))
 
-    # Net mass leaving the tank system (engine offtake + vented boil-off + refuel vapor return - refuel inflow)
-    tank_conditions.mass_flow_rate[:,0]         = diag['m_dot_l_engine'] + diag['m_dot_vent'] + diag['m_dot_return'] - refuel_pts_eff
-    tank_conditions.outputs.power.chemical[:,0] = diag['m_dot_l_engine'] * fuel.lower_heating_value
 
-    # Diagnostic: the first law over the segment, which the model's own energy balances should satisfy
-    tank_conditions.energy_balance_error[:,0]   = compute_tank_energy_balance_error(fuel, tank_conditions, diag, refuel_pts_eff,
-                                                    state.numerics.time.integrate, (T_g_lo, T_g_hi), (T_l_lo, T_l_hi))
-
-    stored_results_flag = True
-    stored_source_tag    = tank.tag
-    result = tank_conditions.inputs, tank_conditions.outputs, stored_results_flag, stored_source_tag
-    return store_tank_solve(tank_conditions, cache_key, result)
+def tank_heater_power_cap(tank, network):
+    """Heater cap: Heater.design_power when set, else sized to the takeoff pressurant demand, else a multiple of the
+    design heat leak."""
+    max_heater_power = compute_cryogenic_tank_heater_design_power(tank, network) if network is not None else None
+    heater_sized     = max_heater_power is not None
+    if max_heater_power is None:
+        max_heater_power = tank.heater_heat_leak_power_ratio * tank.design_total_heat_transfer
+    if network is not None:
+        for converter in getattr(network, 'converters', []):
+            if isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) and \
+               getattr(converter, 'assigned_tank', None) == tank.tag and converter.design_power is not None:
+                max_heater_power = converter.design_power
+                heater_sized     = True
+                break
+        if not heater_sized:
+            warnings.warn(f"Cryogenic tank '{tank.tag}': no propulsor on its fuel line reports sealevel_static_chemical_power; "
+                          f"heater capped at heater_heat_leak_power_ratio x the design heat leak. Set Heater.design_power to size it.")
+    return max_heater_power
 
 
 def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
@@ -560,11 +543,15 @@ def tank_state_rates(tank, fuel, R_specific, m_g, m_l, T_g, T_l,
     return derivatives, diagnostics
 
 
-def compute_tank_energy_balance_error(fuel, tank_conditions, diag, m_dot_refuel, integrate, T_g_range, T_l_range):
+def compute_tank_energy_balance_error(fuel, solved, integrate):
     """
     First-law check of a solved segment: the change of the tank's internal energy against the heat and enthalpy
     that crossed its boundary (heat leak, heater and mixer power in; engine draw out as liquid, vent and refuel return
     out as vapor, refuel in as liquid at the bulk temperature). The tank volume is fixed, so no boundary work.
+
+    Inputs:
+       solved     the fields of solve_cryogenic_tank
+       integrate  the segment's integration matrix
 
     Returns
     -------
@@ -572,20 +559,26 @@ def compute_tank_energy_balance_error(fuel, tank_conditions, diag, m_dot_refuel,
         Running energy imbalance at each control point over the heat that has entered so far [-]. A few percent
         come from the model's own energy balances (cp form of the liquid node on saturated-liquid properties).
     """
-    m_l, m_g = tank_conditions.fuel_mass[:, 0], tank_conditions.ullage_mass[:, 0]
-    T_l      = np.clip(tank_conditions.fuel_temperature[:, 0],   *T_l_range)
-    T_g      = np.clip(tank_conditions.ullage_temperature[:, 0], *T_g_range)
-    rho_g    = m_g / np.clip(tank_conditions.ullage_volume[:, 0], 1e-9, None)
+    # one point in time has no integration: nothing has crossed the boundary yet
+    if np.size(solved['fuel_mass']) < 2:
+        return np.zeros_like(solved['fuel_mass'])
+
+    (T_l_lo, T_l_hi), _ = fuel.property_table_range(phase='liquid')
+    m_l, m_g = solved['fuel_mass'], solved['ullage_mass']
+    T_l      = np.clip(solved['fuel_temperature'],   T_l_lo, T_l_hi)
+    T_g      = np.clip(solved['ullage_temperature'], *fuel.vapor_temperature_range())
+    rho_g    = m_g / np.clip(solved['ullage_volume'], 1e-9, None)
 
     u_l, h_l = (v * 1000. for v in fuel.cryogen_property_set(T_l, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)"), phase='liquid'))
     u_g, h_g = (v * 1000. for v in fuel.vapor_properties(T_g, rho_g, ("Internal Energy (kJ/kg)", "Enthalpy (kJ/kg)")))
 
     energy     = m_l * u_l + m_g * u_g
-    heat_in    = diag['Q_e_l'] + diag['Q_e_g'] + diag['heater_power'] + diag['mixer_power']
-    enthalpy   = (m_dot_refuel - diag['m_dot_l_engine']) * h_l - (diag['m_dot_vent'] + diag['m_dot_return']) * h_g
+    heat_in    = solved['environmental_heat_leak_liquid'] + solved['environmental_heat_leak_ullage'] + solved['heater_power'] + solved['mixer_power']
+    enthalpy   = (solved['refuel_mass_flow_rate'] - solved['engine_mass_flow_rate']) * h_l - (solved['vent_rate'] + solved['refuel_return_rate']) * h_g
     heat_total = (integrate @ heat_in[:, None])[:, 0]
     balance    = energy - energy[0] - heat_total - (integrate @ enthalpy[:, None])[:, 0]
     return balance / np.maximum(np.abs(heat_total), 1e-12)
+
 
 
 def Q_liq_to_int(T_liq, T_int, A_int, L_int, rho_l, cp_l, mu_l, k_l, C=0.27, n=0.25):

@@ -3,6 +3,11 @@
 # Created:  Aug 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_performance import compute_cryogenic_tank_performance
+
+# ----------------------------------------------------------------------------------------------------------------------
 #  compute_heater_performance
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_heater_performance(heater, state, network):
@@ -11,8 +16,8 @@ def compute_heater_performance(heater, state, network):
 
     The heater's thermal power is read from its tank's ``heater_power`` condition, which
     compute_cryogenic_tank_performance computes. Network.evaluate runs converters before sources, so the
-    heater triggers the tank solve first and reads this evaluation's heater power; the later call in the
-    sources loop hits the tank's cache.
+    heater solves its tank here, once per evaluation, and the sources loop returns that solve's outputs
+    (Cryogenic_Tank.compute_performance).
 
     Parameters
     ----------
@@ -36,7 +41,11 @@ def compute_heater_performance(heater, state, network):
         electrical_power = 0.0 * heater_conditions.inputs.power.electrical
     else:
         if network is not None and heater.assigned_tank in network.sources:
-            network.sources[heater.assigned_tank].compute_performance(state, network)
+            tank = network.sources[heater.assigned_tank]
+            if getattr(tank, 'boil_off_model', None) == 'quasi_steady':
+                compute_cryogenic_tank_performance(tank, state, network)
+            else:
+                tank.compute_performance(state, network)
         tank_conditions  = state.conditions.energy.sources[heater.assigned_tank]
         # Copied, not aliased: append_segment_conditions zeroes converter outputs in place
         thermal_power    = tank_conditions.heater_power.copy()
