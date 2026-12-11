@@ -64,7 +64,7 @@ def aerodynamics(mission):
     --------
     RCAIDE.Library.Methods.Geometry.Planform
     """                    
-    last_tag = None
+    initialized = {}
     for tag,segment in mission.segments.items(): 
         apply_configuration(segment.analyses.vehicle, segment.configuration)
 
@@ -80,6 +80,9 @@ def aerodynamics(mission):
             pass
         else:        
             if segment.analyses.aerodynamics != None:
+                # segments share the analysis initialized by the first one that makes the same surrogate choice
+                choice   = bool(segment.analyses.aerodynamics.settings.get('use_surrogate', True))
+                last_tag = initialized.get(choice, None)
                 if last_tag!=  None and 'compute' in mission.segments[last_tag].analyses.aerodynamics.process.keys(): 
                     segment.analyses.aerodynamics.process.compute.lift.inviscid_wings = mission.segments[last_tag].analyses.aerodynamics.process.compute.lift.inviscid_wings
                     segment.analyses.aerodynamics.surrogates                          = mission.segments[last_tag].analyses.aerodynamics.surrogates  
@@ -99,6 +102,6 @@ def aerodynamics(mission):
                         segment.analyses.aerodynamics.initialize(segment.analyses.vehicle, aerostructural_analyses = aerostructures)
                     else:
                         segment.analyses.aerodynamics.initialize(segment.analyses.vehicle)
-                    last_tag = tag 
+                    initialized[choice] = tag
                 segment.analyses.aerodynamics.append_operating_conditions(segment)
     return 
