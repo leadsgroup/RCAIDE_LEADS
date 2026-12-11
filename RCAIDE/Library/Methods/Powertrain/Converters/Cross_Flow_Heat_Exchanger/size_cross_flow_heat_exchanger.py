@@ -1,127 +1,101 @@
-# RCAIDE/Library/Methods/Thermal_Management/Heat_Exchangers/Cross_Flow_Heat_Exchanger/cross_flow_heat_exchanger_sizing_setup.py
+# RCAIDE/Library/Methods/Powertrain/Converters/Cross_Flow_Heat_Exchanger/size_cross_flow_heat_exchanger.py
 #
 # Created: Jun 2023, M. Clarke
+# Modified: Dec 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-# RCAIDE imports 
-from RCAIDE.Framework.Analyses.Process                                      import Process     
+# RCAIDE imports
+from RCAIDE.Framework.Core import Data
 
-# Python package imports 
-from scipy.optimize import fsolve 
-import numpy as np 
+# Python package imports
+from scipy.optimize import fsolve
+import numpy as np
 
-# ----------------------------------------------------------------------------------------------------------------------  
-#  Cross Flow Heat Exchanger Geometry Setup 
-# ----------------------------------------------------------------------------------------------------------------------   
-def cross_flow_heat_exchanger_sizing_setup(): 
-    """ Creates a process to modify and analyze the heat exchanger system
-          
-          Inputs:  
-             None
-             
-          Outputs:   
-             procedure - optimization methodology                                       
-              
-          Assumptions: 
-             N/A 
-        
-          Source:
-             None
-    """           
-    # size the base config
-    procedure = Process()
-    
-    # modify battery thermal management system
-    procedure.modify_hex = modify_crossflow_hex_size
-
-    # post process the results
-    procedure.post_process = post_process
-        
-    return procedure
-
-def modify_crossflow_hex_size(nexus): 
-    
-    """ Modifies geometry of Cross Flow Heat Exchanger  
-          
-          Inputs:  
-             nexus     - RCAIDE optmization framework with Wavy Channel geometry data structure [None]
-              
-          Outputs:   
-             procedure - optimization methodology                                       
-              
-          Assumptions: 
-             N/A 
-        
-          Source:
-             None
+# ----------------------------------------------------------------------------------------------------------------------
+#  Size Cross Flow Heat Exchanger
+# ----------------------------------------------------------------------------------------------------------------------
+def size_cross_flow_heat_exchanger(HEX):
     """
-    
-    for coolant_line in nexus.hex_configurations.optimized.networks.electric.distributors:
-        for heat_exchanger in coolant_line.heat_exchangers:
-            hex_opt       = heat_exchanger
+    Sizes a cross-flow heat exchanger for its design inlet pressures and mass flow rates.
 
+    Parameters
+    ----------
+    HEX : RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger
+        With design_air_inlet_pressure, design_coolant_inlet_pressure, design_air_mass_flow_rate,
+        design_coolant_mass_flow_rate, inlet_temperature_of_cold_fluid and coolant_temperature_of_hot_fluid set.
+
+    Returns
+    -------
+    results : Data
+        stack_length, stack_width, stack_height [m], mass [kg], power_draw_air, power_draw_coolant [W],
+        air_frontal_area [m^2], air_pressure_diff [Pa], heat_removed [W]
+
+    References
+    ----------
+    Shah RK, Sekulic DP. Fundamentals of Heat Exchanger Design. John Wiley & Sons; 2003.
+    """
     # ------------------------------------------------------------------------------------------------------------------------
     # Unpack paramters
     # ------------------------------------------------------------------------------------------------------------------------
     
     # Overall HEX properties
-    eff_hex     = hex_opt.heat_exchanger_efficiency   
-    delta_p_h   = hex_opt.pressure_drop_hot # hex_opt.coolant_pressure_drop_limit
-    delta_p_c   = hex_opt.pressure_drop_cold
-    density_hex = hex_opt.density    
+    eff_hex     = HEX.heat_exchanger_efficiency   
+    delta_p_h   = HEX.pressure_drop_hot # HEX.coolant_pressure_drop_limit
+    delta_p_c   = HEX.pressure_drop_cold
+    density_hex = HEX.density    
       
     # Inlet Temperatures 
-    T_i_h       = hex_opt.coolant_temperature_of_hot_fluid-273
-    T_i_c       = hex_opt.inlet_temperature_of_cold_fluid-273
+    T_i_h       = HEX.coolant_temperature_of_hot_fluid-273
+    T_i_c       = HEX.inlet_temperature_of_cold_fluid-273
                 
     # Inlet Pressures
-    P_i_h       = hex_opt.coolant_inlet_pressure 
-    P_i_c       = hex_opt.air_inlet_pressure
+    P_i_h       = HEX.design_coolant_inlet_pressure
+    P_i_c       = HEX.design_air_inlet_pressure
                 
     # Hydraulic Diameters
-    d_h_c       = hex_opt.coolant_hydraulic_diameter 
-    d_h_h       = hex_opt.air_hydraulic_diameter 
+    d_h_c       = HEX.coolant_hydraulic_diameter 
+    d_h_h       = HEX.air_hydraulic_diameter 
                 
     # Fin Height/Spaceing 
-    b_c         = hex_opt.fin_spacing_cold                                       
-    b_h         = hex_opt.fin_spacing_hot
+    b_c         = HEX.fin_spacing_cold                                       
+    b_h         = HEX.fin_spacing_hot
                 
     # Fin metal thickness
-    delta_h     = hex_opt.fin_metal_thickness_hot  
-    delta_c     = hex_opt.fin_metal_thickness_cold 
+    delta_h     = HEX.fin_metal_thickness_hot  
+    delta_c     = HEX.fin_metal_thickness_cold 
                   
     # Platethickness
-    delta_w     = hex_opt.t_w 
+    delta_w     = HEX.t_w 
     
     # Strip edge exposed 
-    l_s_h       = hex_opt.fin_exposed_strip_edge_hot  
-    l_s_c       = hex_opt.fin_exposed_strip_edge_cold 
+    l_s_h       = HEX.fin_exposed_strip_edge_hot  
+    l_s_c       = HEX.fin_exposed_strip_edge_cold 
     
     #Fin and wall Conductivity 
-    fin_conductivity         = hex_opt.fin_conductivity  
-    wall_conductivity        = hex_opt.wall_conductivity 
+    fin_conductivity         = HEX.fin_conductivity  
+    wall_conductivity        = HEX.wall_conductivity 
     
     # Ratio of finned area to total area 
-    Af_A_h      = hex_opt.finned_area_to_total_area_hot  
-    Af_A_c      = hex_opt.finned_area_to_total_area_cold        
+    Af_A_h      = HEX.finned_area_to_total_area_hot  
+    Af_A_c      = HEX.finned_area_to_total_area_cold        
     
     #Finned area density 
-    beta_h      = hex_opt.fin_area_density_hot  
-    beta_c      = hex_opt.fin_area_density_cold 
+    beta_h      = HEX.fin_area_density_hot  
+    beta_c      = HEX.fin_area_density_cold 
     
     #mass flow rates of the fluids 
-    m_dot_h     = hex_opt.coolant_flow_rate
-    m_dot_c     = hex_opt.air_flow_rate 
+    m_dot_h     = HEX.design_coolant_mass_flow_rate
+    m_dot_c     = HEX.design_air_mass_flow_rate
     
     #Define working fluids 
-    air              = hex_opt.air
-    coolant          = hex_opt.coolant    
+    air              = HEX.air
+    coolant          = HEX.coolant    
     # Enterance and Exit pressure loss coefficients 
    
-    #kc_vals          = hex_opt.kc_values   
-    #ke_vals          = hex_opt.ke_values      
+    #kc_vals          = HEX.kc_values   
+    #ke_vals          = HEX.ke_values      
                     
     # Assumed inital values of j/f and efficiency 
     j_f_h,j_f_c        = 0.25,0.25
@@ -349,28 +323,25 @@ def modify_crossflow_hex_size(nexus):
     
     #Calculate Power drawn by HEX 
     
-    P_coolant = ((m_dot_h*delta_p_h)/(hex_opt.pump.efficiency*rho_h_m))
-    P_air    = ((m_dot_c*delta_p_c/rho_c_m))/hex_opt.fan.efficiency
+    P_coolant = ((m_dot_h*delta_p_h)/(HEX.pump.efficiency*rho_h_m))
+    P_air    = ((m_dot_c*delta_p_c/rho_c_m))/HEX.fan.efficiency
     
     P_hex     = P_air+P_coolant   
     
-    # ------------------------------------------------------------------------------------------------------------------------  
-    #  Pack results   
-    # ------------------------------------------------------------------------------------------------------------------------ 
-    hex_opt.mass_flow_rate_coolant          = m_dot_h
-    hex_opt.mass_flow_rate_air              = m_dot_c
-    hex_opt.stack_height                    = L_3_h
-    hex_opt.stack_width                     = L_h
-    hex_opt.stack_length                    = L_c
-    hex_opt.heat_exchanger_mass             = mass_hex
-    hex_opt.power_draw_air                  = P_air
-    hex_opt.power_draw_coolant              = P_coolant
-    hex_opt.air_frontal_area                = A_f_c
-    hex_opt.pressure_diff_air               = delta_p_c_updated
-    hex_opt.heat_removed                   =  -C_h * (T_o_h - T_i_h)
-   
- 
-    return nexus   
+    # ------------------------------------------------------------------------------------------------------------------------
+    #  Pack results
+    # ------------------------------------------------------------------------------------------------------------------------
+    results                    = Data()
+    results.stack_height       = L_3_h
+    results.stack_width        = L_h
+    results.stack_length       = L_c
+    results.mass               = mass_hex
+    results.power_draw_air     = P_air
+    results.power_draw_coolant = P_coolant
+    results.air_frontal_area   = A_f_c
+    results.air_pressure_diff  = delta_p_c_updated
+    results.heat_removed       = -C_h * (T_o_h - T_i_h)
+    return results
 
 
 def equation(NTU,*data):
@@ -388,50 +359,3 @@ def equation(NTU,*data):
     """               
     C_r,eff_hex = data 
     return(1 - np.exp(((NTU**0.22)/C_r)*(np.exp(-C_r*(NTU**(0.78))) - 1 ))) - eff_hex
-
-# ----------------------------------------------------------------------
-#   Post Process Results to give back to the optimizer
-# ----------------------------------------------------------------------   
-def post_process(nexus):
-    """ Post processes the outputs obtained from the optimizer  
-          
-          Inputs:  
-             nexus     - RCAIDE optmization framework with Wavy Channel geometry data structure [None]
-              
-          Outputs:   
-             nexus     - Objective Function calculation 
-              
-              
-          Assumptions: 
-             The mass of the HEX is scaled for the optimzier. 
-        
-          Source:
-             None
-    """        
-    
-    summary              = nexus.summary  
-    for coolant_line in nexus.hex_configurations.optimized.networks.electric.distributors:
-        for heat_exchanger in coolant_line.heat_exchangers:
-            hex_opt       = heat_exchanger
-
-    # -------------------------------------------------------
-    # Objective
-    # -------------------------------------------------------   
-    power_air     =  hex_opt.power_draw_air    
-    power_coolant =  hex_opt.power_draw_coolant * 1000
-    
-    #power   = hex_opt.power_draw 
-    mass    = hex_opt.heat_exchanger_mass*1000
-    
-    
-    summary.mass_power_objective = (power_coolant ** 2 + power_air**2 + mass**2)**(0.5)
-    
-
-    # -------------------------------------------------------
-    # Constraints 
-    # -------------------------------------------------------       
-    summary.stack_height           = hex_opt.stack_height           
-    summary.stack_width            = hex_opt.stack_width                     
-    summary.stack_length           = hex_opt.stack_length
-    summary.heat_residual          =  abs(hex_opt.heat_removed - hex_opt.design_heat_removed)   
-    return nexus     

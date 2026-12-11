@@ -35,6 +35,18 @@ class Cross_Flow_Heat_Exchanger(Component):
         
     design_heat_removed : float
         Design heat removal capacity, defaults to 0.0
+
+    inlet_temperature_of_cold_fluid, coolant_temperature_of_hot_fluid : float
+        Air and coolant inlet temperatures the exchanger is designed for [K], defaults to None
+
+    design_air_inlet_pressure, design_coolant_inlet_pressure : float
+        Inlet pressures at the design point [Pa], set by design_cross_flow_heat_exchanger, defaults to None
+
+    design_air_mass_flow_rate, design_coolant_mass_flow_rate : float
+        Mass flow rates at the design point [kg/s], set by design_cross_flow_heat_exchanger, defaults to None
+
+    design_air_frontal_area, design_air_pressure_diff : float
+        Air-side frontal area [m^2] and pressure drop [Pa] of the design, defaults to None
         
     minimum_air_speed : float
         Minimum air velocity through exchanger, defaults to 105 knots
@@ -163,9 +175,14 @@ class Cross_Flow_Heat_Exchanger(Component):
         self.stack_width                                            = 1
         self.stack_height                                           = 1
                          
-        self.design_air_flow_rate                                   = None 
-        self.design_air_inlet_pressure                              = None 
-        self.design_coolant_inlet_pressure                          = None 
+        self.inlet_temperature_of_cold_fluid                        = None
+        self.coolant_temperature_of_hot_fluid                       = None
+        self.design_air_inlet_pressure                              = None
+        self.design_coolant_inlet_pressure                          = None
+        self.design_air_mass_flow_rate                              = None
+        self.design_coolant_mass_flow_rate                          = None
+        self.design_air_frontal_area                                = None
+        self.design_air_pressure_diff                               = None
 
         # heat exchanger: geometric properties      
         # Plate thickness                       
