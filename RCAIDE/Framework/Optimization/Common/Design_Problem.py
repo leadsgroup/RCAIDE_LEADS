@@ -7,24 +7,23 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import copy
 import numpy as np
-import scipy.optimize
-
 from RCAIDE.Framework.Core import Data, DataOrdered
+from .minimize              import minimize
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Design_Problem
 # ----------------------------------------------------------------------------------------------------------------------
 class Design_Problem(Data):
     """
-    A design optimization problem on one vehicle flown over one or more missions, with gradients from the mission
-    derivative.
+    A design optimization problem on one vehicle, flown over one or more missions or over none (a component such as
+    a rotor), with gradients from the mission derivative.
 
     Attributes
     ----------
-    vehicle : Vehicle
-        The vehicle, as the vehicle script built it.
+    vehicle : Vehicle or Component
+        The vehicle as the vehicle script built it, or the component being designed.
     missions : Data
-        {tag: mission}, built on that vehicle and not solved.
+        {tag: mission}, built on that vehicle and not solved; empty for a problem without missions.
     variables : list
         [path, initial, lower bound, upper bound, scale] per variable. A path starts at 'vehicle' or 'missions', such
         as 'vehicle.wings.main_wing.spans.projected' or 'missions.design.segments.cruise.distance'.
@@ -35,8 +34,8 @@ class Design_Problem(Data):
         update_missions(missions), run after update_vehicle: couplings only, such as a climb that ends at the cruise
         altitude. It may only change declared floats of the segments.
     outputs : function
-        outputs(missions) gives {name: value} from the solved missions, written with array operations (no float())
-        so that a reverse derivative can trace it.
+        outputs(vehicle, missions) gives {name: value} from the vehicle and the solved missions, written with array
+        operations (no float()) so that a reverse derivative can trace it.
     objective : list
         [output name, scale], minimized.
     constraints : list
@@ -98,15 +97,24 @@ def check_design_problem(problem):
     Notes
     -----
     Each check raises a ValueError naming the path:
-       1. the path resolves;
-       2. the value's owner is a component, the vehicle or a mission segment, and its class declares the key;
-       3. the value is a float (an integer is structure);
-       4. update_vehicle adds no value that no class declares, changes no undeclared value and no variable;
-       5. update_missions adds no value to a segment and changes only declared floats of the segments, not variables.
+       1. no segment is split by hp_decomposition, since paths to a split segment would not resolve;
+       2. the path resolves;
+       3. the value's owner is a component, the vehicle or a mission segment, and its class declares the key;
+       4. the value is a float (an integer is structure);
+       5. update_vehicle adds no value that no class declares, changes no undeclared value and no variable;
+       6. update_missions adds no value to a segment and changes only declared floats of the segments, not variables.
     That the setup does not compute a variable, and that a variable changes something, is checked by the first
     evaluation.
     """
     from RCAIDE.Library.Mission.Common.Pre_Process import undeclared_vehicle_paths
+    from RCAIDE.Library.Mission.Common.Pre_Process.hp_decompose_mission import is_decomposed
+
+    # the pieces of a decomposed segment replace it in the mission, so paths to it would not resolve
+    for tag, mission in problem.missions.items():
+        for key, segment in mission.segments.items():
+            if is_decomposed(segment):
+                raise ValueError(f"missions.{tag}.segments.{key}: hp_decomposition splits this segment into pieces; "
+                                 f"set state.numerics.hp_decomposition.enabled = False on it")
 
     model = Data(vehicle=problem.vehicle, missions=problem.missions)
     for variable in problem.variables:
@@ -192,9 +200,9 @@ def segment_values(missions):
     """{path: copy of the value} of every value a mission's segments hold, outside their state, analyses and process."""
     values = {}
     for tag, mission in missions.items():
-        for segment in mission.segments.values():
-            path = f"missions.{tag}.segments.{segment.tag}"
-            collect_values(segment, path, values, set(), skip=('state', 'analyses', 'process', 'conditions'))
+        for key, segment in mission.segments.items():
+            path = f"missions.{tag}.segments.{key}"
+            collect_values(segment, path, values, set(), skip=('state', 'analyses', 'process', 'conditions', 'configuration'))
     return values
 
 
@@ -233,7 +241,9 @@ def write_value(model, path, value):
 
 
 def same_value(first, second):
-    """True when two values are equal, arrays element by element."""
+    """True when two values are equal, arrays element by element and dictionaries entry by entry."""
+    if isinstance(first, dict) and isinstance(second, dict):
+        return first.keys() == second.keys() and all(same_value(first[key], second[key]) for key in first)
     try:
         return bool(np.all(np.asarray(first) == np.asarray(second)))
     except Exception:
@@ -273,6 +283,8 @@ def evaluate_design(problem, design, derivatives=True):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
                          f"'mission_derivative', 'finite_difference' and 'reverse'.")
 
+    # set before the check and the setup: a segment with compiled derivatives is solved whole, not split
+    set_mission_jacobian(problem)
     first_evaluation = problem.moved_models is None
     if first_evaluation:
         check_design_problem(problem)
@@ -288,10 +300,9 @@ def evaluate_design(problem, design, derivatives=True):
             if value_at(model, path) != value:
                 raise ValueError(f"{path}: the setup computes this value ({value} written, {value_at(model, path)} after the setup)")
 
-    set_mission_jacobian(problem)
     for mission in problem.missions.values():
         mission.evaluate()
-    outputs = {name: float(value) for name, value in problem.outputs(problem.missions).items()}
+    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
     result  = Data(outputs=outputs, derivatives=None)
 
     if not derivatives:
@@ -309,15 +320,17 @@ def set_mission_jacobian(problem):
     The derivatives the solver of each segment takes: those of the segment's compiled residual for the derivative
     methods that compile that residual anyway ('mission_derivative' and 'reverse'), and finite differences for
     'finite_difference', which then runs without JAX from end to end. A segment whose solver cannot take compiled
-    derivatives (compiled_jacobian_unavailable) keeps finite differences.
+    derivatives (compiled_jacobian_unavailable) keeps finite differences. The moved copies take the same.
     """
     from RCAIDE.Library.Mission.Solver.solver import compiled_jacobian_unavailable
 
     compiled = problem.derivative_method in ('mission_derivative', 'reverse')
-    for mission in problem.missions.values():
-        for segment in mission.segments.values():
-            available = compiled_jacobian_unavailable(segment) == ""
-            segment.state.numerics.mission_solver.jacobian = 'compiled' if compiled and available else 'finite_difference'
+    models   = [problem] if problem.moved_models is None else [problem, problem.moved_models.plus, problem.moved_models.minus]
+    for model in models:
+        for mission in model.missions.values():
+            for segment in mission.segments.values():
+                available = compiled_jacobian_unavailable(segment) == ""
+                segment.state.numerics.mission_solver.jacobian = 'compiled' if compiled and available else 'finite_difference'
     return
 
 
@@ -344,7 +357,7 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
                 owner.settings.train_surrogates = True
 
     derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
-    plus, minus        = problem.moved_models.plus, problem.moved_models.minus
+    plus, minus = problem.moved_models.plus, problem.moved_models.minus
     for index, variable in enumerate(problem.variables):
         path, initial, lower, upper, scale = variable
         step = problem.relative_steps.get(path, problem.relative_step) * scale
@@ -372,8 +385,8 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
                         if np.any(np.asarray(array) != 0):
                             changed = True
 
-        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.missions).items()}
-        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.missions).items()}
+        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions).items()}
+        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions).items()}
         for name in outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
             if derivatives[name][index] != 0:
@@ -426,20 +439,22 @@ def set_design(problem, model, design):
 # ----------------------------------------------------------------------------------------------------------------------
 #  solve_design_problem
 # ----------------------------------------------------------------------------------------------------------------------
-def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1e-6):
+def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1e-6, package='scipy'):
     """
-    Minimizes the objective of a design problem with a SciPy optimizer that takes gradients ('SLSQP' or
-    'trust-constr'). Variables, objective and constraints are divided by their scales.
+    Minimizes the objective of a design problem with an optimizer that takes gradients. Variables, objective and
+    constraints are divided by their scales.
 
     Parameters
     ----------
     problem : Design_Problem
     optimizer : str
-        SciPy minimize method.
+        'SLSQP' with package 'scipy', or 'IPOPT' with package 'pyopt'.
     iterations : int
         Most optimizer iterations.
     tolerance : float
         Optimizer tolerance on the scaled problem.
+    package : str
+        'scipy' or 'pyopt' (pyoptsparse).
 
     Returns
     -------
@@ -447,7 +462,7 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
         solution.design      {variable path: value} at the optimum
         solution.outputs     {output name: value} at the optimum
         solution.history     one Data(design, outputs) per design evaluated, in order
-        solution.optimizer   the SciPy result
+        solution.optimizer   the optimizer's result (see minimize)
     """
     paths   = [path for path, initial, lower, upper, scale in problem.variables]
     scales  = np.array([scale for path, initial, lower, upper, scale in problem.variables], dtype=float)
@@ -469,8 +484,10 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
 
     objective_name, objective_scale = problem.objective
     def objective(x):
-        result = evaluate(x)
-        return result.outputs[objective_name] / objective_scale, result.derivatives[objective_name] * scales / objective_scale
+        return evaluate(x).outputs[objective_name] / objective_scale
+
+    def objective_gradient(x):
+        return evaluate(x).derivatives[objective_name] * scales / objective_scale
 
     # SciPy inequality constraints are satisfied when positive
     constraints = []
@@ -484,8 +501,8 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
             return sign * evaluate(x).derivatives[name] * scales / scale
         constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
 
-    result = scipy.optimize.minimize(objective, x0, jac=True, method=optimizer, bounds=bounds, constraints=constraints,
-                                     tol=tolerance, options={'maxiter': iterations})
+    result = minimize(objective, x0, bounds, constraints, objective_gradient=objective_gradient, package=package,
+                      method=optimizer, iterations=iterations, tolerance=tolerance)
     final  = evaluate(result.x)
     return Data(design={path: float(value) for path, value in zip(paths, result.x * scales)}, outputs=final.outputs,
                 history=history, optimizer=result)

@@ -72,6 +72,7 @@ class Reformer_Fuel_Cell(Converter):
     def __defaults__(self):
         # setting the default values
         self.tag                       = 'reformer_fuel_cell'
+        self.reverse_mode_computation  = False
         self.provides_domain           = 'electrical'
         self.working_fluid             = None
         self.power_split_ratio         = 1.0    # fraction of the electrical demand this unit supplies, for multiple identical units sharing a bus

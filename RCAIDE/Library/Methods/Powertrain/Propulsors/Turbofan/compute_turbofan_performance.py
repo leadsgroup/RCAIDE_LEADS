@@ -551,7 +551,7 @@ def reuse_stored_turbofan_data(turbofan,state,network,stored_propulsor_tag,cente
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_turbofan_performance_offdesign
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_turbofan_performance_offdesign(turbofan, state, network=None, center_of_gravity=[[0.0, 0.0, 0.0]]):
+def compute_turbofan_performance_offdesign(turbofan, state, network=None, center_of_gravity=[[0.0, 0.0, 0.0]], matching_tolerance=1e-8):
     """
     Computes turbofan thrust and fuel flow by live off-design component
     matching (Mattingly Ch. 8 -- see `solve_turbofan_offdesign_robust`)
@@ -568,6 +568,8 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     state : RCAIDE.Framework.Mission.Common.State
         Must have `conditions.freestream.mach_number/temperature/pressure`,
         and `conditions.energy.propulsors[turbofan.tag].throttle`.
+    matching_tolerance : float, optional
+        Convergence tolerance of the NumPy matching solve at each point. Default 1e-8.
 
     Returns
     -------
@@ -661,7 +663,7 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
 
     flight = (altitude, mach_number, static_temperature, static_pressure, throttle, floor_fraction, below_floor, shaft_power_offtake)
     if xp is np:
-        result = solve_turbofan_points_numpy(turbofan, *flight)
+        result = solve_turbofan_points_numpy(turbofan, *flight, tolerance=matching_tolerance)
     else:
         result = solve_turbofan_points_jax(turbofan, *flight)
 
@@ -739,6 +741,7 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     combustor_conditions                                = converters[turbofan.combustor.tag]
     combustor_conditions.inputs.stagnation_temperature  = xp.reshape(static_temperature * result['tau_r'] * result['tau_f'] * result['tau_cH'], (-1,1))
     combustor_conditions.inputs.stagnation_pressure     = xp.reshape(static_pressure * result['pi_r'] * result['pi_d'] * result['pi_f'] * result['pi_cH'], (-1,1))
+    combustor_conditions.outputs.stagnation_temperature = xp.reshape(turbofan.offdesign_matching.reference_point.Tt4 * xp.maximum(throttle, floor_fraction), (-1,1))
     combustor_conditions.outputs.fuel_to_air_ratio      = xp.reshape(result['fuel_to_air_ratio'], (-1,1))
 
     fan_conditions                                = converters[turbofan.fan.tag]
@@ -767,7 +770,7 @@ FLOOR_STEP = 0.02
 #  solve_turbofan_points_numpy
 # ----------------------------------------------------------------------------------------------------------------------
 def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
-                                 floor_fraction, below_floor, shaft_power_offtake):
+                                 floor_fraction, below_floor, shaft_power_offtake, tolerance=1e-8):
     """
     Matched off-design point at each control point on NumPy: the numba kernel through solve_turbofan_offdesign_robust,
     one point at a time, with the thrust below the matching floor extended from the floor and the idle fallback deck
@@ -778,6 +781,7 @@ def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperat
        altitude, mach_number, static_temperature, static_pressure, throttle (Tt4 fraction), floor_fraction,
        below_floor         1-D arrays, one entry per control point
        shaft_power_offtake 1-D array, or None for the design-point offtake
+       tolerance           convergence tolerance of each matching solve
 
     Outputs:
        result              dict of 1-D arrays named as OFFDESIGN_POINT_FIELDS; NaN station data at idle fallback points
@@ -802,14 +806,14 @@ def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperat
             point  = solve_turbofan_offdesign_robust(
                 design_constants, reference_point, mach_number[i], static_temperature[i], static_pressure[i],
                 combustor_exit_temperature, packed_design_constants=packed_design_constants,
-                packed_reference_point=packed_reference_point, shaft_power_offtake=offtake[i])
+                packed_reference_point=packed_reference_point, shaft_power_offtake=offtake[i], tolerance=tolerance)
             thrust = point.thrust
             if below_floor[i]:
                 # station data and fuel flow stay at the floor
                 above_floor = solve_turbofan_offdesign_robust(
                     design_constants, reference_point, mach_number[i], static_temperature[i], static_pressure[i],
                     reference_point.Tt4 * (floor_fraction[i] + FLOOR_STEP), packed_design_constants=packed_design_constants,
-                    packed_reference_point=packed_reference_point, shaft_power_offtake=offtake[i])
+                    packed_reference_point=packed_reference_point, shaft_power_offtake=offtake[i], tolerance=tolerance)
                 floor_slope = (above_floor.thrust - point.thrust) / FLOOR_STEP
                 thrust      = extend_thrust_below_floor(point.thrust, floor_slope, throttle[i], floor_fraction[i])
         except OffDesignMatchingError:

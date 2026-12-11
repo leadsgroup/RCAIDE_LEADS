@@ -28,8 +28,8 @@ def wing_defining_numbers(wing):
 
     Notes
     -----
-    A wing given without segments is defined by its area, aspect ratio, taper, quarter-chord sweep, the twist of its
-    two segments and its dihedral. A wing given by segments is defined by its span and root chord and, per segment,
+    A wing given without segments is defined by its area, aspect ratio, taper, quarter-chord sweep, root and tip
+    twists and its dihedral; wing_planform carries the twists onto its two segments. A wing given by segments is defined by its span and root chord and, per segment,
     its chord fraction and twist and, for every segment but the tip, its dihedral and quarter-chord sweep.
     """
     segments = list(wing.segments.values())
@@ -39,15 +39,15 @@ def wing_defining_numbers(wing):
         def read():
             return (np.array([wing.areas.reference], dtype=float), np.array([wing.aspect_ratio], dtype=float),
                     np.array([wing.taper], dtype=float), np.array([wing.sweeps.quarter_chord], dtype=float),
-                    np.array([segment.twist for segment in segments], dtype=float), np.array([wing.dihedral], dtype=float))
+                    np.array([wing.twists.root, wing.twists.tip], dtype=float), np.array([wing.dihedral], dtype=float))
         def write(area, aspect_ratio, taper, sweep, twists, dihedral):
             wing.areas.reference      = area[0]
             wing.aspect_ratio         = aspect_ratio[0]
             wing.taper                = taper[0]
             wing.sweeps.quarter_chord = sweep[0]
-            for i, segment in enumerate(segments):
-                segment.twist = twists[i]
-            wing.dihedral = dihedral[0]
+            wing.twists.root          = twists[0]
+            wing.twists.tip           = twists[1]
+            wing.dihedral             = dihedral[0]
         return names, read, write
 
     names = ('span', 'root chord', 'chord fractions', 'twists', 'dihedrals', 'quarter-chord sweeps')

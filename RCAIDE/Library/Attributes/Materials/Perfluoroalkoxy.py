@@ -49,9 +49,9 @@ class Perfluoroalkoxy(Solid):
         """
         self.electrical_permittivity    = 2.1 
         self.dielectric_strength        = 7E7 #[7E7, 8E7]  # [V/m] 
-        self.density                    = 2150
+        self.density                    = 2150.0
         self.thermal_conductivity       = 0.19
-        self.melting_point              = 578
+        self.melting_point              = 578.0
         self.temperature_range          = [183, 533]
         self.modulus_of_elasticity      = 0.55E9 
         self.yield_tensile_strength     = 28E6

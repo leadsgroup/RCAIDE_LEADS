@@ -35,6 +35,7 @@ def main():
     check_refused_paths()
     check_computed_value_refused()
     check_refused_mission_updates()
+    check_decomposed_segment(first_range=1.)
     problem = define_problem()
     check_output_derivatives(problem, tolerance=1e-5)
     check_finite_difference_method(problem, tolerance=1e-5)
@@ -137,7 +138,7 @@ def check_output_derivatives(problem, tolerance):
             write_value(model, path, design[path] + move)
             problem.update_missions(missions)
             missions.design.evaluate()
-            moved.append(mission_outputs(missions))
+            moved.append(mission_outputs(vehicle, missions))
         for output in result.outputs:
             computed = result.derivatives[output][index]
             expected = (moved[0][output] - moved[1][output]) / (2 * step)
@@ -197,7 +198,7 @@ def check_mission_jacobian(tolerance):
     # calls of the compiled derivatives and the residual evaluations of the solve. The outputs of the compiled solve
     # must be those of the finite-difference solve, the independent reference, which is held to stored values. The
     # two solvers converge the same square system, so one set of stored values holds for both.
-    truths = {'fuel_burn': 3.98303057459, 'range': 47817.8805924}
+    truths = {'fuel_burn': 3.92837231318, 'range': 47817.8805924}
     for solver_type in ('optimize', 'root_finder'):
         outputs, counted = {}, {}
         for method, setting in (('finite_difference', 'finite_difference'), ('mission_derivative', 'compiled'), ('reverse', 'compiled')):
@@ -239,32 +240,32 @@ def evaluate_counted(problem):
     solver = sys.modules['RCAIDE.Library.Mission.Solver.solver']
     counts = Data(residuals=0, jacobians=0, gradients=0)
 
-    residual, optimizer_derivatives, root_finder_jacobian = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian
+    residual, optimizer_derivatives, root_finder_functions = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions
     def counted_residual(*arguments):
         counts.residuals += 1
         return residual(*arguments)
     def counted_optimizer_derivatives(*arguments):
-        gradient, jacobian, none = optimizer_derivatives(*arguments)
+        gradient, jacobian = optimizer_derivatives(*arguments)
         def counted_gradient(x_scaled):
             counts.gradients += 1
             return gradient(x_scaled)
         def counted_jacobian(x_scaled):
             counts.jacobians += 1
             return jacobian(x_scaled)
-        return counted_gradient, counted_jacobian, none
-    def counted_root_finder_jacobian(*arguments):
-        jacobian = root_finder_jacobian(*arguments)
+        return counted_gradient, counted_jacobian
+    def counted_root_finder_functions(*arguments):
+        residual_function, jacobian = root_finder_functions(*arguments)
         def counted_jacobian(x_scaled):
             counts.jacobians += 1
             return jacobian(x_scaled)
-        return counted_jacobian
+        return residual_function, counted_jacobian
 
     design = {variable[0]: variable[1] for variable in problem.variables}
-    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = counted_residual, counted_optimizer_derivatives, counted_root_finder_jacobian
+    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = counted_residual, counted_optimizer_derivatives, counted_root_finder_functions
     try:
         outputs = evaluate_design(problem, design, derivatives=False).outputs
     finally:
-        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = residual, optimizer_derivatives, root_finder_jacobian
+        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = residual, optimizer_derivatives, root_finder_functions
     return outputs, counts
 
 
@@ -310,6 +311,27 @@ def build_model():
     return vehicle, Data(design=mission)
 
 
+def check_decomposed_segment(first_range):
+    # a cruise that hp_decomposition would split is refused when the missions are solved with finite differences, and
+    # accepted with the mission derivative, whose compiled segments are solved whole
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import check_design_problem, set_mission_jacobian
+
+    for method, refused in (('finite_difference', True), ('mission_derivative', False)):
+        problem                   = define_problem(first_range)
+        problem.derivative_method = method
+        problem.missions.design.segments.cruise.state.numerics.hp_decomposition.enabled = True
+        set_mission_jacobian(problem)
+        try:
+            check_design_problem(problem)
+        except ValueError as error:
+            print(f"  {method}: refused: {error}")
+            assert refused and 'hp_decomposition' in str(error), str(error)
+            continue
+        assert not refused, f"{method}: a cruise that hp_decomposition splits was accepted"
+        print(f"  {method}: accepted, the compiled cruise is solved whole")
+    return
+
+
 def define_problem(first_range=None):
     from RCAIDE.Framework.Optimization.Common.Design_Problem import Design_Problem
 
@@ -344,10 +366,10 @@ def climb_to_cruise_altitude(missions):
 def range_of_first_design():
     vehicle, missions = build_model()
     missions.design.evaluate()
-    return mission_outputs(missions)['range']
+    return mission_outputs(vehicle, missions)['range']
 
 
-def mission_outputs(missions):
+def mission_outputs(vehicle, missions):
     first = missions.design.segments.climb.conditions
     last  = missions.design.segments.descent.conditions
     # array operations, no float(): a reverse derivative traces this function

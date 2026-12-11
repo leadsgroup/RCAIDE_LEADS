@@ -45,10 +45,13 @@ def main():
     truth_vals.CM_q         = np.array([-13.29,-9.5])
     truth_vals.CN_p         = np.array([-0.1, -0.01])
     truth_vals.CN_r         = np.array([-0.14, -0.06]) 
-    truth_vals.CM_delta_e   = np.array([-1.5, -1.42]) 
-    truth_vals.CL_delta_a   = np.array([-0.152, -0.135 ]) 
-    truth_vals.CN_delta_a   = np.array([ -0.0047, -0.0013]) 
-    truth_vals.CN_delta_r   = np.array([-0.093, -0.075 ])
+    # control derivatives: Suit, NASA TN D-6643 (1972), Table XIII, flaps up: the values extracted from flight and
+    # those of its references 1, 9 and 8. The elevator derivative was held, not extracted (Tables VII and XII):
+    # -1.42 flaps up, -1.55 with 20 deg of flap. RCAIDE's rolling moment has the opposite sign to the report's.
+    truth_vals.CM_delta_e   = np.array([-1.55, -1.42])
+    truth_vals.CL_delta_a   = np.array([-0.154, -0.134])
+    truth_vals.CN_delta_a   = np.array([-0.0047, -0.0035])
+    truth_vals.CN_delta_r   = np.array([-0.077, -0.063])
 
     vehicle  = vehicle_setup()    
     configs  = configs_setup(vehicle) 
@@ -98,20 +101,20 @@ def main():
     print('Code Verification ')
 
     RCAIDE_vals = Data() 
-    RCAIDE_vals.Clift_alpha = 4.881250659942939
-    RCAIDE_vals.CY_beta = -0.20609711731594083
-    RCAIDE_vals.CL_beta = -0.11568905653502276
-    RCAIDE_vals.CM_alpha = -1.2261619989296215
-    RCAIDE_vals.CN_beta = 0.07988326075059862
-    RCAIDE_vals.CL_p = -0.4373235573332803
-    RCAIDE_vals.CL_r = 0.131954155251933
-    RCAIDE_vals.CM_q = -13.302175463455285
-    RCAIDE_vals.CN_p = -0.02659845477405559
-    RCAIDE_vals.CN_r = -0.11015366016817572
-    RCAIDE_vals.CM_delta_e = -1.4980449073139919
-    RCAIDE_vals.CL_delta_a = -0.15119016236694327
-    RCAIDE_vals.CN_delta_a = 0.009607466202648534
-    RCAIDE_vals.CN_delta_r = -0.07166116382917137
+    RCAIDE_vals.Clift_alpha = 4.881249915695214
+    RCAIDE_vals.CY_beta = -0.2051489847430657
+    RCAIDE_vals.CL_beta = -0.11583133041337663
+    RCAIDE_vals.CM_alpha = -1.22616253670943
+    RCAIDE_vals.CN_beta = 0.08051196880043683
+    RCAIDE_vals.CL_p = -0.4372929912336976
+    RCAIDE_vals.CL_r = 0.13233210092761152
+    RCAIDE_vals.CM_q = -13.30217629916646
+    RCAIDE_vals.CN_p = -0.026729318677842
+    RCAIDE_vals.CN_r = -0.11209823074886645
+    RCAIDE_vals.CM_delta_e = -1.5368446381169816
+    RCAIDE_vals.CL_delta_a = -0.1611324686658312
+    RCAIDE_vals.CN_delta_a = 0.009458308560943113
+    RCAIDE_vals.CN_delta_r = -0.07501793959661783
  
 
     RCAIDE_error = Data()

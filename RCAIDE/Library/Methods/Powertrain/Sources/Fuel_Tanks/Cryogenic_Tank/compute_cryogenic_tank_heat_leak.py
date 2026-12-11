@@ -307,3 +307,120 @@ def solve_heat_leak(geometry, args):
             raise RuntimeError("solve_heat_leak: Brent's method failed to converge after 100 iterations.")
     _, Q = heat_balance_residual(geometry, Te, p)
     return Te, Q
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  The heat leak on NumPy or JAX, for arrays of conditions
+#
+#  The same heat balances as heat_balance_residual_cylinder and heat_balance_residual_cuboid (numba kernels, scalar),
+#  written once more with array operations so they run on JAX; test_cryogenic_tank_rates_jax checks the two agree.
+# ----------------------------------------------------------------------------------------------------------------------
+def heat_balance_cylinder(Te, t_ins, Ta, Ti, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, ro, ri, li, xp):
+    """Residual (heat arriving at the insulation surface less heat conducted to the cryogen) and the heat conducted,
+    for a rounded-end cylinder; array arguments broadcast."""
+    g     = 9.81
+    D_out = 2 * (ro + t_ins)
+    Ra    = (g / Ta) * (Ta - Te) * D_out**3 / (alpha_th * nu)
+
+    Nu_cyl = (0.60 + 0.387 * Ra**(1 / 6) / (1 + (0.559 / Pr)**(9 / 16))**(8 / 27))**2
+    h_cyl  = Nu_cyl * k_air / D_out
+    A_cyl  = np.pi * D_out * li
+    Qv_cyl = h_cyl * A_cyl * (Ta - Te)
+    Qr_cyl = STEFAN_BOLTZMANN * emissivity * A_cyl * (Ta**4 - Te**4)
+    Qc_cyl = (Te - Ti) / (xp.log(ro / ri) / (2 * np.pi * li * k_mat) + xp.log((ro + t_ins) / ro) / (2 * np.pi * li * k_ins_mat))
+
+    Nu_sph = 2 + 0.589 * Ra**(1 / 4) / (1 + (0.469 / Pr)**(9 / 16))**(4 / 9)
+    h_sph  = Nu_sph * k_air / D_out
+    A_sph  = np.pi * D_out**2
+    Qv_sph = h_sph * A_sph * (Ta - Te)
+    Qr_sph = STEFAN_BOLTZMANN * emissivity * A_sph * (Ta**4 - Te**4)
+    Qc_sph = (Te - Ti) / ((ro - ri) / (4 * np.pi * k_mat * ri * ro) + t_ins / (4 * np.pi * k_ins_mat * ro * (ro + t_ins)))
+
+    Qc = Qc_cyl + Qc_sph
+    return (Qv_cyl + Qv_sph) + (Qr_cyl + Qr_sph) - Qc, Qc
+
+
+def heat_balance_cuboid(Te, t_ins, Ta, Ti, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, l_o, w_o, h_o, th, xp):
+    """As heat_balance_cylinder, for a prismatic tank."""
+    g    = 9.81
+    l_oo = l_o + 2 * t_ins
+    w_oo = w_o + 2 * t_ins
+    h_oo = h_o + 2 * t_ins
+
+    Ra_v    = (g / Ta) * (Ta - Te) * h_oo**3 / (alpha_th * nu)
+    Nu_v    = (0.60 + 0.387 * Ra_v**(1 / 6) / (1 + (0.559 / Pr)**(9 / 16))**(8 / 27))**2
+    h_v     = Nu_v * k_air / h_oo
+    A_side  = 2 * l_oo * h_oo + 2 * w_oo * h_oo
+    Qv_side = h_v * A_side * (Ta - Te)
+    Qr_side = STEFAN_BOLTZMANN * emissivity * A_side * (Ta**4 - Te**4)
+
+    A_horiz = l_oo * w_oo
+    L_c     = A_horiz / (2 * (l_oo + w_oo))
+    Ra_h    = (g / Ta) * (Ta - Te) * L_c**3 / (alpha_th * nu)
+    Nu_bot  = xp.where(Ra_h <= 1e7, 0.54 * Ra_h**(1 / 4), 0.15 * Ra_h**(1 / 3))
+    h_bot   = Nu_bot * k_air / L_c
+    Qv_bot  = h_bot * A_horiz * (Ta - Te)
+    Qr_bot  = STEFAN_BOLTZMANN * emissivity * A_horiz * (Ta**4 - Te**4)
+    Nu_top  = 0.27 * Ra_h**(1 / 4)
+    h_top   = Nu_top * k_air / L_c
+    Qv_top  = h_top * A_horiz * (Ta - Te)
+    Qr_top  = STEFAN_BOLTZMANN * emissivity * A_horiz * (Ta**4 - Te**4)
+
+    A_ref = 2 * (l_o * w_o + l_o * h_o + w_o * h_o)
+    Qc    = (Te - Ti) * A_ref / (th / k_mat + t_ins / k_ins_mat)
+    return (Qv_side + Qv_bot + Qv_top) + (Qr_side + Qr_bot + Qr_top) - Qc, Qc
+
+
+def heat_leak_jax(geometry, T_env, T_cold, t_ins, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, dimensions,
+                  iterations=10):
+    """
+    Equilibrium insulation surface temperature Te and heat leak Q on JAX, for arrays of ambient and cryogen
+    temperatures and air properties: bracketed Newton (bracketed_newton) on [min(T_env, T_cold), max(T_env, T_cold)],
+    where the heat balance changes sign, with derivatives by the implicit function theorem (jax.lax.custom_root, one
+    equation per point). dimensions are (ro, ri, li) for CYLINDER and (l_o, w_o, h_o, th) for CUBOID. Where T_env and
+    T_cold are within 1e-9 K, Te = T_cold, as solve_heat_leak.
+    """
+    import jax
+    import jax.numpy as jnp
+    balance = heat_balance_cylinder if geometry == CYLINDER else heat_balance_cuboid
+
+    def residual(Te):
+        return balance(Te, t_ins, T_env, T_cold, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, *dimensions, jnp)[0]
+
+    lower = jax.lax.stop_gradient(jnp.minimum(T_env, T_cold))
+    upper = jax.lax.stop_gradient(jnp.maximum(T_env, T_cold))
+
+    def solve(residual, guess):
+        return bracketed_newton(residual, lower, upper, iterations)
+
+    def tangent_solve(linear_map, y):
+        return y / linear_map(jnp.ones_like(y))
+
+    Te = jax.lax.custom_root(residual, 0.5 * (lower + upper), solve, tangent_solve)
+    Te = jnp.where(jnp.abs(T_env - T_cold) < 1e-9, T_cold, Te)
+    Q  = balance(Te, t_ins, T_env, T_cold, k_mat, k_ins_mat, k_air, nu, alpha_th, Pr, emissivity, *dimensions, jnp)[1]
+    return Te, Q
+
+
+def bracketed_newton(residual, lower, upper, iterations):
+    """
+    Roots of an elementwise residual on JAX, with residual(lower) and residual(upper) of opposite sign: Newton's method
+    from the midpoint, with a bisection step wherever the Newton step leaves the bracket, which shrinks on the sign of
+    the residual at each iterate (Press et al., Numerical Recipes, 3rd ed., 2007, Sec. 9.4, rtsafe). Converges
+    quadratically where the residual is smooth at the root, and like bisection otherwise.
+    """
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Framework.Core import fori_loop
+    lower_positive = residual(lower) > 0.0
+
+    def iterate(iteration, carry):
+        a, b, x = carry
+        f, df   = jax.jvp(residual, (x,), (jnp.ones_like(x),))
+        same    = (f > 0.0) == lower_positive
+        a, b    = jnp.where(same, x, a), jnp.where(same, b, x)
+        newton  = x - f / jnp.where(df == 0.0, 1.0, df)
+        inside  = (df != 0.0) & (newton >= jnp.minimum(a, b)) & (newton <= jnp.maximum(a, b))
+        return a, b, jnp.where(f == 0.0, x, jnp.where(inside, newton, 0.5 * (a + b)))
+
+    return fori_loop(iterations, iterate, (lower, upper, 0.5 * (lower + upper)), jnp)[2]

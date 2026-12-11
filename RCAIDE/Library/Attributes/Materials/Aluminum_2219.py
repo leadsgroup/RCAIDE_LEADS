@@ -64,5 +64,5 @@ class Aluminum_2219(Solid):
           (e.g., T6, T851).  
         """
         self.density                    = 3.0e3 * Units['kg/(m**3)']        
-        self.thermal_conductivity       = 25
+        self.thermal_conductivity       = 25.0
         self.yield_tensile_strength     = 500e6 * Units.Pa

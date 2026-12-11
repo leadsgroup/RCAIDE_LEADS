@@ -72,4 +72,4 @@ class Polyetherimide(Solid):
         """ 
         self.conductivity              = 0.2    # [W/m-K]
         self.emissivity                = 0.96   # [uniteless]
-        self.specific_heat             = 1100  
+        self.specific_heat             = 1100.0 

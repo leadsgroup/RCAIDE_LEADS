@@ -1,71 +1,59 @@
 # RCAIDE/Methods/Aeroacoustics/Metrics/EPNL_noise_metric.py
-# 
-# 
-# Created:  Jul 2023, M. Clarke  
+#
+#
+# Created:  Jul 2023, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 
-# Python package imports   
-import numpy as np  
-    
-# ----------------------------------------------------------------------------------------------------------------------  
+# Python package imports
+import numpy as np
+
+# ----------------------------------------------------------------------------------------------------------------------
 #  EPNL_noise_metric
-# ----------------------------------------------------------------------------------------------------------------------        
-def EPNL_noise_metric(PNLT):
-    """This method calculates the effective perceived noise level (EPNL) based on a
-    time history Perceived Aeroacoustics Level with Tone Correction (PNLT).
-     
-    Assumptions:
-        N/A
+# ----------------------------------------------------------------------------------------------------------------------
+def EPNL_noise_metric(PNLT, time, normalizing_time = 10.0, dB_down = 10.0):
+    """Computes the effective perceived noise level from a time history of tone-corrected perceived noise level.
 
-    Source:
-        N/A
+    Parameters
+    ----------
+    PNLT : ndarray, shape (n_time, n_mic_x, n_mic_y)
+        Tone-corrected perceived noise level at each time and microphone [PNdB].
+    time : ndarray, shape (n_time,)
+        Increasing sample times [s]; the spacing need not be uniform.
+    normalizing_time : float
+        Normalizing time constant T [s], A36.4.5.4.
+    dB_down : float
+        Level below PNLTM that bounds the duration, A36.4.5.1.
 
-    Inputs:
-        PNLT - Perceived Aeroacoustics Level with Tone Correction  [PNLdB]
-     
-     Outputs:
-        EPNL - Effective Perceived Aeroacoustics Level             [EPNdB]
-     
-    Properties Used:
-        N/A  
+    Returns
+    -------
+    EPNL : ndarray, shape (n_mic_x, n_mic_y)
+        Effective perceived noise level [EPNdB].
+
+    Notes
+    -----
+    EPNL = PNLTM + D with D = 10 log[(1/T) sum PNLT_k antilog(PNLT_k/10) dt_k] - PNLTM, summed from the first to the
+    last sample at or above PNLTM - dB_down (A36.4.5.2, A36.4.5.5). Each sample is weighted by its own time step, so
+    with 0.5 s samples and T = 10 s this is the A36.4.5.4 form with the -13 dB constant.
+
+    References
+    ----------
+    [1] 14 CFR Part 36, Appendix A, Section A36.4.
     """
-    # Maximum PNLT on the time history data    
-    PNLT_max = np.max(PNLT,axis=0)
-    n_mic_x  = len(PNLT[0,:, 0])
-    n_mic_y  = len(PNLT[0,0,:])
-    
-    # Calculates the number of discrete points on the trajectory
-    nsteps   = len(PNLT)    
-    EPNL     = np.zeros((n_mic_x,n_mic_y))
-    for n_x in range(n_mic_x):
-        for n_y in range(n_mic_y):
-            # Finding the time duration for the noise history where PNL is higher than the maximum PNLT - 10 dB
-            i = 0
-            while PNLT[i][n_x][n_y]<=(PNLT_max[n_x][n_y]-10) and i<=nsteps:
-                i = i+1
-            t1 = i #t1 is the first time interval
-            i  = i+1
-        
-            # Correction for PNLTM-10 when it falls outside the limit of the data
-            if PNLT[nsteps-1][n_x][n_y]>=(PNLT_max[n_x][n_y]-10):
-                t2=nsteps-2
-            else:
-                while i<=nsteps and PNLT[i][n_x][n_y]>=(PNLT_max[n_x][n_y]-10):
-                    i = i+1
-                t2 = i-1 #t2 is the last time interval 
-            
-            # Calculates the integral of the PNLT which between t1 and t2 points
-            sumation = 0
-            for i in range (t1-1,t2+1):
-                sumation = 10**(PNLT[i][n_x][n_y]/10)+sumation
-                
-            # Duration Correction calculation
-            duration_correction = 10*np.log10(sumation)-PNLT_max[n_x][n_y]-13
-                        
-            # Final EPNL calculation
-            EPNL[n_x][n_y] = PNLT_max[n_x][n_y]+duration_correction
-    
+    PNLTM     = np.max(PNLT, axis=0)
+    dt        = np.gradient(time)
+
+    # first and last sample of each microphone at or above PNLTM - dB_down
+    above     = PNLT >= (PNLTM - dB_down)[None, :, :]
+    n_time    = PNLT.shape[0]
+    first     = np.argmax(above, axis=0)
+    last      = n_time - 1 - np.argmax(above[::-1], axis=0)
+    k         = np.arange(n_time)[:, None, None]
+    in_window = (k >= first[None, :, :]) & (k <= last[None, :, :])
+
+    energy    = np.sum(np.where(in_window, 10 ** (PNLT / 10) * dt[:, None, None], 0.0), axis=0)
+    D         = 10 * np.log10(energy / normalizing_time) - PNLTM
+    EPNL      = PNLTM + D
     return EPNL

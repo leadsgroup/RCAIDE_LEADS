@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE 
 from RCAIDE.Framework.Core import array_namespace
-from RCAIDE.Library.Methods.Geometry.Planform.convert_sweep import convert_sweep_segments, convert_sweep 
+from RCAIDE.Library.Methods.Geometry.Planform.convert_sweep import convert_sweep_segments
 from RCAIDE.Library.Methods.Geometry.Airfoil                import  compute_naca_4series, import_airfoil_geometry
 from RCAIDE.Library.Methods.Geometry.Planform.compute_segment_centroid import compute_segment_centroid
 
@@ -122,8 +122,8 @@ def wing_planform(wing, double_slotted_flap_area_factor=1.37, triple_slotted_fla
     sweeps    = stacked(xp, sweeps)
     dihedrals = stacked(xp, dihedrals)
     t_cs      = stacked(xp, t_cs)
-    if xp is np and len(span_locs) > 1 and (np.any(np.diff(span_locs) < 0) or span_locs[0] < 0 or span_locs[-1] > 1):
-        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location between 0 and 1")
+    if xp is np and len(span_locs) > 1 and (np.any(np.diff(span_locs) <= 0) or span_locs[0] < 0 or span_locs[-1] > 1):
+        raise ValueError(f"segments of {wing.tag} must be ordered root to tip with percent_span_location strictly increasing between 0 and 1")
     
     # Basic calcs:
     semispan     = span/(1+sym)
@@ -291,7 +291,7 @@ def set_root_and_tip_segments(wing):
 
     Assumptions:
     Trapezoidal wing. The quarter-chord sweep defines the wing; a leading-edge sweep given at the first pass is
-    converted to it once.
+    converted to it once. The root and tip segments are remade at every pass, so edits to them are not kept.
 
     Source:
     None
@@ -330,7 +330,10 @@ def set_root_and_tip_segments(wing):
     first_pass = len(wing.segments) < 2
     if first_pass:
         if wing.sweeps.leading_edge != None:
-            wing.sweeps.quarter_chord = convert_sweep(wing,old_ref_chord_fraction = 0.0,new_ref_chord_fraction = 0.25)
+            # a one-sided wing (a vertical tail) has the sweep offsets of a mirrored wing of twice its aspect ratio
+            mirrored_ar = ar * (2 - wing.xz_plane_symmetric)
+            xp          = array_namespace(wing.sweeps.leading_edge, mirrored_ar, taper)
+            wing.sweeps.quarter_chord = xp.arctan(xp.tan(wing.sweeps.leading_edge) - 4*0.25*(1-taper)/(mirrored_ar*(1+taper)))
 
         segment     = RCAIDE.Library.Components.Wings.Segments.Segment()
         segment.tag = 'root'
@@ -350,11 +353,15 @@ def set_root_and_tip_segments(wing):
     root.sweeps.quarter_chord   = wing.sweeps.quarter_chord
     root.dihedral_outboard      = wing.dihedral
     root.thickness_to_chord     = wing.thickness_to_chord
+    root.twist                  = wing.twists.root
+    root.airfoil                = wing.airfoil
 
     tip                         = wing.segments.tip
     tip.percent_span_location   = 1.0
     tip.root_chord_percent      = taper
     tip.thickness_to_chord      = wing.thickness_to_chord
+    tip.twist                   = wing.twists.tip
+    tip.airfoil                 = wing.airfoil
     return
 
 def segment_properties(wing):

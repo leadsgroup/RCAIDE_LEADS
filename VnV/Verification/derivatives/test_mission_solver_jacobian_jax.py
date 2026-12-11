@@ -116,7 +116,7 @@ def check_cruise_energy(finite_difference, compiled, tag, truth, tolerance):
 
 def check_optimizer_derivatives(mission, tag, objective, tolerance, relative_step=1e-7):
     from RCAIDE.Framework.Mission.Common.Segment_Layout import Segment_Layout
-    from RCAIDE.Library.Mission.Solver.solver import add_mission_variables, compiled_optimizer_derivatives
+    from RCAIDE.Library.Mission.Solver.solver import segment_optimization_problem, compiled_optimizer_derivatives
 
     # the gradient and Jacobian handed to SLSQP, in its scaled unknowns, against central differences of the NumPy
     # problem the optimizer evaluates. The unknowns are moved 1% from the solution: at the solution the cruise flies
@@ -125,23 +125,23 @@ def check_optimizer_derivatives(mission, tag, objective, tolerance, relative_ste
     segment = mission.segments[tag]
     kept    = segment.state.numerics.mission_solver.objective
     segment.state.numerics.mission_solver.objective = objective
-    problem = add_mission_variables(segment, Segment_Layout(segment.state))
-    objective_gradient, constraint_jacobian, no_inequality_jacobian = compiled_optimizer_derivatives(segment, problem)
-    inputs  = problem.optimization_problem.inputs
-    solution = np.array(inputs[:, 1], dtype=float) / np.array(inputs[:, 4], dtype=float)
-    x        = solution * (1. + 0.01 * np.random.default_rng(0).standard_normal(len(solution)))
+    problem  = segment_optimization_problem(segment, Segment_Layout(segment.state))
+    objective_gradient, constraint_jacobian = compiled_optimizer_derivatives(segment, problem)
+    residuals = problem.constraints[0]['fun']
+    solution  = problem.x0
+    x         = solution * (1. + 0.01 * np.random.default_rng(0).standard_normal(len(solution)))
 
     gradient = np.zeros(len(x))
-    jacobian = np.zeros((len(problem.optimization_problem.constraints), len(x)))
+    jacobian = np.zeros((len(residuals(solution)), len(x)))
     for i in range(len(x)):
         step           = relative_step * max(1., abs(x[i]))
         up, down       = x.copy(), x.copy()
         up[i]         += step
         down[i]       -= step
         gradient[i]    = (float(np.ravel(problem.objective(up))[0]) - float(np.ravel(problem.objective(down))[0])) / (2 * step)
-        jacobian[:, i] = (np.array(problem.equality_constraint(up), dtype=float) - np.array(problem.equality_constraint(down), dtype=float)) / (2 * step)
+        jacobian[:, i] = (np.array(residuals(up), dtype=float) - np.array(residuals(down), dtype=float)) / (2 * step)
     # the segment left as it was solved
-    problem.evaluate(solution)
+    problem.evaluate(solution, force=True)
     segment.state.numerics.mission_solver.objective = kept
 
     gradient_error = np.max(np.abs(objective_gradient(x) - gradient))
@@ -153,7 +153,6 @@ def check_optimizer_derivatives(mission, tag, objective, tolerance, relative_ste
     assert objective is None or np.max(np.abs(gradient)) > 0, f"{tag}: the {objective} objective does not move with the unknowns"
     assert gradient_error <= tolerance * gradient_size, f"{tag}: objective gradient differs by {gradient_error} of {gradient_size}"
     assert jacobian_error <= tolerance * jacobian_size, f"{tag}: constraint Jacobian differs by {jacobian_error} of {jacobian_size}"
-    assert no_inequality_jacobian(x).shape == (0, len(x))
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -175,31 +174,31 @@ def solve_mission(jacobian):
         segment.state.numerics.mission_solver.jacobian = jacobian
         counts[segment.tag] = {'residuals': 0, 'jacobians': 0, 'gradients': 0}
 
-    residual, optimizer_derivatives, root_finder_jacobian = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian
+    residual, optimizer_derivatives, root_finder_functions = solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions
     def counted_residual(unknowns, segment, *arguments):
         counts[segment.tag]['residuals'] += 1
         return residual(unknowns, segment, *arguments)
     def counted_optimizer_derivatives(segment, problem):
-        gradient, jacobian_function, none = optimizer_derivatives(segment, problem)
+        gradient, jacobian_function = optimizer_derivatives(segment, problem)
         def counted_gradient(x):
             counts[segment.tag]['gradients'] += 1
             return gradient(x)
         def counted_jacobian(x):
             counts[segment.tag]['jacobians'] += 1
             return jacobian_function(x)
-        return counted_gradient, counted_jacobian, none
-    def counted_root_finder_jacobian(unknowns, segment, *arguments):
-        jacobian_function = root_finder_jacobian(unknowns, segment, *arguments)
+        return counted_gradient, counted_jacobian
+    def counted_root_finder_functions(unknowns, segment, *arguments):
+        residual_function, jacobian_function = root_finder_functions(unknowns, segment, *arguments)
         def counted_jacobian(x):
             counts[segment.tag]['jacobians'] += 1
             return jacobian_function(x)
-        return counted_jacobian
+        return residual_function, counted_jacobian
 
-    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = counted_residual, counted_optimizer_derivatives, counted_root_finder_jacobian
+    solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = counted_residual, counted_optimizer_derivatives, counted_root_finder_functions
     try:
         mission.evaluate()
     finally:
-        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_jacobian = residual, optimizer_derivatives, root_finder_jacobian
+        solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = residual, optimizer_derivatives, root_finder_functions
     return mission, counts
 
 

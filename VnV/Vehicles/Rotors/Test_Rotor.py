@@ -62,6 +62,8 @@ def Test_Rotor(new_regression=True):
         loaded_lift_rotor = load_rotor(os.path.join(test_dir, 'test_rotor.res'))
         
         for key,item in lift_rotor.items(): 
-            lift_rotor[key] = loaded_lift_rotor[key] 
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_lift_rotor.keys():
+                lift_rotor[key] = loaded_lift_rotor[key]
     
     return lift_rotor

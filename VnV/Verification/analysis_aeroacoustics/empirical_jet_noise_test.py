@@ -1,246 +1,187 @@
 # empirical_jet_noise_test.py
 #
-# Created: Jan 2024, M. Clarke 
+# Created: Jan 2024, M. Clarke
+# Modified: Sep 2026, P. Siripun, M. Clarke
 
-""" setup file for empirical jet noise base on SAE standards 
+""" Verification of the semi-empirical airframe + engine noise footprint model.
+
+Flies the VnV Embraer E190 (landing configuration) down a straight-in 3 degree approach, then calls
+RCAIDE.Framework.Analyses.Aeroacoustics.Semi_Empirical directly to compute the noise footprint over a
+ground receptor grid. The engine state (nozzle exit velocities and temperatures, fan speed and fan
+temperature rise) at every point of the approach is solved by the aircraft's turbofan cycle
+(CF34-10E) at a prescribed approach throttle.
 """
- 
+
 # ----------------------------------------------------------------------
 #   Imports
 # ----------------------------------------------------------------------
-
 import RCAIDE
-from RCAIDE.Framework.Core import Units 
-from RCAIDE.Library.Plots import * 
-from RCAIDE.Library.Methods.Aeroacoustics.Common import post_process_noise_data      
+from RCAIDE.Framework.Core import Units, Data
+from RCAIDE.Framework.Mission.Common import Results
+from RCAIDE.Framework.Mission.Segments.Segment import Segment
+from RCAIDE.Library.Methods.Aeroacoustics.Common.generate_zero_elevation_microphone_locations import generate_zero_elevation_microphone_locations
 
-import sys
-import matplotlib.pyplot as plt 
-import numpy as np     
-from copy import deepcopy
-import os
+import matplotlib.pyplot as plt
+import matplotlib.tri as tri
+import numpy as np
+import os, sys
 
-# local imports 
-base_dir = os.path.dirname(os.path.abspath(__file__))
-
-vehicles_path = os.path.abspath(
-    os.path.join(base_dir, "..", "..", "Vehicles")
-)
-
+# local imports
+vehicles_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Vehicles"))
 if vehicles_path not in sys.path:
     sys.path.insert(0, vehicles_path)
-from Embraer_190    import vehicle_setup as vehicle_setup
-from Embraer_190    import configs_setup as configs_setup 
-import time
+from Embraer_190 import vehicle_setup, configs_setup
 
 # ----------------------------------------------------------------------
 #   Main
 # ----------------------------------------------------------------------
+def main():
+    # --- Setup Vehicle and Approach ---
+    vehicle = configs_setup(vehicle_setup()).landing
+    segment = approach_segment_setup(vehicle)
 
-def main():     
-    ti = time.time()
+    # --- Setup Analysis and Receptor Grid: 20 km along the approach path by 8 km across ---
+    aeroacoustics_analysis = RCAIDE.Framework.Analyses.Aeroacoustics.Semi_Empirical()
+    receptor_grid_setup(aeroacoustics_analysis, x_range=(-18000., 2000.), y_range=(-4000., 4000.), resolution=41)
 
-    # vehicle data
-    vehicle                           = vehicle_setup()
-    vehicle.wings.main_wing.control_surfaces.flap.configuration_type = 'triple_slotted'  
-    vehicle.wings.main_wing.high_lift = True
-    
-    # Set up configs
-    configs           = configs_setup(vehicle) 
-    analyses          = analyses_setup(configs)  
-    mission           = baseline_mission_setup(analyses)
-    basline_missions  = baseline_missions_setup(mission)     
-    baseline_results  = basline_missions.base_mission.evaluate()
-     
-    _   = post_process_noise_data(baseline_results,compute_PNL=True )      
-     
-    # SPL of rotor check during hover 
-    E190_SPL        = np.max(baseline_results.segments.takeoff.conditions.aeroacoustics.hemisphere_SPL_dBA)
-    E190_SPL_true   = 115.77193830052317 # this value is high because its of a hemisphere of radius 20
-    E190_diff_SPL   = np.abs(E190_SPL - E190_SPL_true)
-    print('SPL difference: ',E190_diff_SPL)
-    assert np.abs((E190_SPL - E190_SPL_true)/E190_SPL_true) < 1e-3 
+    # --- Execute ---
+    aeroacoustics_analysis.evaluate_aeroacoustics(segment, vehicle)
+    footprint = compute_sound_exposure_level(aeroacoustics_analysis, segment)
+    plot_footprint(footprint, segment)
 
-    elapsed_time = time.time() - ti
-    elapsed_time_min = elapsed_time / 60
-    print('Elapsed time (min): ', elapsed_time_min)
+    # --- Regression check: peak SEL, and SEL under the approach path 2 km before the threshold ---
+    approach_point  = np.argmin((footprint.x + 2000.)**2 + footprint.y**2)
+    SEL_max         = np.max(footprint.SEL)
+    SEL_approach    = footprint.SEL[approach_point]
+    print('Maximum SEL [dBA]         : ', SEL_max)
+    print('Approach point SEL [dBA]  : ', SEL_approach)
+
+    SEL_max_true      = 107.93779548826642
+    SEL_approach_true = 90.53172444582779
+    assert np.abs((SEL_max - SEL_max_true) / SEL_max_true) < 1e-3
+    assert np.abs((SEL_approach - SEL_approach_true) / SEL_approach_true) < 1e-3
     return
 
-def base_analysis(vehicle):
 
-    # ------------------------------------------------------------------
-    #   Initialize the Analyses
-    # ------------------------------------------------------------------     
-    analyses = RCAIDE.Framework.Analyses.Vehicle() 
-    analyses.vehicle = vehicle
-
-    #  Geometry
-    geometry = RCAIDE.Framework.Analyses.Geometry.Geometry() 
-    analyses.append(geometry) 
-
-    #  Geometry
-    weights = RCAIDE.Framework.Analyses.Weights.Conventional_Transport() 
-    analyses.append(weights)    
- 
-    #  Aerodynamics Analysis 
-    aerodynamics = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()     
-    analyses.append(aerodynamics)
-
-    # ------------------------------------------------------------------
-    #  Noise Analysis
-    # ------------------------------------------------------------------
-    aeroacoustics = RCAIDE.Framework.Analyses.Aeroacoustics.Semi_Empirical()   
-    analyses.append(aeroacoustics)
-
-    # ------------------------------------------------------------------
-    #  Energy
-    # ------------------------------------------------------------------
-    energy= RCAIDE.Framework.Analyses.Energy.Energy() 
-    analyses.append(energy)
-
-    # ------------------------------------------------------------------
-    #  Planet Analysis
-    # ------------------------------------------------------------------
-    planet = RCAIDE.Framework.Analyses.Planets.Earth()
-    analyses.append(planet)
-
-    # ------------------------------------------------------------------
-    #  Atmosphere Analysis
-    # ------------------------------------------------------------------
-    atmosphere = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    analyses.append(atmosphere)   
- 
-    return analyses   
 # ----------------------------------------------------------------------
-#   Define the Vehicle Analyses
+#   Approach Segment Setup
 # ----------------------------------------------------------------------
+def approach_segment_setup(vehicle):
+    """Straight-in approach along +x on a 3 degree glide slope to a threshold at x = 0 with the
+    engine state solved by the turbofan cycle at every control point."""
 
-def analyses_setup(configs):
+    ctrl_pts          = 60
+    glide_slope       = 3.0 * Units.degrees
+    threshold_height  = 50. * Units.ft
+    ground_speed      = 140. * Units.kts
+    alpha             = 6.0 * Units.degrees
+    throttle          = 0.5  # prescribed approach setting: fraction of design combustor exit temperature
 
-    analyses = RCAIDE.Framework.Analyses.Analysis.Container()
+    # 1. Flight path: z is negative up, receptors at z = 0
+    x_path   = np.linspace(-16000., 0., ctrl_pts)
+    altitude = (threshold_height - x_path * np.tan(glide_slope)).reshape(-1, 1)
 
-    # build a base analysis for each config
-    for tag,config in configs.items():
-        analysis = base_analysis(config)
-        analyses[tag] = analysis
+    position_vector       = np.zeros((ctrl_pts, 3))
+    position_vector[:, 0] = x_path
+    position_vector[:, 2] = -altitude[:, 0]
 
-    return analyses 
- 
+    velocity_vector       = np.zeros((ctrl_pts, 3))
+    velocity_vector[:, 0] = ground_speed * np.cos(glide_slope)
+    velocity_vector[:, 2] = ground_speed * np.sin(glide_slope)
 
-def baseline_mission_setup(analyses): 
-    # ------------------------------------------------------------------
-    #   Initialize the Mission
-    # ------------------------------------------------------------------ 
-    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
-    mission.tag  = 'base_mission' 
-    Segments     = RCAIDE.Framework.Mission.Segments 
-    base_segment = Segments.Segment() 
-    base_segment.state.numerics.number_of_control_points    = 3
+    time = (x_path - x_path[0]) / (ground_speed * np.cos(glide_slope))
 
-    # -------------------   -----------------------------------------------
-    #   Mission for Landing Noise
-    # ------------------------------------------------------------------     
-    segment                                               = Segments.Descent.Constant_Speed_Constant_Angle(base_segment)
-    segment.tag                                           = "descent"
-    segment.analyses.extend(analyses.base )   
-    segment.altitude_start                                = 120.5
-    segment.altitude_end                                  = 0.
-    segment.air_speed                                     = 67. * Units['m/s']
-    segment.descent_angle                                 = 3.0   * Units.degrees   
-    
-    # define flight dynamics to model 
-    segment.flight_dynamics.force_x                       = True  
-    segment.flight_dynamics.force_z                       = True     
-    
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor','port_propulsor']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
-    
-    mission.append_segment(segment) 
+    # 2. Atmosphere along the flight path (US Standard 1976)
+    working_fluid = RCAIDE.Library.Attributes.Gases.Air()
+    atmo_data     = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976().compute_values(altitude)
 
-    # ------------------------------------------------------------------
-    #   First Climb Segment: constant Mach, constant segment angle 
-    # ------------------------------------------------------------------  
-    segment                                                   = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
-    segment.tag                                               = "takeoff"    
-    segment.analyses.extend(analyses.takeoff )     
-    segment.altitude_start                                    = 0 *  Units.meter
-    segment.altitude_end                                      = 304.8 * Units.meter
-    segment.air_speed                                         = 100* Units['m/s']
-    segment.throttle                                          = 1.
-    
-    # define flight dynamics to model 
-    segment.flight_dynamics.force_x                           = True  
-    segment.flight_dynamics.force_z                           = True     
-    
-    # define flight controls 
-    segment.assigned_control_variables.angle_of_attack.active                 = True     
-    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]] 
-    segment.assigned_control_variables.pitch_angle.active                 = True        
-    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]
-     
-    mission.append_segment(segment)
+    conditions = Results()
+    conditions.expand_rows(ctrl_pts)
+    segment = Segment()
+    segment.state.conditions = conditions
+    segment.state.numerics.number_of_control_points = ctrl_pts
 
-    # ------------------------------------------------------------------
-    # Cutback Segment: Constant speed, constant segment angle
-    # ------------------------------------------------------------------
-    segment                                              = Segments.Climb.Constant_Speed_Constant_Angle(base_segment)
-    segment.tag                                          = "cutback"
-    segment.analyses.extend(analyses.cutback )
-    segment.air_speed                                    = 100 * Units['m/s']
-    segment.altitude_end                                 = 1. * Units.km
-    segment.climb_angle                                  = 5  * Units.degrees
+    conditions.aerodynamics.angles.alpha              = np.ones((ctrl_pts, 1)) * alpha
+    conditions.freestream.altitude                    = altitude
+    conditions.freestream.density                     = atmo_data.density
+    conditions.freestream.dynamic_viscosity           = atmo_data.dynamic_viscosity
+    conditions.freestream.speed_of_sound              = atmo_data.speed_of_sound
+    conditions.freestream.temperature                 = atmo_data.temperature
+    conditions.freestream.pressure                    = atmo_data.pressure
+    conditions.freestream.gravity                     = np.ones((ctrl_pts, 1)) * RCAIDE.Library.Attributes.Planets.Earth().sea_level_gravity
+    conditions.freestream.isentropic_expansion_factor = working_fluid.compute_gamma(atmo_data.temperature, atmo_data.pressure)
+    conditions.freestream.Cp                          = working_fluid.compute_cp(atmo_data.temperature, atmo_data.pressure)
+    conditions.freestream.R                           = np.ones((ctrl_pts, 1)) * working_fluid.gas_specific_constant
+    conditions.freestream.velocity                    = np.ones((ctrl_pts, 1)) * ground_speed
+    conditions.freestream.mach_number                 = ground_speed / atmo_data.speed_of_sound
+    conditions.frames.inertial.position_vector        = position_vector
+    conditions.frames.inertial.velocity_vector        = velocity_vector
+    conditions.frames.inertial.time                   = time.reshape(-1, 1)
 
-    # define flight dynamics to model
-    segment.flight_dynamics.force_x                      = True
-    segment.flight_dynamics.force_z                      = True
+    # 3. Engine states solved by the turbofan cycle at every control point
+    network = vehicle.networks.fuel
+    for propulsor in network.propulsors:
+        propulsor.append_operating_conditions(segment)
+        conditions.energy.propulsors[propulsor.tag].throttle = np.ones((ctrl_pts, 1)) * throttle
+        propulsor.compute_performance(segment.state, network)
 
-    # define flight controls
-    segment.assigned_control_variables.throttle.active               = True
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor','port_propulsor']]
-    segment.assigned_control_variables.pitch_angle.active             = True
+    return segment
 
-    mission.append_segment(segment)
 
-    # ------------------------------------------------------------------
-    #   First Climb Segment: constant Mach, constant segment angle 
-    # ------------------------------------------------------------------      
-    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "climb_1" 
-    segment.analyses.extend( analyses.cruise )   
-    segment.altitude_start                                = 1. * Units.km    
-    segment.altitude_end                                  = 2.0   * Units.km
-    segment.air_speed                                     = 125.0 * Units['m/s']
-    segment.climb_rate                                    = 6.0   * Units['m/s']  
-    
-    # define flight dynamics to model 
-    segment.flight_dynamics.force_x                       = True  
-    segment.flight_dynamics.force_z                       = True     
-    
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['starboard_propulsor','port_propulsor']]  
-    segment.assigned_control_variables.pitch_angle.active             = True                 
-       
-    mission.append_segment(segment) 
+# ----------------------------------------------------------------------
+#   Ground Receptor Grid
+# ----------------------------------------------------------------------
+def receptor_grid_setup(aeroacoustics_analysis, x_range, y_range, resolution):
+    settings = aeroacoustics_analysis.settings
+    settings.microphone_min_x, settings.microphone_max_x = x_range
+    settings.microphone_min_y, settings.microphone_max_y = y_range
+    settings.microphone_x_resolution = resolution
+    settings.microphone_y_resolution = resolution
+    settings.noise_receptor_search_radius = 10000.
+    return
 
-    return mission 
-  
 
-def baseline_missions_setup(base_mission):
+# ----------------------------------------------------------------------
+#   Sound Exposure Level
+# ----------------------------------------------------------------------
+def compute_sound_exposure_level(aeroacoustics_analysis, segment):
+    conditions = segment.state.conditions
+    SPL_dBA    = conditions.aeroacoustics.SPL_dBA   # (ctrl_pts, n_receptor)
+    time       = conditions.frames.inertial.time[:, 0]
 
-    # the mission container
-    missions     = RCAIDE.Framework.Mission.Missions() 
+    dt = np.gradient(time)
+    energy_integral = np.sum((10**(SPL_dBA / 10.0)) * dt[:, None], axis=0)
+    SEL = 10 * np.log10(np.maximum(energy_integral, 1e-30))
 
-    # ------------------------------------------------------------------
-    #   Base Mission
-    # ------------------------------------------------------------------ 
-    base_mission.tag  = 'base_mission'
-    missions.append(base_mission)
- 
-    return missions   
+    receptor_locations = generate_zero_elevation_microphone_locations(aeroacoustics_analysis.settings)
 
-if __name__ == '__main__': 
+    return Data(x=receptor_locations[:, 0], y=receptor_locations[:, 1], SEL=SEL)
+
+
+# ----------------------------------------------------------------------
+#   Plotting
+# ----------------------------------------------------------------------
+def plot_footprint(footprint, segment):
+    fig, ax = plt.subplots(figsize=(10, 5), dpi=120)
+
+    triangulation = tri.Triangulation(footprint.x / 1000., footprint.y / 1000.)
+    heatmap       = ax.tricontourf(triangulation, footprint.SEL, levels=40, cmap='jet', extend='both')
+
+    flight_path = segment.state.conditions.frames.inertial.position_vector
+    ax.plot(flight_path[:, 0] / 1000., flight_path[:, 1] / 1000., 'k--', linewidth=1)
+
+    cbar = fig.colorbar(heatmap, ax=ax)
+    cbar.set_label('Level (Exposure) - SEL [dBA]', fontsize=12, fontweight='bold')
+
+    ax.set_title('E190 Approach Noise Footprint', fontsize=14, fontweight='bold', pad=15)
+    ax.set_xlabel('Distance from threshold [km]', fontsize=12)
+    ax.set_ylabel('Lateral distance [km]', fontsize=12)
+    ax.grid(True, linestyle='--', alpha=0.5, color='gray')
+    ax.set_aspect('equal')
+
+    return fig
+
+
+if __name__ == '__main__':
     main()
     plt.show()
