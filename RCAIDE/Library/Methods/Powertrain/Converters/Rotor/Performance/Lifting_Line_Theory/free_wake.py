@@ -179,6 +179,9 @@ def free_wake(rotor, wake_inputs, conditions):
             # possible for 3 separate SoA output arrays); each per-component ascontiguousarray
             # result is already laid out (B, N_wake+1) C-contiguous, so .reshape(M) after it is
             # a free view, not a copy. Same elements, same values, half the memory traffic.
+            
+            _cache_for_cp = [_Gamma_rc_sign_cache[(s, cp)] for s in range(n_rot)]
+            
             Px = np.ascontiguousarray(field_grids[i][cp, :, j, :, 0]).reshape(M)
             Py = np.ascontiguousarray(field_grids[i][cp, :, j, :, 1]).reshape(M)
             Pz = np.ascontiguousarray(field_grids[i][cp, :, j, :, 2]).reshape(M)
@@ -229,7 +232,13 @@ def free_wake(rotor, wake_inputs, conditions):
                 # Gamma_c/rc_c/CW depend only on (s,cp), not j -- precomputed once above
                 # instead of re-concatenated on every (i,cp,j) task (see
                 # _Gamma_rc_sign_cache's comment).
-                Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _Gamma_rc_sign_cache[(s, cp)]
+                # Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _Gamma_rc_sign_cache[(s, cp)]
+                
+                # _Gamma_rc_sign_cache's comment), and fetched from _cache_for_cp (hoisted
+                # out of this j-loop, see this function's top) instead of re-keying the
+                # dict on every j.
+                Gamma_c, rc_c, rc_sq_c, rc_qd_c, is_cw = _cache_for_cp[s]
+
                 # Cx/Cy/Cz/Dx/Dy/Dz are np.concatenate(...) results -- already freshly
                 # allocated and C-contiguous by construction, so the ascontiguousarray()
                 # this used to wrap them in was a pure no-op paying for a redundant check

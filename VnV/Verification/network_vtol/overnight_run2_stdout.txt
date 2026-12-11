@@ -1,0 +1,434 @@
+Logging full run output to: C:\Users\hussi\Documents\LEADS\RCAIDE_LEADS\VnV\Verification\network_vtol\run_output_20261206_212056.log
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: Vertical_Climb
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: departure_transition_1
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: departure_transition_2
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: Departure_Pattern_Curve
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: climb_1
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: climb_2
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: cruise
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: descent_1
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: descent_2
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: descent_3
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: Approach_Pattern_Curve
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: arriving_transition_1a
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+  Energy Network Topology Analysis
+  --------------------------------------------------
+  Chemical propulsors:   []
+  Electrical propulsors: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+  Fuel tanks:            []
+  Batteries:             ['battery_pack']
+  Fuel cells:            []
+  Generators:            []
+  Electrical motors:     []
+  Has chemical path:     False
+  Has electrical path:   True
+  Distributor: bus (electrical)
+    Providers: ['battery_pack']
+    Consumers: ['front_port_propulsor', 'front_starboard_propulsor', 'outboard_port_propulsor', 'outboard_starboard_propulsor', 'rear_port_propulsor', 'rear_starboard_propulsor']
+
+ 
+
+  Segment 1: Vertical_Climb_0
+  Resolved phi = 1.0  (fuel/electric split)
+  Resolved psi = 1.0  (battery/fuel-cell split, distributor: bus)
+  --------------------------------------------------
+
+ Warning: Max Fuel or Max Zero Fuel not defined. Iterating to find these values.
+Warning: Prescribed takeoff mass (2404.0 kg) differs from OEW plus payload plus fuel (2154.1 kg); the mission flies the prescribed takeoff mass
+
+Performing Weights Analysis
+--------------------------------------------------------
+Propulsion Architecture: Electric
+Aircraft Type          : VTOL
+Method                 : Physics_Based
+
+=== WEIGHT BREAKDOWN REPORT ===
+
+Structural Components:
+Component                    Weight (kg)
+----------------------------------------
+Wings                             112.85
+Fuselage                          126.66
+Empennage                           0.00
+Landing Gear                       48.05
+Nacelle                             0.00
+Booms                               0.00
+Paint                               0.00
+----------------------------------------
+Total                             287.56
+
+Propulsion Components:
+Component                    Weight (kg)
+----------------------------------------
+Engines                            64.50
+Thrust Reversers                    0.00
+Miscellaneous                      35.20
+Fuel System                         0.00
+Fuel Tanks                          0.00
+Electrical Cabling                 57.49
+Thermal Management                  0.00
+Battery                           899.71
+Motors                            326.68
+----------------------------------------
+Total                            1383.59
+
+Systems:
+Component                    Weight (kg)
+----------------------------------------
+Control Systems                     0.00
+Apu                                 0.00
+Electrical                          0.00
+Avionics                            1.00
+Hydraulics                          0.00
+Furnishings                        90.00
+Air Conditioner                    42.00
+Instruments                         0.00
+----------------------------------------
+Total                             133.00
+
+Payload Breakdown:
+Component                    Weight (kg)
+----------------------------------------
+Passengers                        350.00
+Baggage                             0.00
+Cargo                               0.00
+----------------------------------------
+Total                             350.00
+
+Operational Items Breakdown:
+Component                    Weight (kg)
+----------------------------------------
+Misc                                0.00
+Flight Crew                         0.00
+Flight Attendants                   0.00
+Passenger Service                   0.00
+----------------------------------------
+Total                               0.00
+
+Overall Summary:
+Metric                       Weight (kg)
+----------------------------------------
+Operating Empty Weight           1804.15
+Payload Weight                    350.00
+Fuel Weight                         0.00   computed
+Takeoff Weight                   2404.00   prescribed
+Zero Fuel Weight                 2183.95
+Max Takeoff Weight               2404.00
+
+Mass Limit Checks:
+  VIOLATED: Prescribed takeoff mass (2404.0 kg) differs from OEW plus payload plus fuel (2154.1 kg); the mission flies the prescribed takeoff mass
+
+===============================
+
+
+ Creating aerodynamic surrogate ...
+
+          +----------------------------------------------------+
+          |              MISSION SOLVER INITIATED              |
+          +----------------------------------------------------+
+          
+ |[32m          [0m| 0/25 segs [00:00<?, ?seg/s]Solving Vertical_Climb_0:  |[32m          [0m| 0/25 segs [00:00<?, ?seg/s]Solving Vertical_Climb_0:  |[32m4         [0m| 1/25 segs [00:13<05:25, 13.55s/seg]Solving Vertical_Climb_1:  |[32m4         [0m| 1/25 segs [00:13<05:25, 13.55s/seg]Solving Vertical_Climb_1:  |[32m8         [0m| 2/25 segs [00:24<04:37, 12.05s/seg]Solving departure_transition_1_0:  |[32m8         [0m| 2/25 segs [00:24<04:37, 12.05s/seg]Solving departure_transition_1_0:  |[32m#2        [0m| 3/25 segs [00:43<05:37, 15.35s/seg]Solving departure_transition_1_1:  |[32m#2        [0m| 3/25 segs [00:43<05:37, 15.35s/seg]Solving departure_transition_1_1:  |[32m#6        [0m| 4/25 segs [01:13<07:16, 20.81s/seg]Solving departure_transition_2:  |[32m#6        [0m| 4/25 segs [01:13<07:16, 20.81s/seg]  Solving departure_transition_2:  |[32m##        [0m| 5/25 segs [02:08<11:03, 33.16s/seg]Solving Departure_Pattern_Curve_0:  |[32m##        [0m| 5/25 segs [02:08<11:03, 33.16s/seg]Solving Departure_Pattern_Curve_0:  |[32m##4       [0m| 6/25 segs [03:16<14:16, 45.05s/seg]Solving Departure_Pattern_Curve_1:  |[32m##4       [0m| 6/25 segs [03:16<14:16, 45.05s/seg]Solving Departure_Pattern_Curve_1:  |[32m##8       [0m| 7/25 segs [03:41<11:33, 38.53s/seg]Solving climb_1_0:  |[32m##8       [0m| 7/25 segs [03:41<11:33, 38.53s/seg]                Solving climb_1_0:  |[32m###2      [0m| 8/25 segs [04:51<13:44, 48.49s/seg]Solving climb_1_1:  |[32m###2      [0m| 8/25 segs [04:51<13:44, 48.49s/seg]Solving climb_1_1:  |[32m###6      [0m| 9/25 segs [06:24<16:39, 62.44s/seg]Solving climb_2_0:  |[32m###6      [0m| 9/25 segs [06:24<16:39, 62.44s/seg]Solving climb_2_0:  |[32m####      [0m| 10/25 segs [07:34<16:14, 64.99s/seg]Solving climb_2_1:  |[32m####      [0m| 10/25 segs [07:34<16:14, 64.99s/seg]Solving climb_2_1:  |[32m####4     [0m| 11/25 segs [09:09<17:17, 74.09s/seg]Solving cruise_0:  |[32m####4     [0m| 11/25 segs [09:09<17:17, 74.09s/seg] Solving cruise_0:  |[32m####8     [0m| 12/25 segs [09:42<13:21, 61.63s/seg]Solving cruise_1:  |[32m####8     [0m| 12/25 segs [09:42<13:21, 61.63s/seg]Solving cruise_1:  |[32m#####2    [0m| 13/25 segs [09:56<09:23, 46.97s/seg]Solving descent_1_0:  |[32m#####2    [0m| 13/25 segs [09:56<09:23, 46.97s/seg]Solving descent_1_0:  |[32m#####6    [0m| 14/25 segs [10:23<07:30, 41.00s/seg]Solving descent_1_1:  |[32m#####6    [0m| 14/25 segs [10:23<07:30, 41.00s/seg]Solving descent_1_1:  |[32m######    [0m| 15/25 segs [10:41<05:42, 34.26s/seg]Solving descent_2_0:  |[32m######    [0m| 15/25 segs [10:41<05:42, 34.26s/seg]Solving descent_2_0:  |[32m######4   [0m| 16/25 segs [12:10<07:35, 50.56s/seg]Solving descent_2_1:  |[32m######4   [0m| 16/25 segs [12:10<07:35, 50.56s/seg]Solving descent_2_1:  |[32m######8   [0m| 17/25 segs [13:06<06:57, 52.14s/seg]Solving descent_3_0:  |[32m######8   [0m| 17/25 segs [13:06<06:57, 52.14s/seg]Solving descent_3_0:  |[32m#######2  [0m| 18/25 segs [14:39<07:31, 64.54s/seg]Solving descent_3_1:  |[32m#######2  [0m| 18/25 segs [14:39<07:31, 64.54s/seg]Solving descent_3_1:  |[32m#######6  [0m| 19/25 segs [16:21<07:34, 75.73s/seg]Solving Approach_Pattern_Curve_0:  |[32m#######6  [0m| 19/25 segs [16:21<07:34, 75.73s/seg]Solving Approach_Pattern_Curve_0:  |[32m########  [0m| 20/25 segs [17:03<05:27, 65.53s/seg]Solving Approach_Pattern_Curve_1:  |[32m########  [0m| 20/25 segs [17:03<05:27, 65.53s/seg]Solving Approach_Pattern_Curve_1:  |[32m########4 [0m| 21/25 segs [17:28<03:33, 53.41s/seg]Solving Approach_Pattern_Curve_2:  |[32m########4 [0m| 21/25 segs [17:28<03:33, 53.41s/seg]Solving Approach_Pattern_Curve_2:  |[32m########8 [0m| 22/25 segs [17:54<02:16, 45.41s/seg]Solving Approach_Pattern_Curve_3:  |[32m########8 [0m| 22/25 segs [17:54<02:16, 45.41s/seg]Solving Approach_Pattern_Curve_3:  |[32m#########2[0m| 23/25 segs [18:21<01:19, 39.61s/seg]Solving arriving_transition_1a_0:  |[32m#########2[0m| 23/25 segs [18:21<01:19, 39.61s/seg]Solving arriving_transition_1a_0:  |[31m#########6[0m| 24/25 segs [1:14:12<17:13, 1033.42s/seg]Solving arriving_transition_1a_1:  |[31m#########6[0m| 24/25 segs [1:14:12<17:13, 1033.42s/seg]Solving arriving_transition_1a_1:  |[31m##########[0m| 25/25 segs [1:16:25<00:00, 763.23s/seg] Solving arriving_transition_1a_1:  |[31m##########[0m| 25/25 segs [1:16:25<00:00, 183.42s/seg]
+[free_wake] front_port_rotor: did NOT converge after 20 iteration(s), residual = 1.469e-04
+[free_wake] front_port_rotor: did NOT converge after 20 iteration(s), residual = 1.504e-04
+[free_wake] front_starboard_rotor: did NOT converge after 20 iteration(s), residual = 1.469e-04
+[free_wake] front_starboard_rotor: did NOT converge after 20 iteration(s), residual = 1.504e-04
+[free_wake] outboard_port_rotor: did NOT converge after 20 iteration(s), residual = 1.469e-04
+[free_wake] outboard_port_rotor: did NOT converge after 20 iteration(s), residual = 1.504e-04
+[free_wake] outboard_starboard_rotor: did NOT converge after 20 iteration(s), residual = 1.469e-04
+[free_wake] outboard_starboard_rotor: did NOT converge after 20 iteration(s), residual = 1.504e-04
+[free_wake] rear_port_rotor: did NOT converge after 20 iteration(s), residual = 1.469e-04
+[free_wake] rear_port_rotor: did NOT converge after 20 iteration(s), residual = 1.504e-04
+[free_wake] rear_starboard_rotor: did NOT converge after 20 iteration(s), residual = 1.469e-04
+[free_wake] rear_starboard_rotor: did NOT converge after 20 iteration(s), residual = 1.504e-04
+Segment did not converge. Segment Tag: arriving_transition_1a_0
+Error Message:
+Positive directional derivative for linesearch
+Segment did not converge. Segment Tag: arriving_transition_1a_1
+Error Message:
+Positive directional derivative for linesearch
+Aircraft: Tiltrotor EVTOL
+Computed values:
+Hover throttle:  0.5686069124117367
+departure_transition_1 throttle:  0.5162936616762974
+departure_transition_1 thrust_vector_angle (rad):  0.03787846795643865
+Cruise RPM:  596.5601181829638
+descent_3 final throttle:  0.2550554817838925
+descent_3 final thrust_vector_angle (rad):  1.4499429459028712  =  83.07561142992769  deg
+Approach_Pattern_Curve final throttle:  0.3092920597098703
+Approach_Pattern_Curve final thrust_vector_angle (rad):  0.0  =  0.0  deg
+arriving_transition_1a converged:  False
+arriving_transition_1a throttle start/end:  0.1500000000000872  /  0.22147168122692348
+arriving_transition_1a thrust_vector_angle (deg) start/end:  65.00000007427333  /  65.3804564655873
+Saved handoff values to: C:\Users\hussi\Documents\LEADS\RCAIDE_LEADS\VnV\Verification\network_vtol\arriving_transition_1a_handoff.json
+Simulation Time: 77.09 mins
+Errors:
+<data object 'RCAIDE.Framework.Core.Data'>
+hover_throttle : 0.22206832937683565
+transition_throttle : 0.14747459476232808
+transition_tva : 0.014059492960565448
+cruise_rpm : 0.007391340844778922
+
+Traceback (most recent call last):
+  File "C:\Users\hussi\Documents\LEADS\RCAIDE_LEADS\VnV\Verification\network_vtol\vtol_aircraft_test.py", line 1322, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\hussi\Documents\LEADS\RCAIDE_LEADS\VnV\Verification\network_vtol\vtol_aircraft_test.py", line 49, in main
+    tiltrotor_transition_test(update_regression_values)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\hussi\Documents\LEADS\RCAIDE_LEADS\VnV\Verification\network_vtol\vtol_aircraft_test.py", line 176, in tiltrotor_transition_test
+    assert(np.abs(v)<1e-1)
+           ^^^^^^^^^^^^^^
+AssertionError

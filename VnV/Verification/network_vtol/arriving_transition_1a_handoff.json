@@ -1,0 +1,13 @@
+{
+  "descent_3_throttle": 0.24584350661400078,
+  "descent_3_tva_rad": 1.4517369917934975,
+  "descent_3_tva_deg": 83.17840268783083,
+  "approach_pattern_throttle": 0.3063526167330184,
+  "approach_pattern_tva_rad": 0.0,
+  "approach_pattern_tva_deg": 0.0,
+  "arriving_transition_1a_converged": true,
+  "arriving_transition_1a_throttle_start": 0.3303742459884065,
+  "arriving_transition_1a_throttle_end": 0.3229069385012502,
+  "arriving_transition_1a_tva_start_deg": 67.21822683060833,
+  "arriving_transition_1a_tva_end_deg": 66.74128035537298
+}
