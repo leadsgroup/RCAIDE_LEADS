@@ -204,7 +204,8 @@ def evaluate_reduced_order_model(state, settings, vehicle):
     strength_margin and buckling_margin (n_cpts, n_elements), tip_deflection_ratio (n_cpts, 1) and
     structural_node_data, and angle_of_attack, load_factor, divergence_determinant and within_validated_range
     (n_cpts, 1) of the model, and when the mission flies the flexible wing, flexible_wing with lift, moment,
-    induced_drag, lift_alpha, moment_alpha and induced_drag_alpha (n_cpts, 1), deformed minus rigid
+    induced_drag, lift_alpha, moment_alpha and induced_drag_alpha (n_cpts, 1) and spanwise_lift (n_cpts, n_strips),
+    deformed minus rigid
     """
     conditions = state.conditions
     model      = state.analyses.aerostructures.static_aeroelastic_model
@@ -235,6 +236,7 @@ def evaluate_reduced_order_model(state, settings, vehicle):
         results.flexible_wing                  = Data()
         for field in ('lift', 'moment', 'induced_drag', 'lift_alpha', 'moment_alpha', 'induced_drag_alpha'):
             results.flexible_wing[field]       = np.zeros((n_cpts, 1))
+        results.flexible_wing.spanwise_lift    = np.zeros((n_cpts, len(model.strips.chord)))
 
     rom = settings.reduced_order_model
     for i in range(n_cpts):
@@ -254,6 +256,7 @@ def evaluate_reduced_order_model(state, settings, vehicle):
             for field, deformed, rigid in (('lift', 'CLift', 'CLift_rigid'), ('moment', 'CM', 'CM_rigid'), ('induced_drag', 'CDrag_induced', 'CDrag_induced_rigid')):
                 results.flexible_wing[field][i]            = solution[deformed] - solution[rigid]
                 results.flexible_wing[field + '_alpha'][i] = ((above[deformed] - above[rigid]) - (below[deformed] - below[rigid])) / (2 * step)
+            results.flexible_wing.spanwise_lift[i]         = solution.sectional_CLift - solution.sectional_CLift_rigid
         elif rom.trim_to_mission_lift:
             alpha, solution = trim_static_aeroelastic_model(model, mach, q, conditions.aerodynamics.coefficients.lift.total[i, 0], **condition)
         else:

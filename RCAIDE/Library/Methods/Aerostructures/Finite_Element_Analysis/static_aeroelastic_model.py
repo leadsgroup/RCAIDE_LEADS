@@ -325,7 +325,8 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
                   stresses (see recover_stresses), margins (see compute_margins_of_safety) and
                   tip_deflection_ratio and tip_departure_ratio, plus eta (station displacements from the undeformed wing), CLift, CM,
                   CLift_rigid, CM_rigid, divergence_determinant and within_validated_range,
-                  and with compute_induced_drag, CDrag_induced and CDrag_induced_rigid
+                  and with compute_induced_drag, CDrag_induced and CDrag_induced_rigid, and the lift coefficient
+                  of each lattice strip, sectional_CLift and sectional_CLift_rigid
     """
     q           = dynamic_pressure
     fuel_masses = fuel_masses or {}
@@ -427,11 +428,14 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         # lift and side force coefficient of each lattice strip: rigid, and with the change due to the deformation
         cl_rigid = at_mach_and_alpha(model.strips.cl_rigid)
         cy_rigid = at_mach_and_alpha(model.strips.cy_rigid)
-        results.CDrag_induced_rigid = flexible_wing_induced_drag(model, None, cl_rigid, cy_rigid)
+        results.CDrag_induced_rigid   = flexible_wing_induced_drag(model, None, cl_rigid, cy_rigid)
+        results.sectional_CLift_rigid = cl_rigid
+        results.sectional_CLift       = cl_rigid
         if coupled:
             cl = at_mach_and_alpha(model.strips.cl_reference) + feedback_at_mach_and_alpha(model.strips.dcl_deta) @ eta
             cy = at_mach_and_alpha(model.strips.cy_reference) + feedback_at_mach_and_alpha(model.strips.dcy_deta) @ eta
-            results.CDrag_induced = flexible_wing_induced_drag(model, results, cl, cy)
+            results.CDrag_induced   = flexible_wing_induced_drag(model, results, cl, cy)
+            results.sectional_CLift = cl
         else:
             results.CDrag_induced = results.CDrag_induced_rigid
     return results

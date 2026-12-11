@@ -208,6 +208,10 @@ def check_reduced_order_segment_is_the_model_solution(reduced, analyses):
         assert abs(flight.aerodynamics.coefficients.lift.inviscid.total[i, 0] - lift) < 1e-7 * lift
         assert abs(flight.aerodynamics.coefficients.drag.induced.inviscid[i, 0] - drag) < 1e-7 * drag
         assert abs(flight.static_stability.coefficients.M[i, 0] - moment) < 1e-7 * abs(moment)
+        # the lift by span station, which the transonic wave drag reads, carries the model's change of each strip
+        spanwise = rigid.sectional_CLift[0] + solution.sectional_CLift - solution.sectional_CLift_rigid
+        assert np.allclose(flight.aerodynamics.coefficients.lift.spanwise[i], spanwise, rtol=1e-6, atol=1e-9)
+        assert np.max(np.abs(solution.sectional_CLift - solution.sectional_CLift_rigid)) > 1e-4
         assert abs(flight.static_stability.derivatives.Clift_alpha[i, 0] - slope) < 1e-6 * slope, (flight.static_stability.derivatives.Clift_alpha[i, 0], slope)
         for tag in ('main_wing', 'horizontal_stabilizer'):
             assert np.allclose(flight.aerostructures[tag].deflection[i], solution[tag].deflection, rtol=1e-10, atol=1e-14), tag

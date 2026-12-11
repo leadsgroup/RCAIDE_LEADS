@@ -187,6 +187,7 @@ def evaluate_surrogate(state,settings,vehicle):
         conditions.aerodynamics.coefficients.lift.inviscid.total   += flexible_wing.lift
         conditions.aerodynamics.coefficients.drag.induced.inviscid += flexible_wing.induced_drag
         conditions.static_stability.coefficients.M                 += flexible_wing.moment
+        conditions.aerodynamics.coefficients.lift.spanwise          = conditions.aerodynamics.coefficients.lift.spanwise + flexible_wing.spanwise_lift
         add_flexible_wing_slopes(derivatives, overrides, flexible_wing)
 
     # body-axis forces: the inviscid lift and induced drag, surfaces included, turned by the angle of attack, Etkin & Reid (5.1,1)
@@ -239,6 +240,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     CL    = VLM_results.CL
     CM    = VLM_results.CM
     CN    = VLM_results.CN
+    Clift_spanwise = VLM_results.sectional_CLift
 
     # the deformed wing of the reduced-order model, as increments over the rigid wing; the body-axis forces turn
     # with the angle of attack, Etkin & Reid (5.1,1)
@@ -248,12 +250,13 @@ def evaluate_no_surrogate(state,settings,vehicle):
         Clift         = Clift + flexible_wing.lift
         Cdrag         = Cdrag + flexible_wing.induced_drag
         CM            = CM    + flexible_wing.moment
+        Clift_spanwise = Clift_spanwise + flexible_wing.spanwise_lift
         CX            = CX    + flexible_wing.lift * np.sin(alpha) - flexible_wing.induced_drag * np.cos(alpha)
         CZ            = CZ    - flexible_wing.lift * np.cos(alpha) - flexible_wing.induced_drag * np.sin(alpha)
 
     conditions.aerodynamics.coefficients.lift.inviscid.wings          = VLM_results.CLift_wings 
     conditions.aerodynamics.coefficients.lift.inviscid.total          = Clift
-    conditions.aerodynamics.coefficients.lift.spanwise                = VLM_results.sectional_CLift
+    conditions.aerodynamics.coefficients.lift.spanwise                = Clift_spanwise
     conditions.aerodynamics.coefficients.drag.induced.wings           = VLM_results.CDrag_induced_wings
     conditions.aerodynamics.coefficients.drag.induced.spanwise        = VLM_results.sectional_CDrag_induced
     conditions.aerodynamics.coefficients.drag.induced.inviscid        = Cdrag
@@ -560,7 +563,7 @@ def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coeffici
 def reduced_order_flexible_wing(state, vehicle):
     """Solves the static aeroelastic reduced-order model at each control point, stores the structure in
     conditions.aerostructures and returns the increments of the deformed wing over the rigid wing (see
-    evaluate_reduced_order_model). The lift by wing and by span station stay those of the rigid wing."""
+    evaluate_reduced_order_model). The lift and induced drag by wing stay those of the rigid wing."""
     evaluate_reduced_order_model(state, state.analyses.aerostructures.settings, vehicle)
     return state.conditions.aerostructures.flexible_wing
 
