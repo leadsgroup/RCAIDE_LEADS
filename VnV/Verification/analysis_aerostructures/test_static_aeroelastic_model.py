@@ -457,7 +457,7 @@ def check_induced_drag_of_the_deformed_wing(model, analyses, straight_flight, q_
 
     # stored values
     assert np.isclose(solution.CDrag_induced_rigid, 0.0040354511230448475, rtol=1e-6), solution.CDrag_induced_rigid
-    assert np.isclose(solution.CDrag_induced,       0.004927917765238937,  rtol=1e-6), solution.CDrag_induced
+    assert np.isclose(solution.CDrag_induced,       0.004930865038700162,  rtol=1e-6), solution.CDrag_induced
     return
 
 
@@ -581,8 +581,8 @@ def check_model_linearized_about_a_flight_shape(model, analyses, straight_flight
     assert one_way.CLift == one_way_jig.CLift and near.CLift_rigid == far.CLift_rigid and near.CDrag_induced_rigid == far.CDrag_induced_rigid
 
     # stored values
-    assert np.isclose(near.CLift,         0.4048014329083369, rtol=1e-6), near.CLift
-    assert np.isclose(near.CDrag_induced, 0.005567731875175187, rtol=1e-6), near.CDrag_induced
+    assert np.isclose(near.CLift,         0.40485179833225643, rtol=1e-6), near.CLift
+    assert np.isclose(near.CDrag_induced, 0.0055703731674087474, rtol=1e-6), near.CDrag_induced
     return
 
 

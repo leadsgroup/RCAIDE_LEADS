@@ -21,7 +21,7 @@ from scipy.optimize import brentq
 # ----------------------------------------------------------------------
 def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_settings, mach_numbers,
                                    angles_of_attack=np.linspace(-8.0, 12.0, 6)*np.pi/180, number_of_stations=16,
-                                   feedback_components=(0, 1, 2, 3, 4, 5), feedback_angles_of_attack=np.array([0.0, 8.0])*np.pi/180,
+                                   feedback_components=(0, 1, 2, 3, 4, 5), feedback_angles_of_attack=np.array([0.0, 4.0, 8.0])*np.pi/180,
                                    rotation_step=0.5*np.pi/180, translation_step=0.05, reference_gravity=9.81, reference_deformation=None):
     """
     Static aeroelastic model of the vehicle's wings,
@@ -36,8 +36,10 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
     freedom at a time, and taking the change in the forces on the structure. Only feedback_components are fed back
     to the aerodynamics. Vertical wings are not modeled: the beam discretization lays a wing along y, so their
     beams are not valid, and no results are returned for them. The force on a panel is its pressure, which grows with
-    angle of attack, along its rotated normal, so Q varies linearly with angle of attack. It is built at the two
-    feedback_angles_of_attack and interpolated between them.
+    angle of attack, along its rotated normal. The lift this gives varies linearly with angle of attack, and the
+    in-plane forces, which set part of the pitching moment of a deflected wing, with its square. Q is built at the
+    feedback_angles_of_attack and interpolated by the polynomial through them: a parabola through the three default
+    angles, a line through two.
 
     The rigid-wing forces f are stored at each of mach_numbers and angles_of_attack. Dynamic pressure, load
     factor and fuel masses enter solve_static_aeroelastic_model directly.
@@ -73,8 +75,9 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
     feedback_angles_of_attack = np.atleast_1d(np.array(feedback_angles_of_attack, dtype=float))
     if np.any(np.diff(mach_numbers) <= 0) or np.any(np.diff(angles_of_attack) <= 0):
         raise ValueError('mach_numbers and angles_of_attack must be increasing')
-    if len(feedback_angles_of_attack) != 2 or feedback_angles_of_attack[0] == feedback_angles_of_attack[1]:
-        raise ValueError('feedback_angles_of_attack must be two different angles')
+    if len(feedback_angles_of_attack) < 2 or len(np.unique(feedback_angles_of_attack)) != len(feedback_angles_of_attack):
+        raise ValueError('feedback_angles_of_attack must be two or more different angles')
+    n_feedback       = len(feedback_angles_of_attack)
     n_mach           = len(mach_numbers)
     n_alpha          = len(angles_of_attack)
 
@@ -136,13 +139,13 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
         w.load_reference  = np.zeros((n_mach, n_alpha, 4, n_elements))     # wing at the reference shape
         w.u_reference     = np.zeros((n_mach, n_alpha, w.beam.total_dof))
         w.CLift_reference = np.zeros((n_mach, n_alpha))
-        w.load_G     = np.zeros((n_mach, 2, 4, n_elements, n_stations))    # unit displacement of each station
-        w.G          = np.zeros((n_mach, 2, w.beam.total_dof, n_stations))
+        w.load_G     = np.zeros((n_mach, n_feedback, 4, n_elements, n_stations))    # unit displacement of each station
+        w.G          = np.zeros((n_mach, n_feedback, w.beam.total_dof, n_stations))
         w.CLift_rigid = np.zeros((n_mach, n_alpha))                        # this wing's lift, on the reference area
-        w.dCLift_deta = np.zeros((n_mach, 2, n_stations))
+        w.dCLift_deta = np.zeros((n_mach, n_feedback, n_stations))
 
-    dCLift_deta = np.zeros((n_mach, 2, n_stations))
-    dCM_deta    = np.zeros((n_mach, 2, n_stations))
+    dCLift_deta = np.zeros((n_mach, n_feedback, n_stations))
+    dCM_deta    = np.zeros((n_mach, n_feedback, n_stations))
     CLift_rigid = np.zeros((n_mach, n_alpha))
     CM_rigid    = np.zeros((n_mach, n_alpha))
     CLift_reference = np.zeros((n_mach, n_alpha))
@@ -166,8 +169,8 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
                 strips.cy_rigid   = np.zeros((n_mach, n_alpha, n_strips))
                 strips.cl_reference = np.zeros((n_mach, n_alpha, n_strips))
                 strips.cy_reference = np.zeros((n_mach, n_alpha, n_strips))
-                strips.dcl_deta   = np.zeros((n_mach, 2, n_strips, n_stations))
-                strips.dcy_deta   = np.zeros((n_mach, 2, n_strips, n_stations))
+                strips.dcl_deta   = np.zeros((n_mach, n_feedback, n_strips, n_stations))
+                strips.dcy_deta   = np.zeros((n_mach, n_feedback, n_strips, n_stations))
                 strips.chord      = results.strip_chord[0]
                 strips.jig_VD     = jig_VD
             strips.cl_rigid[m, a] = results.sectional_CLift[0]
@@ -195,7 +198,7 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
                 strips.cl_reference[m, a]    = strips.cl_rigid[m, a]
                 strips.cy_reference[m, a]    = strips.cy_rigid[m, a]
 
-        # unit displacement of each station, by central difference about the reference shape, at the two feedback angles of attack
+        # unit displacement of each station, by central difference about the reference shape, at the feedback angles of attack
         for r, alpha in enumerate(feedback_angles_of_attack):
             for k, (station_tag, station_k, component) in enumerate(stations):
                 step                   = translation_step if component < 3 else rotation_step
@@ -339,10 +342,9 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
     def at_mach_and_alpha(table):
         at_m = at_mach(table)
         return (1 - a_w) * at_m[a_lo] + a_w * at_m[a_hi]
-    f_w = (alpha - model.feedback_alpha[0]) / (model.feedback_alpha[1] - model.feedback_alpha[0])
+    f_w = feedback_weights(alpha, model.feedback_alpha)
     def feedback_at_mach_and_alpha(table):
-        at_m = at_mach(table)
-        return (1 - f_w) * at_m[0] + f_w * at_m[1]
+        return np.tensordot(f_w, at_mach(table), axes=(0, 0))
 
     # one-way response of each wing
     inertial_scale = load_factor * gravity / model.reference_gravity
@@ -536,19 +538,30 @@ def divergence_dynamic_pressure(model, mach, alpha=0.0):
     q_D      divergence dynamic pressure                                    [Pa]
     """
     m_lo, m_hi, m_w = bracket(model.mach, mach, hold_ends=True)
-    f_w             = (alpha - model.feedback_alpha[0]) / (model.feedback_alpha[1] - model.feedback_alpha[0])
+    f_w             = feedback_weights(alpha, model.feedback_alpha)
     n_stations      = len(model.stations)
     S_G             = np.zeros((n_stations, n_stations))
     for k, (tag, station_k, component) in enumerate(model.stations):
         G_table   = model.wings[tag].G
         G_at_mach = (1 - m_w) * G_table[m_lo] + m_w * G_table[m_hi]
         dof       = 6 * model.wings[tag].station_nodes[station_k] + component
-        S_G[k, :] = (1 - f_w) * G_at_mach[0][dof, :] + f_w * G_at_mach[1][dof, :]
+        S_G[k, :] = f_w @ G_at_mach[:, dof, :]
     eigenvalues = np.linalg.eigvals(S_G)
     positive    = eigenvalues.real[(np.abs(eigenvalues.imag) < 1e-9 * np.max(np.abs(eigenvalues))) & (eigenvalues.real > 0)]
     if len(positive) == 0:
         return np.inf
     return 1.0 / np.max(positive)
+
+
+def feedback_weights(alpha, feedback_alpha):
+    """Weights of the tables at each feedback angle of attack that give the Lagrange polynomial through them at
+    alpha: linear interpolation with two angles, a parabola with three."""
+    weights = np.ones(len(feedback_alpha))
+    for i in range(len(feedback_alpha)):
+        for j in range(len(feedback_alpha)):
+            if j != i:
+                weights[i] *= (alpha - feedback_alpha[j]) / (feedback_alpha[i] - feedback_alpha[j])
+    return weights
 
 
 def bracket(table, value, hold_ends):

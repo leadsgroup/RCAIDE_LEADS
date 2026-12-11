@@ -255,10 +255,10 @@ def check_stored_values(rigid, flexible, reduced):
               'flexible induced drag':           0.00406383098740153,
               'rigid tip deflection [m]':        0.14397956659647626,
               'flexible tip deflection [m]':     0.1462474088139857,
-              'reduced angle of attack [deg]':   1.2791572865631933,
-              'reduced lift-curve slope':        5.53551907733498,
-              'reduced induced drag':            0.004066052035038948,
-              'reduced tip deflection [m]':      0.14618297406229278}
+              'reduced angle of attack [deg]':   1.2789594266523927,
+              'reduced lift-curve slope':        5.536379008141268,
+              'reduced induced drag':            0.0040661501194688985,
+              'reduced tip deflection [m]':      0.14619292676465265}
     for name, value in values.items():
         assert np.isclose(value, stored[name], rtol=1e-5), (name, value, stored[name])
     return
