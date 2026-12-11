@@ -157,7 +157,7 @@ def check_updated_model_equals_a_new_one():
     new      = build()
 
     a, b = updated.wings.main_wing, new.wings.main_wing
-    for key in ('load_rigid', 'load_G', 'u_rigid', 'G', 'u_fixed', 'load_fixed', 'CLift_rigid', 'dCLift_deta'):
+    for key in ('load_rigid', 'load_G', 'u_rigid', 'load_reference', 'u_reference', 'G', 'u_fixed', 'load_fixed', 'CLift_rigid', 'dCLift_deta'):
         assert np.allclose(a[key], b[key], rtol=1e-10, atol=1e-14), key
     for key in ('A', 'Ixx', 'Izz', 'J'):
         assert np.allclose(a.beam[key], b.beam[key], rtol=1e-13), key
