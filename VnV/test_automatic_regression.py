@@ -70,6 +70,7 @@ modules = [
     'Verification/analysis_aerostructures/test_spar_cutouts.py',
     'Verification/analysis_aerostructures/test_structural_surrogate.py',
     'Verification/analysis_aerostructures/test_static_aeroelastic_model.py',
+    'Verification/analysis_aerostructures/test_flexible_wing_cruise.py',
     'Verification/analysis_aerostructures/test_maneuver_load_cases.py',
     'Verification/analysis_aerostructures/test_size_wingbox.py',
     'Verification/analysis_emissions/emissions_test.py',

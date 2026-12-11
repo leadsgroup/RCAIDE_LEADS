@@ -24,6 +24,8 @@ class Aerostructures(Analysis):
     load_factor                     load factor of the inertial loads
     verification_pressure           uniform pressure [Pa] replacing the aerodynamic loads, for verifying the beam; None in use
     aeroelastic_coupling            'decoupled': rigid-wing loads; 'coupled': VLM and FEA iterated to convergence
+    use_flexible_wing_aerodynamics  with 'coupled', True: the mission flies the lift, drag and moments of the deformed
+                                    wing; False: the mission flies the rigid wing and only the structure is coupled
     spar_cutouts                    True applies each wing's structural.spar_cutouts to its section properties
     factor_of_safety                ultimate over limit load, 14 CFR 25.303; margins of safety are taken at ultimate load
     stiffened_panel_efficiency      efficiency of the stiffened compression skin, Torenbeek, TU Delft LR-693
@@ -62,6 +64,7 @@ class Aerostructures(Analysis):
         self.settings.load_factor                    = 1.0
         self.settings.verification_pressure          = None
         self.settings.aeroelastic_coupling           = 'decoupled'
+        self.settings.use_flexible_wing_aerodynamics = True
         self.settings.spar_cutouts                   = False
         self.settings.factor_of_safety               = 1.5
         self.settings.stiffened_panel_efficiency     = 0.8
