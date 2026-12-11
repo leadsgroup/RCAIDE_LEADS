@@ -96,7 +96,7 @@ def compute_wing_transverse_non_integral_tank_volume(fuel_tank, wing,fuel_tanks)
         fuel_tank.transverse_tank_segment_bound
         ]):
         raise ValueError("One or more required aft tank parameters are not set in 'fuel_tank'.")
-    if hasattr( wing, 'aft_tank_end_percent'):
+    if wing.aft_tank_end_percent is not None:
         if  (fuel_tank.transverse_tank_chord_bounds[1] - wing.aft_tank_end_percent - 0.005)*wing.chords.root > MINIMUM_TANK_DIAMETER: # successive aft tank must fit at least the minimum diameter
             fuel_tank.transverse_tank_chord_bounds[0] = wing.aft_tank_end_percent + 0.005
         else:

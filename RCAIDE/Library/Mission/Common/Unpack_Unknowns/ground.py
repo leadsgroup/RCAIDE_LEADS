@@ -28,8 +28,6 @@ def ground(segment):
                 - numerics.dimensionless:
                     - control_points : array
                         Normalized time points [-]
-            - air_speed_start : float
-                Initial airspeed [m/s]
 
     Returns
     -------
@@ -63,7 +61,6 @@ def ground(segment):
     time            = segment.state.unknowns.mission.elapsed_time
     
     # unpack givens
-    v0         = segment.air_speed_start  
     t_initial  = segment.state.conditions.frames.inertial.time[0,0]
     t_nondim   = segment.state.numerics.dimensionless.control_points
     
@@ -73,6 +70,6 @@ def ground(segment):
 
     # apply unknowns
     conditions = segment.state.conditions
+    # the first point keeps the start speed the setup wrote; the unknowns are the speeds after it
     conditions.frames.inertial.velocity_vector[1:,0] = ground_velocity[:,0]
-    conditions.frames.inertial.velocity_vector[0,0]  = v0
     conditions.frames.inertial.time                  = times

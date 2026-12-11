@@ -20,7 +20,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Discretize Wings
 # ----------------------------------------------------------------------
-def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
+def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc):
     """ This generates vortex distribution points for the given wing 
 
     Assumptions:  
@@ -113,22 +113,25 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
         xc_w   = np.zeros((n_sw,n_cw))
         yc_w   = np.zeros((n_sw,n_cw))
         zc_w   = np.zeros((n_sw,n_cw))
-        x_w    = np.zeros((n_sw+1,n_cw+1))  
-        y_w    = np.zeros((n_sw+1,n_cw+1)) 
-        z_w    = np.zeros((n_sw+1,n_cw+1)) 
-        x_c    = np.zeros((n_sw+1,n_cw)) 
-        y_c    = np.zeros((n_sw+1,n_cw)) 
-        z_c    = np.zeros((n_sw+1,n_cw))
-        x_h    = np.zeros((n_sw+1,n_cw)) 
-        y_h    = np.zeros((n_sw+1,n_cw)) 
-        z_h    = np.zeros((n_sw+1,n_cw))           
+        x_w    = np.zeros((2*n_sw,n_cw+1))  
+        y_w    = np.zeros((2*n_sw,n_cw+1)) 
+        z_w    = np.zeros((2*n_sw,n_cw+1)) 
+        x_c    = np.zeros((2*n_sw,n_cw)) 
+        y_c    = np.zeros((2*n_sw,n_cw)) 
+        z_c    = np.zeros((2*n_sw,n_cw))
+        x_h    = np.zeros((2*n_sw,n_cw)) 
+        y_h    = np.zeros((2*n_sw,n_cw)) 
+        z_h    = np.zeros((2*n_sw,n_cw))           
         cs_ws  = np.zeros(n_sw+1) 
              
+        # x_w, x_c, x_h and the like hold the rows at the two ends of each strip: a station gives one row to the strip
+        # inboard of it and one to the strip outboard of it
         seg_idx       = 0
+        row           = 0
+        eta           = y_coordinates / span
         wing_seg_tags = list(wing.segments.keys())
         for y_i in range(len(y_coordinates)):
             delta_y = y_coordinates[y_i]
-            eta_y   = delta_y / span
             
             # Step 1. check to see if y-location of horseshoe vortex is within current wing segment  
             inboard_segment  = wing.segments[wing_seg_tags[seg_idx]]
@@ -181,95 +184,97 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
             # Dimensionalize x and z locations of airfoil points and shift to local strip coordinates (x along chord, y along span, z normal to wing plane)
             airfoil_x_pts_dim = airfoil_x_pts_non_dim*local_chord
             airfoil_z_pts_dim = airfoil_z_pts_non_dim*local_chord
-              # Step 6. get control surface deflection and modify airfoil 
-            LE_angle          = 0.0
-            LE_chord_fraction = 0.0
-            TE_angle          = 0.0 
-            TE_chord_fraction = 0.0
-            
-            for cs in wing.control_surfaces: 
-                if (eta_y >= cs.span_fraction_start) and  (eta_y <= cs.span_fraction_end):
+            # the strips that the station bounds: the one inboard of it, then the one outboard of it
+            strips = []
+            if y_i > 0:
+                strips.append((eta[y_i-1], eta[y_i]))
+            if y_i < n_sw:
+                strips.append((eta[y_i], eta[y_i+1]))
+
+            for strip_start, strip_end in strips:
+                # each control surface deflects a strip by the part of the strip's span that it covers
+                deflections = []
+                for cs in wing.control_surfaces:
+                    # spoilers are captured by the empirical high-lift model; no geometric panel deflection
                     if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Spoiler:
                         continue
-                    elif type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Slat: 
-                        LE_angle          = cs.deflection  
-                        LE_chord_fraction = cs.chord_fraction
-                    elif type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron: 
-                        TE_angle          = cs.deflection * sym_sign 
-                        TE_chord_fraction = cs.chord_fraction 
+                    coverage     = span_coverage(cs.span_fraction_start, cs.span_fraction_end, strip_start, strip_end)
+                    leading_edge = type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Slat
+                    if type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron:
+                        angle = cs.deflection * sym_sign
                     elif type(cs) == RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder:
-                        TE_angle          = cs.deflection * xz_sym_sign
-                        TE_chord_fraction = cs.chord_fraction
+                        angle = cs.deflection * xz_sym_sign
                     elif type(cs) in (RCAIDE.Library.Components.Wings.Control_Surfaces.Flaperon,
                                        RCAIDE.Library.Components.Wings.Control_Surfaces.Elevon,
                                        RCAIDE.Library.Components.Wings.Control_Surfaces.Ruddervator):
-                        TE_angle          = cs.deflection + cs.secondary_deflection * sym_sign
-                        TE_chord_fraction = cs.chord_fraction
+                        # symmetric command plus the differential command, which flips on the mirrored side
+                        angle = cs.deflection + cs.secondary_deflection * sym_sign
                     else:
-                        TE_angle          = cs.deflection 
-                        TE_chord_fraction = cs.chord_fraction 
-                
-            airfoil_x_pts_1, airfoil_z_pts_1 = apply_control_surface_deflections(airfoil_x_pts_dim, airfoil_z_pts_dim,LE_angle, LE_chord_fraction, TE_angle, TE_chord_fraction) 
-            
-            # place horshoe vortex location at quarter chord of the airfoil points. This is a common choice for the location of the bound vortex in VLM.
-            diff_x = np.diff(airfoil_x_pts_1)
-            diff_z = np.diff(airfoil_z_pts_1)
-            airfoil_x_pts_1_h = airfoil_x_pts_1[:-1] + diff_x/4
-            airfoil_z_pts_1_h = airfoil_z_pts_1[:-1] + diff_z/4
-            
-            # place control point at 3/4 chord of the airfoil points. This is a common choice for the location of the control point in VLM.
-            airfoil_x_pts_1_c = airfoil_x_pts_1[:-1] + 3*diff_x/4
-            airfoil_z_pts_1_c = airfoil_z_pts_1[:-1] + 3*diff_z/4
-            
-            # Dimensionalize x locations of vortex points amnd shift to local strip coordinates (x along chord, y along span, z normal to wing plane)
-            airfoil_x_pts_2   = delta_x + airfoil_x_pts_1 
-            airfoil_x_pts_2_h = delta_x + airfoil_x_pts_1_h 
-            airfoil_x_pts_2_c = delta_x + airfoil_x_pts_1_c 
-             
-            # Shift vortex points to global coordinates (x along chord, y along span, z normal to wing plane)
-            airfoil_z_pts_3 = airfoil_z_pts_1 + delta_z
-            airfoil_z_pts_3_h = airfoil_z_pts_1_h + delta_z
-            airfoil_z_pts_3_c = airfoil_z_pts_1_c + delta_z
-            
-            # Twist vortex points to account for local twist of strip. 
-            # Note that twist is a rotation about the y-axis in the local strip coordinate system, 
-            # which corresponds to a rotation about the z-axis in the global coordinate system 
-            # for vertical wings and a rotation about the x-axis in the global coordinate system for non-vertical wings.
-            # Twist occures about the leading edge   
-            pivot_x = delta_x
-            pivot_z = delta_z   
-           
-            airfoil_x_pts_4    = pivot_x + np.cos(local_twist)*(airfoil_x_pts_2-pivot_x) + np.sin(local_twist)*( airfoil_z_pts_3- pivot_z) 
-            airfoil_x_pts_4_h  = pivot_x + np.cos(local_twist)*(airfoil_x_pts_2_h-pivot_x) + np.sin(local_twist)*( airfoil_z_pts_3_h- pivot_z) 
-            airfoil_x_pts_4_c  = pivot_x + np.cos(local_twist)*(airfoil_x_pts_2_c-pivot_x) + np.sin(local_twist)*( airfoil_z_pts_3_c- pivot_z) 
+                        angle = cs.deflection
+                    deflections.append((angle*coverage, cs.chord_fraction, leading_edge))
+                airfoil_x_pts_1, airfoil_z_pts_1 = apply_control_surface_deflections(airfoil_x_pts_dim, airfoil_z_pts_dim, deflections)
 
-            airfoil_z_pts_4   = pivot_z - np.sin(local_twist)*(airfoil_x_pts_2-pivot_x) + np.cos(local_twist)*( airfoil_z_pts_3- pivot_z)
-            airfoil_z_pts_4_h = pivot_z - np.sin(local_twist)*(airfoil_x_pts_2_h-pivot_x) + np.cos(local_twist)*( airfoil_z_pts_3_h- pivot_z)
-            airfoil_z_pts_4_c = pivot_z - np.sin(local_twist)*(airfoil_x_pts_2_c-pivot_x) + np.cos(local_twist)*( airfoil_z_pts_3_c- pivot_z)      
-             
-            # store coordinates of panels, horseshoeces vortices and control points relative to wing root----------
-            if wing.vertical:
-                x_w[y_i,:] = airfoil_x_pts_4 
-                y_w[y_i,:] = airfoil_z_pts_4
-                z_w[y_i,:] = np.ones(len(airfoil_x_pts_4))*delta_y 
-                x_c[y_i,:] = airfoil_x_pts_4_c 
-                y_c[y_i,:] = airfoil_z_pts_4_c 
-                z_c[y_i,:] = np.ones(len(airfoil_x_pts_4_c))*delta_y 
-                x_h[y_i,:] = airfoil_x_pts_4_h 
-                y_h[y_i,:] = airfoil_z_pts_4_h 
-                z_h[y_i,:] = np.ones(len(airfoil_x_pts_4_h))*delta_y           
-                
-            else:
-                x_w[y_i,:] = airfoil_x_pts_4 
-                y_w[y_i,:] = np.ones(len(airfoil_x_pts_4))*delta_y 
-                z_w[y_i,:] = airfoil_z_pts_4
-                x_c[y_i,:] = airfoil_x_pts_4_c 
-                y_c[y_i,:] = np.ones(len(airfoil_x_pts_4_c))*delta_y 
-                z_c[y_i,:] = airfoil_z_pts_4_c 
-                x_h[y_i,:] = airfoil_x_pts_4_h 
-                y_h[y_i,:] = np.ones(len(airfoil_x_pts_4_h))*delta_y 
-                z_h[y_i,:] = airfoil_z_pts_4_h            
+                # place horshoe vortex location at quarter chord of the airfoil points. This is a common choice for the location of the bound vortex in VLM.
+                diff_x = np.diff(airfoil_x_pts_1)
+                diff_z = np.diff(airfoil_z_pts_1)
+                airfoil_x_pts_1_h = airfoil_x_pts_1[:-1] + diff_x/4
+                airfoil_z_pts_1_h = airfoil_z_pts_1[:-1] + diff_z/4
             
+                # place control point at 3/4 chord of the airfoil points. This is a common choice for the location of the control point in VLM.
+                airfoil_x_pts_1_c = airfoil_x_pts_1[:-1] + 3*diff_x/4
+                airfoil_z_pts_1_c = airfoil_z_pts_1[:-1] + 3*diff_z/4
+            
+                # Dimensionalize x locations of vortex points amnd shift to local strip coordinates (x along chord, y along span, z normal to wing plane)
+                airfoil_x_pts_2   = delta_x + airfoil_x_pts_1 
+                airfoil_x_pts_2_h = delta_x + airfoil_x_pts_1_h 
+                airfoil_x_pts_2_c = delta_x + airfoil_x_pts_1_c 
+             
+                # Shift vortex points to global coordinates (x along chord, y along span, z normal to wing plane)
+                airfoil_z_pts_3 = airfoil_z_pts_1 + delta_z
+                airfoil_z_pts_3_h = airfoil_z_pts_1_h + delta_z
+                airfoil_z_pts_3_c = airfoil_z_pts_1_c + delta_z
+            
+                # Twist vortex points to account for local twist of strip. 
+                # Note that twist is a rotation about the y-axis in the local strip coordinate system, 
+                # which corresponds to a rotation about the z-axis in the global coordinate system 
+                # for vertical wings and a rotation about the x-axis in the global coordinate system for non-vertical wings.
+                # Twist occures about the leading edge   
+                pivot_x = delta_x
+                pivot_z = delta_z   
+           
+                airfoil_x_pts_4    = pivot_x + np.cos(local_twist)*(airfoil_x_pts_2-pivot_x) + np.sin(local_twist)*( airfoil_z_pts_3- pivot_z) 
+                airfoil_x_pts_4_h  = pivot_x + np.cos(local_twist)*(airfoil_x_pts_2_h-pivot_x) + np.sin(local_twist)*( airfoil_z_pts_3_h- pivot_z) 
+                airfoil_x_pts_4_c  = pivot_x + np.cos(local_twist)*(airfoil_x_pts_2_c-pivot_x) + np.sin(local_twist)*( airfoil_z_pts_3_c- pivot_z) 
+
+                airfoil_z_pts_4   = pivot_z - np.sin(local_twist)*(airfoil_x_pts_2-pivot_x) + np.cos(local_twist)*( airfoil_z_pts_3- pivot_z)
+                airfoil_z_pts_4_h = pivot_z - np.sin(local_twist)*(airfoil_x_pts_2_h-pivot_x) + np.cos(local_twist)*( airfoil_z_pts_3_h- pivot_z)
+                airfoil_z_pts_4_c = pivot_z - np.sin(local_twist)*(airfoil_x_pts_2_c-pivot_x) + np.cos(local_twist)*( airfoil_z_pts_3_c- pivot_z)      
+             
+                # store coordinates of panels, horseshoeces vortices and control points relative to wing root----------
+                if wing.vertical:
+                    x_w[row,:] = airfoil_x_pts_4 
+                    y_w[row,:] = airfoil_z_pts_4
+                    z_w[row,:] = np.ones(len(airfoil_x_pts_4))*delta_y 
+                    x_c[row,:] = airfoil_x_pts_4_c 
+                    y_c[row,:] = airfoil_z_pts_4_c 
+                    z_c[row,:] = np.ones(len(airfoil_x_pts_4_c))*delta_y 
+                    x_h[row,:] = airfoil_x_pts_4_h 
+                    y_h[row,:] = airfoil_z_pts_4_h 
+                    z_h[row,:] = np.ones(len(airfoil_x_pts_4_h))*delta_y           
+                
+                else:
+                    x_w[row,:] = airfoil_x_pts_4 
+                    y_w[row,:] = np.ones(len(airfoil_x_pts_4))*delta_y 
+                    z_w[row,:] = airfoil_z_pts_4
+                    x_c[row,:] = airfoil_x_pts_4_c 
+                    y_c[row,:] = np.ones(len(airfoil_x_pts_4_c))*delta_y 
+                    z_c[row,:] = airfoil_z_pts_4_c 
+                    x_h[row,:] = airfoil_x_pts_4_h 
+                    y_h[row,:] = np.ones(len(airfoil_x_pts_4_h))*delta_y 
+                    z_h[row,:] = airfoil_z_pts_4_h            
+            
+                row += 1
+
             cs_ws[y_i] = local_chord
             
             if delta_y != outboard_segment.percent_span_location * span:
@@ -295,30 +300,30 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
         if side_idx == 1: 
 
 
-            xa1_w = x_w[:-1,:-1]* yz_sym_sign
-            ya1_w = y_w[:-1,:-1]* xz_sym_sign
-            za1_w = z_w[:-1,:-1]* xy_sym_sign
-            xa2_w = x_w[:-1,1:]* yz_sym_sign
-            ya2_w = y_w[:-1,1:]* xz_sym_sign
-            za2_w = z_w[:-1,1:]* xy_sym_sign
-            xb1_w = x_w[1:,:-1]* yz_sym_sign
-            yb1_w = y_w[1:,:-1]* xz_sym_sign
-            zb1_w = z_w[1:,:-1]* xy_sym_sign
-            xb2_w = x_w[1:,1:]* yz_sym_sign
-            yb2_w = y_w[1:,1:]* xz_sym_sign
-            zb2_w = z_w[1:,1:]* xy_sym_sign
-            xac_w = x_c[:-1]* yz_sym_sign
-            yac_w = y_c[:-1]* xz_sym_sign  
-            zac_w = z_c[:-1]* xy_sym_sign
-            xbc_w = x_c[1:]* yz_sym_sign
-            ybc_w = y_c[1:]* xz_sym_sign 
-            zbc_w = z_c[1:]* xy_sym_sign
-            xah_w = x_h[:-1]* yz_sym_sign
-            yah_w = y_h[:-1]* xz_sym_sign
-            zah_w = z_h[:-1]* xy_sym_sign
-            xbh_w = x_h[1:]* yz_sym_sign
-            ybh_w = y_h[1:]* xz_sym_sign
-            zbh_w = z_h[1:]* xy_sym_sign
+            xa1_w = x_w[0::2,:-1]* yz_sym_sign
+            ya1_w = y_w[0::2,:-1]* xz_sym_sign
+            za1_w = z_w[0::2,:-1]* xy_sym_sign
+            xa2_w = x_w[0::2,1:]* yz_sym_sign
+            ya2_w = y_w[0::2,1:]* xz_sym_sign
+            za2_w = z_w[0::2,1:]* xy_sym_sign
+            xb1_w = x_w[1::2,:-1]* yz_sym_sign
+            yb1_w = y_w[1::2,:-1]* xz_sym_sign
+            zb1_w = z_w[1::2,:-1]* xy_sym_sign
+            xb2_w = x_w[1::2,1:]* yz_sym_sign
+            yb2_w = y_w[1::2,1:]* xz_sym_sign
+            zb2_w = z_w[1::2,1:]* xy_sym_sign
+            xac_w = x_c[0::2]* yz_sym_sign
+            yac_w = y_c[0::2]* xz_sym_sign  
+            zac_w = z_c[0::2]* xy_sym_sign
+            xbc_w = x_c[1::2]* yz_sym_sign
+            ybc_w = y_c[1::2]* xz_sym_sign 
+            zbc_w = z_c[1::2]* xy_sym_sign
+            xah_w = x_h[0::2]* yz_sym_sign
+            yah_w = y_h[0::2]* xz_sym_sign
+            zah_w = z_h[0::2]* xy_sym_sign
+            xbh_w = x_h[1::2]* yz_sym_sign
+            ybh_w = y_h[1::2]* xz_sym_sign
+            zbh_w = z_h[1::2]* xy_sym_sign
             xch_w = (xah_w + xbh_w)/2
             ych_w = (yah_w + ybh_w)/2
             zch_w = (zah_w + zbh_w)/2  
@@ -331,30 +336,30 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
             wing_origin_z = wing_origin[2]* xy_sym_sign
         else: 
 
-            xa1_w = x_w[:-1,:-1]
-            ya1_w = y_w[:-1,:-1]
-            za1_w = z_w[:-1,:-1]
-            xa2_w = x_w[:-1,1:]
-            ya2_w = y_w[:-1,1:]
-            za2_w = z_w[:-1,1:]
-            xb1_w = x_w[1:,:-1]
-            yb1_w = y_w[1:,:-1]
-            zb1_w = z_w[1:,:-1]
-            xb2_w = x_w[1:,1:]
-            yb2_w = y_w[1:,1:]
-            zb2_w = z_w[1:,1:]  
-            xac_w = x_c[:-1] 
-            yac_w = y_c[:-1]   
-            zac_w = z_c[:-1]
-            xbc_w = x_c[1:] 
-            ybc_w = y_c[1:]  
-            zbc_w = z_c[1:] 
-            xah_w = x_h[:-1]
-            yah_w = y_h[:-1]
-            zah_w = z_h[:-1]
-            xbh_w = x_h[1:] 
-            ybh_w = y_h[1:] 
-            zbh_w = z_h[1:] 
+            xa1_w = x_w[0::2,:-1]
+            ya1_w = y_w[0::2,:-1]
+            za1_w = z_w[0::2,:-1]
+            xa2_w = x_w[0::2,1:]
+            ya2_w = y_w[0::2,1:]
+            za2_w = z_w[0::2,1:]
+            xb1_w = x_w[1::2,:-1]
+            yb1_w = y_w[1::2,:-1]
+            zb1_w = z_w[1::2,:-1]
+            xb2_w = x_w[1::2,1:]
+            yb2_w = y_w[1::2,1:]
+            zb2_w = z_w[1::2,1:]  
+            xac_w = x_c[0::2] 
+            yac_w = y_c[0::2]   
+            zac_w = z_c[0::2]
+            xbc_w = x_c[1::2] 
+            ybc_w = y_c[1::2]  
+            zbc_w = z_c[1::2] 
+            xah_w = x_h[0::2]
+            yah_w = y_h[0::2]
+            zah_w = z_h[0::2]
+            xbh_w = x_h[1::2] 
+            ybh_w = y_h[1::2] 
+            zbh_w = z_h[1::2] 
             xch_w = (xah_w + xbh_w)/2
             ych_w = (yah_w + ybh_w)/2
             zch_w = (zah_w + zbh_w)/2  
@@ -397,9 +402,11 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
         xc  =  xc_w.flatten()  + wing_origin_x  # x coordinate of control points on panel
         yc  =  yc_w.flatten()  + wing_origin_y  # y coordinate of control points on panel
         zc  =  zc_w.flatten()  + wing_origin_z  # y coordinate of control points on panel
-        x   =   x_w.flatten() * yz_sym_sign + wing_origin_x  # x coordinate of panel nodes (mirrored like the panel corners)
-        y   =   y_w.flatten() * xz_sym_sign + wing_origin_y  # y coordinate of panel nodes
-        z   =   z_w.flatten() * xy_sym_sign + wing_origin_z  # z coordinate of panel nodes
+        # one row of nodes per station: the inboard end of every strip and the outboard end of the last (mirrored like
+        # the panel corners)
+        x   =   np.concatenate([x_w[0::2], x_w[-1:]]).flatten() * yz_sym_sign + wing_origin_x
+        y   =   np.concatenate([y_w[0::2], y_w[-1:]]).flatten() * xz_sym_sign + wing_origin_y
+        z   =   np.concatenate([z_w[0::2], z_w[-1:]]).flatten() * xy_sym_sign + wing_origin_z
         
         # VD discretization information----------------------------------------------------------------------------
         
@@ -425,41 +432,41 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,precision):
         # ---------------------------------------------------------------------------------------
         # STEP 7: Store wing in vehicle vector
         # ---------------------------------------------------------------------------------------
-        VD.XAH.append(np.ravel(np.array(xah  , dtype=precision)))
-        VD.YAH.append(np.ravel(np.array(yah  , dtype=precision)))
-        VD.ZAH.append(np.ravel(np.array(zah  , dtype=precision)))
-        VD.XBH.append(np.ravel(np.array(xbh  , dtype=precision)))
-        VD.YBH.append(np.ravel(np.array(ybh  , dtype=precision)))
-        VD.ZBH.append(np.ravel(np.array(zbh  , dtype=precision)))
-        VD.XCH.append(np.ravel(np.array(xch  , dtype=precision)))
-        VD.YCH.append(np.ravel(np.array(ych  , dtype=precision)))
-        VD.ZCH.append(np.ravel(np.array(zch  , dtype=precision)))
-        VD.XA1.append(np.ravel(np.array(xa1  , dtype=precision)))
-        VD.YA1.append(np.ravel(np.array(ya1  , dtype=precision)))
-        VD.ZA1.append(np.ravel(np.array(za1  , dtype=precision)))
-        VD.XA2.append(np.ravel(np.array(xa2  , dtype=precision)))
-        VD.YA2.append(np.ravel(np.array(ya2  , dtype=precision)))
-        VD.ZA2.append(np.ravel(np.array(za2  , dtype=precision)))
-        VD.XB1.append(np.ravel(np.array(xb1  , dtype=precision)))
-        VD.YB1.append(np.ravel(np.array(yb1  , dtype=precision)))
-        VD.ZB1.append(np.ravel(np.array(zb1  , dtype=precision)))
-        VD.XB2.append(np.ravel(np.array(xb2  , dtype=precision)))
-        VD.YB2.append(np.ravel(np.array(yb2  , dtype=precision)))
-        VD.ZB2.append(np.ravel(np.array(zb2  , dtype=precision)))
-        VD.XAC.append(np.ravel(np.array(xac  , dtype=precision)))
-        VD.YAC.append(np.ravel(np.array(yac  , dtype=precision)))
-        VD.ZAC.append(np.ravel(np.array(zac  , dtype=precision)))
-        VD.XBC.append(np.ravel(np.array(xbc  , dtype=precision)))
-        VD.YBC.append(np.ravel(np.array(ybc  , dtype=precision)))
-        VD.ZBC.append(np.ravel(np.array(zbc  , dtype=precision)))
-        VD.XC.append(np.ravel(np.array(xc   , dtype=precision)))
-        VD.YC.append(np.ravel(np.array(yc   , dtype=precision)))
-        VD.ZC.append(np.ravel(np.array(zc   , dtype=precision)))
-        VD.X.append(np.ravel(np.array(x    , dtype=precision)))
-        VD.Y.append(np.ravel(np.array(y    , dtype=precision)))
-        VD.Z.append(np.ravel(np.array(z    , dtype=precision)))
-        VD.CS.append(np.ravel(np.array(cs_w , dtype=precision)))
-        VD.DY.append(np.ravel(np.array(del_y, dtype=precision)))
+        VD.XAH.append(np.ravel(np.array(xah)))
+        VD.YAH.append(np.ravel(np.array(yah)))
+        VD.ZAH.append(np.ravel(np.array(zah)))
+        VD.XBH.append(np.ravel(np.array(xbh)))
+        VD.YBH.append(np.ravel(np.array(ybh)))
+        VD.ZBH.append(np.ravel(np.array(zbh)))
+        VD.XCH.append(np.ravel(np.array(xch)))
+        VD.YCH.append(np.ravel(np.array(ych)))
+        VD.ZCH.append(np.ravel(np.array(zch)))
+        VD.XA1.append(np.ravel(np.array(xa1)))
+        VD.YA1.append(np.ravel(np.array(ya1)))
+        VD.ZA1.append(np.ravel(np.array(za1)))
+        VD.XA2.append(np.ravel(np.array(xa2)))
+        VD.YA2.append(np.ravel(np.array(ya2)))
+        VD.ZA2.append(np.ravel(np.array(za2)))
+        VD.XB1.append(np.ravel(np.array(xb1)))
+        VD.YB1.append(np.ravel(np.array(yb1)))
+        VD.ZB1.append(np.ravel(np.array(zb1)))
+        VD.XB2.append(np.ravel(np.array(xb2)))
+        VD.YB2.append(np.ravel(np.array(yb2)))
+        VD.ZB2.append(np.ravel(np.array(zb2)))
+        VD.XAC.append(np.ravel(np.array(xac)))
+        VD.YAC.append(np.ravel(np.array(yac)))
+        VD.ZAC.append(np.ravel(np.array(zac)))
+        VD.XBC.append(np.ravel(np.array(xbc)))
+        VD.YBC.append(np.ravel(np.array(ybc)))
+        VD.ZBC.append(np.ravel(np.array(zbc)))
+        VD.XC.append(np.ravel(np.array(xc)))
+        VD.YC.append(np.ravel(np.array(yc)))
+        VD.ZC.append(np.ravel(np.array(zc)))
+        VD.X.append(np.ravel(np.array(x)))
+        VD.Y.append(np.ravel(np.array(y)))
+        VD.Z.append(np.ravel(np.array(z)))
+        VD.CS.append(np.ravel(np.array(cs_w)))
+        VD.DY.append(np.ravel(np.array(del_y)))
         
         side_idx += 1
     
@@ -543,41 +550,48 @@ def generate_interplated_airfoil_points(inboard_segment,outboard_segment,local_p
         return airfoil_x_coords, airfoil_z_coords
     
     
-def apply_control_surface_deflections(airfoil_x_pts, airfoil_z_pts,LE_angle, LE_chord_fraction, TE_angle, TE_chord_fraction):
+def span_coverage(surface_start, surface_end, strip_start, strip_end):
+    """The fraction of a strip's span, between two span fractions, that a control surface covers."""
+    covered = np.minimum(surface_end, strip_end) - np.maximum(surface_start, strip_start)
+    return np.clip(covered/(strip_end - strip_start), 0., 1.)
 
+
+def apply_control_surface_deflections(airfoil_x_pts, airfoil_z_pts, deflections):
+    """ Moves the camber line of an airfoil with the deflections of its control surfaces.
+
+    Assumptions:
+    The points are rotated about a hinge at the chord fraction of each surface, and the moves of the surfaces add
+
+    Inputs:
+    airfoil_x_pts, airfoil_z_pts   camber line                                              [m]
+    deflections                    one entry per control surface:
+       angle                          deflection                                             [rad]
+       chord_fraction                 chord fraction of the surface                          [-]
+       leading_edge                   True for a surface that hinges from the leading edge
+
+    Outputs:
+    airfoil_x_pts_defl, airfoil_z_pts_defl   deflected camber line                           [m]
+    """
     chord = airfoil_x_pts[-1]
-    LE_chord_loc = chord*LE_chord_fraction
-    TE_chord_loc = chord*(1-TE_chord_fraction)
- 
-    LE_hinge_distance = LE_chord_loc - airfoil_x_pts
-    LE_hinge_distance[airfoil_x_pts >LE_chord_loc] = 0
 
-    # if hinge distance is all 0, print warning that control surface is not actually deflecting anything. 
-    if np.all(LE_hinge_distance == 0) and (LE_angle != 0):
-        print("Warning: Control surface deflection angle is non-zero but control surface is not actually deflecting any points. \n Check control surface chord fraction and airfoil discretization.")  
+    airfoil_x_pts_defl = airfoil_x_pts
+    airfoil_z_pts_defl = airfoil_z_pts
+    for angle, chord_fraction, leading_edge in deflections:
+        # distance from each point to the hinge; the points on the fixed side of the hinge do not move
+        if leading_edge:
+            hinge          = chord*chord_fraction
+            hinge_distance = np.where(airfoil_x_pts > hinge, 0., hinge - airfoil_x_pts)
+            x_deflection   = (1 - np.cos(angle))*hinge_distance
+        else:
+            hinge          = chord*(1-chord_fraction)
+            hinge_distance = np.where(airfoil_x_pts < hinge, 0., airfoil_x_pts - hinge)
+            x_deflection   = -(1 - np.cos(angle))*hinge_distance
+        if np.all(hinge_distance == 0) and (angle != 0):
+            print("Warning: Control surface deflection angle is non-zero but control surface is not actually deflecting any points. \n Check control surface chord fraction and airfoil discretization.")
 
-    TE_hinge_distance = airfoil_x_pts - TE_chord_loc 
-    TE_hinge_distance[airfoil_x_pts<TE_chord_loc] = 0
-
-    # if hinge distance is all 0, print warning that control surface is not actually deflecting anything. 
-    if np.all(TE_hinge_distance == 0) and (TE_angle !=  0):
-        print("Warning: Control surface deflection angle is non-zero but control surface is not actually deflecting any points. \n Check control surface chord fraction and airfoil discretization.")
-    # rigid rotation about the hinge: chordwise shift is d*(1 - cos), normal shift d*sin
-    LE_x_deflection = (1 - np.cos(LE_angle))*LE_hinge_distance
-    LE_x_deflection[airfoil_x_pts >LE_chord_loc] = 0
-    TE_x_deflection = -(1 - np.cos(TE_angle))*TE_hinge_distance 
-    TE_x_deflection[airfoil_x_pts <TE_chord_loc] = 0
-
-    LE_z_deflection = -np.sin(LE_angle)*LE_hinge_distance
-    LE_z_deflection[airfoil_x_pts >LE_chord_loc] = 0
-    TE_z_deflection = -np.sin(TE_angle)*TE_hinge_distance
-    TE_z_deflection[airfoil_x_pts <TE_chord_loc] = 0
-    
-    Total_CS_z_deflection = LE_z_deflection + TE_z_deflection
-    Total_CS_x_deflection = LE_x_deflection + TE_x_deflection
-
-    # shift points of airfoil by control surface deflection 
-    airfoil_x_pts_defl = airfoil_x_pts + Total_CS_x_deflection
-    airfoil_z_pts_defl = airfoil_z_pts + Total_CS_z_deflection        
+        # rigid rotation about the hinge: chordwise shift is d*(1 - cos), normal shift d*sin
+        airfoil_x_pts_defl = airfoil_x_pts_defl + x_deflection
+        airfoil_z_pts_defl = airfoil_z_pts_defl - np.sin(angle)*hinge_distance
 
     return airfoil_x_pts_defl, airfoil_z_pts_defl
+

@@ -44,6 +44,7 @@ class Cabin(Component):
         self.nose.fineness_ratio       = 0
         self.classes                   = Container() 
         self.segments                  = Container()
+        self.layout_of_passenger_accommodations = None
 
     def append_segment(self, segment):
         """

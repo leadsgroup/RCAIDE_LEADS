@@ -66,13 +66,13 @@ class Vehicle(Data):
         self.reference_area                                                = 0.0      
         self.reference_span                                                = 0.0      
         self.reference_chord                                               = 0.0      
+        self.LEMAC                                                         = 0.0
         self.neutral_point                                                 = None
         self.number_of_passengers                                          = 0 
         self.number_of_seats                                               = 0 
         self.number_of_first_class_seats                                   = 0 
         self.number_of_business_class_seats                                = 0 
         self.number_of_economy_class_seats                                 = 0
-        self.Vref_VS_ratio                                                 = None
         self.maximum_cross_sectional_area                                  = 0.0
         self.length                                                        = 0.0 
         
@@ -91,6 +91,7 @@ class Vehicle(Data):
         self.flight_envelope.alt_gust                                      = 0.0
         self.flight_envelope.max_ceiling                                   = 0.0
         self.flight_envelope.V2_VS_ratio                                   = 1.21
+        self.flight_envelope.Vref_VS_ratio                                 = 1.23
         self.flight_envelope.maximum_dynamic_pressure                      = 0.0
         self.flight_envelope.maximum_mach_operational                      = 0.0
         self.flight_envelope.maximum_lift_coefficient                      = None
@@ -298,14 +299,14 @@ class Vehicle_Mass_Properties(Components.Mass_Properties):
         self.max_landing                            = None
         self.landing                                = None
         self.max_cargo                              = None
-        self.cargo                                  = 0
-        self.max_payload                            = 0 
-        self.min_payload                            = 0 
-        self.payload                                = 0
+        self.cargo                                  = 0.0
+        self.max_payload                            = 0.0
+        self.min_payload                            = 0.0
+        self.payload                                = 0.0
         self.passenger                              = None
         self.crew                                   = None
         self.max_fuel                               = None
-        self.fuel                                   = 0
+        self.fuel                                   = 0.0
         self.computed_takeoff                       = None
         self.computed_fuel                          = None
         self.max_zero_fuel                          = None
@@ -313,6 +314,7 @@ class Vehicle_Mass_Properties(Components.Mass_Properties):
         self.zero_fuel_center_of_gravity            = [[0.0,0.0,0.0]]
         self.operating_empty_center_of_gravity      = [[0.0,0.0,0.0]]
         self.OEW_CG_mass_percentage                 = 0.0    
+        self.weight_breakdown                       = None
         
 class Vehicle_Mass_Container(Components.Component.Container,Vehicle_Mass_Properties):
         

@@ -78,7 +78,7 @@ def hp_decompose_mission(mission):
     any_split          = False
 
     prototypes = {tag: copy.deepcopy(segment) for tag, segment in original_segments
-                  if segment.state.numerics.hp_decomposition.enabled and type(segment) in EXTENT_ATTRIBUTES}
+                  if is_decomposed(segment)}
 
     if prototypes:
         geometry(SegmentListView(list(prototypes.values())))
@@ -116,3 +116,8 @@ def hp_decompose_mission(mission):
         mission.segments = new_container
 
     return
+
+
+def is_decomposed(segment):
+    """True when the mission splits the segment into pieces: decomposition is enabled on it and its type can be split."""
+    return bool(segment.state.numerics.hp_decomposition.enabled) and type(segment) in EXTENT_ATTRIBUTES

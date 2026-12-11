@@ -113,8 +113,6 @@ class Liquid_Hydrogen(Propellant):
         self.global_warming_potential_100.CO        = 1     # CO2e/kg  
         self.global_warming_potential_100.Soot      = 1166  # CO2e/kg    
         self.global_warming_potential_100.Contrails = 11 #  kg/CO2e/km
-        
-        self.materials_properties = self.cryogen_properties()
 
     def cryogen_properties(self, T, prop_name, phase='liquid'):
         """

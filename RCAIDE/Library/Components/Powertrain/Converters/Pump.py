@@ -22,6 +22,7 @@ class Pump(Converter):
         
         """
         self.tag                      = 'Pump'
+        self.reverse_mode_computation = False
         self.casting_and_mount_factor = 2.0
         self.efficiency               = 0.85
         self.design_inlet_pressure    = 0
@@ -29,6 +30,7 @@ class Pump(Converter):
         self.power_density            = 15000
         self.turbine_efficiency       = 0.9
         self.distributor_split        = None
+        self.design_power             = 0.0
 
         return
     

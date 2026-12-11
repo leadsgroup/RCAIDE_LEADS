@@ -30,6 +30,6 @@ Common
    :template: custom-module-template.rst
    :recursive:
 
-   Nexus
-   helper_functions
+   Design_Problem
+   minimize
 

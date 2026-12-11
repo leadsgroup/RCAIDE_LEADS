@@ -7,8 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  RCAIDE
 # ---------------------------------------------------------------------------------------------------------------------- 
-from copy import deepcopy
 import RCAIDE 
+from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_vehicle_moment_of_inertia
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_vehicle_center_of_gravity 
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.compute_fuel_mass import compute_fuel_mass
@@ -113,15 +113,8 @@ def mass_properties(mission):
         if segment.analyses.weights == None:
             raise AssertionError('Define weights analysis method')
         else: 
-            if i ==0 or segment.analyses.geometry.settings.unique_geometry:
-                mass_properties_preprocess_routine(segment, i) 
-            else: 
-                analyses         = segment.analyses
-                weights_analysis = analyses.weights 
-                vehicle_1 = deepcopy(mission.segments[i-1].analyses.vehicle)
-                segment.analyses.vehicle.mass_properties = vehicle_1.mass_properties
-                weights_analysis.settings.iterate_mtow = False
-                mass_properties_preprocess_routine(segment, i) 
+            apply_configuration(segment.analyses.vehicle, segment.configuration)
+            mass_properties_preprocess_routine(segment, i)
                 
     return
 
@@ -168,19 +161,19 @@ def mass_properties_preprocess_routine(segment, i = 0):
         prescribed_takeoff = analyses.vehicle.mass_properties.takeoff
         if i == 0 and analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:
             print('Warning: Prescribed payload weight is greater than maximum payload weight')
-        if weights_analysis.settings.iterate_mtow:
+        # every segment flies the same vehicle, so the weights estimated for the first segment hold
+        if i == 0 and weights_analysis.settings.iterate_mtow:
             solve_for_mtow(analyses, weights_analysis, i)
 
-        else:
+        elif i == 0:
             if analyses.vehicle.mass_properties.max_zero_fuel == None:
                 # Before proceeding to the weight buildups, the buildups need either the max fuel capacity or the max zero fuel to compute OEW 
-                if i == 0:
-                    print('\n Warning: Max Fuel or Max Zero Fuel not defined. Iterating to find these values.')
-                    iterate_max_fuel_and_max_zero_fuel(analyses)  
+                print('\n Warning: Max Fuel or Max Zero Fuel not defined. Iterating to find these values.')
+                iterate_max_fuel_and_max_zero_fuel(analyses)  
             
             _ = weights_analysis.evaluate(analyses.vehicle) 
 
-            if i == 0 and analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:
+            if analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:
                 print('Warning: Computed payload weight is greater than maximum payload weight')        
             
             # Compute OEW
@@ -417,7 +410,7 @@ def solve_for_mtow(analyses, weights_analysis, i, max_bracket_expansions=10):
     if max_zero_fuel_flag and i == 0:
         print('\n Warning: Max Fuel or Max Zero Fuel not defined. Iterating to find these values.')
 
-    def _mtow_residual(mtow):
+    def mtow_residual(mtow):
         analyses.vehicle.mass_properties.max_takeoff = mtow
         if max_zero_fuel_flag:
             analyses.vehicle.mass_properties.max_zero_fuel = None
@@ -432,7 +425,7 @@ def solve_for_mtow(analyses, weights_analysis, i, max_bracket_expansions=10):
 
     mtow_0  = analyses.vehicle.mass_properties.max_takeoff
     lo, hi  = 0.5 * mtow_0, 1.5 * mtow_0
-    r_lo, r_hi = _mtow_residual(lo), _mtow_residual(hi)
+    r_lo, r_hi = mtow_residual(lo), mtow_residual(hi)
 
     expansions = 0
     while r_lo * r_hi > 0 and expansions < max_bracket_expansions:
@@ -440,12 +433,12 @@ def solve_for_mtow(analyses, weights_analysis, i, max_bracket_expansions=10):
             # target fraction not yet reached even at the top of the bracket: MTOW/capacity
             # is still below target, so the root (if any) lies above hi
             hi   *= 1.5
-            r_hi  = _mtow_residual(hi)
+            r_hi  = mtow_residual(hi)
         else:
             # MTOW/capacity already exceeds target at the bottom of the bracket: the root
             # (if any) lies below lo
             lo   *= 0.5
-            r_lo  = _mtow_residual(lo)
+            r_lo  = mtow_residual(lo)
         expansions += 1
 
     if r_lo * r_hi > 0:
@@ -460,10 +453,10 @@ def solve_for_mtow(analyses, weights_analysis, i, max_bracket_expansions=10):
         )
 
     # converged to round-off, so a repeated estimate gives the same takeoff weight
-    mtow_converged = brentq(_mtow_residual, lo, hi, xtol=1e-8)
+    mtow_converged = brentq(mtow_residual, lo, hi, xtol=1e-8)
 
     # Final evaluation to leave vehicle in correct state
-    _mtow_residual(mtow_converged)
+    mtow_residual(mtow_converged)
     analyses.vehicle.mass_properties.max_takeoff = mtow_converged
 
     return

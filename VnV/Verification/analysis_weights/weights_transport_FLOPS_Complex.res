@@ -39,7 +39,7 @@
         "total": 10500.0,
         "passengers": 15036.587065500002,
         "baggage": 2313.3210870000003,
-        "cargo": 0
+        "cargo": 0.0
     },
     "operational_items": {
         "misc": 209.36017253648976,

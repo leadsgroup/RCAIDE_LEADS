@@ -8,7 +8,7 @@
 import numpy as np
 
 from RCAIDE.Framework.Mission.Common      import State, Segment_Layout
-from RCAIDE.Library.Mission.Solver.solver import Segment_Problem, solver_slices
+from RCAIDE.Library.Mission.Solver.solver import solver_slices
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
@@ -18,7 +18,6 @@ def main():
     # A slice covers the unknowns or residuals of the mission and, when present, of the network.
     N = 4   # number of control points
     check_solver_slices_with_and_without_network(N)
-    check_segment_problem_reads_and_writes_the_layout(N)
     check_non_adjacent_groups_rejected(N)
     return
 
@@ -40,27 +39,6 @@ def check_solver_slices_with_and_without_network(N):
     unknowns, residuals = solver_slices(layout, network=False)
     assert np.array_equal(layout.buffer[unknowns], packed["unknowns.mission"])
     assert np.array_equal(layout.buffer[residuals], packed["residuals.mission"])
-    return
-
-
-def check_segment_problem_reads_and_writes_the_layout(N):
-    # Segment_Problem is the Nexus problem the optimizer sees for one segment
-    state   = make_state(N)
-    layout  = Segment_Layout(state)
-    problem = Segment_Problem()
-    problem.layout                       = layout
-    problem.unknown_slice, problem.residual_slice = solver_slices(layout, network=True)
-    problem.residual_index               = {f"Residual_{i + 1}": i for i in range(2 * N)}
-    problem.postprocess.nothing          = 0
-
-    # the optimizer's inputs reach the unknowns in the state
-    problem.set_inputs(None, np.arange(2.0 * N))
-    assert np.array_equal(state.unknowns.network.rpm[:, 0], np.arange(N, 2.0 * N))
-
-    # the optimizer's constraints come from the residuals in the state
-    state.residuals.network.torque[...] = 7.0
-    values = problem.output_values([["Residual_1", "=", 0], [f"Residual_{2 * N}", "=", 0], ["nothing", 1, 1]])
-    assert np.array_equal(values, [-1.0, 7.0, 0.0])
     return
 
 

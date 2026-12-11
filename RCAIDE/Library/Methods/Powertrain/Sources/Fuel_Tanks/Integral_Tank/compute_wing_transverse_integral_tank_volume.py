@@ -11,14 +11,12 @@
 # RCAIDE imports
 import  RCAIDE 
 from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry,  compute_naca_4series 
-from RCAIDE.Library.Methods.Geometry.Planform import compute_segment_meshes
 
 # Python Imports 
 import numpy as np
 from scipy.interpolate import interp1d 
 from shapely import Polygon
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Common.section_overlap import section_overlap
-import matplotlib.pyplot as plt
 import trimesh
 # ----------------------------------------------------------------------------------------------------------------------
 #  METHOD
@@ -132,7 +130,6 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     # each section's tank is the overlap of its cross section with the tank up to the section before it
     intersection_polygon = Polygon(polygon_points[0]).buffer(0)
     for seg_i in range(1, num_tank_sections):
-
         inner_polygon = intersection_polygon
         outer_polygon = Polygon(polygon_points[seg_i]).buffer(0)
 
@@ -162,8 +159,7 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     max_volume = np.max(tank_volumes)
     max_idx = np.argmax(tank_volumes)
 
-    fuel_tank.volume_external = max_volume
-    fuel_tank.length_external = tank_lengths[max_idx]
+    length_external = tank_lengths[max_idx]
 
     # ------------------------------------------------------
     # Plot shaded intersection polygon
@@ -197,12 +193,9 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     vertical_edge = np.array(vertical_edge)
 
     # chordwise edges (upper + lower chains) give width, vertical walls give height
-    fuel_tank.max_volume_intersection_edge_lengths = edge_lengths
-    fuel_tank.max_volume_intersection_num_edges    = int(len(edge_lengths))
     fuel_tank.widths.external                      = np.sum(edge_lengths[~vertical_edge])/2
-    fuel_tank.lengths.external                     = fuel_tank.length_external
+    fuel_tank.lengths.external                     = length_external
     fuel_tank.heights.external                     = np.sum(edge_lengths[vertical_edge])/2
-    fuel_tank.aspect_ratio                         = fuel_tank.lengths.external /fuel_tank.heights.external 
     fuel_tank.volume_properties.net_volume         = max_volume
     fuel_tank.volume_properties.gross_volume       = max_volume
 
@@ -218,11 +211,11 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     # Extrusion is centered about y = 0 (symmetric about origin in spanwise axis).
     tank_mesh = trimesh.creation.extrude_polygon(
         polygon=polygon_for_calc,
-        height=float(fuel_tank.length_external),
+        height=float(length_external),
     )
     R = trimesh.transformations.rotation_matrix(-np.pi / 2.0, [1.0, 0.0, 0.0])
     T = trimesh.transformations.translation_matrix(
-        [0.0, -0.5 * float(fuel_tank.length_external), 0.0]
+        [0.0, -0.5 * float(length_external), 0.0]
     )
   
     tank_mesh.apply_transform(R)

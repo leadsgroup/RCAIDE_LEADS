@@ -6,6 +6,7 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
 # RCAIDE imports     
+from RCAIDE.Framework.Core         import Container
 from RCAIDE.Library.Components     import Component 
 import numpy as np 
 

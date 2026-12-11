@@ -8,11 +8,8 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import  Units, Data
-from RCAIDE.Framework.Optimization.Packages.scipy import scipy_setup
-from RCAIDE.Framework.Optimization.Packages.pyopt import pyopt_setup
-from RCAIDE.Framework.Optimization.Common  import Nexus
-from RCAIDE.Framework.Analyses.Process            import Process
+from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Optimization.Common         import minimize
 from RCAIDE.Framework.Mission.Common.Segment_Layout import Segment_Layout
 
 import scipy
@@ -57,7 +54,7 @@ def converge(segment):
 
     if numerics.mission_solver.type  == "optimize":
         segment.process.initialize.expand_state(segment)
-        problem  = add_mission_variables(segment, Segment_Layout(segment.state))
+        problem  = segment_optimization_problem(segment, Segment_Layout(segment.state))
         package  = getattr(numerics.mission_solver, 'package', 'scipy')
 
         # Comment suppression of console window output.  
@@ -66,56 +63,31 @@ def converge(segment):
             sys.stdout = devnull
 
         try:
-            if package == "scipy":
-                outputs  = scipy_setup.SciPy_Solve(problem,
-                                                   solver     = numerics.mission_solver.method,
-                                                   sense_step = numerics.mission_solver.step_size,
-                                                   iter       = numerics.mission_solver.max_evaluations,
-                                                   tolerance  = numerics.mission_solver.tolerance)
-                # leave the segment at the returned solution, not the optimizer's last evaluated point (as the pyopt branch does)
-                problem.evaluate(outputs[0])
-
-                if outputs[3] != 0:
-                    mission_converge = False
-                    error_message =  outputs[4]
-                else:
-                    mission_converge = True
-                    error_message    = ""
-
-            elif package == "pyopt": 
-                outputs = pyopt_setup.Pyoptsparse_Solve(problem,
-                                                        solver     = numerics.mission_solver.method,
-                                                        sense_step = numerics.mission_solver.step_size)
-
-                input_names = problem.optimization_problem.inputs[:,0]
-                x_star      = np.array([np.atleast_1d(outputs.xStar[name])[0] for name in input_names], dtype=float)
-                problem.evaluate(x_star) 
-                residual  = np.atleast_1d(problem.equality_constraint(x_star))
-                converged_residual = (residual.size == 0) or np.all(np.abs(residual) <= numerics.mission_solver.tolerance)
-
-                if outputs.optInform is not None and outputs.optInform['value'] != 0:
-                    mission_converge = False
-                    error_message    = outputs.optInform['text']
-                elif not converged_residual:
-                    mission_converge = False
-                    error_message    = (
-                        f"pyopt ({numerics.mission_solver.method}) reported success but the "
-                        f"equality-constraint residual is not within tolerance: max |residual| = "
-                        f"{np.max(np.abs(residual)) if residual.size else 0.0:.3e} > "
-                        f"{numerics.mission_solver.tolerance:.1e}"
-                    )
-                else:
-                    mission_converge = True
-                    error_message    = ""
-            else:
-                raise ValueError(
-                    f"Unsupported mission_solver.package '{package}'. Supported values "
-                    f"are 'scipy', 'pyopt'."
-                )
+            result = minimize(problem.objective, problem.x0, problem.bounds, problem.constraints, package=package,
+                              method     = numerics.mission_solver.method,
+                              iterations = numerics.mission_solver.max_evaluations,
+                              tolerance  = numerics.mission_solver.tolerance,
+                              step       = numerics.mission_solver.step_size)
         finally:
             # Terminate suppression of console window output
             if numerics.mission_solver.verbose == False:
                 sys.stdout = sys.__stdout__
+
+        # leave the segment at the solution, not at the optimizer's last evaluated point
+        problem.evaluate(result.x, force=True)
+        residual = problem.constraints[0]['fun'](result.x) if len(problem.constraints) > 0 else np.zeros(0)
+        if not result.success:
+            mission_converge = False
+            error_message    = result.message
+        elif package == "pyopt" and residual.size > 0 and np.any(np.abs(residual) > numerics.mission_solver.tolerance):
+            # pyoptsparse can report success with the scaled residuals outside the tolerance
+            mission_converge = False
+            error_message    = (f"pyopt ({numerics.mission_solver.method}) reported success but the equality-constraint "
+                                f"residual is not within tolerance: max |residual| = {np.max(np.abs(residual)):.3e} > "
+                                f"{numerics.mission_solver.tolerance:.1e}")
+        else:
+            mission_converge = True
+            error_message    = ""
 
     elif numerics.mission_solver.type  == "root_finder":
         layout   = Segment_Layout(segment.state)
@@ -280,167 +252,88 @@ def solver_slices(layout, network):
     return out
 
 
-def add_mission_variables(segment, layout):
-    """Sets up the segment's converge as an optimization problem whose inputs are its unknowns and whose
-    equality constraints are its residuals, both held in the segment's layout.
-
-        Assumptions:
-        N/A
-
-        Source:
-        N/A
-
-        Inputs:
-        segment            [Data]
-        layout             [Segment_Layout]
-
-        Outputs:
-        nexus              [Segment_Problem]
-
-        Properties Used:
-        None
+def segment_optimization_problem(segment, layout):
     """
-    nexus                        = Segment_Problem()
-    optimization_problem         = Data()
+    A segment's converge as an optimization problem: the variables are its unknowns and the equality constraints its
+    residuals, both held in the segment's layout.
 
+    Parameters
+    ----------
+    segment : Segment
+    layout : Segment_Layout
+
+    Returns
+    -------
+    problem : Data
+        problem.x0, problem.bounds    the scaled unknowns and their bounds
+        problem.objective             objective(x): nothing (0), the energy consumed or the maximum power, scaled
+        problem.constraints           [{'type': 'eq', 'fun': scaled residuals(x)}]
+        problem.evaluate              evaluate(x, force=False): writes the unknowns and iterates the segment
+
+    Notes
+    -----
+    Each unknown is divided by the power of ten above its initial value, each residual and the objective by their
+    own (see magnitude_scale). The objective and residuals of each x are kept, since optimizers take finite
+    differences of the objective and of the constraints in separate sweeps over the same points.
+    """
     single_pt_seg = (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Altitude) or\
                     (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Altitude_AVL_Trimmed) or \
                     (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Altitude_No_Propulsion) or \
                     (type(segment) == RCAIDE.Framework.Mission.Segments.Single_Point.Set_Speed_Set_Throttle)
     network = segment.state.numerics.network_solver.type is None and not single_pt_seg
     unknown_slice, residual_slice = solver_slices(layout, network)
-    len_inputs    = unknown_slice.stop - unknown_slice.start
-    len_residuals = residual_slice.stop - residual_slice.start
 
-    # -------------------------------------------------------------------------------------------
     # bounds of the mission unknowns, then of the network unknowns if solved together
-    # -------------------------------------------------------------------------------------------
-    full_upper_bound_vals = Data()
-    full_lower_bound_vals = Data()
+    lower_bounds = Data()
+    upper_bounds = Data()
     groups = ("mission", "network") if network else ("mission",)
     for group in groups:
-        for unkn in segment.state.unknowns[group].keys():
-            if unkn == 'tag':
+        for unknown in segment.state.unknowns[group].keys():
+            if unknown == 'tag':
                 continue
-            full_lower_bound_vals[unkn] = np.atleast_2d(segment.state.unknowns_lower_bounds[group][unkn])
-            full_upper_bound_vals[unkn] = np.atleast_2d(segment.state.unknowns_upper_bounds[group][unkn])
+            lower_bounds[unknown] = np.atleast_2d(segment.state.unknowns_lower_bounds[group][unknown])
+            upper_bounds[unknown] = np.atleast_2d(segment.state.unknowns_upper_bounds[group][unknown])
 
-    # -------------------------------------------------------------------------------------------
-    # Construct inputs nexus format  : [Variable_###, initial, -np.inf, np.inf , scaling, Units.less]
-    # -------------------------------------------------------------------------------------------
-    initial_values    = layout.buffer[unknown_slice].copy()
-    input_len_strings = np.tile('Variable_', len_inputs)
-    input_numbers     = np.linspace(1,len_inputs,len_inputs,dtype=np.int16)
-    input_names       = np.char.add(input_len_strings,np.array(input_numbers).astype(str))
-    lower_bounds      = full_lower_bound_vals.pack_array()
-    upper_bounds      = full_upper_bound_vals.pack_array()
-    units             = np.broadcast_to(Units.less,(len_inputs,))
-    new_inputs        = np.reshape(np.tile(np.atleast_2d(np.array([None,None,None,None,None,None])),len_inputs), (-1, 6))
-
-    # scaling factor for optimizer
-    factor = np.ceil(np.log10(abs(initial_values)))
+    # each unknown scaled by the power of ten above its initial value
+    initial_values = layout.buffer[unknown_slice].copy()
+    factor         = np.ceil(np.log10(abs(initial_values)))
     factor[np.isinf(factor)] = 0
-    scale  = 10 ** (factor)
+    scale          = 10 ** (factor)
 
-    new_inputs[:,0]     = input_names
-    new_inputs[:,1]     = initial_values
-    new_inputs[:,2]     = lower_bounds
-    new_inputs[:,3]     = upper_bounds
-    new_inputs[:,4]     = scale
-    new_inputs[:,5]     = units
-    optimization_problem.inputs = np.array(new_inputs,dtype=object)
-
-    # -------------------------------------------------------------------------------------------
-    # Construct constraints nexus format: equality constraints, scaled per-residual (see magnitude_scale)
-    # -------------------------------------------------------------------------------------------
+    # the residuals and the objective scaled at the initial unknowns
     iterate_in_layout(segment, layout)
     residual_scale = magnitude_scale(layout.buffer[residual_slice].copy())
-
-    new_con = np.reshape(np.tile(np.atleast_2d(np.array([None,None,None,None,None])),len_residuals), (-1, 5))
-    con_len_strings = np.tile('Residual_', len_residuals)
-    con_numbers     = np.linspace(1,len_residuals,len_residuals,dtype=np.int16)
-    con_names       = np.char.add(con_len_strings,np.array(con_numbers).astype(str))
-    equals          = np.broadcast_to('=',(len_residuals,))
-    zeros           = np.zeros(len_residuals)
-
-    new_con[:,0]    = con_names
-    new_con[:,1]    = equals
-    new_con[:,2]    = zeros
-    new_con[:,3]    = residual_scale
-    new_con[:,4]    = 1*Units.less
-    optimization_problem.constraints =  np.array(new_con,dtype=object)
-
-    # -------------------------------------------------------------------------------------------
-    # Objective function
-    # -------------------------------------------------------------------------------------------
-    if segment.state.numerics.mission_solver.objective == None:
-        optimization_problem.objective = np.array([ [  'nothing'  ,  1   ,    1*Units.less]  ],dtype=object)
-    elif segment.state.numerics.mission_solver.objective == "energy":
-        obj_scale = magnitude_scale(np.atleast_1d(segment_energy_consumed(segment)))[0]
-        optimization_problem.objective = np.array([ [  'energy_consumed'  ,  obj_scale   ,    1*Units.less]  ],dtype=object)
-    elif segment.state.numerics.mission_solver.objective == "power":
-        obj_scale = magnitude_scale(np.atleast_1d(segment_soft_max_power(segment)))[0]
-        optimization_problem.objective = np.array([ [  'maximum_power'  ,  obj_scale   ,    1*Units.less]  ],dtype=object)
+    objective_kind = segment.state.numerics.mission_solver.objective
+    if objective_kind == None:
+        objective_value = lambda: 0.
+        objective_scale = 1.
+    elif objective_kind == "energy":
+        objective_value = lambda: segment_energy_consumed(segment)
+        objective_scale = magnitude_scale(np.atleast_1d(segment_energy_consumed(segment)))[0]
+    elif objective_kind == "power":
+        objective_value = lambda: segment_soft_max_power(segment)
+        objective_scale = magnitude_scale(np.atleast_1d(segment_soft_max_power(segment)))[0]
     else:
         raise Exception('undefined objective function')
 
-    nexus.segment              = segment
-    nexus.layout               = layout
-    nexus.unknown_slice        = unknown_slice
-    nexus.residual_slice       = residual_slice
-    nexus.residual_index       = {name: i for i, name in enumerate(con_names)}
-    nexus.procedure            = iterate_segment()
-    nexus.postprocess          = Data()
-    nexus.optimization_problem = optimization_problem
+    outputs = {}
+    def evaluate(x, force=False):
+        key = np.array(x, dtype=float).tobytes()
+        if force or key not in outputs:
+            layout.buffer[unknown_slice] = np.array(x, dtype=float) * scale
+            iterate_in_layout(segment, layout)
+            outputs[key] = (objective_value() / objective_scale, layout.buffer[residual_slice] / residual_scale)
+            if len(outputs) > 512:
+                outputs.pop(next(iter(outputs)))
+        return outputs[key]
 
-    return nexus
-
-
-class Segment_Problem(Nexus):
-    """Nexus for one segment's converge: inputs are written to the unknowns slice of the segment's layout and
-    residual constraints are read from its residuals slice, in place of string aliases."""
-
-    def __defaults__(self):
-        self.segment        = None
-        self.layout         = None
-        self.unknown_slice  = None
-        self.residual_slice = None
-        self.residual_index = {}
-        self.postprocess    = Data()
-
-    def set_inputs(self, inputs, converted_values):
-        self.layout.buffer[self.unknown_slice] = converted_values
-
-    def output_values(self, outputs):
-        residuals = self.layout.buffer[self.residual_slice]
-        names     = np.array(outputs)[:, 0]
-        return np.array([residuals[self.residual_index[n]] if n in self.residual_index else self.postprocess[n]
-                         for n in names], dtype=float)
-
-
-def iterate_segment(): 
-    procedure                           = Process()  
-    procedure.segment                   = Process()
-    procedure.segment.design_mission    = iterate_optimizer     
-    procedure.post_process              = segment_post_process   
-        
-    return procedure
-    
-def iterate_optimizer(nexus):
-    iterate_in_layout(nexus.segment, nexus.layout)
-    return nexus
-
-
-  
-def segment_post_process(nexus):
-    segment = nexus.segment
-
-    postprocess                 = nexus.postprocess
-    postprocess.maximum_power   = segment_soft_max_power(segment)
-    postprocess.energy_consumed = segment_energy_consumed(segment)
-    postprocess.nothing         = 0
-
-    return nexus
+    problem             = Data()
+    problem.x0          = initial_values / scale
+    problem.bounds      = list(zip(lower_bounds.pack_array() / scale, upper_bounds.pack_array() / scale))
+    problem.objective   = lambda x: evaluate(x)[0]
+    problem.constraints = [{'type': 'eq', 'fun': lambda x: evaluate(x)[1]}] if residual_slice.stop > residual_slice.start else []
+    problem.evaluate    = evaluate
+    return problem
 
 
 def segment_energy_consumed(segment):

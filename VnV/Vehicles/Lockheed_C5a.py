@@ -794,7 +794,7 @@ def configs_setup(vehicle):
     config.wings['main_wing'].control_surfaces.slat.deflection  =  40* Units.deg
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
-    config.Vref_VS_ratio = 1.3
+    config.flight_envelope.Vref_VS_ratio = 1.3
     configs.append(config)   
      
     # ------------------------------------------------------------------
