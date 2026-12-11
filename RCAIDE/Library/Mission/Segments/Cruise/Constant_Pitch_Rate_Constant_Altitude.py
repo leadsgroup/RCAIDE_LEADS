@@ -89,7 +89,6 @@ def initialize_conditions(segment):
     # check for initial pitch
     if T0 is None:
         T0  =  state.initials.conditions.frames.body.inertial_rotations[-1,1]
-        segment.pitch_initial = T0
     
     # dimensionalize time
     t_initial = conditions.frames.inertial.time[0,0]

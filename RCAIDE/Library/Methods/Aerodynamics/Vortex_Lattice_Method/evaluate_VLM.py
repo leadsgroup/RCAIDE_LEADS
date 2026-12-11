@@ -164,7 +164,6 @@ def evaluate_surrogate(state,settings,vehicle):
         conditions.static_stability.coefficients.L                 += derivative['CL']    * deflection
         conditions.static_stability.coefficients.N                 += derivative['CN']    * deflection
         conditions.static_stability.coefficients.M                 += derivative['CM']    * deflection
-        conditions.static_stability.coefficients.Z                 += derivative['Clift'] * deflection
         conditions.aerodynamics.coefficients.lift.inviscid.total   += derivative['Clift'] * deflection
         high_lift_keys = ['high_lift_Cdrag_' + term + '_' + letter for term in HIGH_LIFT_DRAG_TERMS]
         if letter in HIGH_LIFT_LETTERS and aerodynamics.stability_derivatives['Cdrag_delta_' + letter] is None and high_lift_keys[0] in sub_sur:
@@ -180,6 +179,12 @@ def evaluate_surrogate(state,settings,vehicle):
         cs_conditions.static_stability.coefficients.L += derivative['CL'] * deflection
         cs_conditions.static_stability.coefficients.N += derivative['CN'] * deflection
         cs_conditions.static_stability.coefficients.M += derivative['CM'] * deflection
+
+    # body-axis forces: the inviscid lift and induced drag, surfaces included, turned by the angle of attack, Etkin & Reid (5.1,1)
+    lift = conditions.aerodynamics.coefficients.lift.inviscid.total
+    drag = conditions.aerodynamics.coefficients.drag.induced.inviscid
+    conditions.static_stability.coefficients.X = lift * np.sin(AoA) - drag * np.cos(AoA)
+    conditions.static_stability.coefficients.Z = -(lift * np.cos(AoA) + drag * np.sin(AoA))
 
     return
 

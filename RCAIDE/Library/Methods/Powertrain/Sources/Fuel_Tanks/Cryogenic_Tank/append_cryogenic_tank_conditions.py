@@ -81,6 +81,7 @@ def append_cryogenic_tank_conditions(tank, segment):
     tank_conditions.mixer_power                 = 0 * ones_row(1)
 
     tank_conditions.refuel_target_mass      = np.nan * ones_row(1)
+    tank_conditions.boil_off_solve_cache    = None
 
     segment.state.conditions.weights.components.mass[tank.fuel.tag] = m_l_0 * ones_row(1)
 
@@ -106,6 +107,6 @@ def append_cryogenic_tank_segment_conditions(tank, segment):
     for field in ('ullage_mass', 'fuel_mass', 'ullage_temperature', 'fuel_temperature'):
         current = tank_conditions[field]
         target  = prior[field][-1,0]
-        tank_conditions[field][:,:] = current + (target - current[0,0])
+        tank_conditions[field] = current + (target - current[0,0])
 
     return

@@ -470,6 +470,7 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
 
     # normals/panel_areas from the deformed point sets (corners and strip-edge points), on flat arrays not the (1,N) form
     flat_points        = Data(flat)
+    flat_points.leading_edge_indices = VD.leading_edge_indices    # strip connectivity, which deformation does not change
     VD_new.panel_areas = np.atleast_2d(compute_panel_area(flat_points))
     VD_new.normals     = compute_unit_normal(flat_points)[None, :, :]
 

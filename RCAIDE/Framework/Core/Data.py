@@ -138,12 +138,10 @@ class Data(dict):
         # get base class list
         klasses = self.get_bases()
                 
-        # fill in defaults trunk to leaf
+        # fill in defaults trunk to leaf; an error in a class's defaults is raised, not skipped
         for klass in klasses[::-1]:
-            try:
+            if hasattr(klass, '__defaults__'):
                 klass.__defaults__(self)
-            except:
-                pass
             
         return self
     

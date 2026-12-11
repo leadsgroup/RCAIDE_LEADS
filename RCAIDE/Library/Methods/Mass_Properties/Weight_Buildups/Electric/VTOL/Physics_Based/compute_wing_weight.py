@@ -77,7 +77,7 @@ def compute_wing_weight(wing,
     thicknessToChord = wing.thickness_to_chord
     wingArea         = wing.areas.reference
 
-    wingletFraction = wing.winglet_fraction
+    wingletFraction  = wing.winglet_fraction
 
     totalWingArea   = 0
     for w in config.wings:

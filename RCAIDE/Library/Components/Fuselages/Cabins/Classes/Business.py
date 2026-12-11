@@ -34,6 +34,9 @@ class Business(Component):
         self.galley_lavatory_percent_x_locations = []      
         self.exits                               = Container()
         self.y_offset_distance                   = 0
+        self.length                              = 0.0
+        self.percentage                          = 0.0
+        self.cabin_class_width                   = 0.0
 
     def append_exit(self, cabin_exit):
         """

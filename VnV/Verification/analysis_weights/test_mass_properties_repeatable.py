@@ -85,7 +85,7 @@ def weight_values(segment):
 
 def set_up_weights(mission):
     """The steps of the mission setup up to the mass properties, without the aerodynamic surrogate."""
-    for step in ('hp_decompose_mission', 'geometry', 'energy', 'mass_properties'):
+    for step in ('configurations', 'hp_decompose_mission', 'geometry', 'energy', 'mass_properties'):
         mission.process.initialize[step](mission)
     return mission
 

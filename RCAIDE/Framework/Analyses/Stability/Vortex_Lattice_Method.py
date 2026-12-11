@@ -67,7 +67,6 @@ class Vortex_Lattice_Method(Stability):
         self.settings.leading_edge_suction_multiplier               = 1.0  
         self.settings.horizontal_tail_dynamic_pressure_ratio        = 0.90
         self.settings.use_VORLAX_matrix_calculation                 = False
-        self.settings.floating_point_precision                      = np.float32 
         
         # conditions table, used for surrogate model training
         self.training                                               = Data()  
@@ -91,8 +90,12 @@ class Vortex_Lattice_Method(Stability):
         # build the evaluation process
         compute                                                     = Process() 
         compute.static_stability                                    = evaluate
-        compute.dynamic_stability                                   = Common.compute_dynamic_flight_modes    
         self.process.compute                                        = compute 
+
+        # flight modes of a converged segment: no residual reads them
+        post_process                                                = Process() 
+        post_process.dynamic_stability                              = Common.compute_dynamic_flight_modes    
+        self.process.post_process                                   = post_process 
 
     def initialize(self, vehicle): 
         

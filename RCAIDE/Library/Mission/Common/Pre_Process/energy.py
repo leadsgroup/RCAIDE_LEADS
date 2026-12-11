@@ -8,6 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core import Data
+from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  energy
@@ -74,6 +75,7 @@ def energy(mission):
 
     for seg_i ,segment in enumerate(mission.segments):
         verbose = segment.analyses.energy.verbose
+        apply_configuration(segment.analyses.vehicle, segment.configuration)
         for network in segment.analyses.vehicle.networks: 
 
             # ----------------------------------------------------------------
@@ -523,6 +525,9 @@ def resolve_hybridization(segment, topology,seg_i, verbose=False):
                         # Pre_Process (RCAIDE.Library.Methods.Geometry.Planform
                         # .compute_fuel_volume), which this must not overwrite.
                         if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
+                            continue
+                        # a propulsor shares the bus through its own drive generator's split
+                        if isinstance(source, RCAIDE.Library.Components.Powertrain.Propulsors.Propulsor):
                             continue
                         source.power_split_ratio = 1.0 / len(sources)
 

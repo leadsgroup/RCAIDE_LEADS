@@ -30,6 +30,7 @@ from .kinematics                               import kinematics
 from .orientations                             import orientations
 from .planet_position                          import planet_position
 from .stability                                import stability
+from .dynamic_stability                        import dynamic_stability
 from .thrust                                   import thrust 
 from .weights                                  import weights
 from .aero_propulsion_coupling                 import aero_propulsion_coupling

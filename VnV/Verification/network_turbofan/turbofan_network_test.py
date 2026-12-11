@@ -14,7 +14,6 @@ from RCAIDE.Library.Plots             import *
 
 # python imports 
 import numpy as np
-import pylab as plt 
 import sys
 import os
 
@@ -101,31 +100,31 @@ def main():
     
     # Truth values
     takeoff_thrust_truth     = 97347.93566737135
-    ICA_climb_CL_truth       = 1.6903432099634952
-    climb_throttle_1_truth   = 0.9834680359432171
-    climb_throttle_2_truth   = 0.920089296176745
-    climb_throttle_3_truth   = 0.7328331154241149
-    climb_throttle_4_truth   = 0.8508205627783779
-    climb_throttle_5_truth   = 0.910626884877112
-    climb_throttle_6_truth   = 0.8944248078116912
-    climb_throttle_7_truth   = 0.9098433425207438
-    climb_throttle_8_truth   = 0.785323117372932
-    climb_throttle_9_truth   = 0.8686430968438266
-    climb_throttle_10_truth  = 0.8368115211717547
-    cruise_CL_1_truth        = 0.6837344388159473
-    cruise_CL_2_truth        = 0.5287363888450534
-    descent_throttle_1_truth = 0.3989143642945791
-    descent_2_CL_truth       = 0.6987205085556808
-    curved_cruise_CL_truth   = 1.312866800442368
+    ICA_climb_CL_truth       = 1.6903686142909997
+    climb_throttle_1_truth   = 0.9833685900844761
+    climb_throttle_2_truth   = 0.9202953248171507
+    climb_throttle_3_truth   = 0.732887900242441
+    climb_throttle_4_truth   = 0.8508771509715132
+    climb_throttle_5_truth   = 0.9106593112399746
+    climb_throttle_6_truth   = 0.8944487161726811
+    climb_throttle_7_truth   = 0.9098762397476975
+    climb_throttle_8_truth   = 0.7853842693398357
+    climb_throttle_9_truth   = 0.8687147543093441
+    climb_throttle_10_truth  = 0.8368565318545599
+    cruise_CL_1_truth        = 0.6837155864356567
+    cruise_CL_2_truth        = 0.5287324831743109
+    descent_throttle_1_truth = 0.3993313132331191
+    descent_2_CL_truth       = 0.698693246237626
+    curved_cruise_CL_truth   = 1.3127974113599878
     descent_throttle_3_truth = 0.1
-    single_pt_CL_1_truth     = 0.24460733692409214
-    single_pt_CL_2_truth     = 0.0001859290788933039
-    cruise_4_CL_truth        = 0.49821816555476756
-    cruise_5_CL_truth        = 0.4982141698323626
-    cruise_6_CL_truth        = 0.33881735239162
-    cruise_7_CL_truth        = 0.3325764955745198
-    cruise_8_CL_truth        = 0.327061897937471
-    descent_throttle_4_truth = 0.5431970124490958
+    single_pt_CL_1_truth     = 0.24459409864155318
+    single_pt_CL_2_truth     = 0.0001859291698100271
+    cruise_4_CL_truth        = 0.49819092773279705
+    cruise_5_CL_truth        = 0.49818693108016665
+    cruise_6_CL_truth        = 0.3387983306547424
+    cruise_7_CL_truth        = 0.33255701130787624
+    cruise_8_CL_truth        = 0.327042050962144
+    descent_throttle_4_truth = 0.5433708977835399
     landing_thrust_truth     = 4270.067878632428
     
     # Store errors 

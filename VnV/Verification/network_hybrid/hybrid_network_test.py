@@ -46,10 +46,10 @@ def main():
     series_hybrid    = True
     parallel_hybrid  = True
     
-    convetional_cruise_CL_truth      = 0.6878924195381927
-    electric_cruise_CL_truth         = 0.8373441209589487
-    series_hybrid_cruise_CL_truth    = 0.6941115346518313
-    parallel_hybrid_cruise_CL_truth  = 0.6938790189414943
+    convetional_cruise_CL_truth      = 0.6878924195393182
+    electric_cruise_CL_truth         = 0.8373441225482371
+    series_hybrid_cruise_CL_truth    = 0.6941115346516136
+    parallel_hybrid_cruise_CL_truth  = 0.6938790189419209
 
     error = Data()
     

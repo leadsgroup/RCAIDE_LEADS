@@ -20,7 +20,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------    
 def blade_geometry_setup(rotor, number_of_stations):
     """
-    Defines a configuration for prop-rotor blade optimization.
+    Prepares a rotor for blade design: checks its design targets, loads its airfoils and sets its radial stations.
     
     Parameters
     ----------
@@ -61,35 +61,15 @@ def blade_geometry_setup(rotor, number_of_stations):
     
     Returns
     -------
-    configs : RCAIDE.Library.Components.Configs.Config.Container
-        Configuration container with the following configs:
-            - hover : Config
-                Hover configuration
-            - oei : Config
-                One engine inoperative configuration
-            - cruise : Config (only for prop-rotors)
-                Cruise configuration
-    
+    rotor : Rotor
+        The same rotor, with its radial stations, thickness-to-chord ratios and OEI targets set.
+
     Notes
     -----
-    This function prepares the necessary configurations for rotor blade optimization by:
-        1. Unpacking rotor geometry parameters
-        2. Validating design requirements (thrust or power must be specified)
-        3. Processing airfoil data (importing geometry and computing polars if needed)
-        4. Setting up the radial distribution of stations
-        5. Extracting thickness-to-chord ratios from airfoils
-        6. Setting default OEI conditions if not specified
-        7. Creating vehicle and network configurations for analysis
-    
-    The function creates separate configurations for hover, OEI, and cruise (for prop-rotors)
-    conditions, which are used during the optimization process to evaluate the rotor
-    performance at different operating points.
-    
     **Major Assumptions**
         * Either design thrust or design power must be specified (not both)
         * If OEI conditions are not specified, they default to hover conditions with 10% increase
-        * Rotor orientation is set to [0.0, π/2, 0.0] (horizontal rotor)
-    
+
     See Also
     --------
     RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.optimization_setup
@@ -156,36 +136,11 @@ def blade_geometry_setup(rotor, number_of_stations):
         if rotor.oei.design_thrust == None: 
             rotor.oei.design_thrust = rotor.hover.design_thrust*1.1
     
-    vehicle                            = RCAIDE.Vehicle()  
-    net                                = RCAIDE.Framework.Networks.Electric() 
-    propulsor                          = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor()
-    propulsor.rotor                    = rotor 
-    net.propulsors.append(propulsor) 
-    vehicle.append_energy_network(net)
-    
-    configs                             = RCAIDE.Library.Components.Configs.Config.Container()
-    base_config                         = RCAIDE.Library.Components.Configs.Config(vehicle) 
-    
-    config                              = RCAIDE.Library.Components.Configs.Config(base_config)
-    config.tag                          = 'hover' 
-    config.networks.electric.propulsors.electric_rotor.rotor.orientation_euler_angles = [0.0,np.pi/2,0.0]    
-    configs.append(config)        
-
-    config                              = RCAIDE.Library.Components.Configs.Config(base_config)
-    config.tag                          = 'oei' 
-    config.networks.electric.propulsors.electric_rotor.rotor.orientation_euler_angles = [0.0,np.pi/2,0.0]    
-    configs.append(config)       
-    
-    if type(rotor) == RCAIDE.Library.Components.Powertrain.Converters.Prop_Rotor:  
-        design_thrust_cruise  = rotor.cruise.design_thrust 
-        design_power_cruise   = rotor.cruise.design_power      
+    if type(rotor) == RCAIDE.Library.Components.Powertrain.Converters.Prop_Rotor:
+        design_thrust_cruise  = rotor.cruise.design_thrust
+        design_power_cruise   = rotor.cruise.design_power
         if (design_thrust_cruise == None) and (design_power_cruise== None):
-            raise AssertionError('Specify either design thrust or design power at cruise!') 
+            raise AssertionError('Specify either design thrust or design power at cruise!')
         elif (design_thrust_cruise!= None) and (design_power_cruise!= None):
-            raise AssertionError('Specify either design thrust or design power at cruise!') 
-        
-        config                          = RCAIDE.Library.Components.Configs.Config(base_config)
-        config.tag                      = 'cruise'
-        config.networks.electric.propulsors.electric_rotor.rotor.orientation_euler_angles = [0.0,np.pi/2,0.0] 
-        configs.append(config)
-    return configs 
+            raise AssertionError('Specify either design thrust or design power at cruise!')
+    return rotor

@@ -7,6 +7,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  aerostructures
@@ -14,9 +15,9 @@ import RCAIDE
 def aerostructures(mission):
     """Initializes the aerostructures analysis of each mission segment.
 
-    Runs after the aerodynamics pre-process. With use_reduced_order_model, one static aeroelastic model is built
-    for each vehicle configuration and shared by the segments that fly it, since a configuration with deflected
-    flaps has a different lattice. Otherwise the first segment builds the surrogate from the structural data of
+    Runs after the aerodynamics pre-process. Each segment's configuration is applied to the vehicle first. With
+    use_reduced_order_model, one static aeroelastic model is built for each configuration and shared by the
+    segments that fly it, since a configuration with deflected flaps has a different lattice. Otherwise the first segment builds the surrogate from the structural data of
     the vortex lattice training (or selects the direct solve), and the later segments reuse it.
 
     Parameters
@@ -29,6 +30,7 @@ def aerostructures(mission):
     built    = {}
 
     for tag, segment in mission.segments.items():
+        apply_configuration(segment.analyses.vehicle, segment.configuration)
 
         # Skip pure vertical-flight segments
         if type(segment) in (RCAIDE.Framework.Mission.Segments.Vertical_Flight.Climb,
@@ -41,9 +43,9 @@ def aerostructures(mission):
             continue
 
         if aerostructures.settings.use_reduced_order_model:
-            # one reduced-order model for each vehicle configuration, shared by the segments that fly it. A
-            # configuration is identified by its control surface deflections, which set the vortex lattice; the
-            # segments' vehicles are separate copies (see the geometry pre-process)
+            # one reduced-order model for each configuration, shared by the segments that fly it. Every segment flies
+            # the same vehicle with its configuration applied, so a configuration is identified by the control
+            # surface deflections it writes, which set the vortex lattice
             configuration = control_surface_deflections(segment.analyses.vehicle)
             if configuration in built:
                 aerostructures.static_aeroelastic_model   = built[configuration].static_aeroelastic_model

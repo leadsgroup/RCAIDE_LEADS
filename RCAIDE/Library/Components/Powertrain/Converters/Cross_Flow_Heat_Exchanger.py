@@ -13,8 +13,6 @@ from RCAIDE.Library.Attributes.Coolants.Glycol_Water                            
 from RCAIDE.Library.Methods.Powertrain.Converters.Cross_Flow_Heat_Exchanger  import  compute_cross_flow_heat_exchanger_performance, append_cross_flow_heat_exchanger_conditions, append_cross_flow_hex_segment_conditions
 from RCAIDE.Library.Plots.Thermal_Management.plot_cross_flow_heat_exchanger_conditions    import plot_cross_flow_heat_exchanger_conditions 
 
-import os
-import numpy as np 
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Cross Flow Heat Exchanger 
@@ -37,6 +35,18 @@ class Cross_Flow_Heat_Exchanger(Component):
         
     design_heat_removed : float
         Design heat removal capacity, defaults to 0.0
+
+    inlet_temperature_of_cold_fluid, coolant_temperature_of_hot_fluid : float
+        Air and coolant inlet temperatures the exchanger is designed for [K], defaults to None
+
+    design_air_inlet_pressure, design_coolant_inlet_pressure : float
+        Inlet pressures at the design point [Pa], set by design_cross_flow_heat_exchanger, defaults to None
+
+    design_air_mass_flow_rate, design_coolant_mass_flow_rate : float
+        Mass flow rates at the design point [kg/s], set by design_cross_flow_heat_exchanger, defaults to None
+
+    design_air_frontal_area, design_air_pressure_diff : float
+        Air-side frontal area [m^2] and pressure drop [Pa] of the design, defaults to None
         
     minimum_air_speed : float
         Minimum air velocity through exchanger, defaults to 105 knots
@@ -165,9 +175,14 @@ class Cross_Flow_Heat_Exchanger(Component):
         self.stack_width                                            = 1
         self.stack_height                                           = 1
                          
-        self.design_air_flow_rate                                   = None 
-        self.design_air_inlet_pressure                              = None 
-        self.design_coolant_inlet_pressure                          = None 
+        self.inlet_temperature_of_cold_fluid                        = None
+        self.coolant_temperature_of_hot_fluid                       = None
+        self.design_air_inlet_pressure                              = None
+        self.design_coolant_inlet_pressure                          = None
+        self.design_air_mass_flow_rate                              = None
+        self.design_coolant_mass_flow_rate                          = None
+        self.design_air_frontal_area                                = None
+        self.design_air_pressure_diff                               = None
 
         # heat exchanger: geometric properties      
         # Plate thickness                       
@@ -223,10 +238,6 @@ class Cross_Flow_Heat_Exchanger(Component):
         self.pressure_drop_hot                                      = 9.05e3 #Pa 
         self.pressure_drop_cold                                     = 8.79e3 #Pa 
 
-
-        # Enterance and Exit pressure loss coefficients  
-        self.kc_values                                              = load_kc_values()
-        self.ke_values                                              = load_ke_values()
         return  
 
     def append_operating_conditions(self, segment, coolant_line):
@@ -307,35 +318,3 @@ class Cross_Flow_Heat_Exchanger(Component):
         plot_cross_flow_heat_exchanger_conditions(self, results, coolant_line, save_figure,
                                                 show_legend, save_filename, file_type, width, height)
         return    
-
-    def load_kc_values(): 
-        """
-        Loads entrance loss coefficient data from file.
-
-        Returns
-        -------
-        ndarray
-            Array of entrance loss coefficients
-        """
-        ospath    = os.path.abspath(__file__)
-        separator = os.path.sep
-        rel_path  = os.path.dirname(ospath) + separator   
-        x         = np.loadtxt(rel_path + 'rectangular_passage_Kc.csv', dtype=float, 
-                             delimiter=',', comments='Kc') 
-        return x 
-    
-    def load_ke_values():  
-        """
-        Loads exit loss coefficient data from file.
-
-        Returns
-        -------
-        ndarray
-            Array of exit loss coefficients
-        """
-        ospath    = os.path.abspath(__file__)
-        separator = os.path.sep
-        rel_path  = os.path.dirname(ospath) + separator 
-        x         = np.loadtxt(rel_path +'rectangular_passage_Ke.csv', dtype=float, 
-                             delimiter=',', comments='Ke')
-        return x 

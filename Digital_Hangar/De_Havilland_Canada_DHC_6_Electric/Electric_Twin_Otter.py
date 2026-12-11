@@ -492,7 +492,6 @@ def vehicle_setup():
 
     battery_pack.assigned_distributors = [[bus.tag]]
     net.sources.append(battery_pack)
-    battery_pack.initialize(net)
 
 
     ##------------------------------------------------------------------------------------------------------------------------------------
@@ -510,9 +509,12 @@ def vehicle_setup():
     HAS.design_heat_removed                                = 50000 /len(battery_pack.modules)
     HAS                                                    = design_wavy_channel(HAS,bat_module)
 
+    # the modules take the cell spacing the wavy channel was designed with
     for battery_module in battery_pack.modules:
-        battery_module.heat_acquisition_system = HAS
-        battery_module.assigned_distributors   = [[coolant_line.tag]]
+        battery_module.heat_acquisition_system                  = HAS
+        battery_module.assigned_distributors                    = [[coolant_line.tag]]
+        battery_module.geometric_configuration.normal_spacing   = bat_module.geometric_configuration.normal_spacing
+        battery_module.geometric_configuration.parallel_spacing = bat_module.geometric_configuration.parallel_spacing
 
     # Battery Heat Exchanger
     HEX                                                    = RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger()
@@ -524,6 +526,9 @@ def vehicle_setup():
     # Reservoir for Battery TMS
     RES                                                    = RCAIDE.Library.Components.Powertrain.Sources.Reservoirs.Reservoir()
     coolant_line.reservoirs.append(RES)
+
+    # the pack is sized after the thermal design, which sets the module cell spacing
+    battery_pack.initialize(net)
     
      
     #------------------------------------------------------------------------------------------------------------------------------------  

@@ -8,7 +8,7 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Performance.estimate_rate_of_climb import estimate_rate_of_climb
 
 # package imports
@@ -61,11 +61,11 @@ def main():
     print('Rate of Climb (ft/min): ', rate_of_climb / Units['ft/min'])
     print('Excess Power (kW): ', excess_power / 1000.)
 
-    truth_ROC = 662.362228254114
+    truth_ROC = 662.0961758084823
     ROC_error = np.max(np.abs(rate_of_climb / Units['ft/min'] - truth_ROC) / truth_ROC)
     assert (ROC_error < 1e-6)
 
-    truth_Pex = 1703556.3467786153
+    truth_Pex = 1702872.075675889
     Pex_error = np.max(np.abs(excess_power - truth_Pex) / truth_Pex)
     assert (Pex_error < 1e-6)
 

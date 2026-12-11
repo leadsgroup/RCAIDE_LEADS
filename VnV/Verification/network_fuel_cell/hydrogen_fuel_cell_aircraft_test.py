@@ -8,14 +8,13 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports 
 import RCAIDE  
-from RCAIDE.Framework.Core   import Units, Data   
+from RCAIDE.Framework.Core   import Units   
 from RCAIDE.Library.Plots    import *   
 from RCAIDE.Library.Methods.Performance.estimate_stall_speed  import estimate_stall_speed 
  
 # package imports  
 import numpy as np
 import matplotlib.pyplot as plt 
-import matplotlib.cm as cm
 
 # local imports 
 import sys 
@@ -40,7 +39,7 @@ import time
 def main():  
     ti = time.time()
  
-    mdot_H2_true         = [0.01565700099669071, 0.014881411517934286]
+    mdot_H2_true         = [0.01565908902564153, 0.014883423439899283]
     fuel_cell_models     = ['PEM', 'Larminie']
     
     for i in range(2): 

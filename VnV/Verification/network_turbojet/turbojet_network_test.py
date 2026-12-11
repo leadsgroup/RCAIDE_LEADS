@@ -57,7 +57,7 @@ def main():
     plot_mission(results)
 
     # Truth values
-    L_D_truth = 7.974746754719108
+    L_D_truth = 7.972733638062082
 
     CL  = results.segments.level_cruise.conditions.aerodynamics.coefficients.lift.total
     CD  = results.segments.level_cruise.conditions.aerodynamics.coefficients.drag.total
@@ -156,7 +156,6 @@ def base_analysis(vehicle):
 
     #  Geometry
     geometry = RCAIDE.Framework.Analyses.Geometry.Geometry()
-    geometry.settings.unique_geometry               = True # just for regression purposes
     geometry.settings.overwrite_reference           = False
     analyses.append(geometry)
     

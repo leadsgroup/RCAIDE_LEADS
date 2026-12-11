@@ -5,6 +5,14 @@
 # ----------------------------------------------------------------------
 import numpy as np
 
+def array_namespace(*arrays):
+    """NumPy, or jax.numpy when any argument is a JAX array, including a traced value inside jax.jit."""
+    for A in arrays:
+        if type(A).__module__.startswith(('jax', 'jaxlib')):
+            import jax.numpy as jnp
+            return jnp
+    return np
+
 # ----------------------------------------------------------------------
 #   Array
 # ----------------------------------------------------------------------       

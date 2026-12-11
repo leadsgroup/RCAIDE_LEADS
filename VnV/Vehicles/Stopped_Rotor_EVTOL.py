@@ -609,8 +609,10 @@ def vehicle_setup(new_regression=False) :
         design_electric_rotor(regression_prop_rotor_propulsor, iterations=2)
         loaded_propulsor = load_propulsor(os.path.join(local_path, 'stoppedrotor_propulsor.res'))
 
-        for key,item in loaded_propulsor.rotor.items():
-            cruise_propulsor_1.rotor[key] = item
+        for key,item in cruise_propulsor_1.rotor.items():
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_propulsor.rotor.keys():
+                cruise_propulsor_1.rotor[key] = loaded_propulsor.rotor[key]
             
     
                
@@ -744,10 +746,12 @@ def vehicle_setup(new_regression=False) :
         regression_lift_propulsor = deepcopy(lift_propulsor_1)        
         design_electric_rotor(regression_lift_propulsor, iterations=2)
         loaded_lift_propulsor = load_propulsor(os.path.join(local_path, 'stopped_rotor_lift_rotor.res'))
-        for key,item in loaded_lift_propulsor.rotor.items():
-            lift_propulsor_1.rotor[key] = item
-        for key,item in loaded_lift_propulsor.motor.items():
-            lift_propulsor_1.motor[key] = item
+        for key,item in lift_propulsor_1.rotor.items():
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_lift_propulsor.rotor.keys():
+                lift_propulsor_1.rotor[key] = loaded_lift_propulsor.rotor[key]
+        for key,item in lift_propulsor_1.motor.items():
+            lift_propulsor_1.motor[key] = loaded_lift_propulsor.motor[key]
 
     # Front Rotors Locations
     origins = [[  -0.073,  1.950, 1.2], [-0.073  , -1.950  , 1.2],[ 4.440 ,  1.950 , 1.2], [ 4.440  , -1.950  , 1.2],

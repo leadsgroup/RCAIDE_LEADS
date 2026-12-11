@@ -11,7 +11,6 @@
 import RCAIDE
 from RCAIDE.Framework.Core                          import Units , Data 
 from RCAIDE.Library.Mission.Common.Pre_Process import geometry
-from RCAIDE.Library.Mission.Common.Pre_Process import mass_properties
 from RCAIDE.Library.Plots                           import *        
 
 
@@ -19,7 +18,6 @@ from RCAIDE.Library.Plots                           import *
 import numpy as np  
 import sys
 import os
-import matplotlib.pyplot as plt  
 
 
 base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -32,7 +30,6 @@ if vehicles_path not in sys.path:
     sys.path.insert(0, vehicles_path)
 from BWB         import vehicle_setup as BWB_vehicle_setup
 from Boeing_737  import vehicle_setup as B737_vehicle_setup
-from Navion      import vehicle_setup as Nav_vehicle_setup
 import time
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -66,8 +63,8 @@ def integral_fuel_tank_volume_test():
 
     print('\n----- Integral Fuel Tank Volume Test -----')
 
-    wing_volume_true  = 31.020330704132945
-    total_volume_true = 89.36725414008149
+    wing_volume_true  = 30.922043023280025
+    total_volume_true = 89.26896645922857
 
     vehicle   = B737_vehicle_setup()
     fuel_line = vehicle.networks.fuel.distributors.fuel_line

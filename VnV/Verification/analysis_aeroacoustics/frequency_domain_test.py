@@ -6,7 +6,6 @@ from RCAIDE.Framework.Core import Units, Data
 from RCAIDE.Library.Methods.Aeroacoustics.Physics_Based_Frequency_Domain.Rotor                     import compute_rotor_noise
 from RCAIDE.Framework.Mission.Common                                              import Results  
 from RCAIDE.Framework.Mission.Segments.Segment                                    import Segment 
-from RCAIDE.Framework.Mission.Common                                              import Conditions
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_performance import compute_rotor_performance 
 from RCAIDE.Library.Plots import * 
 
@@ -560,7 +559,6 @@ def setup_noise_settings(sts):
 
 
     sts.broadband_spectrum_resolution        = 301
-    sts.floating_point_precision             = np.float32
     sts.urban_canyon_microphone_z_resolution = 16 
     sts.sideline_x_position                  = 0     
     sts.number_of_multiprocessing_workers    = 8
