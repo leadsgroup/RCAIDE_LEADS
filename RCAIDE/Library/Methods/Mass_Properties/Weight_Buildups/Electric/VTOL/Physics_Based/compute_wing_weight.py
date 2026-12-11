@@ -8,7 +8,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE 
-from RCAIDE.Library.Attributes.Materials import Bidirectional_Carbon_Fiber, Carbon_Fiber_Honeycomb, Paint, Unidirectional_Carbon_Fiber, Aluminum_Alloy, Epoxy 
 
 # package imports 
 import numpy as np
@@ -109,54 +108,42 @@ def compute_wing_weight(wing,
     # Unpack Material Properties
     #-------------------------------------------------------------------------------
 
-    try:
-        torsMat = wing.materials.skin_materials.torsion_carrier
-    except AttributeError:
-        torsMat = Bidirectional_Carbon_Fiber()
+    torsMat = wing.structural.construction.torsion_carrier
     torsUSS = torsMat.ultimate_shear_strength
     torsDen = torsMat.density
     torsMGT = torsMat.minimum_gage_thickness
 
-    try:
-        coreMat = wing.materials.skin_materials.core
-    except AttributeError:
-        coreMat = Carbon_Fiber_Honeycomb()
-    coreDen = coreMat.density
-    coreMGT = coreMat.minimum_gage_thickness
+    # a skin without a sandwich core or adhesive carries no core or adhesive mass
+    coreMat = wing.structural.construction.core
+    if coreMat is None:
+        coreDen = 0.0
+        coreMGT = 0.0
+    else:
+        coreDen = coreMat.density
+        coreMGT = coreMat.minimum_gage_thickness
 
-    try:
-        bendMat = wing.materials.flap_materials.bending_carrier
-    except AttributeError:
-        bendMat = Unidirectional_Carbon_Fiber()
+    bendMat = wing.structural.construction.bending_carrier
     bendUTS = bendMat.ultimate_tensile_strength
     bendDen = bendMat.density
 
-    try:
-        glueMat = wing.materials.skin_materials.adhesive
-    except AttributeError:
-        glueMat = Epoxy()
-    glueMGT = glueMat.minimum_gage_thickness
-    glueDen = glueMat.density
+    glueMat = wing.structural.construction.adhesive
+    if glueMat is None:
+        glueMGT = 0.0
+        glueDen = 0.0
+    else:
+        glueMGT = glueMat.minimum_gage_thickness
+        glueDen = glueMat.density
 
-    try:
-        coverMat = wing.materials.skin_materials.covering
-    except AttributeError:
-        coverMat = Paint()
+    coverMat = wing.structural.construction.covering
     coverMGT = coverMat.minimum_gage_thickness
     coverDen = coverMat.density
 
-    try:
-        ribMat = wing.rib_materials.structural
-    except AttributeError:
-        ribMat = Aluminum_Alloy()
+    ribMat = wing.structural.construction.rib
     ribWid = ribMat.minimum_width
     ribMGT = ribMat.minimum_gage_thickness
     ribDen = ribMat.density
 
-    try:
-        shearMat = wing.spar_materials.shear_carrier
-    except AttributeError:
-        shearMat = Bidirectional_Carbon_Fiber()
+    shearMat = wing.structural.construction.shear_carrier
     shearMGT = shearMat.minimum_gage_thickness
     shearDen = shearMat.density
     shearUSS = shearMat.ultimate_shear_strength

@@ -12,6 +12,8 @@ import RCAIDE
 from RCAIDE.Framework.Core                                               import Data, orientation_product 
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM       import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compute_zero_lift_moment import compute_zero_lift_moment
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import lookup as cs_lookup, CONTROL_SURFACE_TYPES, HIGH_LIFT_LETTERS, HIGH_LIFT_DRAG_TERMS
 from RCAIDE.Library.Methods.Utilities                                    import Cubic_Spline_Blender
 from RCAIDE.Library.Mission.Common.Update                                import orientations
@@ -204,17 +206,25 @@ def evaluate_no_surrogate(state,settings,vehicle):
         None  
     """          
 
-    # unpack 
-    conditions    = state.conditions 
-    aerodynamics  = state.analyses.aerodynamics 
+    # unpack
+    conditions    = state.conditions
+    aerodynamics  = state.analyses.aerodynamics
     n_cpts        = len(conditions.aerodynamics.angles.alpha)
     alt           =  conditions.freestream.altitude
     g             =  conditions.freestream.gravity
     V             =  conditions.freestream.velocity
     MAC           = vehicle.reference_chord
     b             =  vehicle.reference_span
-    
-    VLM_results = VLM(conditions,settings,vehicle)
+
+    # only the baseline solve is aeroelastically coupled; the stability-derivative perturbations below stay rigid
+    aerostructural_analyses = getattr(state.analyses, 'aerostructures', None)
+    coupled = (aerostructural_analyses is not None
+               and aerostructural_analyses.settings.aeroelastic_coupling == 'coupled')
+    if coupled:
+        VLM_results, convergence = evaluate_coupled_baseline(conditions, settings, vehicle, aerostructural_analyses)
+        conditions.aerostructures.convergence = convergence
+    else:
+        VLM_results = VLM(conditions,settings,vehicle)
     Clift = VLM_results.CLift
     Cdrag = VLM_results.CDrag_induced
     CX    = VLM_results.CX
@@ -527,6 +537,74 @@ def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coeffici
     d['CL_' + suffix] = (VLM_results.CL - baseline_coefficients['CL']) / denom
     d['CM_' + suffix] = (VLM_results.CM - baseline_coefficients['CM']) / denom
     d['CN_' + suffix] = (VLM_results.CN - baseline_coefficients['CN']) / denom
+
+def evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
+    """Converges the VLM and FEA at each control point for the baseline evaluation without a surrogate.
+
+    Assumptions:
+    The stability-derivative perturbations are not coupled
+
+    Source:
+    N/A
+
+    Inputs:
+    full_conditions          mission conditions                            [-]
+    settings                 VLM settings                                  [-]
+    vehicle                  vehicle                                       [-]
+    aerostructural_analyses  aerostructures analysis                       [-]
+    tol, max_iter            convergence tolerance and iteration limit     [-]
+
+    Outputs:
+    VLM_results              baseline VLM results read by evaluate_no_surrogate
+    convergence.delta        relative deflection change per iteration, NaN-padded (n_cpts, max_iter)
+    """
+
+    num_cases  = len(full_conditions.aerodynamics.angles.alpha)
+    jig_vd     = None
+    conv_delta = np.full((num_cases, max_iter), np.nan)
+
+    result_fields = ('CLift','CDrag_induced','CX','CY','CZ','CL','CM','CN',
+                      'CLift_wings','sectional_CLift','CDrag_induced_wings',
+                      'sectional_CDrag_induced','CP','alpha_induced','spanwise_stations','gamma')
+    stacked_results = {f: [] for f in result_fields}
+
+    for i in range(num_cases):
+        conditions = RCAIDE.Framework.Mission.Common.Results()
+        conditions.freestream.mach_number                = np.atleast_2d(full_conditions.freestream.mach_number[i,:])
+        conditions.freestream.velocity                   = np.atleast_2d(full_conditions.freestream.velocity[i,:])
+        conditions.freestream.density                    = np.atleast_2d(full_conditions.freestream.density[i,:])
+        conditions.freestream.dynamic_pressure            = np.atleast_2d(full_conditions.freestream.dynamic_pressure[i,:])
+        conditions.freestream.gravity  = np.atleast_2d(full_conditions.freestream.gravity[i,:])
+        conditions.aerodynamics.angles.alpha              = np.atleast_2d(full_conditions.aerodynamics.angles.alpha[i,:])
+        conditions.aerodynamics.angles.beta               = np.atleast_2d(full_conditions.aerodynamics.angles.beta[i,:])
+        conditions.static_stability.pitch_rate            = np.atleast_2d(full_conditions.static_stability.pitch_rate[i,:])
+        conditions.static_stability.roll_rate             = np.atleast_2d(full_conditions.static_stability.roll_rate[i,:])
+        conditions.static_stability.yaw_rate              = np.atleast_2d(full_conditions.static_stability.yaw_rate[i,:])
+        conditions.aerostructures = Data()
+        if 'weights' in full_conditions:
+            conditions.weights = Data()
+            conditions.weights.components = Data()
+            conditions.weights.components.mass = Data()
+            for tag in full_conditions.weights.components.mass.keys():
+                conditions.weights.components.mass[tag] = np.atleast_2d(
+                    full_conditions.weights.components.mass[tag][i,:])
+
+        if jig_vd is None:
+            jig_vd = generate_vortex_distribution(conditions, settings, vehicle)
+
+        VLM_i, _, history_i = converge_aeroelastic(
+            conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter)
+
+        conv_delta[i, :len(history_i)] = history_i
+        for f in result_fields:
+            stacked_results[f].append(VLM_i[f])
+
+    VLM_results = Data()
+    for f in result_fields:
+        VLM_results[f] = np.vstack(stacked_results[f])
+
+    return VLM_results, Data(delta=conv_delta)
+
 
 def create_conditions(n_cpts,altitude,g,V,MAC,energy_conditions):
     

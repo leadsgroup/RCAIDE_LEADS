@@ -12,6 +12,7 @@ from .configurations                          import configurations, set_segment
 from .hp_decompose_mission                    import hp_decompose_mission
 from .merge_hp_decomposed_segments            import merge_hp_decomposed_segments
 from .aerodynamics                            import aerodynamics
+from .aerostructures                          import aerostructures
 from .geometry                                import geometry, geometry_preprocess_routine
 from .stability                               import stability
 from .energy                                  import energy

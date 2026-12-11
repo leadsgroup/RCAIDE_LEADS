@@ -1,0 +1,24 @@
+# RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/__init__.py
+#
+# Created:  Mar 2026, S. Sharma
+
+""" RCAIDE Package Setup
+"""
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ---------------------------------------------------------------------------------------------------------------------- 
+from .FEA                              import FEA
+from .evaluate_FEA                     import evaluate_surrogate, evaluate_no_surrogate, evaluate_reduced_order_model
+from .build_FEA_surrogate              import build_FEA_surrogates
+from .compute_element_stiffness_arrays import compute_element_stiffness_arrays
+from .compute_3d_transformation_matrix import compute_3d_transformation_matrix
+from .compute_force_vector             import compute_force_vector
+from .compute_wingbox_properties       import compute_wingbox_properties
+from .compute_buckling_margins         import compute_buckling_margins
+from .compute_rib_layout               import compute_rib_layout, compute_rib_masses
+from .compute_wingbox_mass             import compute_wingbox_mass
+from .discretize_wing                  import discretize_wing
+from .converge_aeroelastic             import converge_aeroelastic
+from .static_aeroelastic_model         import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, divergence_dynamic_pressure, update_static_aeroelastic_model_structure
+from .size_wingbox_to_limit_loads      import size_wingbox_to_limit_loads

@@ -82,11 +82,15 @@ def aerodynamics(mission):
                     segment.analyses.aerodynamics.flap_flag                           = mission.segments[last_tag].analyses.aerodynamics.flap_flag    
                     segment.analyses.aerodynamics.rudder_flag                         = mission.segments[last_tag].analyses.aerodynamics.rudder_flag  
                     segment.analyses.aerodynamics.elevator_flag                       = mission.segments[last_tag].analyses.aerodynamics.elevator_flag
-                    segment.analyses.aerodynamics.slat_flag                           = mission.segments[last_tag].analyses.aerodynamics.slat_flag    
-                    
+                    segment.analyses.aerodynamics.slat_flag                           = mission.segments[last_tag].analyses.aerodynamics.slat_flag  
                 else:  
                     segment.analyses.aerodynamics.filename =  os.path.join(os.path.dirname(os.path.abspath(sys.argv[0])), segment.analyses.vehicle.tag +"_" + segment.analyses.aerodynamics.tag +"_aero_training_data.pkl")
-                    segment.analyses.aerodynamics.initialize(segment.analyses.vehicle)   
+                    # the vortex lattice trains the structural surrogate along with its own; the other methods do not need it
+                    aerostructures = segment.analyses.aerostructures
+                    if aerostructures != None and aerostructures.settings.use_surrogate and not aerostructures.settings.use_reduced_order_model:
+                        segment.analyses.aerodynamics.initialize(segment.analyses.vehicle, aerostructural_analyses = aerostructures)
+                    else:
+                        segment.analyses.aerodynamics.initialize(segment.analyses.vehicle)
                     last_tag = tag 
                 segment.analyses.aerodynamics.append_operating_conditions(segment)
     return 
