@@ -62,6 +62,7 @@ def main():
     check_response_grows_toward_divergence(straight, straight_flight, q_D)
     check_model_matches_the_coupled_iteration_near_divergence(straight, analyses, straight_flight, q_D)
     check_solve_flags_dynamic_pressures_above_divergence(straight, straight_flight, q_D)
+    check_induced_drag_of_the_deformed_wing(straight, analyses, straight_flight, q_D)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -410,6 +411,49 @@ def check_solve_flags_dynamic_pressures_above_divergence(model, straight_flight,
     assert large.divergence_determinant > 0.0
     assert large.main_wing.tip_deflection_ratio > 0.15 and not large.within_validated_range
     assert np.all(np.isfinite(large.main_wing.deflection))
+    return
+
+
+def check_induced_drag_of_the_deformed_wing(model, analyses, straight_flight, q_D):
+    # the induced drag of the model is the Trefftz plane of the vortex lattice method with the model's strip loads on
+    # the wake trace of the deformed lattice. At 4 degrees, a point of the model's angle of attack table:
+    alpha  = 4.0 * Units.degrees
+    mach   = straight_flight.mach
+    def coupled_iteration(q):
+        conditions                                       = aerodynamic_conditions(mach, alpha)
+        conditions.freestream.dynamic_pressure           = np.array([[q]])
+        conditions.freestream.density                    = np.array([[1.225]])
+        conditions.freestream.gravitational_acceleration = np.array([[9.81]])
+        conditions.aerostructures                        = Data()
+        conditions.control_surfaces                      = Data()
+        conditions.weights                               = Data(components=Data(mass=Data()))
+        jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        rigid  = VLM(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        deformed, _, _ = converge_aeroelastic(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-9, 60)
+        return rigid.CDrag_induced[0, 0], deformed.CDrag_induced[0, 0]
+
+    # without dynamic pressure the wing is rigid, and the drag is that of the vortex lattice method itself
+    q          = 0.1 * q_D
+    rigid_drag, deformed_drag = coupled_iteration(q)
+    at_rest    = solve_static_aeroelastic_model(model, mach, 0.0, alpha, load_factor=0.0, compute_induced_drag=True)
+    assert abs(at_rest.CDrag_induced - rigid_drag) < 1e-10 * rigid_drag and at_rest.CDrag_induced == at_rest.CDrag_induced_rigid
+
+    # at a tenth of the divergence pressure the tip deflects by 8% of the semispan and the lift grows by 9%; the
+    # drag is within 1% of the vortex lattice on the rebuilt mesh, and its change from the rigid wing within 3%
+    solution   = solve_static_aeroelastic_model(model, mach, q, alpha, load_factor=0.0, compute_induced_drag=True)
+    assert 0.07 < solution.main_wing.tip_deflection_ratio < 0.09
+    assert abs(solution.CDrag_induced_rigid - rigid_drag) < 1e-10 * rigid_drag
+    assert abs(solution.CDrag_induced - deformed_drag) < 0.01 * deformed_drag, (solution.CDrag_induced, deformed_drag)
+    increment  = solution.CDrag_induced - solution.CDrag_induced_rigid
+    assert abs(increment - (deformed_drag - rigid_drag)) < 0.03 * (deformed_drag - rigid_drag), (increment, deformed_drag - rigid_drag)
+
+    # without the aerodynamic feedback the loads are those of the rigid wing, and so is the drag
+    one_way    = solve_static_aeroelastic_model(model, mach, q, alpha, load_factor=0.0, coupled=False, compute_induced_drag=True)
+    assert one_way.CDrag_induced == one_way.CDrag_induced_rigid
+
+    # stored values
+    assert np.isclose(solution.CDrag_induced_rigid, 0.0040354511230448475, rtol=1e-6), solution.CDrag_induced_rigid
+    assert np.isclose(solution.CDrag_induced,       0.004927917765238937,  rtol=1e-6), solution.CDrag_induced
     return
 
 

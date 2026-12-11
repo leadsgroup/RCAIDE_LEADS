@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core                                                                      import Data
-from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                              import VLM
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                              import VLM, compute_trefftz_plane_induced_drag
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution     import generate_vortex_distribution
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import assemble_beam, panel_forces, point_loads_to_element_loads, self_weight_load, nodal_force_vector, solve_beam, recover_stresses, compute_margins_of_safety
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing              import discretize_wing, deform_vortex_distribution
@@ -112,6 +112,7 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
     dCM_deta    = np.zeros((n_mach, 2, n_stations))
     CLift_rigid = np.zeros((n_mach, n_alpha))
     CM_rigid    = np.zeros((n_mach, n_alpha))
+    strips      = Data()                    # lift and side force coefficient of each lattice strip, for the induced drag
 
     for m, mach in enumerate(mach_numbers):
         # rigid wing at each angle of attack
@@ -124,6 +125,16 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
                 w.CLift_rigid[m, a] = wing_lift_coefficient(results, vehicle, tag)
             CLift_rigid[m, a] = results.CLift[0, 0]
             CM_rigid[m, a]    = results.CM[0, 0]
+            if m == 0 and a == 0:
+                n_strips          = results.sectional_CLift.shape[1]
+                strips.cl_rigid   = np.zeros((n_mach, n_alpha, n_strips))
+                strips.cy_rigid   = np.zeros((n_mach, n_alpha, n_strips))
+                strips.dcl_deta   = np.zeros((n_mach, 2, n_strips, n_stations))
+                strips.dcy_deta   = np.zeros((n_mach, 2, n_strips, n_stations))
+                strips.chord      = results.strip_chord[0]
+                strips.jig_VD     = jig_VD
+            strips.cl_rigid[m, a] = results.sectional_CLift[0]
+            strips.cy_rigid[m, a] = results.sectional_CY[0]
 
         # unit displacement of each station, by central difference about the jig shape, at the two feedback angles of attack
         for r, alpha in enumerate(feedback_angles_of_attack):
@@ -137,6 +148,8 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
                     w.dCLift_deta[m, r, k]  = (wing_lift_coefficient(results_plus, vehicle, tag) - wing_lift_coefficient(results_minus, vehicle, tag)) / (2 * step)
                 dCLift_deta[m, r, k] = (results_plus.CLift[0, 0] - results_minus.CLift[0, 0]) / (2 * step)
                 dCM_deta[m, r, k]    = (results_plus.CM[0, 0]    - results_minus.CM[0, 0])    / (2 * step)
+                strips.dcl_deta[m, r, :, k] = (results_plus.sectional_CLift[0] - results_minus.sectional_CLift[0]) / (2 * step)
+                strips.dcy_deta[m, r, :, k] = (results_plus.sectional_CY[0]    - results_minus.sectional_CY[0])    / (2 * step)
 
     model             = Data()
     model.mach        = mach_numbers
@@ -149,6 +162,8 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
     model.CM_rigid    = CM_rigid
     model.dCLift_deta = dCLift_deta
     model.dCM_deta    = dCM_deta
+    model.strips      = strips
+    model.vehicle     = vehicle
     return model
 
 
@@ -199,7 +214,7 @@ def update_static_aeroelastic_model_structure(model, vehicle, structural_setting
 # ----------------------------------------------------------------------
 def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_factor=1.0, gravity=9.81, fuel_masses=None, coupled=True,
                                    validated_tip_deflection_ratio=0.15, factor_of_safety=1.5, panel_efficiency=0.8,
-                                   shear_buckling_coefficient=5.35):
+                                   shear_buckling_coefficient=5.35, compute_induced_drag=False):
     """
     Deformation of the wings at one flight condition.
 
@@ -229,12 +244,15 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         factor_of_safety : ultimate load over the load of this condition, for the margins of safety
         panel_efficiency : efficiency of the stiffened skin panels in compression (see compute_buckling_margins)
         shear_buckling_coefficient : shear buckling coefficient of the spar webs (see compute_buckling_margins)
+        compute_induced_drag : True adds the induced drag of the deformed and of the rigid wings (see
+                               flexible_wing_induced_drag)
 
     Returns:
         results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3), elastic_twist (nodes,),
                   normal_stress, shear_stress, margin_of_safety, strength_margin, buckling_margin (elements,),
                   stresses (see recover_stresses), margins (see compute_margins_of_safety) and
-                  tip_deflection_ratio, plus eta, CLift, CM, divergence_determinant and within_validated_range
+                  tip_deflection_ratio, plus eta, CLift, CM, divergence_determinant and within_validated_range,
+                  and with compute_induced_drag, CDrag_induced and CDrag_induced_rigid
     """
     q           = dynamic_pressure
     fuel_masses = fuel_masses or {}
@@ -310,7 +328,58 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
     results.within_validated_range = bool((results.divergence_determinant > 0) & (largest_ratio <= validated_tip_deflection_ratio))
     results.CLift = at_mach_and_alpha(model.CLift_rigid) + feedback_at_mach_and_alpha(model.dCLift_deta) @ eta
     results.CM    = at_mach_and_alpha(model.CM_rigid)    + feedback_at_mach_and_alpha(model.dCM_deta)    @ eta
+
+    if compute_induced_drag:
+        # lift and side force coefficient of each lattice strip: rigid, and with the change due to the deformation
+        cl_rigid = at_mach_and_alpha(model.strips.cl_rigid)
+        cy_rigid = at_mach_and_alpha(model.strips.cy_rigid)
+        results.CDrag_induced_rigid = flexible_wing_induced_drag(model, None, cl_rigid, cy_rigid)
+        if coupled:
+            cl = cl_rigid + feedback_at_mach_and_alpha(model.strips.dcl_deta) @ eta
+            cy = cy_rigid + feedback_at_mach_and_alpha(model.strips.dcy_deta) @ eta
+            results.CDrag_induced = flexible_wing_induced_drag(model, results, cl, cy)
+        else:
+            results.CDrag_induced = results.CDrag_induced_rigid
     return results
+
+
+def flexible_wing_induced_drag(model, results, strip_cl, strip_cy):
+    """
+    Induced drag coefficient of the vehicle from the Trefftz plane, with the strip loads of the model and the wake
+    trace of the deformed lattice.
+
+    Induced drag is quadratic in the circulation, so it is not a linear term in the station displacements as the
+    lift is. The Trefftz-plane routine of the vortex lattice method is evaluated instead: its strip loads are those
+    of the model, linear in the displacements, and its wake leaves from the stations of the lattice moved with the
+    beams. With results None the lattice is the undeformed one, which with the rigid strip loads is the induced
+    drag of the vortex lattice method itself.
+
+    Assumptions:
+    Those of compute_trefftz_plane_induced_drag. The strip loads are linear in the deformation.
+
+    Source:
+    Drela, M. and Youngren, H., "AVL 3.36 User Primer," MIT, 2017 (Trefftz plane)
+
+    Inputs:
+    model       static aeroelastic model of build_static_aeroelastic_model
+    results     solution of solve_static_aeroelastic_model, with the deflection and rotation of each wing, or None
+    strip_cl    lift coefficient of each lattice strip, on its chord times its width          [-]
+    strip_cy    side force coefficient of each lattice strip                                  [-]
+
+    Outputs:
+    CDrag_induced   induced drag coefficient on the vehicle reference area                   [-]
+    """
+    VD = model.strips.jig_VD
+    if results is not None:
+        deformation = Data()
+        for tag, w in model.wings.items():
+            deformation[tag]                      = Data()
+            deformation[tag].structural_node_data = w.node_data
+            deformation[tag].deflection           = results[tag].deflection[None, :, :]
+            deformation[tag].rotation             = results[tag].rotation[None, :, :]
+        VD = deform_vortex_distribution(VD, model.vehicle, deformation, ti=0)
+    trefftz = compute_trefftz_plane_induced_drag(VD, strip_cl[None, :], strip_cy[None, :], model.strips.chord[None, :], model.vehicle.reference_area)
+    return trefftz.CDrag_induced[0, 0]
 
 
 # ----------------------------------------------------------------------
