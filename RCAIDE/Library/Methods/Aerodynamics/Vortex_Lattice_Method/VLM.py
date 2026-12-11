@@ -13,6 +13,7 @@ from RCAIDE.Framework.Core import Data
 from .compute_wing_induced_velocity      import compute_wing_induced_velocity
 from .generate_vortex_distribution       import generate_vortex_distribution
 from .compute_RHS_matrix                 import compute_RHS_matrix, rotation_in_VORLAX_axes
+from .postprocess_vortex_distribution     import arctangent_of_ratio, panels_of_reversed_strips
 
 from scipy.integrate import trapezoid
 import scipy.linalg
@@ -173,7 +174,7 @@ def VLM(conditions,settings,geometry,induced_velocity_cache=None):
     # STEP 10: Generate A and RHS matrices from VD and geometry
     # ------------------ --------------------------------------------------------------------
     # Compute flow tangency conditions
-    phi   = np.arctan((VD.ZBC - VD.ZAC)/(VD.YBC - VD.YAC)) # dihedral angle
+    phi   = arctangent_of_ratio(VD.ZBC - VD.ZAC, VD.YBC - VD.YAC, panels_of_reversed_strips(VD)) # dihedral angle
     delta = np.arctan((VD.ZC - VD.ZCH)/((VD.XC - VD.XCH))) # mean camber surface angle
 
     # Build the RHS vector

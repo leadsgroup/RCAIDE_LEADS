@@ -166,8 +166,26 @@ def compute_unit_normal(VD):
     # same normal as the influence matrix and forces in VLM: (0, -sin(phi), cos(phi)), phi = arctan(dz/dy)
     dy   = VD.YBC - VD.YAC
     dz   = VD.ZBC - VD.ZAC
-    side = np.where(dy < 0, -1.0, 1.0)
+    side = np.where(panels_of_reversed_strips(VD), -1.0, 1.0)
     flip = unit_normal[:,2]*side*dy - unit_normal[:,1]*side*dz < 0
     unit_normal[flip,:] = -unit_normal[flip,:]
 
     return unit_normal
+
+
+def panels_of_reversed_strips(VD):
+    """ True for every panel of a chordwise strip whose leading-edge bound vortex runs from B to A along y (the
+    mirrored side of a surface). The orientation of a panel is that of its strip: a rudder panel deflected past the
+    vertical keeps the orientation of the fin it is on."""
+    leading_edge   = np.atleast_2d(VD.leading_edge_indices)[0]
+    strip_of_panel = np.cumsum(leading_edge) - 1
+    first_panel    = np.flatnonzero(leading_edge)[strip_of_panel]
+    return (VD.YAH > VD.YBH)[..., first_panel]
+
+
+def arctangent_of_ratio(numerator, denominator, reversed_strip):
+    """ The angle of the vector (denominator, numerator), turned half a turn on a reversed strip
+    (panels_of_reversed_strips), so it is continuous through a vertical panel."""
+    angle      = np.arctan(numerator/denominator)
+    other_side = (denominator < 0) != reversed_strip
+    return np.where(other_side, np.where(angle > 0, angle - np.pi, angle + np.pi), angle)

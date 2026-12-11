@@ -10,6 +10,7 @@
 
 # package imports
 from RCAIDE.Framework.Core import Data
+from .postprocess_vortex_distribution import panels_of_reversed_strips
 import numpy as np
 
 # Fields consumed by compute_wing_induced_velocity_chunk(), indexed by
@@ -131,13 +132,15 @@ def compute_wing_induced_velocity_chunk(VD,mach,compute_EW=False,delta=None,phi=
     D      = np.sqrt((YAH-YBH)**2+(ZAH-ZBH)**2)
     COS_DL = (YBH-YAH)/D
     DL     = np.arccos(COS_DL)
-    DL[DL>np.pi/2] = DL[DL>np.pi/2] - np.pi # This flips the dihedral angle for the other side of the wing
+
+    # The orientation of a panel is that of its chordwise strip. On a reversed strip (the mirrored side of a surface)
+    # the dihedral angle is turned half a turn, and the ends A and B of the vortex change places.
+    boolean     = np.broadcast_to(panels_of_reversed_strips(VD), np.shape(YAH))
+    DL[boolean] = DL[boolean] - np.pi
 
     # -------------------------------------------------------------------------------------------
     # Compute velocity induced by horseshoe vortex segments on every control point by every panel
     # -------------------------------------------------------------------------------------------
-    # If YBH is negative, flip A and B, ie negative side of the airplane. Vortex order flips
-    boolean = YAH>YBH
     XA1[boolean], XB1[boolean] = XB1[boolean], XA1[boolean]
     YA1[boolean], YB1[boolean] = YB1[boolean], YA1[boolean]
     ZA1[boolean], ZB1[boolean] = ZB1[boolean], ZA1[boolean]
