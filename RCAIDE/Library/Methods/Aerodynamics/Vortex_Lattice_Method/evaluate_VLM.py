@@ -574,7 +574,7 @@ def evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructural
         conditions.freestream.velocity                   = np.atleast_2d(full_conditions.freestream.velocity[i,:])
         conditions.freestream.density                    = np.atleast_2d(full_conditions.freestream.density[i,:])
         conditions.freestream.dynamic_pressure            = np.atleast_2d(full_conditions.freestream.dynamic_pressure[i,:])
-        conditions.freestream.gravitational_acceleration  = np.atleast_2d(full_conditions.freestream.gravity[i,:])
+        conditions.freestream.gravity  = np.atleast_2d(full_conditions.freestream.gravity[i,:])
         conditions.aerodynamics.angles.alpha              = np.atleast_2d(full_conditions.aerodynamics.angles.alpha[i,:])
         conditions.aerodynamics.angles.beta               = np.atleast_2d(full_conditions.aerodynamics.angles.beta[i,:])
         conditions.static_stability.pitch_rate            = np.atleast_2d(full_conditions.static_stability.pitch_rate[i,:])

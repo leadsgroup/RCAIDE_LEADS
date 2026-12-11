@@ -379,7 +379,7 @@ def check_model_matches_the_coupled_iteration_near_divergence(model, analyses, s
     conditions                                       = aerodynamic_conditions(straight_flight.mach, straight_flight.alpha)
     conditions.freestream.dynamic_pressure           = np.array([[q]])
     conditions.freestream.density                    = np.array([[1.225]])
-    conditions.freestream.gravitational_acceleration = np.array([[9.81]])
+    conditions.freestream.gravity = np.array([[9.81]])
     conditions.aerostructures                        = Data()
     conditions.control_surfaces                      = Data()
     conditions.weights                               = Data(components=Data(mass=Data()))

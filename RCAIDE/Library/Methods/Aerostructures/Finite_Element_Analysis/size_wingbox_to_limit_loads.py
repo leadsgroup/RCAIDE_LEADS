@@ -374,7 +374,7 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
         conditions                                       = aerodynamic_conditions(case.mach_number, alpha)
         conditions.freestream.dynamic_pressure           = np.array([[case.dynamic_pressure]])
         conditions.freestream.density                    = np.array([[case.density]])
-        conditions.freestream.gravitational_acceleration = np.array([[case.gravity]])
+        conditions.freestream.gravity = np.array([[case.gravity]])
         conditions.aerostructures                        = Data()
         conditions.control_surfaces                      = Data()
         conditions.weights                               = Data(components=Data(mass=Data()))
