@@ -42,17 +42,26 @@ def aerostructures(segment):
 # ----------------------------------------------------------------------------------------------------------------------
 #  exact_flexible_wing_is_flown
 # ----------------------------------------------------------------------------------------------------------------------
-def exact_flexible_wing_is_flown(analyses):
-    """True when a mission flies the aerodynamics of the deformed wing from the coupled iteration at each control
-    point: the aerostructures analysis is coupled, feeds the flexible wing to the mission and does not use its
-    reduced-order model, and the aerodynamics are evaluated directly, without a surrogate."""
+def exact_flexible_wing_is_selected(analyses):
+    """True when the settings select the aerodynamics of the deformed wing from the coupled iteration at each
+    control point: the aerostructures analysis is coupled, feeds the flexible wing to the mission and does not use
+    its reduced-order model. The mission then evaluates the aerodynamics and the structure directly, without their
+    surrogates (see the aerodynamics pre-process)."""
     aerostructures = analyses.aerostructures if 'aerostructures' in analyses else None
-    if aerostructures is None:
+    if aerostructures is None or analyses.aerodynamics is None:
         return False
     settings = aerostructures.settings
     return bool(settings.aeroelastic_coupling == 'coupled' and settings.use_flexible_wing_aerodynamics
-                and not settings.get('use_reduced_order_model', False)
-                and not analyses.aerodynamics.settings.get('use_surrogate', True))
+                and not settings.get('use_reduced_order_model', False))
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  exact_flexible_wing_is_flown
+# ----------------------------------------------------------------------------------------------------------------------
+def exact_flexible_wing_is_flown(analyses):
+    """True when the exact flexible wing is selected and the aerodynamics are evaluated directly, as the mission
+    pre-process sets them."""
+    return bool(exact_flexible_wing_is_selected(analyses) and not analyses.aerodynamics.settings.get('use_surrogate', True))
 
 
 

@@ -53,6 +53,9 @@ def fly_cruise(aeroelastic_coupling, use_reduced_order_model=False):
     at the cruise Mach number."""
     vehicle = vehicle_setup()
 
+    # the exact flexible wing keeps the default surrogates switched on here: the mission switches them off itself
+    exact   = aeroelastic_coupling == 'coupled' and not use_reduced_order_model
+
     # a wing box of 0.5 mm skins and webs without stringers, so the wing is flexible enough to show the coupling
     structure                                        = vehicle.wings.main_wing.structural
     structure.top_skin.thickness                     = 0.0005
@@ -74,11 +77,11 @@ def fly_cruise(aeroelastic_coupling, use_reduced_order_model=False):
     aerodynamics     = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
     aerodynamics.settings.number_of_spanwise_vortices  = 6
     aerodynamics.settings.number_of_chordwise_vortices = 2
-    aerodynamics.settings.use_surrogate                = False
+    aerodynamics.settings.use_surrogate                = exact
     analyses.append(aerodynamics)
     aerostructures   = RCAIDE.Framework.Analyses.Aerostructures.Finite_Element_Analysis()
     aerostructures.settings.discretization       = 20
-    aerostructures.settings.use_surrogate        = False
+    aerostructures.settings.use_surrogate        = exact
     aerostructures.settings.aeroelastic_coupling = aeroelastic_coupling
     aerostructures.settings.use_reduced_order_model                = use_reduced_order_model
     aerostructures.settings.reduced_order_model.mach_numbers       = np.array([0.185])
@@ -139,6 +142,7 @@ def check_flexible_segment_is_the_coupled_solution(flexible, analyses):
     # at the angle of attack the segment converged to, the lift, induced drag and structure it holds are those of
     # the coupled iteration at each control point, and every point is flagged as converged
     flight = flexible.conditions
+    assert not analyses.aerodynamics.settings.use_surrogate and not analyses.aerostructures.settings.use_surrogate
     assert np.all(flight.aerostructures.convergence.converged)
     for i in range(2):
         lattice, structure = coupled_solve(flexible, analyses, i, flight.aerodynamics.angles.alpha[i, 0])

@@ -8,6 +8,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 import  RCAIDE  
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
+from RCAIDE.Library.Mission.Common.Update.aerostructures      import exact_flexible_wing_is_selected
 import os, sys
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -66,6 +67,13 @@ def aerodynamics(mission):
     last_tag = None
     for tag,segment in mission.segments.items(): 
         apply_configuration(segment.analyses.vehicle, segment.configuration)
+
+        # the exact flexible wing re-solves the vortex lattice and the beams at every control point, so neither
+        # analysis uses its surrogate
+        if exact_flexible_wing_is_selected(segment.analyses):
+            segment.analyses.aerodynamics.settings.use_surrogate   = False
+            segment.analyses.aerostructures.settings.use_surrogate = False
+
         if type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Climb or  \
            type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Hover or \
            type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Descent:

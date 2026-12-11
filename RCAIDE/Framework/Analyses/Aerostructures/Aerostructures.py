@@ -25,7 +25,9 @@ class Aerostructures(Analysis):
     verification_pressure           uniform pressure [Pa] replacing the aerodynamic loads, for verifying the beam; None in use
     aeroelastic_coupling            'decoupled': rigid-wing loads; 'coupled': VLM and FEA iterated to convergence
     use_flexible_wing_aerodynamics  with 'coupled', True: the mission flies the lift, drag and moments of the deformed
-                                    wing; False: the mission flies the rigid wing and only the structure is coupled
+                                    wing; False: the mission flies the rigid wing and only the structure is coupled.
+                                    Without the reduced-order model the mission then evaluates the vortex lattice
+                                    and the beams directly: use_surrogate of both analyses is set to False
     spar_cutouts                    True applies each wing's structural.spar_cutouts to its section properties
     factor_of_safety                ultimate over limit load, 14 CFR 25.303; margins of safety are taken at ultimate load
     stiffened_panel_efficiency      efficiency of the stiffened compression skin, Torenbeek, TU Delft LR-693
