@@ -9,6 +9,8 @@ import RCAIDE
 from RCAIDE.Framework.Core                                                                   import Units, Data
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import aerodynamic_conditions, solve_static_aeroelastic_model
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                           import VLM
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.evaluate_VLM                  import evaluate_no_surrogate
+from RCAIDE.Library.Mission.Common.Pre_Process                                               import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 
@@ -42,15 +44,15 @@ def main():
     check_reduced_order_segment_is_the_model_solution(reduced, reduced_analyses)
     check_reduced_order_model_against_exact_path(rigid, flexible, reduced)
     check_stored_values(rigid, flexible, reduced)
+    check_exact_path_switches_the_surrogates_off_outside_a_mission()
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
-def fly_cruise(aeroelastic_coupling, use_reduced_order_model=False):
-    """Cessna 172 over a 10 nmi cruise at 8,000 ft and 119 kt, two control points, with a coarse lattice and the
-    vortex lattice evaluated directly. The structure is the beam solved directly, or the reduced-order model built
-    at the cruise Mach number."""
+def build_analyses(aeroelastic_coupling, use_reduced_order_model=False):
+    """Analyses of the Cessna 172 with a coarse lattice and the vortex lattice evaluated directly. The structure is
+    the beam solved directly, or the reduced-order model built at the cruise Mach number."""
     vehicle = vehicle_setup()
 
     # the exact flexible wing keeps the default surrogates switched on here: the mission switches them off itself
@@ -91,6 +93,13 @@ def fly_cruise(aeroelastic_coupling, use_reduced_order_model=False):
     analyses.append(RCAIDE.Framework.Analyses.Energy.Energy())
     analyses.append(RCAIDE.Framework.Analyses.Planets.Earth())
     analyses.append(RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976())
+    return analyses
+
+
+def fly_cruise(aeroelastic_coupling, use_reduced_order_model=False):
+    """The analyses of build_analyses over a 10 nmi cruise at 8,000 ft and 119 kt, with two control points."""
+    analyses = build_analyses(aeroelastic_coupling, use_reduced_order_model)
+    vehicle  = analyses.vehicle
 
     mission      = RCAIDE.Framework.Mission.Sequential_Segments()
     mission.tag  = 'mission'
@@ -230,6 +239,25 @@ def check_reduced_order_model_against_exact_path(rigid, flexible, reduced):
     assert np.allclose(m.static_stability.derivatives.Clift_alpha, f.static_stability.derivatives.Clift_alpha, rtol=1e-3)
     assert np.allclose(m.aerodynamics.coefficients.drag.induced.inviscid, f.aerodynamics.coefficients.drag.induced.inviscid, rtol=1e-3)
     assert np.allclose(m.aerostructures.main_wing.deflection[:, -1, 2], f.aerostructures.main_wing.deflection[:, -1, 2], rtol=1e-3)
+    return
+
+
+def check_exact_path_switches_the_surrogates_off_outside_a_mission():
+    # the flexible segment above flew with the default surrogate settings and the mission switched them off (see
+    # check_flexible_segment_is_the_coupled_solution). Initialized by hand, the aerostructures analysis does the
+    # same to itself and to the vortex lattice; with the reduced-order model it leaves the vortex lattice as set
+    analyses = build_analyses('coupled')
+    assert analyses.aerodynamics.settings.use_surrogate and analyses.aerostructures.settings.use_surrogate
+    geometry_preprocess_routine(analyses)
+    analyses.aerostructures.initialize(analyses.vehicle, analyses.aerodynamics)
+    assert not analyses.aerodynamics.settings.use_surrogate and not analyses.aerostructures.settings.use_surrogate
+    assert analyses.aerodynamics.process.compute.lift.inviscid_wings is evaluate_no_surrogate
+
+    analyses = build_analyses('coupled', use_reduced_order_model=True)
+    analyses.aerodynamics.settings.use_surrogate = True
+    geometry_preprocess_routine(analyses)
+    analyses.aerostructures.initialize(analyses.vehicle, analyses.aerodynamics)
+    assert analyses.aerodynamics.settings.use_surrogate
     return
 
 
