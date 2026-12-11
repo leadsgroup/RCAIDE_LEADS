@@ -143,7 +143,7 @@ def train_model(aerodynamics,Mach, vehicle,aerostructural_analyses=None):
     conditions.freestream.temperature               = T0   * np.ones_like(Machs)
     conditions.freestream.pressure                  = P0   * np.ones_like(Machs)
     conditions.freestream.dynamic_pressure          = 0.5 * rho0 * V**2
-    conditions.freestream.gravitational_acceleration = 9.81 * np.ones_like(Machs)
+    conditions.freestream.gravity = 9.81 * np.ones_like(Machs)
     conditions.aerodynamics.angles.alpha            = np.ones_like(Machs)*AoAs
     conditions.aerodynamics.angles.beta             = np.zeros_like(Machs)*AoAs
     conditions.static_stability.pitch_rate          = np.zeros_like(Machs)*AoAs
@@ -526,7 +526,7 @@ def control_surface_structural_conditions(Mach, a0, rho0, vehicle):
     conditions.freestream.velocity                   = Machs * a0
     conditions.freestream.density                    = rho0 * np.ones_like(Machs)
     conditions.freestream.dynamic_pressure           = 0.5 * rho0 * (Machs * a0)**2
-    conditions.freestream.gravitational_acceleration = 9.81 * np.ones_like(Machs)
+    conditions.freestream.gravity = 9.81 * np.ones_like(Machs)
     conditions.aerostructures                        = Data()
     conditions.weights                               = Data()
     conditions.weights.components                    = Data()
@@ -587,7 +587,7 @@ def call_VLM(full_conditions,settings,vehicle,aerostructural_analyses=None,coupl
             # other (rigid-loads-only) callers of call_VLM never populate
             conditions.freestream.density                    = np.atleast_2d(full_conditions.freestream.density[i,:])
             conditions.freestream.dynamic_pressure           = np.atleast_2d(full_conditions.freestream.dynamic_pressure[i,:])
-            conditions.freestream.gravitational_acceleration = np.atleast_2d(full_conditions.freestream.gravitational_acceleration[i,:])
+            conditions.freestream.gravity = np.atleast_2d(full_conditions.freestream.gravity[i,:])
             conditions.aerostructures = Data()
             if 'weights' in full_conditions:
                 conditions.weights = Data()

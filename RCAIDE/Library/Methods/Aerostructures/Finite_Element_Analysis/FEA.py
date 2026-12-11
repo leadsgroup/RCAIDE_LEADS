@@ -42,7 +42,7 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
     Przemieniecki, J. S., Theory of Matrix Structural Analysis, McGraw-Hill, 1968
 
     Inputs:
-    conditions     flight conditions: freestream.dynamic_pressure and gravitational_acceleration, weights.components.mass
+    conditions     flight conditions: freestream.dynamic_pressure and gravity, weights.components.mass
     VLM_results    vortex lattice results at each control point
     VD             vortex distribution the results were computed on
     settings       aerostructures settings (discretization, load_factor, factor_of_safety, ...)
@@ -97,7 +97,7 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
 
     # Loop over control points
     for ti in range(n_cpts):
-        g_n = float(conditions.freestream.gravitational_acceleration[ti, 0]) * n
+        g_n = float(conditions.freestream.gravity[ti, 0]) * n
 
         vd_ti           = min(ti, len(VD.n_sw) - 1)   # n_sw/n_cw stored once when mesh is fixed
         panels_per_wing = VD.n_sw[vd_ti] * VD.n_cw[vd_ti]

@@ -121,10 +121,9 @@ def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, veh
     for i in range(number_of_control_points):
         conditions = control_point_conditions(aerodynamic_conditions, i, number_of_control_points)
 
-        # the beam's inputs: gravity under the name the beam reads, and the masses on board
-        conditions.freestream.gravitational_acceleration = conditions.freestream.gravity
-        conditions.weights                               = control_point_conditions(mass_conditions.weights, i, number_of_control_points)
-        conditions.aerostructures                        = Data()
+        # the beams carry the masses on board
+        conditions.weights        = control_point_conditions(mass_conditions.weights, i, number_of_control_points)
+        conditions.aerostructures = Data()
 
         # the undeformed mesh does not depend on the control point
         if jig_VD is None:
@@ -172,3 +171,4 @@ def stack_control_points(rows):
         else:
             stacked[key] = value
     return stacked
+

@@ -154,7 +154,7 @@ def check_direct_evaluation_in_a_segment(analyses, direct, mach, alpha):
     conditions.freestream.velocity                   = np.array([[velocity]])
     conditions.freestream.density                    = np.array([[atmosphere.density[0, 0]]])
     conditions.freestream.dynamic_pressure           = np.array([[0.5 * atmosphere.density[0, 0] * velocity**2]])
-    conditions.freestream.gravitational_acceleration = np.array([[9.81]])       # that of the direct solve
+    conditions.freestream.gravity = np.array([[9.81]])       # that of the direct solve
     for tag, mass in full_fuel_masses(analyses.vehicle, 1).items():
         conditions.weights.components.mass[tag] = mass
     conditions.aerostructures = Data()

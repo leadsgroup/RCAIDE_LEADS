@@ -143,7 +143,7 @@ def aircraft_aerostructural_analysis(analyses                         = None,
     conditions.freestream.pressure                    = P   * np.ones_like(angle_of_attacks)
     conditions.freestream.dynamic_pressure            = 0.5 * rho * V**2  
     conditions.freestream.velocity                    = V
-    conditions.freestream.gravitational_acceleration  = 9.81 * np.ones_like(angle_of_attacks)
+    conditions.freestream.gravity  = 9.81 * np.ones_like(angle_of_attacks)
     conditions.freestream.mach_number                 = mach_numbers
     conditions.aerodynamics.angles.alpha              = angle_of_attacks
     conditions.aerodynamics.angles.beta               = angle_of_attacks *0  
@@ -246,7 +246,7 @@ def run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyses
         conditions.freestream.pressure                     = np.atleast_2d(full_conditions.freestream.pressure[i,:])
         conditions.freestream.dynamic_pressure             = np.atleast_2d(full_conditions.freestream.dynamic_pressure[i,:])
         conditions.freestream.velocity                     = np.atleast_2d(full_conditions.freestream.velocity[i,:])
-        conditions.freestream.gravitational_acceleration   = np.atleast_2d(full_conditions.freestream.gravitational_acceleration[i,:])
+        conditions.freestream.gravity   = np.atleast_2d(full_conditions.freestream.gravity[i,:])
         conditions.freestream.mach_number                  = np.atleast_2d(full_conditions.freestream.mach_number[i,:])
         conditions.aerodynamics.angles.alpha                = np.atleast_2d(full_conditions.aerodynamics.angles.alpha[i,:])
         conditions.aerodynamics.angles.beta                 = np.atleast_2d(full_conditions.aerodynamics.angles.beta[i,:])
