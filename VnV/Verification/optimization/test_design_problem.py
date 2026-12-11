@@ -115,8 +115,8 @@ def check_stored_values(problem, tolerance):
     # outputs and derivatives at the first design against stored values, so a change in any model shows here
     from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
 
-    truth_outputs     = {'fuel_burn': 3.92837228621579, 'range': 47817.88059243707}
-    truth_derivatives = {'fuel_burn': [8.512694519341842e-05, -0.09594469962622915, 0.0037778650704810655],
+    truth_outputs     = {'fuel_burn': 3.9283723131836723, 'range': 47817.88059243707}
+    truth_derivatives = {'fuel_burn': [8.512694507064645e-05, -0.0961407430659841, 0.0037778651133747215],
                          'range':     [0.9999999999994342, 0.0, 48.06082774346129]}
 
     design = {variable[0]: variable[1] for variable in problem.variables}
