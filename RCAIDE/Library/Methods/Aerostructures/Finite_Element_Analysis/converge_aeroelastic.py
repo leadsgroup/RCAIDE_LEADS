@@ -9,6 +9,7 @@ from RCAIDE.Framework.Core                                                    im
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM            import VLM
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA        import FEA
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import deform_vortex_distribution
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution
 
 import numpy as np
 
@@ -72,3 +73,102 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
             break
 
     return VLM_results, structural_results, np.array(history)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  converge_aeroelastic_at_control_points
+# ----------------------------------------------------------------------------------------------------------------------
+def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, aerostructural_analyses, mass_conditions,
+                                           tolerance=1e-8, maximum_iterations=100):
+    """Vortex lattice and beam results on the converged deformed wings at each control point.
+
+    Each control point is converged on its own with converge_aeroelastic, since each has its own deformed mesh.
+    The beams carry the masses of mass_conditions, which may differ from aerodynamic_conditions when those are a
+    perturbation of the flight condition (a stability derivative) that holds no masses.
+
+    Assumptions:
+    A control point that does not converge within maximum_iterations returns its last iterate and is flagged in
+    convergence.converged; nothing is raised
+
+    Source:
+    N/A
+
+    Inputs:
+    aerodynamic_conditions   conditions of the lattice at n control points: freestream, angles, rates, energy    [-]
+    settings                 vortex lattice settings                                                             [-]
+    vehicle                  vehicle, with the control surface deflections to solve at                           [-]
+    aerostructural_analyses  aerostructures analysis                                                             [-]
+    mass_conditions          conditions holding weights.components.mass at the same n control points             [-]
+    tolerance                largest change of deflection over span between iterations                           [-]
+    maximum_iterations       iteration limit                                                                     [-]
+
+    Outputs:
+    VLM_results              vortex lattice results on the deformed wings, stacked over the control points
+    structural_results       beam results by wing tag, stacked over the control points
+    convergence.converged    True where the iteration converged                                 (n_cpts, 1)
+    convergence.iterations   iterations taken                                                    (n_cpts, 1)
+    convergence.delta        change of deflection over span at each iteration, NaN-padded        (n_cpts, maximum_iterations)
+    """
+    number_of_control_points = len(aerodynamic_conditions.aerodynamics.angles.alpha)
+    convergence              = Data()
+    convergence.converged    = np.zeros((number_of_control_points, 1), dtype=bool)
+    convergence.iterations   = np.zeros((number_of_control_points, 1), dtype=int)
+    convergence.delta        = np.full((number_of_control_points, maximum_iterations), np.nan)
+
+    lattice_rows   = []
+    structure_rows = []
+    jig_VD         = None
+    for i in range(number_of_control_points):
+        conditions = control_point_conditions(aerodynamic_conditions, i, number_of_control_points)
+
+        # the beam's inputs: gravity under the name the beam reads, and the masses on board
+        conditions.freestream.gravitational_acceleration = conditions.freestream.gravity
+        conditions.weights                               = control_point_conditions(mass_conditions.weights, i, number_of_control_points)
+        conditions.aerostructures                        = Data()
+
+        # the undeformed mesh does not depend on the control point
+        if jig_VD is None:
+            jig_VD = generate_vortex_distribution(conditions, settings, vehicle)
+
+        lattice, structure, history = converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_VD, tolerance, maximum_iterations)
+        convergence.converged[i, 0]         = history[-1] < tolerance
+        convergence.iterations[i, 0]        = len(history)
+        convergence.delta[i, :len(history)] = history
+        lattice_rows.append(lattice)
+        structure_rows.append(structure)
+
+    return stack_control_points(lattice_rows), stack_control_points(structure_rows), convergence
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  control_point_conditions
+# ----------------------------------------------------------------------------------------------------------------------
+def control_point_conditions(conditions, i, number_of_control_points):
+    """The conditions of control point i alone: every array with one row for each control point keeps row i, and
+    everything else is kept as it is."""
+    single = Data()
+    for key, value in conditions.items():
+        if isinstance(value, dict):
+            single[key] = control_point_conditions(value, i, number_of_control_points)
+        elif isinstance(value, np.ndarray) and value.ndim > 0 and value.shape[0] == number_of_control_points:
+            single[key] = value[i:i + 1]
+        else:
+            single[key] = value
+    return single
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  stack_control_points
+# ----------------------------------------------------------------------------------------------------------------------
+def stack_control_points(rows):
+    """Results of single control points joined into one set with a row for each: arrays with one row are stacked,
+    and everything else (the mesh, the beam nodes) is that of the first control point."""
+    stacked = Data()
+    for key, value in rows[0].items():
+        if isinstance(value, dict):
+            stacked[key] = stack_control_points([row[key] for row in rows])
+        elif isinstance(value, np.ndarray) and value.ndim > 0 and value.shape[0] == 1:
+            stacked[key] = np.concatenate([row[key] for row in rows], axis=0)
+        else:
+            stacked[key] = value
+    return stacked

@@ -10,7 +10,7 @@ from RCAIDE.Framework.Core                                                      
 from RCAIDE.Library.Methods.Performance                                                      import aircraft_aerostructural_analysis
 from RCAIDE.Library.Mission.Common.Pre_Process                                               import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, aerodynamic_conditions, divergence_dynamic_pressure
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic, converge_aeroelastic_at_control_points
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 from RCAIDE.Library.Methods.Geometry.Planform                                                import wing_planform
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                           import VLM
@@ -64,6 +64,7 @@ def main():
     check_solve_flags_dynamic_pressures_above_divergence(straight, straight_flight, q_D)
     check_induced_drag_of_the_deformed_wing(straight, analyses, straight_flight, q_D)
     check_coupled_iteration_does_not_depend_on_its_start(analyses, straight_flight, q_D)
+    check_control_points_are_converged_one_by_one(analyses, straight_flight, q_D)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -484,6 +485,45 @@ def check_coupled_iteration_does_not_depend_on_its_start(analyses, straight_flig
 
     _, _, restart = iterate(4.5 * Units.degrees, start=cold_structure)
     assert len(restart) == 1 and len(history) > 5, (len(restart), len(history))
+    return
+
+
+def check_control_points_are_converged_one_by_one(analyses, straight_flight, q_D):
+    # two control points of a segment, at 2 and 4 degrees and at different dynamic pressures, converged together,
+    # against each converged alone
+    alphas    = np.array([[2.0], [4.0]]) * Units.degrees
+    pressures = np.array([[0.05], [0.1]]) * q_D
+    density   = 1.225
+    segment   = RCAIDE.Framework.Mission.Common.Results()
+    segment.expand_rows(2, override=False)
+    segment.aerodynamics.angles.alpha     = alphas
+    segment.freestream.mach_number        = np.ones((2, 1)) * straight_flight.mach
+    segment.freestream.density            = np.ones((2, 1)) * density
+    segment.freestream.velocity           = np.sqrt(2 * pressures / density)
+    segment.freestream.dynamic_pressure   = pressures
+    segment.freestream.gravity            = np.ones((2, 1)) * 9.81
+    lattice, structure, convergence = converge_aeroelastic_at_control_points(segment, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, segment)
+    assert np.all(convergence.converged) and lattice.CLift.shape == (2, 1) and structure.main_wing.deflection.shape[0] == 2
+
+    for i in range(2):
+        conditions                                       = aerodynamic_conditions(straight_flight.mach, alphas[i, 0])
+        conditions.freestream.velocity                   = segment.freestream.velocity[i:i + 1]
+        conditions.freestream.dynamic_pressure           = pressures[i:i + 1]
+        conditions.freestream.density                    = np.array([[density]])
+        conditions.freestream.gravitational_acceleration = np.array([[9.81]])
+        conditions.aerostructures                        = Data()
+        conditions.control_surfaces                      = Data()
+        conditions.weights                               = Data(components=Data(mass=Data()))
+        jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        alone, alone_structure, history = converge_aeroelastic(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-8, 100)
+        for field in ('CLift', 'CDrag_induced', 'CM'):
+            assert abs(lattice[field][i, 0] - alone[field][0, 0]) < 1e-12 * abs(alone[field][0, 0]), (field, i)
+        assert np.allclose(structure.main_wing.deflection[i], alone_structure.main_wing.deflection[0], rtol=1e-12, atol=1e-15)
+        assert convergence.iterations[i, 0] == len(history)
+
+    # a control point that is not given enough iterations is returned as it stands and flagged, not raised
+    _, _, starved = converge_aeroelastic_at_control_points(segment, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, segment, maximum_iterations=2)
+    assert not np.any(starved.converged) and np.all(starved.iterations == 2)
     return
 
 
