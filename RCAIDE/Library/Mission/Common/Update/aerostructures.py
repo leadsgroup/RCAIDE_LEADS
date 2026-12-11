@@ -29,9 +29,9 @@ def aerostructures(segment):
     if aerostructures_model.process.compute.structural is None:
         return
 
-    # with the exact flexible wing the aerodynamics already converged the lattice and the beams at these control
-    # points, and conditions.aerostructures holds that structure
-    if exact_flexible_wing_is_flown(segment.analyses):
+    # with the flexible wing the aerodynamics already solved the structure at these control points (the coupled
+    # iteration or the reduced-order model), and conditions.aerostructures holds it
+    if exact_flexible_wing_is_flown(segment.analyses) or reduced_order_flexible_wing_is_flown(segment.analyses):
         return
 
     _ = aerostructures_model(segment, segment.analyses.vehicle)
@@ -53,3 +53,19 @@ def exact_flexible_wing_is_flown(analyses):
     return bool(settings.aeroelastic_coupling == 'coupled' and settings.use_flexible_wing_aerodynamics
                 and not settings.get('use_reduced_order_model', False)
                 and not analyses.aerodynamics.settings.get('use_surrogate', True))
+
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  reduced_order_flexible_wing_is_flown
+# ----------------------------------------------------------------------------------------------------------------------
+def reduced_order_flexible_wing_is_flown(analyses):
+    """True when a mission flies the aerodynamics of the deformed wing from the static aeroelastic reduced-order
+    model: the aerostructures analysis is coupled, feeds the flexible wing to the mission and uses its
+    reduced-order model. The rigid aerodynamics may come from the surrogate or from the direct evaluation."""
+    aerostructures = analyses.aerostructures if 'aerostructures' in analyses else None
+    if aerostructures is None:
+        return False
+    settings = aerostructures.settings
+    return bool(settings.aeroelastic_coupling == 'coupled' and settings.use_flexible_wing_aerodynamics
+                and settings.get('use_reduced_order_model', False))

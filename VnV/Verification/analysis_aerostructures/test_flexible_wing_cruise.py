@@ -7,7 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core                                                                   import Units, Data
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import aerodynamic_conditions
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import aerodynamic_conditions, solve_static_aeroelastic_model
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                           import VLM
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 
@@ -23,8 +24,10 @@ if vehicles_path not in sys.path:
 from Cessna_172 import vehicle_setup
 
 # One cruise segment of the Cessna 172, with its wing box thinned so that the tip deflects by 2.6% of the semispan,
-# flown on the rigid wing and on the flexible wing with the coupled iteration at every control point (the exact
-# path). The flexible segment is checked against coupled solves built by hand from its final state.
+# flown on the rigid wing, on the flexible wing with the coupled iteration at every control point (the exact path)
+# and on the flexible wing of the reduced-order model. The exact segment is checked against coupled solves built by
+# hand from its final state, and the reduced-order segment against direct solves of its model and against the
+# exact segment.
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Main
@@ -35,15 +38,19 @@ def main():
     check_flexible_segment_is_the_coupled_solution(flexible, flexible_analyses)
     check_lift_curve_slope_is_that_of_the_flexible_wing(flexible, flexible_analyses)
     check_flexible_wing_against_rigid_wing(rigid, flexible)
-    check_stored_values(rigid, flexible)
+    reduced, reduced_analyses   = fly_cruise('coupled', use_reduced_order_model=True)
+    check_reduced_order_segment_is_the_model_solution(reduced, reduced_analyses)
+    check_reduced_order_model_against_exact_path(rigid, flexible, reduced)
+    check_stored_values(rigid, flexible, reduced)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
-def fly_cruise(aeroelastic_coupling):
+def fly_cruise(aeroelastic_coupling, use_reduced_order_model=False):
     """Cessna 172 over a 10 nmi cruise at 8,000 ft and 119 kt, two control points, with a coarse lattice and the
-    vortex lattice and beam evaluated directly."""
+    vortex lattice evaluated directly. The structure is the beam solved directly, or the reduced-order model built
+    at the cruise Mach number."""
     vehicle = vehicle_setup()
 
     # a wing box of 0.5 mm skins and webs without stringers, so the wing is flexible enough to show the coupling
@@ -73,6 +80,10 @@ def fly_cruise(aeroelastic_coupling):
     aerostructures.settings.discretization       = 20
     aerostructures.settings.use_surrogate        = False
     aerostructures.settings.aeroelastic_coupling = aeroelastic_coupling
+    aerostructures.settings.use_reduced_order_model                = use_reduced_order_model
+    aerostructures.settings.reduced_order_model.mach_numbers       = np.array([0.185])
+    aerostructures.settings.reduced_order_model.angles_of_attack   = np.array([0.0, 2.0, 4.0]) * Units.degrees
+    aerostructures.settings.reduced_order_model.number_of_stations = 6
     analyses.append(aerostructures)
     analyses.append(RCAIDE.Framework.Analyses.Energy.Energy())
     analyses.append(RCAIDE.Framework.Analyses.Planets.Earth())
@@ -167,8 +178,55 @@ def check_flexible_wing_against_rigid_wing(rigid, flexible):
     return
 
 
-def check_stored_values(rigid, flexible):
-    r, f = rigid.conditions, flexible.conditions
+def check_reduced_order_segment_is_the_model_solution(reduced, analyses):
+    # at the angle of attack the segment converged to, the inviscid lift, induced drag and pitching moment it holds
+    # are those of the rigid lattice plus the increments of a direct solve of the model, and the structure is that
+    # solve; the lift-curve slope is the rigid one plus the central difference of the lift increment
+    flight = reduced.conditions
+    model  = analyses.aerostructures.static_aeroelastic_model
+    step   = analyses.aerodynamics.training.reference_angle_perturbation
+    tanks  = [tag for tag in flight.energy.sources.keys() if 'fuel_mass' in flight.energy.sources[tag]]
+    assert np.all(flight.aerostructures.within_validated_range)
+    for i in range(2):
+        alpha, mach = flight.aerodynamics.angles.alpha[i, 0], flight.freestream.mach_number[i, 0]
+        fuel        = {tank: flight.energy.sources[tank].fuel_mass[i, 0] for tank in tanks}
+        solutions   = []
+        lattices    = []
+        for angle in (alpha, alpha + step, alpha - step):
+            solutions.append(solve_static_aeroelastic_model(model, mach, flight.freestream.dynamic_pressure[i, 0], angle, load_factor=flight.aerostructures.load_factor[i, 0],
+                                                            gravity=flight.freestream.gravity[i, 0], fuel_masses=fuel, coupled=True, compute_induced_drag=True))
+            lattices.append(VLM(aerodynamic_conditions(mach, angle), analyses.aerodynamics.settings, analyses.vehicle))
+        solution, rigid = solutions[0], lattices[0]
+        lift   = rigid.CLift[0, 0] + solution.CLift - solution.CLift_rigid
+        drag   = rigid.CDrag_induced[0, 0] + solution.CDrag_induced - solution.CDrag_induced_rigid
+        moment = rigid.CM[0, 0] + solution.CM - solution.CM_rigid
+        slope  = (lattices[1].CLift[0, 0] - lattices[2].CLift[0, 0] + (solutions[1].CLift - solutions[1].CLift_rigid) - (solutions[2].CLift - solutions[2].CLift_rigid)) / (2 * step)
+        assert abs(flight.aerodynamics.coefficients.lift.inviscid.total[i, 0] - lift) < 1e-7 * lift
+        assert abs(flight.aerodynamics.coefficients.drag.induced.inviscid[i, 0] - drag) < 1e-7 * drag
+        assert abs(flight.static_stability.coefficients.M[i, 0] - moment) < 1e-7 * abs(moment)
+        assert abs(flight.static_stability.derivatives.Clift_alpha[i, 0] - slope) < 1e-6 * slope, (flight.static_stability.derivatives.Clift_alpha[i, 0], slope)
+        for tag in ('main_wing', 'horizontal_stabilizer'):
+            assert np.allclose(flight.aerostructures[tag].deflection[i], solution[tag].deflection, rtol=1e-10, atol=1e-14), tag
+            assert np.allclose(flight.aerostructures[tag].margin_of_safety[i], solution[tag].margin_of_safety, rtol=1e-10), tag
+    return
+
+
+def check_reduced_order_model_against_exact_path(rigid, flexible, reduced):
+    # the reduced-order model is the ballpark tool and the coupled iteration the reference: at this tip deflection of
+    # 2.6% of the semispan it recovers the change of the trim angle from the rigid wing within 1%, and the lift-curve
+    # slope, induced drag and tip deflection of the exact segment within 0.1%
+    r, f, m = rigid.conditions, flexible.conditions, reduced.conditions
+    change_exact   = f.aerodynamics.angles.alpha - r.aerodynamics.angles.alpha
+    change_reduced = m.aerodynamics.angles.alpha - r.aerodynamics.angles.alpha
+    assert np.allclose(change_reduced, change_exact, rtol=1e-2), (change_reduced, change_exact)
+    assert np.allclose(m.static_stability.derivatives.Clift_alpha, f.static_stability.derivatives.Clift_alpha, rtol=1e-3)
+    assert np.allclose(m.aerodynamics.coefficients.drag.induced.inviscid, f.aerodynamics.coefficients.drag.induced.inviscid, rtol=1e-3)
+    assert np.allclose(m.aerostructures.main_wing.deflection[:, -1, 2], f.aerostructures.main_wing.deflection[:, -1, 2], rtol=1e-3)
+    return
+
+
+def check_stored_values(rigid, flexible, reduced):
+    r, f, m = rigid.conditions, flexible.conditions, reduced.conditions
     values = {'rigid angle of attack [deg]':     np.degrees(r.aerodynamics.angles.alpha[0, 0]),
               'flexible angle of attack [deg]':  np.degrees(f.aerodynamics.angles.alpha[0, 0]),
               'rigid lift-curve slope':          r.static_stability.derivatives.Clift_alpha[0, 0],
@@ -176,7 +234,11 @@ def check_stored_values(rigid, flexible):
               'rigid induced drag':              r.aerodynamics.coefficients.drag.induced.inviscid[0, 0],
               'flexible induced drag':           f.aerodynamics.coefficients.drag.induced.inviscid[0, 0],
               'rigid tip deflection [m]':        r.aerostructures.main_wing.deflection[0, -1, 2],
-              'flexible tip deflection [m]':     f.aerostructures.main_wing.deflection[0, -1, 2]}
+              'flexible tip deflection [m]':     f.aerostructures.main_wing.deflection[0, -1, 2],
+              'reduced angle of attack [deg]':   np.degrees(m.aerodynamics.angles.alpha[0, 0]),
+              'reduced lift-curve slope':        m.static_stability.derivatives.Clift_alpha[0, 0],
+              'reduced induced drag':            m.aerodynamics.coefficients.drag.induced.inviscid[0, 0],
+              'reduced tip deflection [m]':      m.aerostructures.main_wing.deflection[0, -1, 2]}
     stored = {'rigid angle of attack [deg]':     1.3719985431777197,
               'flexible angle of attack [deg]':  1.2794040072691455,
               'rigid lift-curve slope':          5.385772026747049,
@@ -184,7 +246,11 @@ def check_stored_values(rigid, flexible):
               'rigid induced drag':              0.004058526830011396,
               'flexible induced drag':           0.00406383098740153,
               'rigid tip deflection [m]':        0.14397956659647626,
-              'flexible tip deflection [m]':     0.1462474088139857}
+              'flexible tip deflection [m]':     0.1462474088139857,
+              'reduced angle of attack [deg]':   1.2791572865631933,
+              'reduced lift-curve slope':        5.53551907733498,
+              'reduced induced drag':            0.004066052035038948,
+              'reduced tip deflection [m]':      0.14618297406229278}
     for name, value in values.items():
         assert np.isclose(value, stored[name], rtol=1e-5), (name, value, stored[name])
     return

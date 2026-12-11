@@ -181,6 +181,11 @@ def evaluate_reduced_order_model(state, settings, vehicle):
     the inertial load factor is the cosine of the pitch attitude, cos(gamma + alpha), with the flight path angle
     gamma of the inertial velocity and the mission's angle of attack; otherwise it is settings.load_factor.
 
+    When the mission flies the flexible wing ('coupled' with use_flexible_wing_aerodynamics), the model is solved at
+    the mission's angle of attack, since the mission then trims the flexible aircraft itself, and the increments of
+    the deformed wing over the rigid wing are stored for the aerodynamic evaluation: lift, pitching moment and
+    induced drag, and their slopes with the angle of attack from a central difference at fixed load factor.
+
     Assumptions:
     With trim_to_mission_lift the main wing carries the whole lift of the mission; the model is linear in the
     deformation (see solve_static_aeroelastic_model for the range in which it is validated)
@@ -198,11 +203,13 @@ def evaluate_reduced_order_model(state, settings, vehicle):
     (n_cpts, n_nodes, 3), elastic_twist (n_cpts, n_nodes, 1), normal_stress, shear_stress, margin_of_safety,
     strength_margin and buckling_margin (n_cpts, n_elements), tip_deflection_ratio (n_cpts, 1) and
     structural_node_data, and angle_of_attack, load_factor, divergence_determinant and within_validated_range
-    (n_cpts, 1) of the model
+    (n_cpts, 1) of the model, and when the mission flies the flexible wing, flexible_wing with lift, moment,
+    induced_drag, lift_alpha, moment_alpha and induced_drag_alpha (n_cpts, 1), deformed minus rigid
     """
     conditions = state.conditions
     model      = state.analyses.aerostructures.static_aeroelastic_model
     coupled    = settings.aeroelastic_coupling == 'coupled'
+    flexible   = coupled and settings.use_flexible_wing_aerodynamics
     n_cpts     = len(conditions.aerodynamics.angles.alpha)
 
     # the fuel in each tank at each control point
@@ -223,6 +230,11 @@ def evaluate_reduced_order_model(state, settings, vehicle):
     results.load_factor                        = np.zeros((n_cpts, 1))
     results.divergence_determinant             = np.zeros((n_cpts, 1))
     results.within_validated_range             = np.zeros((n_cpts, 1), dtype=bool)
+    if flexible:
+        step                                   = state.analyses.aerodynamics.training.reference_angle_perturbation
+        results.flexible_wing                  = Data()
+        for field in ('lift', 'moment', 'induced_drag', 'lift_alpha', 'moment_alpha', 'induced_drag_alpha'):
+            results.flexible_wing[field]       = np.zeros((n_cpts, 1))
 
     rom = settings.reduced_order_model
     for i in range(n_cpts):
@@ -233,14 +245,19 @@ def evaluate_reduced_order_model(state, settings, vehicle):
         if rom.attitude_load_factor:
             velocity    = conditions.frames.inertial.velocity_vector[i]                 # z is down
             load_factor = np.cos(np.arctan2(-velocity[2], velocity[0]) + alpha)
-        allowables  = dict(factor_of_safety=settings.factor_of_safety, panel_efficiency=settings.stiffened_panel_efficiency,
-                           shear_buckling_coefficient=settings.web_shear_buckling_coefficient)
-        if rom.trim_to_mission_lift:
-            alpha, solution = trim_static_aeroelastic_model(model, mach, q, conditions.aerodynamics.coefficients.lift.total[i, 0], load_factor=load_factor,
-                                                            gravity=g, fuel_masses=fuel_masses, coupled=coupled, **allowables)
+        condition   = dict(load_factor=load_factor, gravity=g, fuel_masses=fuel_masses, coupled=coupled, factor_of_safety=settings.factor_of_safety,
+                           panel_efficiency=settings.stiffened_panel_efficiency, shear_buckling_coefficient=settings.web_shear_buckling_coefficient)
+        if flexible:
+            solution = solve_static_aeroelastic_model(model, mach, q, alpha, compute_induced_drag=True, **condition)
+            above    = solve_static_aeroelastic_model(model, mach, q, alpha + step, compute_induced_drag=True, **condition)
+            below    = solve_static_aeroelastic_model(model, mach, q, alpha - step, compute_induced_drag=True, **condition)
+            for field, deformed, rigid in (('lift', 'CLift', 'CLift_rigid'), ('moment', 'CM', 'CM_rigid'), ('induced_drag', 'CDrag_induced', 'CDrag_induced_rigid')):
+                results.flexible_wing[field][i]            = solution[deformed] - solution[rigid]
+                results.flexible_wing[field + '_alpha'][i] = ((above[deformed] - above[rigid]) - (below[deformed] - below[rigid])) / (2 * step)
+        elif rom.trim_to_mission_lift:
+            alpha, solution = trim_static_aeroelastic_model(model, mach, q, conditions.aerodynamics.coefficients.lift.total[i, 0], **condition)
         else:
-            solution = solve_static_aeroelastic_model(model, mach, q, alpha, load_factor=load_factor, gravity=g, fuel_masses=fuel_masses,
-                                                      coupled=coupled, **allowables)
+            solution = solve_static_aeroelastic_model(model, mach, q, alpha, **condition)
         results.angle_of_attack[i] = alpha
         results.load_factor[i]     = load_factor
         for tag in model.wings.keys():

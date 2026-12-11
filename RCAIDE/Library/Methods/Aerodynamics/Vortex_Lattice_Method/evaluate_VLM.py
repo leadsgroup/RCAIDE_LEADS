@@ -13,7 +13,8 @@ from RCAIDE.Framework.Core                                               import 
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM       import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compute_zero_lift_moment import compute_zero_lift_moment
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic import converge_aeroelastic_at_control_points
-from RCAIDE.Library.Mission.Common.Update.aerostructures                  import exact_flexible_wing_is_flown
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_FEA         import evaluate_reduced_order_model
+from RCAIDE.Library.Mission.Common.Update.aerostructures                  import exact_flexible_wing_is_flown, reduced_order_flexible_wing_is_flown
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import lookup as cs_lookup, CONTROL_SURFACE_TYPES, HIGH_LIFT_LETTERS, HIGH_LIFT_DRAG_TERMS
 from RCAIDE.Library.Methods.Utilities                                    import Cubic_Spline_Blender
 from RCAIDE.Library.Mission.Common.Update                                import orientations
@@ -180,6 +181,14 @@ def evaluate_surrogate(state,settings,vehicle):
         cs_conditions.static_stability.coefficients.N += derivative['CN'] * deflection
         cs_conditions.static_stability.coefficients.M += derivative['CM'] * deflection
 
+    # the deformed wing of the reduced-order model, as increments over the rigid wing
+    if reduced_order_flexible_wing_is_flown(state.analyses):
+        flexible_wing = reduced_order_flexible_wing(state, vehicle)
+        conditions.aerodynamics.coefficients.lift.inviscid.total   += flexible_wing.lift
+        conditions.aerodynamics.coefficients.drag.induced.inviscid += flexible_wing.induced_drag
+        conditions.static_stability.coefficients.M                 += flexible_wing.moment
+        add_flexible_wing_slopes(derivatives, overrides, flexible_wing)
+
     # body-axis forces: the inviscid lift and induced drag, surfaces included, turned by the angle of attack, Etkin & Reid (5.1,1)
     lift = conditions.aerodynamics.coefficients.lift.inviscid.total
     drag = conditions.aerodynamics.coefficients.drag.induced.inviscid
@@ -230,7 +239,18 @@ def evaluate_no_surrogate(state,settings,vehicle):
     CL    = VLM_results.CL
     CM    = VLM_results.CM
     CN    = VLM_results.CN
- 
+
+    # the deformed wing of the reduced-order model, as increments over the rigid wing; the body-axis forces turn
+    # with the angle of attack, Etkin & Reid (5.1,1)
+    if reduced_order_flexible_wing_is_flown(state.analyses):
+        flexible_wing = reduced_order_flexible_wing(state, vehicle)
+        alpha         = conditions.aerodynamics.angles.alpha
+        Clift         = Clift + flexible_wing.lift
+        Cdrag         = Cdrag + flexible_wing.induced_drag
+        CM            = CM    + flexible_wing.moment
+        CX            = CX    + flexible_wing.lift * np.sin(alpha) - flexible_wing.induced_drag * np.cos(alpha)
+        CZ            = CZ    - flexible_wing.lift * np.cos(alpha) - flexible_wing.induced_drag * np.sin(alpha)
+
     conditions.aerodynamics.coefficients.lift.inviscid.wings          = VLM_results.CLift_wings 
     conditions.aerodynamics.coefficients.lift.inviscid.total          = Clift
     conditions.aerodynamics.coefficients.lift.spanwise                = VLM_results.sectional_CLift
@@ -364,6 +384,8 @@ def evaluate_no_surrogate(state,settings,vehicle):
     conditions.static_stability.derivatives.Cdrag_alpha = (results_alpha[0].CDrag_induced - results_alpha[1].CDrag_induced) / (2 * delta_reference)
     minus_alpha = {key: results_alpha[1][key] for key in ('CY', 'CZ', 'CL', 'CM', 'CN')}
     assign_moment_derivatives(conditions, 'alpha', results_alpha[0], minus_alpha, 2 * delta_reference)
+    if reduced_order_flexible_wing_is_flown(state.analyses):
+        add_flexible_wing_slopes(conditions.static_stability.derivatives, aerodynamics.stability_derivatives, flexible_wing)
 
     # --------------------------------------------------------------------------------------------      
     # Beta Purtubation  
@@ -534,6 +556,23 @@ def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coeffici
     d['CL_' + suffix] = (VLM_results.CL - baseline_coefficients['CL']) / denom
     d['CM_' + suffix] = (VLM_results.CM - baseline_coefficients['CM']) / denom
     d['CN_' + suffix] = (VLM_results.CN - baseline_coefficients['CN']) / denom
+
+def reduced_order_flexible_wing(state, vehicle):
+    """Solves the static aeroelastic reduced-order model at each control point, stores the structure in
+    conditions.aerostructures and returns the increments of the deformed wing over the rigid wing (see
+    evaluate_reduced_order_model). The lift by wing and by span station stay those of the rigid wing."""
+    evaluate_reduced_order_model(state, state.analyses.aerostructures.settings, vehicle)
+    return state.conditions.aerostructures.flexible_wing
+
+
+def add_flexible_wing_slopes(derivatives, overrides, flexible_wing):
+    """Adds the slopes of the flexible-wing increments with the angle of attack to the lift, induced drag and
+    pitching moment slopes that the user did not prescribe."""
+    for coefficient, increment in (('Clift_alpha', flexible_wing.lift_alpha), ('Cdrag_alpha', flexible_wing.induced_drag_alpha), ('CM_alpha', flexible_wing.moment_alpha)):
+        if getattr(overrides, coefficient, None) is None:
+            derivatives[coefficient] = derivatives[coefficient] + increment
+    return
+
 
 def lattice_solution(aerodynamic_conditions, settings, vehicle, analyses, mass_conditions):
     """Vortex lattice results at each control point: on the rigid wing, or, when the mission flies the exact

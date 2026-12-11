@@ -40,7 +40,10 @@ class Finite_Element_Analysis(Aerostructures):
                             with mach_numbers None, the subsonic Mach numbers of the aerodynamics training are used.
                             trim_to_mission_lift: solve at the angle of attack at which the deformed main wing
                             carries the mission lift; attitude_load_factor: inertial load factor cos(gamma + alpha)
-                            (see evaluate_reduced_order_model)
+                            (see evaluate_reduced_order_model). When the mission flies the flexible wing ('coupled'
+                            with use_flexible_wing_aerodynamics), the model is solved at the mission's angle of
+                            attack and its lift, induced drag and pitching moment increments enter the aerodynamics,
+                            so the mission trims the flexible aircraft and trim_to_mission_lift does not apply
     """
 
     def __defaults__(self):

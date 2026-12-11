@@ -299,6 +299,7 @@ def check_mission_segment_with_the_reduced_order_model(model, flight):
     geometry_preprocess_routine(analyses)
     aerostructures = analyses.aerostructures
     aerostructures.settings.use_reduced_order_model                = True
+    aerostructures.settings.use_flexible_wing_aerodynamics         = False
     aerostructures.settings.reduced_order_model.mach_numbers       = np.array([flight.mach])
     aerostructures.settings.reduced_order_model.angles_of_attack   = np.array([0.0, 3.0, 6.0]) * Units.degrees
     aerostructures.settings.reduced_order_model.number_of_stations = 4
