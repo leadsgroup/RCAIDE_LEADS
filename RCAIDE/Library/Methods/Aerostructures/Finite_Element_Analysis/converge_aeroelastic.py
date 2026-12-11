@@ -15,11 +15,16 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 #  converge_aeroelastic
 # ----------------------------------------------------------------------------------------------------------------------
-def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter):
+def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter, initial_structural_results=None):
     """Iterates the VLM and FEA at one angle of attack and Mach number until the deflection converges.
 
+    The iteration is a fixed point: the lattice is solved on the mesh moved with the beams, the beams under the
+    loads of that lattice, until the deflection stops changing. Its solution does not depend on where it starts, so
+    it may start from the deformed shape of a nearby condition (initial_structural_results), which takes fewer
+    iterations than starting from the rigid wing.
+
     Assumptions:
-    The rigid-wing solve is the starting point and is not part of the history
+    The starting solve is not part of the history
 
     Source:
     N/A
@@ -31,6 +36,7 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
     aerostructural_analyses  aerostructures analysis                       [-]
     jig_vd                   vortex distribution of the undeformed wing    [-]
     tol, max_iter            convergence tolerance and iteration limit     [-]
+    initial_structural_results  FEA results of a nearby condition to start from, or None to start from the rigid wing
 
     Outputs:
     VLM_results              converged VLM results
@@ -40,7 +46,10 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
     span = vehicle.reference_span
 
     # FEA returns conditions.aerostructures itself, so each result is copied to keep the previous iterate
-    VLM_results        = VLM(conditions, settings, vehicle, precomputed_VD=jig_vd)
+    if initial_structural_results is None:
+        VLM_results    = VLM(conditions, settings, vehicle, precomputed_VD=jig_vd)
+    else:
+        VLM_results    = VLM(conditions, settings, vehicle, precomputed_VD=deform_vortex_distribution(jig_vd, vehicle, initial_structural_results, ti=0))
     structural_results = Data(FEA(conditions, VLM_results, VLM_results.VD,
                                    aerostructural_analyses.settings, vehicle))
 

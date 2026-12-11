@@ -63,6 +63,7 @@ def main():
     check_model_matches_the_coupled_iteration_near_divergence(straight, analyses, straight_flight, q_D)
     check_solve_flags_dynamic_pressures_above_divergence(straight, straight_flight, q_D)
     check_induced_drag_of_the_deformed_wing(straight, analyses, straight_flight, q_D)
+    check_coupled_iteration_does_not_depend_on_its_start(analyses, straight_flight, q_D)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -454,6 +455,35 @@ def check_induced_drag_of_the_deformed_wing(model, analyses, straight_flight, q_
     # stored values
     assert np.isclose(solution.CDrag_induced_rigid, 0.0040354511230448475, rtol=1e-6), solution.CDrag_induced_rigid
     assert np.isclose(solution.CDrag_induced,       0.004927917765238937,  rtol=1e-6), solution.CDrag_induced
+    return
+
+
+def check_coupled_iteration_does_not_depend_on_its_start(analyses, straight_flight, q_D):
+    # the coupled iteration is a fixed point, so it reaches the same solution from the rigid wing and from the
+    # deformed shape of a nearby condition, and from its own solution it stops at once
+    def conditions_at(alpha):
+        conditions                                       = aerodynamic_conditions(straight_flight.mach, alpha)
+        conditions.freestream.dynamic_pressure           = np.array([[0.1 * q_D]])
+        conditions.freestream.density                    = np.array([[1.225]])
+        conditions.freestream.gravitational_acceleration = np.array([[9.81]])
+        conditions.aerostructures                        = Data()
+        conditions.control_surfaces                      = Data()
+        conditions.weights                               = Data(components=Data(mass=Data()))
+        return conditions
+    def iterate(alpha, start=None):
+        return converge_aeroelastic(conditions_at(alpha), analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-10, 100,
+                                    initial_structural_results=start)
+    jig_VD = generate_vortex_distribution(conditions_at(0.0), analyses.aerodynamics.settings, analyses.vehicle)
+
+    _, nearby, _                  = iterate(4.0 * Units.degrees)
+    cold, cold_structure, history = iterate(4.5 * Units.degrees)
+    warm, warm_structure, _       = iterate(4.5 * Units.degrees, start=nearby)
+    for field in ('CLift', 'CDrag_induced', 'CM'):
+        assert abs(warm[field][0, 0] - cold[field][0, 0]) < 1e-9 * abs(cold[field][0, 0]), field
+    assert np.allclose(warm_structure.main_wing.deflection, cold_structure.main_wing.deflection, rtol=1e-9, atol=1e-12)
+
+    _, _, restart = iterate(4.5 * Units.degrees, start=cold_structure)
+    assert len(restart) == 1 and len(history) > 5, (len(restart), len(history))
     return
 
 
