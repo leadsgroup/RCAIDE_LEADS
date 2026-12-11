@@ -262,14 +262,16 @@ def nested_parts(jaxpr, constants, functions):
 def same_value(a, b, depth=0):
     """
     True when a and b behave alike as captured by a traced program: numbers, strings and arrays equal in value,
-    sequences and plain dicts item by item, functions with the same code and the same captured values, and any other
-    object only when it is the same object (a component, a segment, a Data).
+    sequences and plain dicts item by item, functions with the same code and the same captured values, the operations
+    and programs of JAX itself by their contents, and any other object only when it is the same object (a component,
+    a segment, a Data).
     """
     import types, functools, dataclasses
     import jax
+    from jax.extend.core import ClosedJaxpr, Jaxpr
     if a is b:
         return True
-    if type(a) is not type(b) or depth > 10:
+    if type(a) is not type(b) or depth > 50:
         return False
     if isinstance(a, (bool, int, float, complex, str, bytes)):
         return a == b or (a != a and b != b)
@@ -293,6 +295,24 @@ def same_value(a, b, depth=0):
                 and same_value(a.__kwdefaults__, b.__kwdefaults__, depth + 1) and same_value(cells_a, cells_b, depth + 1))
     if dataclasses.is_dataclass(a):
         return all(same_value(getattr(a, field.name), getattr(b, field.name), depth + 1) for field in dataclasses.fields(a))
+    if isinstance(a, (set, frozenset)):
+        return a == b
+    if isinstance(a, (ClosedJaxpr, Jaxpr)):
+        # a program kept by an operation: its text, its constants with the nested ones, and the functions it calls
+        # back to (JAX 0.12 made the closed and the open program one class, so both are read the same way)
+        constants       = [np.asarray(constant) for constant in getattr(a, 'consts', ())]
+        other_constants = [np.asarray(constant) for constant in getattr(b, 'consts', ())]
+        functions, other_functions = [], []
+        nested_parts(getattr(a, 'jaxpr', a), constants, functions)
+        nested_parts(getattr(b, 'jaxpr', b), other_constants, other_functions)
+        return (str(a) == str(b) and same_value(constants, other_constants, depth + 1)
+                and same_value(functions, other_functions, depth + 1))
+    if type(a).__module__.split('.')[0] in ('jax', 'jaxlib'):
+        # an operation or abstract value of JAX itself: equal by its own equality, or attribute by attribute (the
+        # equality of an operation that keeps a function holds only for the same function object)
+        if type(a).__eq__ is not object.__eq__ and bool(a == b):
+            return True
+        return hasattr(a, '__dict__') and same_value(vars(a), vars(b), depth + 1)
     return False
 
 # ----------------------------------------------------------------------------------------------------------------------
