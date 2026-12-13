@@ -410,6 +410,6 @@ def get_spar_properties(spar_type, h, t_web, w_cap=0, t_cap=0, cut_height=0.0):
         I_yy = I_yy_web + I_yy_caps
 
     else:
-        A = 0; I_xx = 0; I_yy = 0
+        raise ValueError(f"spar type '{spar_type}' is not one of 'Rectangular', 'I_Beam' or 'C_Channel'")
 
     return A, I_xx, I_yy

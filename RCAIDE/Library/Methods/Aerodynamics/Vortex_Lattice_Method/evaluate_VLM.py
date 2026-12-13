@@ -538,7 +538,7 @@ def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coeffici
     d['CM_' + suffix] = (VLM_results.CM - baseline_coefficients['CM']) / denom
     d['CN_' + suffix] = (VLM_results.CN - baseline_coefficients['CN']) / denom
 
-def evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
+def evaluate_coupled_baseline(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-6, max_iter=50):
     """Converges the VLM and FEA at each control point for the baseline evaluation without a surrogate.
 
     Assumptions:

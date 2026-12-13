@@ -3,7 +3,6 @@
 # Created: Sep 2024, M. Clarke 
 # Modifed:  Feb 2025, A. Molloy, S. Shekar
 
-
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Imports
 # ----------------------------------------------------------------------------------------------------------------------
@@ -118,6 +117,10 @@ def compute_operating_empty_weight(vehicle, settings=None):
                 W_wing = Raymer.compute_main_wing_weight(vehicle, wing, settings) 
             if np.isnan(W_wing):
                 raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
+            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+                W_wing = wing.mass_properties.mass
+            else:
+                wing.mass_properties.calculated_flag = True
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):

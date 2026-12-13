@@ -57,7 +57,7 @@ def evaluate_surrogate(state, settings, vehicle):
 
         conditions.aerostructures[wing.tag]               = Data()
         conditions.aerostructures[wing.tag].deflection    = np.zeros((n_cpts, n_nodes, 3))
-        conditions.aerostructures[wing.tag].elastic_twist = np.zeros((n_cpts, n_nodes, 1))
+        conditions.aerostructures[wing.tag].elastic_twist = np.zeros((n_cpts, n_nodes, 1))   # twist about the elastic axis (torsion)
         conditions.aerostructures[wing.tag].rotation      = np.zeros((n_cpts, n_nodes, 3))   # about global x, y, z; about y is the streamwise twist
 
         for ti in range(n_cpts):
@@ -195,7 +195,8 @@ def evaluate_reduced_order_model(state, settings, vehicle):
 
     Outputs:
     conditions.aerostructures, one Data by wing tag with, at each control point, deflection and rotation
-    (n_cpts, n_nodes, 3), elastic_twist (n_cpts, n_nodes, 1), normal_stress, shear_stress, margin_of_safety,
+    (n_cpts, n_nodes, 3; rotation about y is the streamwise twist), elastic_twist (n_cpts, n_nodes, 1; the twist about
+    the elastic axis), normal_stress, shear_stress, margin_of_safety,
     strength_margin and buckling_margin (n_cpts, n_elements), tip_deflection_ratio (n_cpts, 1) and
     structural_node_data, and angle_of_attack, load_factor, divergence_determinant and within_validated_range
     (n_cpts, 1) of the model

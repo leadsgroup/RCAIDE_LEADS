@@ -217,7 +217,7 @@ def aircraft_aerostructural_analysis(analyses                         = None,
     return FEA_results
 
 
-def run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-4, max_iter=15):
+def run_coupled_rows(full_conditions, settings, vehicle, aerostructural_analyses, tol=1e-6, max_iter=50):
     """Per-(AoA,Mach)-row VLM<->FEA convergence for a direct (no-surrogate,
     no-mission) analysis, e.g. a benchmark comparison case. Reuses the same
     per-row iteration used for surrogate training (train_VLM_surrogates.py's

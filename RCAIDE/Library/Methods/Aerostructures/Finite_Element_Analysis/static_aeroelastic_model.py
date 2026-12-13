@@ -231,7 +231,8 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
         shear_buckling_coefficient : shear buckling coefficient of the spar webs (see compute_buckling_margins)
 
     Returns:
-        results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3), elastic_twist (nodes,),
+        results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3; about y is the streamwise twist),
+                  elastic_twist (nodes,; the twist about the elastic axis),
                   normal_stress, shear_stress, margin_of_safety, strength_margin, buckling_margin (elements,),
                   stresses (see recover_stresses), margins (see compute_margins_of_safety) and
                   tip_deflection_ratio, plus eta, CLift, CM, divergence_determinant and within_validated_range

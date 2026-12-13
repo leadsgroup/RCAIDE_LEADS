@@ -29,6 +29,7 @@ from Concorde    import vehicle_setup as concorde_setup
 def main():
     check_correction_factors_conserve_mass()
     check_user_engine_mass_is_not_scaled()
+    check_given_wing_mass_is_kept()
     check_operational_items_factor()
     check_wing_without_control_surfaces()
     check_cabin_layout_is_required()
@@ -90,6 +91,44 @@ def check_user_engine_mass_is_not_scaled():
     assert abs(vehicle.mass_properties.operating_empty - OEW_before) < 1e-6
     for mass, propulsor in zip(engine_masses, [propulsor for network in vehicle.networks for propulsor in network.propulsors]):
         assert propulsor.mass_properties.mass == mass
+    return
+
+
+def check_given_wing_mass_is_kept():
+    # a main wing given a mass (calculated_flag False leaves it) keeps it through the
+    # weight build-up and a wings correction factor, while an estimated wing is estimated again at each evaluation
+    for method in ['FLOPS', 'Raymer']:
+        vehicle, weights = evaluate_weights(boeing_737_setup(), method)
+        wing             = vehicle.wings.main_wing
+        estimate         = wing.mass_properties.mass
+        OEW_estimate     = vehicle.mass_properties.operating_empty
+        assert wing.mass_properties.calculated_flag
+
+        # estimated: a heavier aircraft gets a heavier wing
+        vehicle.mass_properties.max_takeoff *= 1.1
+        weights.evaluate(vehicle)
+        assert wing.mass_properties.mass > estimate * (1 + 1e-6), (method, wing.mass_properties.mass, estimate)
+        vehicle.mass_properties.max_takeoff /= 1.1
+        weights.evaluate(vehicle)
+        assert abs(wing.mass_properties.mass - estimate) < 1e-6 * estimate
+
+        # given: kept, and the empty weight changes by the difference
+        given                                = 1.15 * estimate
+        wing.mass_properties.mass            = given
+        wing.mass_properties.calculated_flag = False
+        weights.evaluate(vehicle)
+        vehicle.mass_properties.operating_empty = vehicle.mass_properties.weight_breakdown.empty.total
+        assert wing.mass_properties.mass == given and not wing.mass_properties.calculated_flag
+        assert abs(vehicle.mass_properties.weight_breakdown.empty.structural.wings - given) < 1e-6
+        assert abs(vehicle.mass_properties.operating_empty - OEW_estimate - (given - estimate)) < 1e-6 * OEW_estimate
+
+        # a wings correction factor does not scale it
+        OEW_given = vehicle.mass_properties.operating_empty
+        weights.settings.weight_correction_factors.empty.structural.wings = 1.2
+        apply_correction_factors(SimpleNamespace(vehicle=vehicle, weights=weights))
+        assert wing.mass_properties.mass == given
+        assert abs(vehicle.mass_properties.operating_empty - OEW_given) < 1e-6
+        assert abs(vehicle.mass_properties.weight_breakdown.empty.structural.wings - given) < 1e-6
     return
 
 

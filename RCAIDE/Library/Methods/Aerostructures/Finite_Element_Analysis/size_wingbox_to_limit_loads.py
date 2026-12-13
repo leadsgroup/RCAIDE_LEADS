@@ -6,6 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 from RCAIDE.Framework.Core                                                                      import Data
+from RCAIDE.Library.Components.Wings                                                            import Main_Wing, Blended_Wing_Body
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution     import generate_vortex_distribution
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA                          import compute_margins_of_safety, assemble_beam
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing              import discretize_wing
@@ -23,7 +24,7 @@ from scipy.optimize import brentq
 # ----------------------------------------------------------------------
 def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angles_of_attack=np.linspace(-12.0, 20.0, 9)*np.pi/180,
                                 number_of_stations=16, tolerance=0.005, maximum_iterations=60, confirm_with_coupled_iteration=True,
-                                coupled_tolerance=1e-6, coupled_maximum_iterations=200):
+                                coupled_tolerance=1e-6, coupled_maximum_iterations=200, wing_to_wing_box_mass_ratio=1.74):
     """
     Sizes the skin, stringer and spar web thicknesses of a wing's box so that its smallest margin of safety over a
     set of limit load cases is zero near each of its segment stations. The margins are those of
@@ -36,6 +37,12 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     webs answer to shear and to shear buckling. The stress near a station is taken on the elements closer to it
     than to any other station. No skin or web is made thinner than minimum_gauge_thickness of the aerostructures
     settings. The wing is left with the sized thicknesses on its segments.
+
+    A main wing is also given the mass of the sized wing box times wing_to_wing_box_mass_ratio, which adds what lies
+    outside the box (leading and trailing edges, control surfaces, high-lift devices, joints and fasteners). The mass
+    is marked as given (mass_properties.calculated_flag False), so the weight buildups and their correction factors
+    keep it instead of estimating the wing. The ratio is 1.74, the 1.7372 that Ardema et al. regressed from the wing
+    and wing box weights of transport aircraft.
 
     In each case the angle of attack is the one at which the wing carries the whole lift of the case. The loads come
     from the static aeroelastic model. Its aerodynamic part does not depend on the thicknesses and is built once;
@@ -62,13 +69,17 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         for skin buckling, three for web buckling).
 
     Source:
-        None
+        Ardema, M. D., Chambers, M. C., Patron, A. P., Hahn, A. S., Miura, H., and Moore, M. D., "Analytical Fuselage
+        and Wing Weight Estimation of Transport Aircraft," NASA TM-110392, 1996 (wing to wing box mass ratio)
 
     Args:
         analyses          : analyses of the vehicle, with vehicle, aerodynamics (vortex lattice) and aerostructures
         load_cases        : list of Data with tag, load_factor, mach_number, dynamic_pressure [Pa], lift_coefficient (on
                             the vehicle's reference area), fuel_masses, gravity, density and, optionally,
-                            control_surface_deflections (see compute_maneuver_load_cases and compute_flap_load_cases)
+                            control_surface_deflections and reference_area [m^2], the area lift_coefficient is on (see
+                            compute_maneuver_load_cases and compute_flap_load_cases). A case with reference_area has
+                            its lift coefficient moved onto the reference area of analyses.vehicle, so that the wing
+                            carries the same lift when geometry preprocessing has changed the area
         wing_tag          : wing to size
         angles_of_attack  : angles of attack of the static aeroelastic model's tables [rad]
         number_of_stations: stations of the static aeroelastic model on each wing
@@ -76,6 +87,8 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         maximum_iterations: trials of the thicknesses, over all passes
         confirm_with_coupled_iteration : False sizes on the static aeroelastic model alone
         coupled_tolerance, coupled_maximum_iterations : convergence of the coupled iteration (change in deflection over span)
+        wing_to_wing_box_mass_ratio : mass of the wing over that of its wing box, given to a main wing (not a blended
+                                  wing body); None leaves the wing's mass as it is
 
     Returns:
         Data with
@@ -89,6 +102,8 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
                                   below one at the minimum thickness), governing_case and governing_mode (the mode of
                                   the static aeroelastic model)
           mass                  : Data of compute_wingbox_mass for the sized wing box
+          wing_mass             : mass given to the wing, wing_to_wing_box_mass_ratio times the wing box mass [kg], or
+                                  None if the wing was not given a mass
           cases                 : list of Data for each load case on the sized wing (see case_summary)
           coupled               : list of Data for each case solved with the coupled iteration: tip deflection, tip twist,
                                   largest normal stress, whether the iteration and its lift converged, and the required
@@ -103,6 +118,13 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         raise ValueError('size_wingbox_to_limit_loads needs at least one load case')
     vehicle       = analyses.vehicle
     wing          = vehicle.wings[wing_tag]
+
+    # geometry preprocessing sets the reference area from the planform
+    load_cases    = [Data(case) for case in load_cases]
+    for case in load_cases:
+        if 'reference_area' in case:
+            case.lift_coefficient = case.lift_coefficient * case.reference_area / vehicle.reference_area
+            case.reference_area   = vehicle.reference_area
     if wing.vertical:
         raise ValueError(f"wing '{wing_tag}' is vertical and has no beam model")
     settings      = analyses.aerostructures.settings
@@ -224,6 +246,11 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
         sizing[group].governing_case   = [load_cases[c].tag for c in governing[g]]
         sizing[group].governing_mode   = [modes[c][g][k] for k, c in enumerate(governing[g])]
     sizing.mass                  = compute_wingbox_mass(wing, w.node_data, w.beam)
+    sizing.wing_mass             = None
+    if wing_to_wing_box_mass_ratio is not None and isinstance(wing, Main_Wing) and not isinstance(wing, Blended_Wing_Body):
+        sizing.wing_mass                     = wing_to_wing_box_mass_ratio * sizing.mass.total
+        wing.mass_properties.mass            = sizing.wing_mass
+        wing.mass_properties.calculated_flag = False
     sizing.cases                 = [case_summary(case, solution, wing_tag, corrected[c], correction[c], angles_of_attack)
                                     for c, (case, solution) in enumerate(zip(load_cases, cases))]
     sizing.coupled               = coupled

@@ -11,6 +11,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA        im
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import deform_vortex_distribution
 
 import numpy as np
+import warnings
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  converge_aeroelastic
@@ -61,5 +62,9 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
         VLM_results, structural_results = VLM_results_new, structural_results_new
         if delta < tol:
             break
+    else:
+        if max_iter > 0:
+            warnings.warn(f'the coupled aeroelastic iteration stopped at its limit of {max_iter} iterations without converging: '
+                          f'the last change in deflection over span is {delta:.1e}, above the tolerance of {tol:.0e}')
 
     return VLM_results, structural_results, np.array(history)
