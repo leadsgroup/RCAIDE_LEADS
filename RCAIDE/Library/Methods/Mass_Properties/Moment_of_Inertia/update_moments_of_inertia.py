@@ -125,7 +125,7 @@ def update_fuel_tank_moment_of_inertia(fuel_tank,state):
     s       = np.array(center_of_gravity) - fuel_CG
     term_1  = np.repeat(np.repeat(np.vecdot(s, s)[:,None, None],3, axis=2), 3, axis=1)
     term_2 = np.repeat(np.array(np.identity(3))[None,:,:],N, axis=0)
-    term_3  = np.multiply.outer(s, s)[:, :, 0, :]
+    term_3  = s[:, :, None] * s[:, None, :]
     
     # parallel axis moment 
     I_fuel_par        = M_fuel[:,:, None] *  (term_1* term_2 - term_3 )     

@@ -18,7 +18,7 @@ from scipy import interpolate
 # ----------------------------------------------------------------------------------------------------------------------
 #  Vortex_Lattice
 # ----------------------------------------------------------------------------------------------------------------------   
-def build_VLM_surrogates(aerodynamics, vehicle):
+def build_VLM_surrogates(aerodynamics, vehicle,aerostructural_analyses=None):
     """
     Build surrogate models for aerodynamic coefficients using VLM analysis results.
     
@@ -101,7 +101,6 @@ def build_surrogate(aerodynamics, training, vehicle):
         surrogates.gamma_alpha    = RegularGridInterpolator((AoA_data, mach_data),training.gamma_alpha         ,method='linear',    bounds_error=False, fill_value=None)      
     else:
         surrogates.gamma_alpha    = None
-
 
 
     # Use interpolat.interp1d below
