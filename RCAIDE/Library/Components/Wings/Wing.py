@@ -1,6 +1,7 @@
 # RCAIDE/Library/Components/Wings/Wing.py
 # 
 # Created:  Mar 2024, M. Clarke 
+# Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -27,7 +28,8 @@ class Wing(Component):
         Unique identifier for the wing, defaults to 'wing'
         
     mass_properties : Mass_Properties
-        Mass and inertia properties, initialized empty
+        Mass and inertia properties, initialized empty. mass_properties.calculated_flag is True once a weight build-up
+        has estimated the mass; a mass above zero with calculated_flag False is a given mass, which the weight build-ups keep
         
     origin : ndarray
         3D coordinates [x, y, z] defining wing's reference point, defaults to [0.0, 0.0, 0.0] 
@@ -143,7 +145,7 @@ class Wing(Component):
         - material : Material
             Wingbox material, defaults to 7075 aluminum
         - front_spar, rear_spar : Data
-            type ('Rectangular' or 'I_Beam'), percent_chord_location (chordwise position as a fraction of chord),
+            type ('Rectangular', 'I_Beam' or 'C_Channel'), percent_chord_location (chordwise position as a fraction of chord),
             web_thickness, cap_width and cap_thickness [m]
         - top_skin, bottom_skin : Data
             thickness of the skin and stringer_smeared_thickness, the stringer area smeared over it [m]
@@ -187,6 +189,7 @@ class Wing(Component):
         Sets default values for the wing attributes.
         """         
         self.tag                                    = 'wing'
+        self.mass_properties.calculated_flag        = False
         self.origin                                 = np.array([[0.0,0.0,0.0]]) 
         self.xz_plane_symmetric                     = True 
         self.vertical                               = False

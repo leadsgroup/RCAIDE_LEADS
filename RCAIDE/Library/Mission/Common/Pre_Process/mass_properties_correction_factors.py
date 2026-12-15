@@ -17,8 +17,8 @@ def apply_correction_factors(analyses):
     components that carry each weight, so the breakdown, the operating empty weight and the component masses agree.
 
     Assumptions:
-        1) A mass given by the user (calculated_flag False) is used as given: an engine or a system with a user-given
-           mass is not scaled
+        1) A mass given by the user (calculated_flag False) is used as given: an engine, a system or a main wing with a
+           given mass is not scaled
         2) The engines, thrust reversers and miscellaneous factors scale the estimated engines, each in proportion to
            its mass
         3) Additions to the empty weight (paint, for example) have no location and are on no component
@@ -50,6 +50,10 @@ def apply_correction_factors(analyses):
                                       Propulsors.Internal_Combustion_Engine, Propulsors.Constant_Speed_Internal_Combustion_Engine)):
                 engines.append(propulsor)
     estimated_engines = [propulsor for propulsor in engines if propulsor.mass_properties.calculated_flag]
+
+    # a main wing with a given mass (calculated_flag False) is not scaled
+    given_wing_mass   = sum(wing.mass_properties.mass for wing in vehicle.wings
+                            if isinstance(wing, Wings.Main_Wing) and wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag)
     user_engine_mass  = sum(propulsor.mass_properties.mass for propulsor in engines if not propulsor.mass_properties.calculated_flag)
 
     # ------------------------------------------------------------------------------------------------------------------
@@ -63,6 +67,8 @@ def apply_correction_factors(analyses):
             scaled_weight = breakdown.empty[group][item]
             if group == 'propulsion' and item == 'engines':
                 scaled_weight = scaled_weight - user_engine_mass
+            if group == 'structural' and item == 'wings':
+                scaled_weight = scaled_weight - given_wing_mass
             change = scaled_weight * (factor - 1)
             breakdown.empty[group][item]     += change
             breakdown.empty[group].total     += change
@@ -72,7 +78,7 @@ def apply_correction_factors(analyses):
             if group == 'structural':
                 if item == 'wings':
                     for wing in vehicle.wings:
-                        if isinstance(wing, Wings.Main_Wing):
+                        if isinstance(wing, Wings.Main_Wing) and not (wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag):
                             wing.mass_properties.mass *= factor
                 elif item == 'empennage':
                     for wing in vehicle.wings:

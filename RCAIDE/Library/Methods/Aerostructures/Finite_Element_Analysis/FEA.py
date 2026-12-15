@@ -50,7 +50,8 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
 
     Outputs:
     structural_results   conditions.aerostructures, one Data per wing tag with, at each control point, the nodal
-                         deflection and rotation, elastic_twist, element loads, normal and shear stresses, the
+                         deflection and rotation (rotation about y is the streamwise twist), elastic_twist (the twist about the
+                         elastic axis), element loads, normal and shear stresses, the
                          margin_of_safety and its strength and buckling parts, compliance, and structural_node_data
     """
     q_dyn         = conditions.freestream.dynamic_pressure
@@ -71,7 +72,7 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
         structural_results[wing.tag].structural_node_data = discretize_wing(wing, num_elements)
         structural_results[wing.tag].load                 = np.zeros((n_cpts,num_nodes,3))   # load x,y,z (formally w_z_load)
         structural_results[wing.tag].deflection           = np.zeros((n_cpts,num_nodes,3))   # deflection x,y,z
-        structural_results[wing.tag].elastic_twist        = np.zeros((n_cpts,num_nodes,1))   # twist x,y,z
+        structural_results[wing.tag].elastic_twist        = np.zeros((n_cpts,num_nodes,1))   # twist about the elastic axis (torsion); the streamwise twist the airflow sees is rotation about y
         structural_results[wing.tag].rotation             = np.zeros((n_cpts,num_nodes,3))   # global nodal rotations about x,y,z (rotation about y = streamwise twist)
         structural_results[wing.tag].compliance           = np.zeros((n_cpts,1))             # F . u over the whole (half) wing [N m]
         structural_results[wing.tag].normal_stress        = np.zeros((n_cpts,num_elements))  # largest corner stress in magnitude, per element

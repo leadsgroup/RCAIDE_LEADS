@@ -64,6 +64,7 @@ def compute_flap_load_cases(vehicle, flap_configurations, limit_load=2.0, sea_le
         case.mass                        = configuration.mass
         case.fuel_masses                 = configuration.fuel_masses
         case.lift_coefficient            = limit_load * configuration.mass * gravity / (dynamic_pressure * area)
+        case.reference_area              = area
         case.gravity                     = gravity
         case.density                     = sea_level_density
         case.control_surface_deflections = dict(configuration.control_surface_deflections)

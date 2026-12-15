@@ -323,7 +323,8 @@ def solve_static_aeroelastic_model(model, mach, dynamic_pressure, alpha, load_fa
                                flexible_wing_induced_drag)
 
     Returns:
-        results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3), elastic_twist (nodes,),
+        results : Data by wing tag with deflection (nodes, 3), rotation (nodes, 3; about y is the streamwise twist),
+                  elastic_twist (nodes,; the twist about the elastic axis),
                   normal_stress, shear_stress, margin_of_safety, strength_margin, buckling_margin (elements,),
                   stresses (see recover_stresses), margins (see compute_margins_of_safety) and
                   tip_deflection_ratio and tip_departure_ratio, plus eta (station displacements from the undeformed wing), CLift, CM,

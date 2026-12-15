@@ -209,7 +209,7 @@ def build_components(structural_results,wing,cpt, scale=1.0, undeformed=False):
             # Interpolate the physics at this arrow location
             c_a    = np.interp(y_a, res.structural_node_data.y_local, res.structural_node_data.chord_nodes )
             tw_g_a = np.interp(y_a, res.structural_node_data.y_local, res.structural_node_data.twist_nodes)
-            tw_e_a = np.interp(y_a, res.structural_node_data.y_local, res.elastic_twist[cpt, :, 0])
+            tw_e_a = np.interp(y_a, res.structural_node_data.y_local, res.rotation[cpt, :, 1])
             x0_a   = np.interp(y_a, res.structural_node_data.y_local, res.structural_node_data.X_nodes)
             y0_a   = np.interp(y_a, res.structural_node_data.y_local, res.structural_node_data.Y_nodes)
             z0_a   = np.interp(y_a, res.structural_node_data.y_local, res.structural_node_data.Z_nodes)
@@ -265,10 +265,10 @@ def get_cross_section_corners(res,wing,cpt, scale=1.0, undeformed=False):
 
     if undeformed:
         W         = np.zeros_like(res.deflection[cpt,:,2])
-        Tw_elas   = np.zeros_like(res.elastic_twist[cpt,:,0])
+        Tw_elas   = np.zeros_like(res.rotation[cpt, :, 1])
     else:
         W         = res.deflection[cpt, :, 2]
-        Tw_elas   = res.elastic_twist[cpt,:,0]
+        Tw_elas   = res.rotation[cpt, :, 1]
 
     n = len(c)
     corners = np.zeros((4, n, 3))

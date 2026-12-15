@@ -198,6 +198,9 @@ def check_sized_wing():
     before   = compute_wingbox_mass(wing, nodes, assemble_beam(wing, nodes, settings)).total
     sizing   = size_wingbox_to_limit_loads(analyses, cases, number_of_stations=6)
     assert sizing.converged
+    # the main wing is given 1.74 times the sized wing box mass, marked as given for the weight build-ups
+    assert abs(sizing.wing_mass - 1.74 * sizing.mass.total) < 1e-9 * sizing.wing_mass
+    assert wing.mass_properties.mass == sizing.wing_mass and not wing.mass_properties.calculated_flag
     for factor in (sizing.upper_cover_gauge_factor, sizing.lower_cover_gauge_factor, sizing.web_gauge_factor):
         assert len(factor) == 3 and np.all(factor > 0)
     thinnest = np.minimum(np.minimum(sizing.gauges.top_skin, sizing.gauges.bottom_skin), np.minimum(sizing.gauges.front_web, sizing.gauges.rear_web))
@@ -253,14 +256,26 @@ def check_result_without_convergence_is_one_wing():
     base     = base_gauges(wing)
     states   = [Data(tag='heavy', mass=9000.0, fuel_masses={})]
     cases    = compute_maneuver_load_cases(vehicle, 70.0, 90.0, 112.5, states, positive_limit_load=2.5)
-    sizing   = size_wingbox_to_limit_loads(analyses, cases, number_of_stations=6, maximum_iterations=3, confirm_with_coupled_iteration=False)
+    sizing   = size_wingbox_to_limit_loads(analyses, cases, number_of_stations=6, maximum_iterations=3, confirm_with_coupled_iteration=False,
+                                           wing_to_wing_box_mass_ratio=1.5)
     assert not sizing.converged and sizing.iterations == 3
+    # the wing mass follows a given ratio, not only the default
+    assert abs(sizing.wing_mass - 1.5 * sizing.mass.total) < 1e-9 * sizing.wing_mass
+    assert wing.mass_properties.mass == sizing.wing_mass and not wing.mass_properties.calculated_flag
     assert np.allclose(sizing.upper_cover_gauge_factor * base.top_skin,    sizing.gauges.top_skin,    rtol=1e-12)
     assert np.allclose(sizing.lower_cover_gauge_factor * base.bottom_skin, sizing.gauges.bottom_skin, rtol=1e-12)
     assert np.allclose(sizing.web_gauge_factor * base.front_web,           sizing.gauges.front_web,   rtol=1e-12)
     assert np.allclose([segment.structural.top_skin.thickness for segment in wing.segments], sizing.gauges.top_skin, rtol=1e-12)
     nodes    = discretize_wing(wing, settings.discretization)
     assert abs(compute_wingbox_mass(wing, nodes, assemble_beam(wing, nodes, settings)).total - sizing.mass.total) < 1e-9 * sizing.mass.total
+
+    # no ratio: the wing's mass and its flag are left as they were
+    wing.mass_properties.mass            = 1234.0
+    wing.mass_properties.calculated_flag = True
+    sizing   = size_wingbox_to_limit_loads(analyses, cases, number_of_stations=6, maximum_iterations=1, confirm_with_coupled_iteration=False,
+                                           wing_to_wing_box_mass_ratio=None)
+    assert sizing.wing_mass is None
+    assert wing.mass_properties.mass == 1234.0 and wing.mass_properties.calculated_flag
     return
 
 

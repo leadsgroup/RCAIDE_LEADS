@@ -567,7 +567,7 @@ def neutral_point_objective(cg_location,conditions,settings,clean_wing_vehicle_n
     return  abs(dCM_dalpha)
 
 
-def call_VLM(full_conditions,settings,vehicle,aerostructural_analyses=None,coupled=False,jig_vd=None,tol=1e-4,max_iter=15):
+def call_VLM(full_conditions,settings,vehicle,aerostructural_analyses=None,coupled=False,jig_vd=None,tol=1e-6,max_iter=50):
 
     # rigid geometry is fixed within this call, so cases at the same Mach share C_mn; coupled cases solve on their own deformed mesh
     induced_velocity_cache = {}
