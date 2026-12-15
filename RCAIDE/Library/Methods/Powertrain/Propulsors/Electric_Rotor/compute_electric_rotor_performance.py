@@ -10,6 +10,7 @@
 from RCAIDE.Library.Methods.Powertrain.Modulators.Electronic_Speed_Controller.compute_esc_performance  import * 
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance                      import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_performance                      import * 
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common                                             import compute_component_bus_voltage
 
 # pacakge imports  
 import numpy as np 
@@ -142,13 +143,8 @@ def compute_electric_rotor_drive(propulsor,state,network):
     esc                        = propulsor.electronic_speed_controller   
     eta                        = conditions.energy.propulsors[propulsor.tag].throttle
     
-    # Determine what electrical distributor is connected to the electric powertrain 
-    for d_tag in propulsor.assigned_distributors[0]:
-        if type(network.distributors[d_tag]) == RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus:
-            distributor = network.distributors[d_tag] 
-    
-    # Compute electronic speed controller performance 
-    conditions.energy.modulators[esc.tag].outputs.voltage   = conditions.energy.distributors[distributor.tag].voltage 
+    # Compute electronic speed controller performance, at the voltage of the bus or buses that feed the propulsor
+    conditions.energy.modulators[esc.tag].outputs.voltage   = compute_component_bus_voltage(propulsor, network, conditions) 
     conditions.energy.modulators[esc.tag].throttle          = eta 
     compute_voltage_out_from_throttle(esc,conditions)
 

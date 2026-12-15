@@ -15,3 +15,4 @@ RCAIDE.Library.Methods.Powertrain.Distributors
 from .compute_distributor_power_fraction      import compute_distributor_power_fraction
 from .append_component_power_to_distributors  import append_component_power_to_distributors
 from .check_distributor_power_fractions       import check_distributor_power_fractions
+from .compute_component_bus_voltage           import compute_component_bus_voltage
