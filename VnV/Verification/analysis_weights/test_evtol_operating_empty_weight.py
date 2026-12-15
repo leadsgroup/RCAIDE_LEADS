@@ -74,18 +74,18 @@ def check_controllers_and_nacelles_counted():
     added_controllers, added_nacelles = 0., 0.
     for network in vehicle.networks:
         for propulsor in network.propulsors:
-            if propulsor.electronic_speed_controller is not None:
-                propulsor.electronic_speed_controller.mass_properties.mass += 2.
+            for inverter in propulsor.inverters:
+                inverter.mass_properties.mass += 2.
                 added_controllers += 2.
             if propulsor.nacelle is not None:
                 propulsor.nacelle.mass_properties.mass += 10.
                 added_nacelles += 10.
-    assert added_controllers > 0., "the vehicle has no speed controller"
+    assert added_controllers > 0., "the vehicle has no inverter"
     after = compute_operating_empty_weight(vehicle, settings)
     assert np.isclose(after.empty.propulsion.motors - before.empty.propulsion.motors, added_controllers, rtol=1e-10)
     assert np.isclose(after.empty.structural.nacelle - before.empty.structural.nacelle, added_nacelles, rtol=1e-10)
     assert np.isclose(after.empty.total - before.empty.total, added_controllers + added_nacelles, rtol=1e-10)
-    print(f"  speed controller and nacelle masses are counted ({added_controllers:.0f} kg and {added_nacelles:.0f} kg added)")
+    print(f"  inverter and nacelle masses are counted ({added_controllers:.0f} kg and {added_nacelles:.0f} kg added)")
     return
 
 def check_settings_are_used():

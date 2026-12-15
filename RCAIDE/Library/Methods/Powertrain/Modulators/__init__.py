@@ -3,8 +3,8 @@
 
 """
 Collection of methods for analyzing power modulation components in propulsion systems. 
-These methods handle devices that control and modify power delivery, such as Electronic 
-Speed Controllers (ESCs). The module provides functionality for computing modulator 
+These methods handle devices that control and modify power delivery, such as the inverters 
+that drive electric motors. The module provides functionality for computing modulator 
 performance and managing power flow between energy sources and mechanical converters.
 
 See Also
@@ -17,5 +17,4 @@ RCAIDE.Library.Components.Powertrain.Modulators
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
  
-from .                        import Electronic_Speed_Controller
 from .                        import Inverter

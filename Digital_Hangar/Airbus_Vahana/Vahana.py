@@ -263,11 +263,10 @@ def vehicle_setup(redesign_rotors=True):
     prop_rotor_propulsor.wing_mounted                   = True 
               
     # Electronic Speed Controller           
-    prop_rotor_esc                                      = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    prop_rotor_esc.efficiency                           = 0.95    
-    prop_rotor_esc.tag                                  = 'esc_1'  
-    prop_rotor_esc.nominal_voltage                       = battery_pack.voltage
-    prop_rotor_propulsor.electronic_speed_controller    = prop_rotor_esc  
+    prop_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    prop_rotor_inverter.efficiency = 0.95    
+    prop_rotor_inverter.tag        = 'inverter_1'  
+    prop_rotor_propulsor.inverters.append(prop_rotor_inverter)
     
     # Lift Rotor Design
     g                                                   = 9.81                                
@@ -334,7 +333,9 @@ def vehicle_setup(redesign_rotors=True):
             if key in loaded_propulsor.rotor.keys():
                 prop_rotor_propulsor.rotor[key] = loaded_propulsor.rotor[key]
         for key,item in prop_rotor_propulsor.motor.items():
-            prop_rotor_propulsor.motor[key] = loaded_propulsor.motor[key]
+            # values declared since the motor was saved keep their defaults
+            if key in loaded_propulsor.motor.keys():
+                prop_rotor_propulsor.motor[key] = loaded_propulsor.motor[key]
         prop_rotor_propulsor.rotor.airfoils.airfoil.coordinate_file  =  airfoil_file_path + 'NACA_4412.txt'
         prop_rotor_propulsor.rotor.airfoils.airfoil.polar_files      = [polar_file_path + 'NACA_4412_polar_Re_50000.txt' ,
                                                                          polar_file_path + 'NACA_4412_polar_Re_100000.txt' ,
@@ -361,8 +362,9 @@ def vehicle_setup(redesign_rotors=True):
         else:
             prop_rotor_propulsor_i.motor.wing_tag                    = 'main_wing'
         prop_rotor_propulsor_i.motor.origin                          = [motor_origins[i]]
-        prop_rotor_propulsor_i.electronic_speed_controller.tag       = 'esc_' + str(i + 1)
-        prop_rotor_propulsor_i.electronic_speed_controller.origin    = [motor_origins[i]]
+        for inverter in prop_rotor_propulsor_i.inverters:
+            inverter.tag    = 'inverter_' + str(i + 1)
+            inverter.origin = [motor_origins[i]]
         prop_rotor_propulsor_i.nacelle.tag                           = 'nacelle_' + str(i + 1)
         prop_rotor_propulsor_i.nacelle.origin                        = [nacelle_origins[i]]
         prop_rotor_propulsor_i.assigned_distributors                 = [[bus.tag]]

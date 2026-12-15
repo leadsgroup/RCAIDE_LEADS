@@ -507,11 +507,10 @@ def vehicle_setup(redesign_rotors = False):
     prop_rotor_propulsor.tag                            = 'prop_rotor_propulsor'       
               
     # Electronic Speed Controller           
-    prop_rotor_esc                                     = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    prop_rotor_esc.efficiency                          = 0.95    
-    prop_rotor_esc.tag                                 = 'prop_rotor_esc_1'
-    prop_rotor_esc.nominal_voltage                      =  prop_rotor_battery_pack.voltage
-    prop_rotor_propulsor.electronic_speed_controller   = prop_rotor_esc  
+    prop_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    prop_rotor_inverter.efficiency = 0.95    
+    prop_rotor_inverter.tag        = 'prop_rotor_inverter_1'
+    prop_rotor_propulsor.inverters.append(prop_rotor_inverter)
     
     # Lift Rotor Design
     g                                             = 9.81                                    # gravitational acceleration   
@@ -624,7 +623,9 @@ def vehicle_setup(redesign_rotors = False):
             if key in loaded_propulsor.rotor.keys():
                 prop_rotor_propulsor.rotor[key] = loaded_propulsor.rotor[key]
         for key,item in prop_rotor_propulsor.motor.items():
-            prop_rotor_propulsor.motor[key] = loaded_propulsor.motor[key]
+            # values declared since the motor was saved keep their defaults
+            if key in loaded_propulsor.motor.keys():
+                prop_rotor_propulsor.motor[key] = loaded_propulsor.motor[key]
         prop_rotor_propulsor.rotor.airfoils.airfoil.coordinate_file  =   airfoil_file_path+ 'NACA_4412.txt'
         prop_rotor_propulsor.rotor.airfoils.airfoil.polar_files      = [polar_file_path + 'NACA_4412_polar_Re_50000.txt' ,
                                                                          polar_file_path + 'NACA_4412_polar_Re_100000.txt' ,
@@ -647,8 +648,9 @@ def vehicle_setup(redesign_rotors = False):
         propulsor_i.rotor.orientation_euler_angles        = [0, 90*Units.degrees,0.]
         propulsor_i.motor.tag                             = 'prop_rotor_motor_' + str(i + 1)
         propulsor_i.motor.origin                          = [origins[i]]
-        propulsor_i.electronic_speed_controller.tag       = 'prop_rotor_esc_' + str(i + 1)
-        propulsor_i.electronic_speed_controller.origin    = [origins[i]]
+        for inverter in propulsor_i.inverters:
+            inverter.tag    = 'prop_rotor_inverter_' + str(i + 1)
+            inverter.origin = [origins[i]]
         propulsor_i.nacelle.tag                           = 'prop_rotor_nacelle_' + str(i + 1)
         propulsor_i.nacelle.origin                        = [origins[i]]
         propulsor_i.assigned_distributors                 = [[prop_rotor_bus.tag]]
@@ -699,10 +701,9 @@ def vehicle_setup(redesign_rotors = False):
     lift_propulsor                                         = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor()  
               
     # Electronic Speed Controller           
-    lift_rotor_esc                                         = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller() 
-    lift_rotor_esc.efficiency                              = 0.95
-    lift_rotor_esc.nominal_voltage                          = lift_rotor_battery_pack.voltage
-    lift_propulsor.electronic_speed_controller             = lift_rotor_esc 
+    lift_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter() 
+    lift_rotor_inverter.efficiency = 0.95
+    lift_propulsor.inverters.append(lift_rotor_inverter)
            
     # Lift Rotor Design              
     lift_rotor                                             = RCAIDE.Library.Components.Powertrain.Converters.Lift_Rotor()   
@@ -761,7 +762,9 @@ def vehicle_setup(redesign_rotors = False):
             if key in loaded_propulsor.rotor.keys():
                 lift_propulsor.rotor[key] = loaded_propulsor.rotor[key]
         for key,item in lift_propulsor.motor.items():
-            lift_propulsor.motor[key] = loaded_propulsor.motor[key]
+            # values declared since the motor was saved keep their defaults
+            if key in loaded_propulsor.motor.keys():
+                lift_propulsor.motor[key] = loaded_propulsor.motor[key]
         lift_propulsor.rotor.airfoils.airfoil.coordinate_file  =  airfoil_file_path+'NACA_4412.txt'
         lift_propulsor.rotor.airfoils.airfoil.polar_files      = [polar_file_path + 'NACA_4412_polar_Re_50000.txt' ,
                                                                    polar_file_path + 'NACA_4412_polar_Re_100000.txt' ,
@@ -783,8 +786,9 @@ def vehicle_setup(redesign_rotors = False):
         propulsor_i.rotor.origin                          = [rotor_origins[i]]
         propulsor_i.motor.tag                             = 'lift_rotor_motor_' + str(i + 1)
         propulsor_i.motor.origin                          = [origins[i]]
-        propulsor_i.electronic_speed_controller.tag       = 'lift_rotor_esc_' + str(i + 1)
-        propulsor_i.electronic_speed_controller.origin    = [origins[i]]
+        for inverter in propulsor_i.inverters:
+            inverter.tag    = 'lift_rotor_inverter_' + str(i + 1)
+            inverter.origin = [origins[i]]
         propulsor_i.nacelle.tag                           = 'lift_rotor_nacelle_' + str(i + 1)
         propulsor_i.nacelle.origin                        = [origins[i]]
         propulsor_i.assigned_distributors                 = [[lift_rotor_bus.tag]]

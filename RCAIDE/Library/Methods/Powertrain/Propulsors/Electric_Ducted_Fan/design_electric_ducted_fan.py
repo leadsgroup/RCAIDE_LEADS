@@ -30,8 +30,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
         Electric ducted fan propulsor component with the following attributes:
             - tag : str
                 Identifier for the propulsor
-            - electronic_speed_controller : Data
-                ESC component 
+            - inverters : Container
+                Inverters that drive the motor
             - ducted_fan : Data
                 Ducted fan component
                     - cruise : Data
@@ -90,8 +90,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
     RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Electric.Common.compute_motor_weight
     RCAIDE.Library.Methods.Powertrain.setup_operating_conditions
     """
-    if EDF.electronic_speed_controller == None: 
-        raise AssertionError("electric speed controller not defined on propulsor") 
+    if len(EDF.inverters) == 0:
+        raise AssertionError("Inverters not defined on propulsor")
     
     if EDF.ducted_fan == None:
         raise AssertionError("ducted fan not defined on propulsor")

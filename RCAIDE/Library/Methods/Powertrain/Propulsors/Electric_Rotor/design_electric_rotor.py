@@ -33,8 +33,8 @@ def design_electric_rotor(electric_rotor,number_of_stations=20, solver_name='SLS
         Electric rotor propulsor component with the following attributes:
             - tag : str
                 Identifier for the propulsor
-            - electronic_speed_controller : Data
-                ESC component 
+            - inverters : Container
+                Inverters that drive the motor
             - rotor : Data
                 Rotor component (Propeller, Lift_Rotor, or Prop_Rotor)
             - motor : Data
@@ -105,8 +105,8 @@ def design_electric_rotor(electric_rotor,number_of_stations=20, solver_name='SLS
     RCAIDE.Library.Methods.Powertrain.setup_operating_conditions
     """
 
-    if electric_rotor.electronic_speed_controller == None: 
-        raise AssertionError("Electric Speed Controller not defined on propulsor") 
+    if len(electric_rotor.inverters) == 0:
+        raise AssertionError("Inverters not defined on propulsor")
     
     if electric_rotor.rotor == None:
         raise AssertionError("Rotor not defined on propulsor")

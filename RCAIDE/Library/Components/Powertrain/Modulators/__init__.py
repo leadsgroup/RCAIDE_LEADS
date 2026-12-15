@@ -8,7 +8,7 @@
 Energy modulation components for controlling power flow in aircraft systems
 
 This module contains components that regulate and control energy flow, including
-electronic speed controllers for electric motors, fuel selectors for fuel systems.
+inverters for electric motors.
 """
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -16,7 +16,6 @@ electronic speed controllers for electric motors, fuel selectors for fuel system
 # ----------------------------------------------------------------------------------------------------------------------
 
 from .Modulator                                    import Modulator
-from .Electronic_Speed_Controller                  import Electronic_Speed_Controller
 from .Inverter                                     import Inverter
 
 

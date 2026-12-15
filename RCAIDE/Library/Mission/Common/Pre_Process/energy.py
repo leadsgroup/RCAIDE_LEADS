@@ -340,6 +340,15 @@ def analyze_topology(network, seg_i,  verbose=False):
 
     topology.distributor_connections = connections
 
+    # each inverter stores its results under its own tag
+    inverter_tags = []
+    for propulsor in network.propulsors:
+        if 'inverters' in propulsor:
+            for inverter in propulsor.inverters:
+                if inverter.tag in inverter_tags:
+                    raise ValueError("Two inverters have the tag '" + inverter.tag + "'. Give each inverter of the vehicle its own tag.")
+                inverter_tags.append(inverter.tag)
+
     # report components whose power is not divided consistently among their distributors, and continue
     for message in check_distributor_power_fractions(network):
         print('Warning: ' + message)

@@ -37,9 +37,6 @@ class Electric_Ducted_Fan(Propulsor):
     ducted_fan : None or DuctedFan
         The ducted fan component that generates thrust
         
-    electronic_speed_controller : None or ESC
-        The electronic speed controller that regulates power to the motor, used when the propulsor has no inverters
-
     inverters : Container
         The inverters that drive the motor, one for each of its winding sets. A motor with one inverter draws all
         of its power from the electrical bus of the propulsor; a motor with several names the bus of each in the
@@ -48,8 +45,8 @@ class Electric_Ducted_Fan(Propulsor):
     Notes
     -----
     This class models an electric propulsion system where an electric motor drives 
-    a ducted fan to generate thrust. The system includes an electronic speed controller 
-    (ESC) to regulate power delivery from the electrical system to the motor.
+    a ducted fan to generate thrust. The motor is driven by one or more inverters, each fed by an
+    electrical bus.
     
     The ducted fan configuration provides several advantages over open propellers:
         * Higher static thrust efficiency
@@ -63,9 +60,9 @@ class Electric_Ducted_Fan(Propulsor):
         A propulsion device consisting of a fan enclosed within a duct/shroud 
         that improves thrust efficiency
     
-    'Electronic Speed Controller (ESC)'
-        Device that controls the speed of the electric motor by regulating 
-        power delivery based on input commands
+    'Inverter'
+        Device that drives a winding set of the electric motor from an electrical bus,
+        setting the motor voltage from the throttle
     
     See Also
     --------
@@ -77,7 +74,6 @@ class Electric_Ducted_Fan(Propulsor):
         self.domain                       = 'electrical'
         self.motor                        = None
         self.ducted_fan                   = None 
-        self.electronic_speed_controller  = None
         self.inverters                    = Container()
 
     def append_operating_conditions(self,segment):

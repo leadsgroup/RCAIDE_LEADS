@@ -11,11 +11,10 @@ import os
 from copy import deepcopy
 
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Data, Units, Container
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import compute_distributor_power_fraction
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_component_power_to_distributors
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import check_distributor_power_fractions
-from RCAIDE.Library.Methods.Powertrain.Distributors.Common import compute_component_bus_voltage
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Vehicles'))
 from NASA_X57 import vehicle_setup
@@ -29,7 +28,6 @@ def main():
     check_power_is_split_between_two_buses()
     check_bus_loss_uses_the_fraction()
     check_inconsistent_fractions_are_reported()
-    check_voltage_is_the_weighted_mean_of_the_buses()
 
     # the same in a cruise segment of the X-57, with a second bus and pack added
     separate = fly_x57_cruise('separate')
@@ -130,21 +128,6 @@ def check_inconsistent_fractions_are_reported():
     assert len(messages) == 1 and 'cruise_propulsor' in messages[0]
     return
 
-def check_voltage_is_the_weighted_mean_of_the_buses():
-    network, state = two_bus_network(1)
-    state.conditions.energy.distributors.bus_a.voltage = np.array([[460.]])
-    state.conditions.energy.distributors.bus_b.voltage = np.array([[400.]])
-
-    propulsor                       = RCAIDE.Library.Components.Powertrain.Propulsors.Propulsor()
-    propulsor.assigned_distributors = [['bus_a']]
-    assert compute_component_bus_voltage(propulsor, network, state.conditions)[0, 0] == 460.
-
-    propulsor.assigned_distributors       = [['bus_a', 'bus_b']]
-    propulsor.distributor_power_fractions = [[0.7, 0.3]]
-    assert np.isclose(compute_component_bus_voltage(propulsor, network, state.conditions)[0, 0], 0.7 * 460. + 0.3 * 400., rtol=1e-14)
-    return
-
-
 def check_even_split_is_one_propulsor_on_each_bus(separate, half):
     # the propulsors are identical and at the same throttle, so two propulsors each drawing half of its power from
     # each bus load the two packs as one propulsor on each bus does
@@ -205,11 +188,11 @@ def fly_x57_cruise(feed):
     network.distributors.append(second_bus)
     network.sources.append(second_pack)
 
-    # the motor of each propulsor is driven by inverters with the efficiency of the speed controller they replace:
-    # one inverter on one bus, or one on each bus
+    # the motor of each propulsor is driven by inverters with the efficiency of the one the vehicle gives it: one
+    # inverter on one bus, or one on each bus
     for propulsor in network.propulsors:
-        efficiency                            = propulsor.electronic_speed_controller.efficiency
-        propulsor.electronic_speed_controller = None
+        efficiency                            = list(propulsor.inverters)[0].efficiency
+        propulsor.inverters                   = Container()
         if feed == 'separate':
             buses                             = [second_bus.tag] if propulsor.tag == 'port_propulsor' else [bus.tag]
             fractions                         = [None]

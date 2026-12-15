@@ -281,11 +281,10 @@ def vehicle_setup(new_regression=False):
     prop_rotor_propulsor.wing_mounted                   = True 
               
     # Electronic Speed Controller           
-    prop_rotor_esc                                = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    prop_rotor_esc.efficiency                     = 0.95    
-    prop_rotor_esc.tag                            = 'esc_1'  
-    prop_rotor_esc.nominal_voltage                = battery_pack.voltage
-    prop_rotor_propulsor.electronic_speed_controller = prop_rotor_esc  
+    prop_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    prop_rotor_inverter.efficiency = 0.95    
+    prop_rotor_inverter.tag        = 'inverter_1'  
+    prop_rotor_propulsor.inverters.append(prop_rotor_inverter)
     
     # Lift Rotor Design
     g                                             = 9.81                                    # gravitational acceleration   
@@ -379,8 +378,9 @@ def vehicle_setup(new_regression=False):
         else:
             prop_rotor_propulsor_i.motor.wing_tag                = 'main_wing'
         prop_rotor_propulsor_i.motor.origin                          = [origins[i]]  
-        prop_rotor_propulsor_i.electronic_speed_controller.tag       = 'esc_' + str(i + 1)  
-        prop_rotor_propulsor_i.electronic_speed_controller.origin    = [origins[i]]  
+        for inverter in prop_rotor_propulsor_i.inverters:
+            inverter.tag    = 'inverter_' + str(i + 1)
+            inverter.origin = [origins[i]]
         prop_rotor_propulsor_i.nacelle.tag                           = 'nacelle_' + str(i + 1)  
         prop_rotor_propulsor_i.nacelle.origin                        = [origins[i]]
         prop_rotor_propulsor_i.assigned_distributors = [[bus.tag]]

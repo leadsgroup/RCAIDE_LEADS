@@ -472,12 +472,11 @@ def vehicle_setup(redesign_rotors = False):
     cruise_propulsor_1.wing_mounted                        = False       
                  
     # Electronic Speed Controller                     
-    propeller_esc                                          = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller() 
-    propeller_esc.efficiency                               = 0.95
-    propeller_esc.nominal_voltage                          = cruise_battery_pack.voltage
-    propeller_esc.origin                                   = [[6.583, 1.300,  1.092 ]] 
-    propeller_esc.tag                                      = 'propeller_esc_1' 
-    cruise_propulsor_1.electronic_speed_controller         = propeller_esc      
+    propeller_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter() 
+    propeller_inverter.efficiency = 0.95
+    propeller_inverter.origin     = [[6.583, 1.300,  1.092 ]] 
+    propeller_inverter.tag        = 'propeller_inverter_1' 
+    cruise_propulsor_1.inverters.append(propeller_inverter)
     
     # Propeller 
     g                                                      = 9.81                                   # gravitational acceleration 
@@ -635,6 +634,9 @@ def vehicle_setup(redesign_rotors = False):
     cruise_propulsor_2                             = deepcopy(cruise_propulsor_1)
     cruise_propulsor_2.tag                         = 'cruise_propulsor_2' 
     cruise_propulsor_2.rotor.origin                = [[6.583, -1.300,  1.092 ]]   
+    for inverter in cruise_propulsor_2.inverters:
+        inverter.tag    = 'propeller_inverter_2'
+        inverter.origin = [[6.583, -1.300,  1.092 ]]
     propeller_nacelle_2                            = deepcopy(propeller_nacelle)
     propeller_nacelle_2.tag                        = 'propeller_nacelle_2' 
     propeller_nacelle_2.origin                     = [[5.583, - 1.300,     1.092]]
@@ -692,11 +694,10 @@ def vehicle_setup(redesign_rotors = False):
     lift_propulsor_1.wing_mounted                          = True         
               
     # Electronic Speed Controller           
-    lift_rotor_esc                                         = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller() 
-    lift_rotor_esc.efficiency                              = 0.95     
-    lift_rotor_esc.origin                                  = [[-0.073 ,  1.950 , 1.2]]
-    lift_rotor_esc.nominal_voltage                          = lift_battery_pack.voltage
-    lift_propulsor_1.electronic_speed_controller           = lift_rotor_esc 
+    lift_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter() 
+    lift_rotor_inverter.efficiency = 0.95     
+    lift_rotor_inverter.origin     = [[-0.073 ,  1.950 , 1.2]]
+    lift_propulsor_1.inverters.append(lift_rotor_inverter)
            
     # Lift Rotor Design              
     lift_rotor                                             = RCAIDE.Library.Components.Powertrain.Converters.Lift_Rotor()  
@@ -760,7 +761,9 @@ def vehicle_setup(redesign_rotors = False):
             if key in loaded_lift_propulsor.rotor.keys():
                 lift_propulsor_1.rotor[key] = loaded_lift_propulsor.rotor[key]
         for key,item in lift_propulsor_1.motor.items():
-            lift_propulsor_1.motor[key] = loaded_lift_propulsor.motor[key]
+            # values declared since the motor was saved keep their defaults
+            if key in loaded_lift_propulsor.motor.keys():
+                lift_propulsor_1.motor[key] = loaded_lift_propulsor.motor[key]
         lift_propulsor_1.rotor.airfoils.airfoil.coordinate_file  =   airfoil_file_path + 'NACA_4412.txt'
         lift_propulsor_1.rotor.airfoils.airfoil.polar_files      = [ polar_file_path  + 'NACA_4412_polar_Re_50000.txt' ,
                                                                       polar_file_path  + 'NACA_4412_polar_Re_100000.txt' ,
@@ -789,8 +792,9 @@ def vehicle_setup(redesign_rotors = False):
         propulsor_i.rotor.orientation_euler_angles         = orientation_euler_angles[i]
         propulsor_i.motor.tag                             = 'lift_rotor_motor_' + str(i + 1)
         propulsor_i.motor.origin                          = [origins[i]]
-        propulsor_i.electronic_speed_controller.tag       = 'lift_rotor_esc_' + str(i + 1)
-        propulsor_i.electronic_speed_controller.origin    = [origins[i]]
+        for inverter in propulsor_i.inverters:
+            inverter.tag    = 'lift_rotor_inverter_' + str(i + 1)
+            inverter.origin = [origins[i]]
         propulsor_i.nacelle.tag                           = 'lift_rotor_nacelle_' + str(i + 1)
         propulsor_i.nacelle.origin                        = [origins[i]]
         propulsor_i.assigned_distributors                 = [[lift_bus.tag]]
