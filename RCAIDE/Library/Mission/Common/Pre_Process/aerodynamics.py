@@ -8,6 +8,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 import  RCAIDE  
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
+from RCAIDE.Library.Mission.Common.Update.aerostructures      import exact_flexible_wing_is_selected
 import os, sys
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -63,15 +64,25 @@ def aerodynamics(mission):
     --------
     RCAIDE.Library.Methods.Geometry.Planform
     """                    
-    last_tag = None
+    initialized = {}
     for tag,segment in mission.segments.items(): 
         apply_configuration(segment.analyses.vehicle, segment.configuration)
+
+        # the exact flexible wing re-solves the vortex lattice and the beams at every control point, so neither
+        # analysis uses its surrogate
+        if exact_flexible_wing_is_selected(segment.analyses):
+            segment.analyses.aerodynamics.settings.use_surrogate   = False
+            segment.analyses.aerostructures.settings.use_surrogate = False
+
         if type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Climb or  \
            type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Hover or \
            type(segment) ==  RCAIDE.Framework.Mission.Segments.Vertical_Flight.Descent:
             pass
         else:        
             if segment.analyses.aerodynamics != None:
+                # segments share the analysis initialized by the first one that makes the same surrogate choice
+                choice   = bool(segment.analyses.aerodynamics.settings.get('use_surrogate', True))
+                last_tag = initialized.get(choice, None)
                 if last_tag!=  None and 'compute' in mission.segments[last_tag].analyses.aerodynamics.process.keys(): 
                     segment.analyses.aerodynamics.process.compute.lift.inviscid_wings = mission.segments[last_tag].analyses.aerodynamics.process.compute.lift.inviscid_wings
                     segment.analyses.aerodynamics.surrogates                          = mission.segments[last_tag].analyses.aerodynamics.surrogates  
@@ -91,6 +102,6 @@ def aerodynamics(mission):
                         segment.analyses.aerodynamics.initialize(segment.analyses.vehicle, aerostructural_analyses = aerostructures)
                     else:
                         segment.analyses.aerodynamics.initialize(segment.analyses.vehicle)
-                    last_tag = tag 
+                    initialized[choice] = tag
                 segment.analyses.aerodynamics.append_operating_conditions(segment)
     return 

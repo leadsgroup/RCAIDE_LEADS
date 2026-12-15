@@ -8,6 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
+from RCAIDE.Library.Mission.Common.Update.aerostructures      import exact_flexible_wing_is_selected, reduced_order_flexible_wing_is_flown
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  aerostructures
@@ -26,8 +27,9 @@ def aerostructures(mission):
         Mission whose segments contain analyses.aerostructures and
         analyses.aerodynamics.
     """
-    last_tag = None
-    built    = {}
+    initialized = {}
+    built       = {}
+    reported    = set()
 
     for tag, segment in mission.segments.items():
         apply_configuration(segment.analyses.vehicle, segment.configuration)
@@ -42,6 +44,14 @@ def aerostructures(mission):
         if aerostructures is None:
             continue
 
+        # one line for each way the mission flies the flexible wing
+        if exact_flexible_wing_is_selected(segment.analyses) and 'exact' not in reported:
+            print("\n Aerostructures: flying the exact flexible wing, with the vortex lattice and the beams re-solved at every control point and no surrogates.")
+            reported.add('exact')
+        if reduced_order_flexible_wing_is_flown(segment.analyses) and 'reduced' not in reported:
+            print("\n Aerostructures: flying the flexible wing of the reduced-order model.")
+            reported.add('reduced')
+
         if aerostructures.settings.use_reduced_order_model:
             # one reduced-order model for each configuration, shared by the segments that fly it. Every segment flies
             # the same vehicle with its configuration applied, so a configuration is identified by the control
@@ -54,17 +64,17 @@ def aerostructures(mission):
                 aerostructures.initialize(segment.analyses.vehicle, segment.analyses.aerodynamics)
                 built[configuration] = aerostructures
 
-        elif last_tag is not None and 'compute' in mission.segments[last_tag].analyses.aerostructures.process.keys():
-            # Reuse surrogate already built for the first segment
-            prev_fea = mission.segments[last_tag].analyses.aerostructures
+        elif aerostructures.settings.use_surrogate in initialized:
+            # reuse the surrogate (or the direct solve) of the first segment that makes the same surrogate choice
+            prev_fea = initialized[aerostructures.settings.use_surrogate]
             aerostructures.process.compute.structural = prev_fea.process.compute.structural
             aerostructures.surrogates                 = prev_fea.surrogates
             aerostructures.training                   = prev_fea.training
 
         else:
-            # First segment: VLM has already been trained (including FEA data)
+            # first segment with this surrogate choice: the vortex lattice has already been trained (structural data included)
             aerostructures.initialize(segment.analyses.vehicle, segment.analyses.aerodynamics)
-            last_tag = tag
+            initialized[aerostructures.settings.use_surrogate] = aerostructures
 
     return
 

@@ -448,6 +448,8 @@ def VLM(conditions,settings,geometry,induced_velocity_cache=None,precomputed_VD=
     results.spanwise_stations = Y
     results.CLift_wing        = CL_wing
     results.sectional_CLift   = Clift_y
+    results.sectional_CY      = Cside_y
+    results.strip_chord       = CHORD_strip
     results.CP                = np.array(CP)
     results.gamma             = np.array(GAMMA)
     results.V_distribution    = rhs.V_distribution

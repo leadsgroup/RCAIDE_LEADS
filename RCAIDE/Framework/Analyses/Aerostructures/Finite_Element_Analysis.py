@@ -40,7 +40,10 @@ class Finite_Element_Analysis(Aerostructures):
                             with mach_numbers None, the subsonic Mach numbers of the aerodynamics training are used.
                             trim_to_mission_lift: solve at the angle of attack at which the deformed main wing
                             carries the mission lift; attitude_load_factor: inertial load factor cos(gamma + alpha)
-                            (see evaluate_reduced_order_model)
+                            (see evaluate_reduced_order_model). When the mission flies the flexible wing ('coupled'
+                            with use_flexible_wing_aerodynamics), the model is solved at the mission's angle of
+                            attack and its lift, induced drag and pitching moment increments enter the aerodynamics,
+                            so the mission trims the flexible aircraft and trim_to_mission_lift does not apply
     """
 
     def __defaults__(self):
@@ -88,6 +91,15 @@ class Finite_Element_Analysis(Aerostructures):
                            training (trained with the aerostructures analysis), and the reduced-order model uses its
                            settings and training Mach numbers.
         """
+        # the exact flexible wing re-solves the vortex lattice and the beams at every condition, so neither analysis
+        # uses its surrogate
+        settings = self.settings
+        if settings.aeroelastic_coupling == 'coupled' and settings.use_flexible_wing_aerodynamics and not settings.use_reduced_order_model:
+            settings.use_surrogate = False
+            if aerodynamics is not None and aerodynamics.settings.use_surrogate:
+                aerodynamics.settings.use_surrogate = False
+                aerodynamics.initialize(vehicle)
+
         if self.settings.use_reduced_order_model:
             if aerodynamics is None:
                 raise RuntimeError("The reduced-order model needs the vortex lattice analysis: call initialize(vehicle, aerodynamics).")
