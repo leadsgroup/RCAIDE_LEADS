@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports
 import  RCAIDE
-from RCAIDE.Framework.Core                    import Data, Container
+from RCAIDE.Framework.Core                    import Data
 from .   import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Ducted_Fan.append_electric_ducted_fan_conditions           import append_electric_ducted_fan_conditions
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Ducted_Fan.unpack_electric_ducted_fan_unknowns             import unpack_electric_ducted_fan_unknowns
@@ -37,16 +37,14 @@ class Electric_Ducted_Fan(Propulsor):
     ducted_fan : None or DuctedFan
         The ducted fan component that generates thrust
         
-    inverters : Container
-        The inverters that drive the motor, one for each of its winding sets. A motor with one inverter draws all
-        of its power from the electrical bus of the propulsor; a motor with several names the bus of each in the
-        inverter's assigned_distributors
+    inverter : None or Inverter
+        The inverter that drives the motor, with one channel for each electrical bus of the propulsor
     
     Notes
     -----
     This class models an electric propulsion system where an electric motor drives 
-    a ducted fan to generate thrust. The motor is driven by one or more inverters, each fed by an
-    electrical bus.
+    a ducted fan to generate thrust. The motor is driven by an inverter, fed by one or more
+    electrical buses.
     
     The ducted fan configuration provides several advantages over open propellers:
         * Higher static thrust efficiency
@@ -74,7 +72,7 @@ class Electric_Ducted_Fan(Propulsor):
         self.domain                       = 'electrical'
         self.motor                        = None
         self.ducted_fan                   = None 
-        self.inverters                    = Container()
+        self.inverter                     = None
 
     def append_operating_conditions(self,segment):
         append_electric_ducted_fan_conditions(self,segment)

@@ -10,6 +10,7 @@ import RCAIDE
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import check_distributor_power_fractions
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_distributor_power_fraction_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  energy
@@ -141,6 +142,15 @@ def energy(mission):
 
             for system in network.systems:
                 system.append_operating_conditions(segment)
+
+            # fraction of each converter's and system's power that each of its distributors carries; a propulsor
+            # sets its own with its conditions
+            energy_conditions = segment.state.conditions.energy
+            for converter in network.converters:
+                append_distributor_power_fraction_conditions(converter, energy_conditions.converters[converter.tag], segment)
+
+            for system in network.systems:
+                append_distributor_power_fraction_conditions(system, energy_conditions.systems[system.tag], segment)
 
     return
 
@@ -339,15 +349,6 @@ def analyze_topology(network, seg_i,  verbose=False):
         register(system, 'consumer')
 
     topology.distributor_connections = connections
-
-    # each inverter stores its results under its own tag
-    inverter_tags = []
-    for propulsor in network.propulsors:
-        if 'inverters' in propulsor:
-            for inverter in propulsor.inverters:
-                if inverter.tag in inverter_tags:
-                    raise ValueError("Two inverters have the tag '" + inverter.tag + "'. Give each inverter of the vehicle its own tag.")
-                inverter_tags.append(inverter.tag)
 
     # report components whose power is not divided consistently among their distributors, and continue
     for message in check_distributor_power_fractions(network):

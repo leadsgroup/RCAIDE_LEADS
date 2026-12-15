@@ -74,9 +74,8 @@ def check_controllers_and_nacelles_counted():
     added_controllers, added_nacelles = 0., 0.
     for network in vehicle.networks:
         for propulsor in network.propulsors:
-            for inverter in propulsor.inverters:
-                inverter.mass_properties.mass += 2.
-                added_controllers += 2.
+            propulsor.inverter.mass_properties.mass += 2.
+            added_controllers += 2.
             if propulsor.nacelle is not None:
                 propulsor.nacelle.mass_properties.mass += 10.
                 added_nacelles += 10.

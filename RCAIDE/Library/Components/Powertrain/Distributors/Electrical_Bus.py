@@ -157,8 +157,8 @@ class Electrical_Bus(Distributor):
         return      
     
     
-    def compute_distribution_losses(self, component_conditions, state, network, power_fraction):
-        compute_electrical_bus_distribution_losses(self, component_conditions, state, network, power_fraction) 
+    def compute_distribution_losses(self, component_conditions, state, network):
+        compute_electrical_bus_distribution_losses(self, component_conditions, state, network) 
         return
 
     def compute_moments_of_inertia(self,vehicle,center_of_gravity=[[0, 0, 0]]):

@@ -12,6 +12,7 @@ RCAIDE.Library.Methods.Powertrain.Distributors
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from .compute_distributor_power_fraction      import compute_distributor_power_fraction
-from .append_component_power_to_distributors  import append_component_power_to_distributors
-from .check_distributor_power_fractions       import check_distributor_power_fractions
+from .compute_distributor_power_fraction           import compute_distributor_power_fraction
+from .append_distributor_power_fraction_conditions import append_distributor_power_fraction_conditions
+from .append_component_power_to_distributors       import append_component_power_to_distributors
+from .check_distributor_power_fractions            import check_distributor_power_fractions

@@ -106,7 +106,7 @@ class Fuel_Line(Distributor):
         append_fuel_line_conditions(self, segment)
         return
     
-    def compute_distribution_losses(self, component_conditions, state, network, power_fraction):
+    def compute_distribution_losses(self, component_conditions, state, network):
         compute_fuel_line_distribution_losses(self, component_conditions, state)
         return
 

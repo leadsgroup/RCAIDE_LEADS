@@ -26,8 +26,6 @@ def append_inverter_conditions(inverter,segment):
     -----
     Creates, in segment.state.conditions.energy.modulators[inverter.tag]:
         - throttle : throttle setting [-]
-        - power_share : share of the motor's electrical power delivered by this inverter [-]
-        - current_margin : one minus the bus-side current over the inverter's rating [-]
         - inputs : voltage [V], current [A] and power [W] on the bus side
         - outputs : voltage [V], current [A] and power [W] on the motor side; power.thermal is the heat rejected
     """
@@ -35,8 +33,6 @@ def append_inverter_conditions(inverter,segment):
     ones_row    = segment.state.ones_row
     segment.state.conditions.energy.modulators[inverter.tag]                           = Conditions()
     segment.state.conditions.energy.modulators[inverter.tag].throttle                  = 0. * ones_row(1)
-    segment.state.conditions.energy.modulators[inverter.tag].power_share               = 0. * ones_row(1)
-    segment.state.conditions.energy.modulators[inverter.tag].current_margin            = 0. * ones_row(1)
     segment.state.conditions.energy.modulators[inverter.tag].inputs                    = Conditions()
     segment.state.conditions.energy.modulators[inverter.tag].inputs.power              = Conditions()
     segment.state.conditions.energy.modulators[inverter.tag].inputs.voltage            = 0. * ones_row(1)

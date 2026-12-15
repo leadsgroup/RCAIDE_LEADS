@@ -30,8 +30,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
         Electric ducted fan propulsor component with the following attributes:
             - tag : str
                 Identifier for the propulsor
-            - inverters : Container
-                Inverters that drive the motor
+            - inverter : Inverter
+                Inverter that drives the motor
             - ducted_fan : Data
                 Ducted fan component
                     - cruise : Data
@@ -90,8 +90,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
     RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Electric.Common.compute_motor_weight
     RCAIDE.Library.Methods.Powertrain.setup_operating_conditions
     """
-    if len(EDF.inverters) == 0:
-        raise AssertionError("Inverters not defined on propulsor")
+    if EDF.inverter == None:
+        raise AssertionError("Inverter not defined on propulsor")
     
     if EDF.ducted_fan == None:
         raise AssertionError("ducted fan not defined on propulsor")
@@ -121,9 +121,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
     distributor           = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
     dummy_network.distributors.append(distributor)
     dummy_EDF             = deepcopy(EDF)
-    dummy_EDF.assigned_distributors = [[distributor.tag]]
-    for inverter in dummy_EDF.inverters:
-        inverter.assigned_distributors = None
+    dummy_EDF.assigned_distributors       = [[distributor.tag]]
+    dummy_EDF.distributor_power_fractions = None
 
     operating_state       = setup_operating_conditions(dummy_EDF,distributor,velocity_range=np.array([V]), altitude = 0, angle_of_attack=0, temperature_deviation=0)
     operating_state.conditions.energy.propulsors[dummy_EDF.tag].throttle[:,0]     = 1.0

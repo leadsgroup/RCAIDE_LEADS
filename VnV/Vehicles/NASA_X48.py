@@ -225,7 +225,7 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
     inverter.tag        = 'inverter_1'
     inverter.efficiency = 0.95 
-    center_propulsor.inverters.append(inverter)
+    center_propulsor.inverter = inverter
         
 
     # Ducted_fan                            
@@ -283,7 +283,7 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     inverter_2        = deepcopy(inverter)
     inverter_2.tag    = 'inverter_2'
     inverter_2.origin = [[2., 2.5, 0.95]]      
-    starboard_propulsor.inverters.append(inverter_2)
+    starboard_propulsor.inverter = inverter_2
     ducted_fan_2                                    = deepcopy(ducted_fan)
     ducted_fan_2.tag                                = 'ducted_fan_2' 
     ducted_fan_2.origin                             = [[2.,2.5,0.95]]
@@ -304,7 +304,7 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     inverter_3        = deepcopy(inverter)
     inverter_3.tag    = 'inverter_3'
     inverter_3.origin = [[2., -2.5, 0.95]]      
-    port_propulsor.inverters.append(inverter_3)
+    port_propulsor.inverter = inverter_3
     ducted_fan_3                               = deepcopy(ducted_fan)
     ducted_fan_3.tag                           = 'ducted_fan_3' 
     ducted_fan_3.origin                        = [[2.,-2.5,0.95]]

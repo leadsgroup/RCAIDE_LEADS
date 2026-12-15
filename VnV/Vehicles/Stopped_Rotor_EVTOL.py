@@ -481,7 +481,7 @@ def vehicle_setup(new_regression=False) :
     propeller_inverter.efficiency = 0.95
     propeller_inverter.origin     = [[6.583, 1.300,  1.092 ]] 
     propeller_inverter.tag        = 'propeller_inverter_1' 
-    cruise_propulsor_1.inverters.append(propeller_inverter)
+    cruise_propulsor_1.inverter = propeller_inverter
     
     # Propeller 
     g                                                      = 9.81                                   # gravitational acceleration 
@@ -637,9 +637,8 @@ def vehicle_setup(new_regression=False) :
     cruise_propulsor_2                             = deepcopy(cruise_propulsor_1)
     cruise_propulsor_2.tag                         = 'cruise_propulsor_2' 
     cruise_propulsor_2.rotor.origin                = [[6.583, -1.300,  1.092 ]]   
-    for inverter in cruise_propulsor_2.inverters:
-        inverter.tag    = 'propeller_inverter_2'
-        inverter.origin = [[6.583, -1.300,  1.092 ]]
+    cruise_propulsor_2.inverter.tag    = 'propeller_inverter_2'
+    cruise_propulsor_2.inverter.origin = [[6.583, -1.300,  1.092 ]]
     propeller_nacelle_2                            = deepcopy(propeller_nacelle)
     propeller_nacelle_2.tag                        = 'propeller_nacelle_2' 
     propeller_nacelle_2.origin                     = [[5.583, - 1.300,     1.092]]
@@ -688,7 +687,7 @@ def vehicle_setup(new_regression=False) :
     lift_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter() 
     lift_rotor_inverter.efficiency = 0.95     
     lift_rotor_inverter.origin     = [[-0.073 ,  1.950 , 1.2]]
-    lift_propulsor_1.inverters.append(lift_rotor_inverter)
+    lift_propulsor_1.inverter = lift_rotor_inverter
            
     # Lift Rotor Design              
     lift_rotor                                             = RCAIDE.Library.Components.Powertrain.Converters.Lift_Rotor()  
@@ -772,9 +771,8 @@ def vehicle_setup(new_regression=False) :
         propulsor_i.rotor.orientation_euler_angles         = orientation_euler_angles[i]
         propulsor_i.motor.tag                             = 'lift_rotor_motor_' + str(i + 1)   
         propulsor_i.motor.origin                          = [origins[i]]  
-        for inverter in propulsor_i.inverters:
-            inverter.tag    = 'lift_rotor_inverter_' + str(i + 1)
-            inverter.origin = [origins[i]]
+        propulsor_i.inverter.tag    = 'lift_rotor_inverter_' + str(i + 1)
+        propulsor_i.inverter.origin = [origins[i]]
         propulsor_i.nacelle.tag                           = 'lift_rotor_nacelle_' + str(i + 1)  
         propulsor_i.nacelle.origin                        = [origins[i]]    
         propulsor_i.assigned_distributors = [[lift_bus.tag]]

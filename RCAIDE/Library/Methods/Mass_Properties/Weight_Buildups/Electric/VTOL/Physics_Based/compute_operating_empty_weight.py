@@ -212,11 +212,10 @@ def compute_operating_empty_weight(vehicle,settings = None):
                 weight.servos               += lift_rotor_servo_weight
                 weight.hubs                 += lift_rotor_hub_weight
 
-            # Motor, inverters and nacelle: the masses the components carry
+            # Motor, inverter and nacelle: the masses the components carry
             eta                 = propulsor.motor.efficiency
             weight.motors      += propulsor.motor.mass_properties.mass
-            for inverter in propulsor.inverters:
-                weight.controllers += inverter.mass_properties.mass
+            weight.controllers += propulsor.inverter.mass_properties.mass
             if propulsor.nacelle is not None:
                 weight.nacelles    += propulsor.nacelle.mass_properties.mass
 

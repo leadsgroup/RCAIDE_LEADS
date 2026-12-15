@@ -52,10 +52,6 @@ def compute_power_in_from_power_out(inverter,conditions):
         The inverter, with the attributes:
             - efficiency : float
                 Power delivered over power drawn [-]
-            - maximum_current : float or None
-                Continuous current rating on the bus side [A]
-            - availability : float
-                Fraction of the inverter in service [-]
     conditions : RCAIDE.Framework.Mission.Common.Conditions
         Flight conditions, with in conditions.energy.modulators[inverter.tag]:
             - inputs.voltage : voltage of the bus that feeds the inverter [V]
@@ -71,9 +67,6 @@ def compute_power_in_from_power_out(inverter,conditions):
         - inputs.power.electrical = outputs.power.electrical / efficiency
         - inputs.current = inputs.power.electrical / inputs.voltage
         - outputs.power.thermal = inputs.power.electrical - outputs.power.electrical, the heat rejected
-        - current_margin = 1 - inputs.current / (availability * maximum_current), when the inverter has a rating
-
-    The current is not limited: a flight condition that asks for more than the rating gives a negative margin.
     """
     inverter_conditions = conditions.energy.modulators[inverter.tag]
     power_out           = inverter_conditions.outputs.power.electrical
@@ -82,8 +75,6 @@ def compute_power_in_from_power_out(inverter,conditions):
     inverter_conditions.inputs.power.electrical = power_in
     inverter_conditions.inputs.current          = power_in / inverter_conditions.inputs.voltage
     inverter_conditions.outputs.power.thermal   = power_in - power_out
-    if inverter.maximum_current is not None:
-        inverter_conditions.current_margin      = 1.0 - inverter_conditions.inputs.current / (inverter.availability * inverter.maximum_current)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

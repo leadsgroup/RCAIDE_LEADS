@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports 
 import  RCAIDE
-from RCAIDE.Framework.Core                    import Data, Container
+from RCAIDE.Framework.Core                    import Data
 from .   import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.unpack_electric_rotor_unknowns             import unpack_electric_rotor_unknowns
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.pack_electric_rotor_residuals              import pack_electric_rotor_residuals
@@ -37,16 +37,14 @@ class Electric_Rotor(Propulsor):
     rotor : None or Rotor
         The rotor component that generates lift and thrust
         
-    inverters : Container
-        The inverters that drive the motor, one for each of its winding sets. A motor with one inverter draws all
-        of its power from the electrical bus of the propulsor; a motor with several names the bus of each in the
-        inverter's assigned_distributors
+    inverter : None or Inverter
+        The inverter that drives the motor, with one channel for each electrical bus of the propulsor
     
     Notes
     -----
     This class models an electric propulsion system where an electric motor drives 
-    a rotor to generate lift and thrust. The motor is driven by one or more inverters, each fed by an
-    electrical bus.
+    a rotor to generate lift and thrust. The motor is driven by an inverter, fed by one or more
+    electrical buses.
     
     The class provides methods for:
         * Computing rotor performance (thrust, moment, power)
@@ -81,7 +79,7 @@ class Electric_Rotor(Propulsor):
         self.domain                        = 'electrical'
         self.motor                         = None
         self.rotor                         = None
-        self.inverters                     = Container()
+        self.inverter                      = None
 
     def append_operating_conditions(self,segment):
         """
@@ -123,7 +121,7 @@ class Electric_Rotor(Propulsor):
     
     def compute_drive(self,state,network):
         """
-        Computes the inverters and motor and sets the rotor operating point for a rotor wake interaction solve.
+        Computes the inverter and motor and sets the rotor operating point for a rotor wake interaction solve.
         """
         compute_electric_rotor_drive(self,state,network)
         return

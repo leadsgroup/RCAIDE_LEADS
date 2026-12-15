@@ -389,7 +389,7 @@ def vehicle_setup(redesign_rotors=False) :
     prop_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
     prop_rotor_inverter.efficiency = 0.95
     prop_rotor_inverter.tag        = 'prop_rotor_inverter_1'  
-    propulsor.inverters.append(prop_rotor_inverter)
+    propulsor.inverter = prop_rotor_inverter
     
     # Prop-Rotor Design
     g                                             = 9.81                                    # gravitational acceleration   
@@ -555,9 +555,8 @@ def vehicle_setup(redesign_rotors=False) :
         propulsor_i.rotor.origin                          = [origins[i]]  
         propulsor_i.motor.tag                             = tags[i] +'motor' 
         propulsor_i.motor.origin                          = [origins[i]]  
-        for inverter in propulsor_i.inverters:
-            inverter.tag    = tags[i] + '_inverter'
-            inverter.origin = [origins[i]]
+        propulsor_i.inverter.tag    = tags[i] + '_inverter'
+        propulsor_i.inverter.origin = [origins[i]]
         propulsor_i.nacelle.tag                           = tags[i] +'nacelle' 
         propulsor_i.nacelle.origin                        = [nacelle_origins[i]]   
         propulsor_i.assigned_distributors = [[bus.tag]]

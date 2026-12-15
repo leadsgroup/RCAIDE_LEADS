@@ -571,7 +571,7 @@ def vehicle_setup():
     inverter.tag        = 'inverter_1'
     inverter.efficiency = 0.95 
     inverter.origin     = [[4.75,2.8129,1.0]]
-    propulsor.inverters.append(inverter)
+    propulsor.inverter = inverter
      
     # Propeller              
     propeller                                        = RCAIDE.Library.Components.Powertrain.Converters.Propeller() 
@@ -707,9 +707,8 @@ def vehicle_setup():
     for i in range(len(propulsor_names)):
         propulsor = deepcopy(propulsor)
         propulsor.tag = propulsor_names[i]
-        for inverter in propulsor.inverters:
-            inverter.origin = [propulsor_origins[i]]
-            inverter.tag    = f"{propulsor_names[i]}_inverter"
+        propulsor.inverter.origin = [propulsor_origins[i]]
+        propulsor.inverter.tag    = f"{propulsor_names[i]}_inverter"
         propulsor.rotor.tag      = f"{propulsor_names[i]}_propeller"
         propulsor.rotor.origin   = [propulsor_origins[i]]
         propulsor.motor.tag      = f"{propulsor_names[i]}_motor"

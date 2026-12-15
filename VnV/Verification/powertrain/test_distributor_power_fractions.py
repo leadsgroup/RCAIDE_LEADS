@@ -11,8 +11,9 @@ import os
 from copy import deepcopy
 
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units, Container
+from RCAIDE.Framework.Core import Data, Units
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import compute_distributor_power_fraction
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_distributor_power_fraction_conditions
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_component_power_to_distributors
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import check_distributor_power_fractions
 
@@ -27,6 +28,7 @@ def main():
     check_no_fractions_gives_full_power()
     check_power_is_split_between_two_buses()
     check_bus_loss_uses_the_fraction()
+    check_pump_adds_no_distribution_loss()
     check_inconsistent_fractions_are_reported()
 
     # the same in a cruise segment of the X-57, with a second bus and pack added
@@ -47,8 +49,8 @@ def check_no_fractions_gives_full_power():
     propulsor.assigned_distributors = [['fuel_line', 'bus']]
 
     assert propulsor.distributor_power_fractions is None
-    assert compute_distributor_power_fraction(propulsor, 'fuel_line', None) == 1.0
-    assert compute_distributor_power_fraction(propulsor, 'bus', None) == 1.0
+    assert compute_distributor_power_fraction(propulsor, 'fuel_line') == 1.0
+    assert compute_distributor_power_fraction(propulsor, 'bus') == 1.0
     return
 
 
@@ -66,7 +68,13 @@ def check_power_is_split_between_two_buses():
     outputs     = Data(power=Data(electrical=np.zeros((2, 1))))
     conditions  = Data(inputs=inputs, outputs=outputs)
 
-    append_component_power_to_distributors(propulsor, conditions, inputs, outputs, state, network, compute_losses=False)
+    # the fractions are held in the conditions of the propulsor, by distributor
+    segment = RCAIDE.Framework.Mission.Segments.Segment()
+    append_distributor_power_fraction_conditions(propulsor, conditions, segment)
+    assert np.all(conditions.distributor_power_fractions.bus_a == 0.7)
+    assert np.all(conditions.distributor_power_fractions.bus_b == 0.3)
+
+    append_component_power_to_distributors(propulsor, conditions, inputs, outputs, state, network)
 
     bus_a = state.conditions.energy.distributors.bus_a
     bus_b = state.conditions.energy.distributors.bus_b
@@ -91,6 +99,8 @@ def check_bus_loss_uses_the_fraction():
     outputs     = Data(power=Data(electrical=np.zeros((1, 1))))
     conditions  = Data(inputs=inputs, outputs=outputs)
 
+    segment = RCAIDE.Framework.Mission.Segments.Segment()
+    append_distributor_power_fraction_conditions(propulsor, conditions, segment)
     append_component_power_to_distributors(propulsor, conditions, inputs, outputs, state, network)
 
     # cable carrying 30 kW at 460 V through 0.01 ohm: current from R I^2 - V I + P = 0, loss I^2 R
@@ -103,6 +113,29 @@ def check_bus_loss_uses_the_fraction():
     assert np.isclose(current, 65.3105, rtol=1e-5)
     assert np.allclose(bus_a.inputs.power.electrical, loss, rtol=1e-12)
     assert np.allclose(bus_a.outputs.power.thermal, loss, rtol=1e-12)
+    return
+
+
+def check_pump_adds_no_distribution_loss():
+    # a pump on a bus adds the power it draws to the bus, and no cable loss of its own
+    network, state = two_bus_network(1)
+
+    pump                       = RCAIDE.Library.Components.Powertrain.Converters.Pump()
+    pump.assigned_distributors = [['bus_a']]
+
+    power_drawn = np.array([[5e3]])
+    inputs      = Data(power=Data(electrical=power_drawn))
+    outputs     = Data(power=Data(electrical=np.zeros((1, 1))))
+    conditions  = Data(inputs=inputs, outputs=outputs)
+
+    segment = RCAIDE.Framework.Mission.Segments.Segment()
+    append_distributor_power_fraction_conditions(pump, conditions, segment)
+    append_component_power_to_distributors(pump, conditions, inputs, outputs, state, network)
+
+    bus_a = state.conditions.energy.distributors.bus_a
+    assert np.allclose(bus_a.outputs.power.electrical, power_drawn, rtol=1e-14)
+    assert np.all(bus_a.inputs.power.electrical == 0.0)
+    assert np.all(bus_a.outputs.power.thermal == 0.0)
     return
 
 
@@ -142,9 +175,9 @@ def check_uneven_split_loads_the_packs_by_the_fractions(uneven):
     assert np.allclose(uneven['pack power'][:, 0] - 30., 0.7 * propulsor_power, rtol=1e-12)
     assert np.allclose(uneven['pack power'][:, 1],       0.3 * propulsor_power, rtol=1e-12)
 
-    # each propulsor draws what its inverters draw, and each inverter rejects as heat the 5% it does not deliver
-    assert np.allclose(np.sum(uneven['inverter power'], axis=1), propulsor_power, rtol=1e-12)
-    assert np.allclose(uneven['inverter heat'], 0.05 * uneven['inverter power'], rtol=1e-12)
+    # each propulsor draws what its inverter draws, and its inverter rejects as heat the 5% it does not deliver
+    assert np.allclose(uneven['inverter power'], uneven['propulsor power'], rtol=1e-12)
+    assert np.allclose(uneven['inverter heat'], 0.05 * uneven['propulsor power'], rtol=1e-12)
 
     # the more heavily loaded pack ends the segment with less energy and a lower voltage
     assert uneven['pack energy'][-1, 0] < uneven['pack energy'][-1, 1]
@@ -172,9 +205,9 @@ def check_stored_values(half, uneven):
 # ----------------------------------------------------------------------------------------------------------------------
 def fly_x57_cruise(feed):
     """One cruise segment of the X-57 with a second bus and a second, identical pack. feed is 'separate' (the
-    starboard propulsor on the first bus, the port propulsor on the second, one inverter each), 'half' (each
-    propulsor with an inverter on each bus, sharing its power equally) or 'uneven' (the same with power fractions of
-    0.7 and 0.3). Returns arrays by control point, with one column for each propulsor, pack or inverter."""
+    starboard propulsor on the first bus, the port propulsor on the second), 'half' (each propulsor on both buses,
+    drawing half of its power from each) or 'uneven' (the same with power fractions of 0.7 and 0.3). Returns arrays
+    by control point, with one column for each propulsor, pack or inverter."""
     vehicle = vehicle_setup('Actuator_Disk_Theory')
     network = list(vehicle.networks)[0]
     bus     = list(network.distributors)[0]
@@ -188,28 +221,16 @@ def fly_x57_cruise(feed):
     network.distributors.append(second_bus)
     network.sources.append(second_pack)
 
-    # the motor of each propulsor is driven by inverters with the efficiency of the one the vehicle gives it: one
-    # inverter on one bus, or one on each bus
+    # each propulsor is on one bus, or on both
     for propulsor in network.propulsors:
-        efficiency                            = list(propulsor.inverters)[0].efficiency
-        propulsor.inverters                   = Container()
         if feed == 'separate':
-            buses                             = [second_bus.tag] if propulsor.tag == 'port_propulsor' else [bus.tag]
-            fractions                         = [None]
+            propulsor.assigned_distributors       = [[second_bus.tag]] if propulsor.tag == 'port_propulsor' else [[bus.tag]]
         if feed == 'half':
-            buses                             = [bus.tag, second_bus.tag]
-            fractions                         = [None, None]
+            propulsor.assigned_distributors       = [[bus.tag, second_bus.tag]]
+            propulsor.distributor_power_fractions = [[0.5, 0.5]]
         if feed == 'uneven':
-            buses                             = [bus.tag, second_bus.tag]
-            fractions                         = [0.7, 0.3]
-        propulsor.assigned_distributors       = [buses]
-        for bus_tag, fraction in zip(buses, fractions):
-            inverter                          = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
-            inverter.tag                      = propulsor.tag + '_inverter_on_' + bus_tag
-            inverter.efficiency               = efficiency
-            inverter.assigned_distributors    = [[bus_tag]]
-            inverter.power_fraction           = fraction
-            propulsor.inverters.append(inverter)
+            propulsor.assigned_distributors       = [[bus.tag, second_bus.tag]]
+            propulsor.distributor_power_fractions = [[0.7, 0.3]]
 
     configuration     = RCAIDE.Library.Components.Configs.Config(vehicle)
     configuration.tag = 'base'
@@ -257,8 +278,8 @@ def fly_x57_cruise(feed):
                   'pack power':      np.hstack([energy.sources[tag].power_draw for tag in packs]),
                   'pack energy':     np.hstack([energy.sources[tag].energy for tag in packs]),
                   'pack voltage':    np.hstack([energy.sources[tag].voltage_under_load for tag in packs]),
-                  'inverter power':  np.hstack([energy.modulators[inverter.tag].inputs.power.electrical for propulsor in network.propulsors for inverter in propulsor.inverters]),
-                  'inverter heat':   np.hstack([energy.modulators[inverter.tag].outputs.power.thermal for propulsor in network.propulsors for inverter in propulsor.inverters])}
+                  'inverter power':  np.hstack([energy.modulators[propulsor.inverter.tag].inputs.power.electrical for propulsor in network.propulsors]),
+                  'inverter heat':   np.hstack([energy.modulators[propulsor.inverter.tag].outputs.power.thermal for propulsor in network.propulsors])}
     return results
 
 

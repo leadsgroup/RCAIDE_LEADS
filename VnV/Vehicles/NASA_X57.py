@@ -396,7 +396,7 @@ def vehicle_setup(rotor_type):
     inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
     inverter.tag        = 'inverter_1'
     inverter.efficiency = 0.95 
-    starboard_propulsor.inverters.append(inverter)
+    starboard_propulsor.inverter = inverter
 
     # ##########################################################   Nacelles  ############################################################    
     nacelle                        = RCAIDE.Library.Components.Nacelles.Stack_Nacelle()
@@ -541,7 +541,7 @@ def vehicle_setup(rotor_type):
     inverter_2        = deepcopy(inverter)
     inverter_2.tag    = 'inverter_2'
     inverter_2.origin = [[2., -2.5, 0.95]]      
-    port_propulsor.inverters.append(inverter_2)
+    port_propulsor.inverter = inverter_2
 
     propeller_2                                = deepcopy(propeller)
     propeller_2.tag                            = 'propeller_2' 

@@ -289,11 +289,9 @@ class Network(Component):
                 for output_power_type in outputs.power.keys():
                     state.conditions.energy.outputs.power[output_power_type] += outputs.power[output_power_type]
 
-                # power and losses on the assigned distributors, a pump has no losses of its own on the line it sits in
+                # power and losses on the assigned distributors
                 if not externally_powered_now:
-                    is_pump = isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Pump)
-                    append_component_power_to_distributors(converter, state.conditions.energy.converters[converter.tag], inputs, outputs, state, network,
-                                                           compute_losses = not is_pump)
+                    append_component_power_to_distributors(converter, state.conditions.energy.converters[converter.tag], inputs, outputs, state, network)
 
         # ----------------------------------------------------------
         # Sources 

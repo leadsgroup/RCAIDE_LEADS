@@ -9,22 +9,20 @@ import numpy as np
 
 import RCAIDE
 from RCAIDE.Framework.Core import Data
-from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter import compute_inverter_power_shares
 from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter import compute_voltage_out_from_throttle
 from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter import compute_power_in_from_power_out
 from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter import compute_inverter_performance
+from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter import compute_motor_voltage_from_inverter
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
     # An inverter sets the motor voltage from the throttle and draws from its bus the power it delivers over its
-    # efficiency; the inverters of one motor share its power by their availability and power fraction
+    # efficiency; on a propulsor fed by two buses it sees their voltages weighted by the power fractions
     check_voltage_follows_the_throttle()
     check_power_and_current_drawn_from_the_bus()
-    check_current_margin()
-    check_power_shares()
-    check_lost_inverter_hands_its_share_to_the_others()
+    check_voltage_from_two_buses()
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -67,52 +65,29 @@ def check_power_and_current_drawn_from_the_bus():
     return
 
 
-def check_current_margin():
-    # 150 A through an inverter rated for 200 A leaves a quarter of the rating; derated to half it is 50% over
+def check_voltage_from_two_buses():
+    # a propulsor drawing 0.7 of its power from a 400 V bus and 0.3 from a 380 V bus, at a throttle of 0.5: the
+    # inverter sees 0.7 x 400 + 0.3 x 380 = 394 V and applies 197 V to the motor
     inverter, conditions = inverter_and_conditions(1)
-    inverter.efficiency                          = 0.95
-    inverter.maximum_current                     = 200.
-    inverter_conditions                          = conditions.energy.modulators[inverter.tag]
-    inverter_conditions.inputs.voltage           = np.array([[400.]])
-    inverter_conditions.outputs.power.electrical = np.array([[57e3]])
+    network = RCAIDE.Framework.Networks.Electric()
+    conditions.energy.distributors = Data()
+    for tag, voltage in [('bus_a', 400.), ('bus_b', 380.)]:
+        bus     = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
+        bus.tag = tag
+        network.distributors.append(bus)
+        conditions.energy.distributors[tag] = Data(voltage=np.array([[voltage]]))
 
-    compute_power_in_from_power_out(inverter, conditions)
-    assert np.isclose(inverter_conditions.current_margin[0, 0], 0.25, rtol=1e-12)
+    propulsor                       = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor()
+    propulsor.inverter              = inverter
+    propulsor.assigned_distributors = [['bus_a', 'bus_b']]
+    fractions                       = Data(bus_a=np.array([[0.7]]), bus_b=np.array([[0.3]]))
+    conditions.energy.propulsors    = Data()
+    conditions.energy.propulsors[propulsor.tag] = Data(throttle=np.array([[0.5]]), distributor_power_fractions=fractions)
 
-    inverter.availability = 0.5
-    compute_power_in_from_power_out(inverter, conditions)
-    assert np.isclose(inverter_conditions.current_margin[0, 0], -0.5, rtol=1e-12)
-    return
-
-
-def check_power_shares():
-    first, second = RCAIDE.Library.Components.Powertrain.Modulators.Inverter(), RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
-
-    # one inverter carries everything; two alike carry half each
-    shares, total_availability = compute_inverter_power_shares([first])
-    assert shares == [1.0] and total_availability == 1.0
-    shares, total_availability = compute_inverter_power_shares([first, second])
-    assert shares == [0.5, 0.5] and total_availability == 2.0
-
-    # power fractions of 0.7 and 0.3
-    first.power_fraction, second.power_fraction = 0.7, 0.3
-    shares, total_availability = compute_inverter_power_shares([first, second])
-    assert np.allclose(shares, [0.7, 0.3], rtol=1e-14)
-    return
-
-
-def check_lost_inverter_hands_its_share_to_the_others():
-    first, second = RCAIDE.Library.Components.Powertrain.Modulators.Inverter(), RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
-
-    # the first inverter lost: the second carries the motor
-    first.availability = 0.0
-    shares, total_availability = compute_inverter_power_shares([first, second])
-    assert shares == [0.0, 1.0] and total_availability == 1.0
-
-    # the first inverter at half: it carries a third, and the shares still sum to one
-    first.availability = 0.5
-    shares, total_availability = compute_inverter_power_shares([first, second])
-    assert np.allclose(shares, [1. / 3., 2. / 3.], rtol=1e-14) and total_availability == 1.5
+    motor_voltage, throttle = compute_motor_voltage_from_inverter(propulsor, Data(conditions=conditions), network)
+    assert np.isclose(conditions.energy.modulators[inverter.tag].inputs.voltage[0, 0], 394., rtol=1e-14)
+    assert np.isclose(motor_voltage[0, 0], 197., rtol=1e-14)
+    assert throttle[0, 0] == 0.5
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -122,7 +97,7 @@ def inverter_and_conditions(control_points):
     # an inverter and the conditions its methods read and write
     inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
     zeros               = np.zeros((control_points, 1))
-    inverter_conditions = Data(throttle=zeros.copy(), power_share=zeros.copy(), current_margin=zeros.copy(),
+    inverter_conditions = Data(throttle=zeros.copy(),
                                inputs=Data(voltage=zeros.copy(), current=zeros.copy(), power=Data(electrical=zeros.copy())),
                                outputs=Data(voltage=zeros.copy(), current=zeros.copy(), power=Data(electrical=zeros.copy(), thermal=zeros.copy())))
     conditions          = Data(energy=Data(modulators=Data()))

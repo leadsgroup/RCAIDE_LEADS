@@ -30,10 +30,6 @@ def check_distributor_power_fractions(network):
         if component.assigned_distributors is None:
             continue
 
-        # a motor driven by inverters draws its electrical power through them, in shares that sum to one
-        if 'inverters' in component and len(component.inverters) > 0:
-            continue
-
         tags      = component.assigned_distributors[0]
         fractions = component.distributor_power_fractions
 
