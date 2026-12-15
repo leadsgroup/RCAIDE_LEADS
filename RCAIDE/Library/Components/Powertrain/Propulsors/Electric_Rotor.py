@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports 
 import  RCAIDE
-from RCAIDE.Framework.Core                    import Data
+from RCAIDE.Framework.Core                    import Data, Container
 from .   import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.unpack_electric_rotor_unknowns             import unpack_electric_rotor_unknowns
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.pack_electric_rotor_residuals              import pack_electric_rotor_residuals
@@ -38,7 +38,12 @@ class Electric_Rotor(Propulsor):
         The rotor component that generates lift and thrust
         
     electronic_speed_controller : None or ESC
-        The electronic speed controller that regulates power to the motor
+        The electronic speed controller that regulates power to the motor, used when the propulsor has no inverters
+
+    inverters : Container
+        The inverters that drive the motor, one for each of its winding sets. A motor with one inverter draws all
+        of its power from the electrical bus of the propulsor; a motor with several names the bus of each in the
+        inverter's assigned_distributors
     
     Notes
     -----
@@ -80,6 +85,7 @@ class Electric_Rotor(Propulsor):
         self.motor                         = None
         self.rotor                         = None
         self.electronic_speed_controller   = None
+        self.inverters                     = Container()
 
     def append_operating_conditions(self,segment):
         """

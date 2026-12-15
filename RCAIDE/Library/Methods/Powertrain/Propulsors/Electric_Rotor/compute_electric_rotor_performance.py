@@ -11,6 +11,7 @@ from RCAIDE.Library.Methods.Powertrain.Modulators.Electronic_Speed_Controller.co
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance                      import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_performance                      import * 
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common                                             import compute_component_bus_voltage
+from RCAIDE.Library.Methods.Powertrain.Modulators                                                      import Inverter as Inverter_Methods
 
 # pacakge imports  
 import numpy as np 
@@ -118,15 +119,18 @@ def compute_electric_rotor_performance(propulsor,state,network=None,center_of_gr
     moment_vector[:,2]      = rotor.origin[0][2]  -  center_of_gravity[0][2]
     moment                  =  np.cross(moment_vector, conditions.energy.converters[rotor.tag].thrust)     
     
-    # Detemine esc current 
-    conditions.energy.modulators[esc.tag].outputs.current = conditions.energy.converters[motor.tag].inputs.current
-    compute_current_in_from_throttle(esc,conditions)
+    # Power drawn from the bus or buses
+    if len(propulsor.inverters) > 0:
+        electrical_power = compute_inverter_power_drawn(propulsor,conditions)
+    else:
+        conditions.energy.modulators[esc.tag].outputs.current = conditions.energy.converters[motor.tag].inputs.current
+        compute_current_in_from_throttle(esc,conditions)
+        electrical_power =  conditions.energy.modulators[esc.tag].outputs.voltage  * conditions.energy.modulators[esc.tag].outputs.current 
     
     stored_results_flag     = True
     stored_propulsor_tag    = propulsor.tag 
     
     # compute total forces and moments from propulsor (future work would be to add moments from motors)
-    electrical_power =  conditions.energy.modulators[esc.tag].outputs.voltage  * conditions.energy.modulators[esc.tag].outputs.current 
     electric_rotor_conditions.outputs.thrust             = conditions.energy.converters[rotor.tag].thrust 
     electric_rotor_conditions.outputs.moment             = moment
     electric_rotor_conditions.outputs.power.propulsive   = conditions.energy.converters[rotor.tag].power 
@@ -143,21 +147,53 @@ def compute_electric_rotor_drive(propulsor,state,network):
     esc                        = propulsor.electronic_speed_controller   
     eta                        = conditions.energy.propulsors[propulsor.tag].throttle
     
-    # Compute electronic speed controller performance, at the voltage of the bus or buses that feed the propulsor
-    conditions.energy.modulators[esc.tag].outputs.voltage   = compute_component_bus_voltage(propulsor, network, conditions) 
-    conditions.energy.modulators[esc.tag].throttle          = eta 
-    compute_voltage_out_from_throttle(esc,conditions)
+    if len(propulsor.inverters) > 0:
+        # Each inverter applies the throttled voltage of its bus to its winding set; the motor, taken as one machine,
+        # is at the mean of those voltages weighted by the share of its power that each inverter delivers
+        shares, total_availability = Inverter_Methods.compute_inverter_power_shares(propulsor.inverters)
+        motor_voltage              = 0.0
+        for inverter, share in zip(propulsor.inverters, shares):
+            inverter_conditions                = conditions.energy.modulators[inverter.tag]
+            bus_tag                            = Inverter_Methods.find_inverter_bus(inverter, propulsor, network)
+            inverter_conditions.inputs.voltage = conditions.energy.distributors[bus_tag].voltage
+            inverter_conditions.throttle       = eta
+            inverter_conditions.power_share    = share * state.ones_row(1)
+            Inverter_Methods.compute_voltage_out_from_throttle(inverter,conditions)
+            motor_voltage                      = motor_voltage + share * inverter_conditions.outputs.voltage
+            throttle                           = inverter_conditions.throttle
+    else:
+        # Compute electronic speed controller performance, at the voltage of the bus or buses that feed the propulsor
+        conditions.energy.modulators[esc.tag].outputs.voltage   = compute_component_bus_voltage(propulsor, network, conditions) 
+        conditions.energy.modulators[esc.tag].throttle          = eta 
+        compute_voltage_out_from_throttle(esc,conditions)
+        motor_voltage                                           = conditions.energy.modulators[esc.tag].outputs.voltage
+        throttle                                                = conditions.energy.modulators[esc.tag].throttle
 
     # Assign conditions to the motor and compute performance 
-    conditions.energy.converters[motor.tag].inputs.voltage = conditions.energy.modulators[esc.tag].outputs.voltage  
+    conditions.energy.converters[motor.tag].inputs.voltage = motor_voltage
     compute_motor_performance(motor,conditions) 
     
     #  Assign conditions to the rotor 
     conditions.energy.converters[rotor.tag].omega                         = conditions.energy.converters[motor.tag].outputs.omega
-    conditions.energy.converters[rotor.tag].throttle                      = conditions.energy.modulators[esc.tag].throttle      
+    conditions.energy.converters[rotor.tag].throttle                      = throttle
     conditions.energy.converters[rotor.tag].commanded_thrust_vector_angle = conditions.energy.propulsors[propulsor.tag].commanded_thrust_vector_angle
     return
                 
+def compute_inverter_power_drawn(propulsor,conditions):
+    """Divides the motor's electrical power among the inverters of the propulsor by their shares, computes what each
+    draws from its bus, and returns the total drawn [W]."""
+    motor_conditions = conditions.energy.converters[propulsor.motor.tag]
+    motor_power      = motor_conditions.inputs.voltage * motor_conditions.inputs.current
+    electrical_power = 0.0
+    for inverter in propulsor.inverters:
+        inverter_conditions                          = conditions.energy.modulators[inverter.tag]
+        inverter_conditions.outputs.power.electrical = inverter_conditions.power_share * motor_power
+        inverter_conditions.outputs.current          = inverter_conditions.power_share * motor_conditions.inputs.current
+        Inverter_Methods.compute_power_in_from_power_out(inverter,conditions)
+        electrical_power                             = electrical_power + inverter_conditions.inputs.power.electrical
+    return electrical_power
+
+
 def reuse_stored_electric_rotor_data(propulsor,state,network,stored_propulsor_tag,center_of_gravity= [[0.0, 0.0,0.0]]):
     '''Reuses results from one propulsor for identical propulsors
     
@@ -194,10 +230,16 @@ def reuse_stored_electric_rotor_data(propulsor,state,network,stored_propulsor_ta
     
     conditions.energy.converters[motor.tag].copy_values(conditions.energy.converters[motor_0.tag])
     conditions.energy.converters[rotor.tag].copy_values(conditions.energy.converters[rotor_0.tag])
-    conditions.energy.modulators[esc.tag].copy_values(conditions.energy.modulators[esc_0.tag])
+    if len(propulsor.inverters) > 0:
+        P_elec              = 0.0
+        for inverter, inverter_0 in zip(propulsor.inverters, network.propulsors[stored_propulsor_tag].inverters):
+            conditions.energy.modulators[inverter.tag].copy_values(conditions.energy.modulators[inverter_0.tag])
+            P_elec          = P_elec + conditions.energy.modulators[inverter.tag].inputs.power.electrical
+    else:
+        conditions.energy.modulators[esc.tag].copy_values(conditions.energy.modulators[esc_0.tag])
+        P_elec              = conditions.energy.modulators[esc.tag].inputs.power.electrical    
     thrust_vector           = conditions.energy.converters[rotor.tag].thrust 
     P_mech                  = conditions.energy.converters[rotor.tag].power 
-    P_elec                  = conditions.energy.modulators[esc.tag].inputs.power.electrical    
     
     moment_vector           = 0*state.ones_row(3) 
     moment_vector[:,0]      = rotor.origin[0][0]  -  center_of_gravity[0][0] 

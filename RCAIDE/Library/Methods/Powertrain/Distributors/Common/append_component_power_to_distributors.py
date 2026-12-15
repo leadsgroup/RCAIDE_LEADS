@@ -46,7 +46,7 @@ def append_component_power_to_distributors(component, component_conditions, inpu
     for distributor_tag in component.assigned_distributors[0]:
         distributor            = network.distributors[distributor_tag]
         distributor_conditions = state.conditions.energy.distributors[distributor_tag]
-        fraction               = compute_distributor_power_fraction(component, distributor_tag)
+        fraction               = compute_distributor_power_fraction(component, distributor_tag, network)
 
         if compute_losses:
             distributor.compute_distribution_losses(component_conditions, state, network, fraction)

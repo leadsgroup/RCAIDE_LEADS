@@ -12,6 +12,7 @@ RCAIDE.Library.Components.Powertrain.Converters.DC_Motor
 """
 from .append_inverter_conditions    import append_inverter_conditions
 from .compute_inverter_power_shares import compute_inverter_power_shares
+from .find_inverter_bus             import find_inverter_bus
 from .compute_inverter_performance  import compute_inverter_performance
 from .compute_inverter_performance  import compute_voltage_out_from_throttle
 from .compute_inverter_performance  import compute_power_in_from_power_out

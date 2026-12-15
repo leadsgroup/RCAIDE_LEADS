@@ -42,7 +42,7 @@ def compute_component_bus_voltage(component, network, conditions):
     total_fraction   = 0.0
     for distributor_tag in component.assigned_distributors[0]:
         if network.distributors[distributor_tag].domain == 'electrical':
-            fraction         = compute_distributor_power_fraction(component, distributor_tag)
+            fraction         = compute_distributor_power_fraction(component, distributor_tag, network)
             weighted_voltage = weighted_voltage + fraction * conditions.energy.distributors[distributor_tag].voltage
             total_fraction   = total_fraction + fraction
     return weighted_voltage / total_fraction

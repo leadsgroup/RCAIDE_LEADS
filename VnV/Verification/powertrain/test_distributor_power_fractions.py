@@ -49,8 +49,8 @@ def check_no_fractions_gives_full_power():
     propulsor.assigned_distributors = [['fuel_line', 'bus']]
 
     assert propulsor.distributor_power_fractions is None
-    assert compute_distributor_power_fraction(propulsor, 'fuel_line') == 1.0
-    assert compute_distributor_power_fraction(propulsor, 'bus') == 1.0
+    assert compute_distributor_power_fraction(propulsor, 'fuel_line', None) == 1.0
+    assert compute_distributor_power_fraction(propulsor, 'bus', None) == 1.0
     return
 
 
@@ -159,6 +159,10 @@ def check_uneven_split_loads_the_packs_by_the_fractions(uneven):
     assert np.allclose(uneven['pack power'][:, 0] - 30., 0.7 * propulsor_power, rtol=1e-12)
     assert np.allclose(uneven['pack power'][:, 1],       0.3 * propulsor_power, rtol=1e-12)
 
+    # each propulsor draws what its inverters draw, and each inverter rejects as heat the 5% it does not deliver
+    assert np.allclose(np.sum(uneven['inverter power'], axis=1), propulsor_power, rtol=1e-12)
+    assert np.allclose(uneven['inverter heat'], 0.05 * uneven['inverter power'], rtol=1e-12)
+
     # the more heavily loaded pack ends the segment with less energy and a lower voltage
     assert uneven['pack energy'][-1, 0] < uneven['pack energy'][-1, 1]
     assert uneven['pack voltage'][-1, 0] < uneven['pack voltage'][-1, 1]
@@ -171,11 +175,11 @@ def check_stored_values(half, uneven):
               'final pack energy, even [J]':    half['pack energy'][-1, 0],
               'final pack energy, 0.7 [J]':     uneven['pack energy'][-1, 0],
               'final pack energy, 0.3 [J]':     uneven['pack energy'][-1, 1]}
-    stored = {'propulsor power [W]':            24675.593084942462,
-              'throttle':                       0.11836950656128682,
-              'final pack energy, even [J]':    269985370.47011197,
-              'final pack energy, 0.7 [J]':     264518772.8177562,
-              'final pack energy, 0.3 [J]':     275468583.5214543}
+    stored = {'propulsor power [W]':            25974.308510461637,
+              'throttle':                       0.11836950656128542,
+              'final pack energy, even [J]':    269266081.3053361,
+              'final pack energy, 0.7 [J]':     263511767.9870826,
+              'final pack energy, 0.3 [J]':     275037010.022594}
     for name, value in values.items():
         assert np.isclose(value, stored[name], rtol=1e-6), (name, value, stored[name])
     return
@@ -185,9 +189,9 @@ def check_stored_values(half, uneven):
 # ----------------------------------------------------------------------------------------------------------------------
 def fly_x57_cruise(feed):
     """One cruise segment of the X-57 with a second bus and a second, identical pack. feed is 'separate' (the
-    starboard propulsor on the first bus, the port propulsor on the second), 'half' (each propulsor on both buses,
-    0.5 from each) or 'uneven' (each propulsor on both buses, 0.7 and 0.3). Returns arrays by control point, with one
-    column for each propulsor or pack."""
+    starboard propulsor on the first bus, the port propulsor on the second, one inverter each), 'half' (each
+    propulsor with an inverter on each bus, sharing its power equally) or 'uneven' (the same with power fractions of
+    0.7 and 0.3). Returns arrays by control point, with one column for each propulsor, pack or inverter."""
     vehicle = vehicle_setup('Actuator_Disk_Theory')
     network = list(vehicle.networks)[0]
     bus     = list(network.distributors)[0]
@@ -201,17 +205,28 @@ def fly_x57_cruise(feed):
     network.distributors.append(second_bus)
     network.sources.append(second_pack)
 
-    # each propulsor is solved on its own, so the comparison does not rest on copying one propulsor's results to the next
+    # the motor of each propulsor is driven by inverters with the efficiency of the speed controller they replace:
+    # one inverter on one bus, or one on each bus
     for propulsor in network.propulsors:
-        propulsor.identical_propulsors = False
+        efficiency                            = propulsor.electronic_speed_controller.efficiency
+        propulsor.electronic_speed_controller = None
+        if feed == 'separate':
+            buses                             = [second_bus.tag] if propulsor.tag == 'port_propulsor' else [bus.tag]
+            fractions                         = [None]
         if feed == 'half':
-            propulsor.assigned_distributors       = [[bus.tag, second_bus.tag]]
-            propulsor.distributor_power_fractions = [[0.5, 0.5]]
+            buses                             = [bus.tag, second_bus.tag]
+            fractions                         = [None, None]
         if feed == 'uneven':
-            propulsor.assigned_distributors       = [[bus.tag, second_bus.tag]]
-            propulsor.distributor_power_fractions = [[0.7, 0.3]]
-    if feed == 'separate':
-        network.propulsors.port_propulsor.assigned_distributors = [[second_bus.tag]]
+            buses                             = [bus.tag, second_bus.tag]
+            fractions                         = [0.7, 0.3]
+        propulsor.assigned_distributors       = [buses]
+        for bus_tag, fraction in zip(buses, fractions):
+            inverter                          = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+            inverter.tag                      = propulsor.tag + '_inverter_on_' + bus_tag
+            inverter.efficiency               = efficiency
+            inverter.assigned_distributors    = [[bus_tag]]
+            inverter.power_fraction           = fraction
+            propulsor.inverters.append(inverter)
 
     configuration     = RCAIDE.Library.Components.Configs.Config(vehicle)
     configuration.tag = 'base'
@@ -258,7 +273,9 @@ def fly_x57_cruise(feed):
                   'propulsor power': np.hstack([energy.propulsors[tag].inputs.power.electrical for tag in propulsors]),
                   'pack power':      np.hstack([energy.sources[tag].power_draw for tag in packs]),
                   'pack energy':     np.hstack([energy.sources[tag].energy for tag in packs]),
-                  'pack voltage':    np.hstack([energy.sources[tag].voltage_under_load for tag in packs])}
+                  'pack voltage':    np.hstack([energy.sources[tag].voltage_under_load for tag in packs]),
+                  'inverter power':  np.hstack([energy.modulators[inverter.tag].inputs.power.electrical for propulsor in network.propulsors for inverter in propulsor.inverters]),
+                  'inverter heat':   np.hstack([energy.modulators[inverter.tag].outputs.power.thermal for propulsor in network.propulsors for inverter in propulsor.inverters])}
     return results
 
 

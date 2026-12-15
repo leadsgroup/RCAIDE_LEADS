@@ -70,4 +70,8 @@ def append_electric_rotor_conditions(propulsor,segment):
     for tag, item in  propulsor.items(): 
         if issubclass(type(item), RCAIDE.Library.Components.Component):
             item.append_operating_conditions(segment)
+
+    # the inverters that drive the motor
+    for inverter in propulsor.inverters:
+        inverter.append_operating_conditions(segment)
     return
