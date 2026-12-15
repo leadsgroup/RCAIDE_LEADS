@@ -10,7 +10,7 @@ from RCAIDE.Framework.Core                                                      
 from RCAIDE.Library.Methods.Performance                                                      import aircraft_aerostructural_analysis
 from RCAIDE.Library.Mission.Common.Pre_Process                                               import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, aerodynamic_conditions, divergence_dynamic_pressure
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic, converge_aeroelastic_at_control_points
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution  import generate_vortex_distribution
 from RCAIDE.Library.Methods.Geometry.Planform                                                import wing_planform
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                           import VLM
@@ -62,6 +62,10 @@ def main():
     check_response_grows_toward_divergence(straight, straight_flight, q_D)
     check_model_matches_the_coupled_iteration_near_divergence(straight, analyses, straight_flight, q_D)
     check_solve_flags_dynamic_pressures_above_divergence(straight, straight_flight, q_D)
+    check_induced_drag_of_the_deformed_wing(straight, analyses, straight_flight, q_D)
+    check_coupled_iteration_does_not_depend_on_its_start(analyses, straight_flight, q_D)
+    check_control_points_are_converged_one_by_one(analyses, straight_flight, q_D)
+    check_model_linearized_about_a_flight_shape(straight, analyses, straight_flight, q_D)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -295,6 +299,7 @@ def check_mission_segment_with_the_reduced_order_model(model, flight):
     geometry_preprocess_routine(analyses)
     aerostructures = analyses.aerostructures
     aerostructures.settings.use_reduced_order_model                = True
+    aerostructures.settings.use_flexible_wing_aerodynamics         = False
     aerostructures.settings.reduced_order_model.mach_numbers       = np.array([flight.mach])
     aerostructures.settings.reduced_order_model.angles_of_attack   = np.array([0.0, 3.0, 6.0]) * Units.degrees
     aerostructures.settings.reduced_order_model.number_of_stations = 4
@@ -410,6 +415,174 @@ def check_solve_flags_dynamic_pressures_above_divergence(model, straight_flight,
     assert large.divergence_determinant > 0.0
     assert large.main_wing.tip_deflection_ratio > 0.15 and not large.within_validated_range
     assert np.all(np.isfinite(large.main_wing.deflection))
+    return
+
+
+def check_induced_drag_of_the_deformed_wing(model, analyses, straight_flight, q_D):
+    # the induced drag of the model is the Trefftz plane of the vortex lattice method with the model's strip loads on
+    # the wake trace of the deformed lattice. At 4 degrees, a point of the model's angle of attack table:
+    alpha  = 4.0 * Units.degrees
+    mach   = straight_flight.mach
+    def coupled_iteration(q):
+        conditions                                       = aerodynamic_conditions(mach, alpha)
+        conditions.freestream.dynamic_pressure           = np.array([[q]])
+        conditions.freestream.density                    = np.array([[1.225]])
+        conditions.freestream.gravity = np.array([[9.81]])
+        conditions.aerostructures                        = Data()
+        conditions.control_surfaces                      = Data()
+        conditions.weights                               = Data(components=Data(mass=Data()))
+        jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        rigid  = VLM(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        deformed, _, _ = converge_aeroelastic(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-9, 60)
+        return rigid.CDrag_induced[0, 0], deformed.CDrag_induced[0, 0]
+
+    # without dynamic pressure the wing is rigid, and the drag is that of the vortex lattice method itself
+    q          = 0.1 * q_D
+    rigid_drag, deformed_drag = coupled_iteration(q)
+    at_rest    = solve_static_aeroelastic_model(model, mach, 0.0, alpha, load_factor=0.0, compute_induced_drag=True)
+    assert abs(at_rest.CDrag_induced - rigid_drag) < 1e-10 * rigid_drag and at_rest.CDrag_induced == at_rest.CDrag_induced_rigid
+
+    # at a tenth of the divergence pressure the tip deflects by 8% of the semispan and the lift grows by 9%; the
+    # drag is within 1% of the vortex lattice on the rebuilt mesh, and its change from the rigid wing within 3%
+    solution   = solve_static_aeroelastic_model(model, mach, q, alpha, load_factor=0.0, compute_induced_drag=True)
+    assert 0.07 < solution.main_wing.tip_deflection_ratio < 0.09
+    assert abs(solution.CDrag_induced_rigid - rigid_drag) < 1e-10 * rigid_drag
+    assert abs(solution.CDrag_induced - deformed_drag) < 0.01 * deformed_drag, (solution.CDrag_induced, deformed_drag)
+    increment  = solution.CDrag_induced - solution.CDrag_induced_rigid
+    assert abs(increment - (deformed_drag - rigid_drag)) < 0.03 * (deformed_drag - rigid_drag), (increment, deformed_drag - rigid_drag)
+
+    # without the aerodynamic feedback the loads are those of the rigid wing, and so is the drag
+    one_way    = solve_static_aeroelastic_model(model, mach, q, alpha, load_factor=0.0, coupled=False, compute_induced_drag=True)
+    assert one_way.CDrag_induced == one_way.CDrag_induced_rigid
+
+    # stored values
+    assert np.isclose(solution.CDrag_induced_rigid, 0.0040354511230448475, rtol=1e-6), solution.CDrag_induced_rigid
+    assert np.isclose(solution.CDrag_induced,       0.004930865038700162,  rtol=1e-6), solution.CDrag_induced
+    return
+
+
+def check_coupled_iteration_does_not_depend_on_its_start(analyses, straight_flight, q_D):
+    # the coupled iteration is a fixed point, so it reaches the same solution from the rigid wing and from the
+    # deformed shape of a nearby condition, and from its own solution it stops at once
+    def conditions_at(alpha):
+        conditions                                       = aerodynamic_conditions(straight_flight.mach, alpha)
+        conditions.freestream.dynamic_pressure           = np.array([[0.1 * q_D]])
+        conditions.freestream.density                    = np.array([[1.225]])
+        conditions.freestream.gravity = np.array([[9.81]])
+        conditions.aerostructures                        = Data()
+        conditions.control_surfaces                      = Data()
+        conditions.weights                               = Data(components=Data(mass=Data()))
+        return conditions
+    def iterate(alpha, start=None):
+        return converge_aeroelastic(conditions_at(alpha), analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-10, 100,
+                                    initial_structural_results=start)
+    jig_VD = generate_vortex_distribution(conditions_at(0.0), analyses.aerodynamics.settings, analyses.vehicle)
+
+    _, nearby, _                  = iterate(4.0 * Units.degrees)
+    cold, cold_structure, history = iterate(4.5 * Units.degrees)
+    warm, warm_structure, _       = iterate(4.5 * Units.degrees, start=nearby)
+    for field in ('CLift', 'CDrag_induced', 'CM'):
+        assert abs(warm[field][0, 0] - cold[field][0, 0]) < 1e-9 * abs(cold[field][0, 0]), field
+    assert np.allclose(warm_structure.main_wing.deflection, cold_structure.main_wing.deflection, rtol=1e-9, atol=1e-12)
+
+    _, _, restart = iterate(4.5 * Units.degrees, start=cold_structure)
+    assert len(restart) == 1 and len(history) > 5, (len(restart), len(history))
+    return
+
+
+def check_control_points_are_converged_one_by_one(analyses, straight_flight, q_D):
+    # two control points of a segment, at 2 and 4 degrees and at different dynamic pressures, converged together,
+    # against each converged alone
+    alphas    = np.array([[2.0], [4.0]]) * Units.degrees
+    pressures = np.array([[0.05], [0.1]]) * q_D
+    density   = 1.225
+    segment   = RCAIDE.Framework.Mission.Common.Results()
+    segment.expand_rows(2, override=False)
+    segment.aerodynamics.angles.alpha     = alphas
+    segment.freestream.mach_number        = np.ones((2, 1)) * straight_flight.mach
+    segment.freestream.density            = np.ones((2, 1)) * density
+    segment.freestream.velocity           = np.sqrt(2 * pressures / density)
+    segment.freestream.dynamic_pressure   = pressures
+    segment.freestream.gravity            = np.ones((2, 1)) * 9.81
+    lattice, structure, convergence = converge_aeroelastic_at_control_points(segment, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, segment)
+    assert np.all(convergence.converged) and lattice.CLift.shape == (2, 1) and structure.main_wing.deflection.shape[0] == 2
+
+    for i in range(2):
+        conditions                                       = aerodynamic_conditions(straight_flight.mach, alphas[i, 0])
+        conditions.freestream.velocity                   = segment.freestream.velocity[i:i + 1]
+        conditions.freestream.dynamic_pressure           = pressures[i:i + 1]
+        conditions.freestream.density                    = np.array([[density]])
+        conditions.freestream.gravity = np.array([[9.81]])
+        conditions.aerostructures                        = Data()
+        conditions.control_surfaces                      = Data()
+        conditions.weights                               = Data(components=Data(mass=Data()))
+        jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        alone, alone_structure, history = converge_aeroelastic(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-8, 100)
+        for field in ('CLift', 'CDrag_induced', 'CM'):
+            assert abs(lattice[field][i, 0] - alone[field][0, 0]) < 1e-12 * abs(alone[field][0, 0]), (field, i)
+        assert np.allclose(structure.main_wing.deflection[i], alone_structure.main_wing.deflection[0], rtol=1e-12, atol=1e-15)
+        assert convergence.iterations[i, 0] == len(history)
+
+    # a control point that is not given enough iterations is returned as it stands and flagged, not raised
+    _, _, starved = converge_aeroelastic_at_control_points(segment, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, segment, maximum_iterations=2)
+    assert not np.any(starved.converged) and np.all(starved.iterations == 2)
+    return
+
+
+def check_model_linearized_about_a_flight_shape(model, analyses, straight_flight, q_D):
+    # the model linearized about the shape the wing takes at 4 degrees and a tenth of the divergence pressure, where
+    # the tip is deflected by 8% of the semispan, against the coupled iteration and the model about the undeformed wing
+    mach = straight_flight.mach
+    def coupled_iteration(alpha, q):
+        conditions                             = aerodynamic_conditions(mach, alpha)
+        conditions.freestream.dynamic_pressure = np.array([[q]])
+        conditions.freestream.density          = np.array([[1.225]])
+        conditions.freestream.gravity          = np.array([[9.81]])
+        conditions.aerostructures              = Data()
+        conditions.control_surfaces            = Data()
+        conditions.weights                     = Data(components=Data(mass=Data()))
+        jig_VD = generate_vortex_distribution(conditions, analyses.aerodynamics.settings, analyses.vehicle)
+        lattice, structure, _ = converge_aeroelastic(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_VD, 1e-10, 100)
+        return lattice, structure
+    def solve(a_model, alpha, q, coupled=True):
+        return solve_static_aeroelastic_model(a_model, mach, q, alpha, load_factor=0.0, coupled=coupled, compute_induced_drag=True)
+
+    alpha                = 4.0 * Units.degrees
+    lattice, flight_shape = coupled_iteration(alpha, 0.1 * q_D)
+    about_flight_shape   = build_static_aeroelastic_model(analyses.vehicle, analyses.aerodynamics.settings, analyses.aerostructures.settings,
+                                                          [mach], number_of_stations=8, reference_deformation=flight_shape)
+
+    # at the reference condition it is the coupled solution
+    at_reference = solve(about_flight_shape, alpha, 0.1 * q_D)
+    assert abs(at_reference.CLift - lattice.CLift[0, 0]) < 1e-8 * lattice.CLift[0, 0]
+    assert abs(at_reference.CDrag_induced - lattice.CDrag_induced[0, 0]) < 1e-8 * lattice.CDrag_induced[0, 0]
+    assert np.allclose(at_reference.main_wing.deflection, flight_shape.main_wing.deflection[0], rtol=1e-8, atol=1e-12)
+    assert at_reference.main_wing.tip_departure_ratio < 1e-9 and 0.08 < at_reference.main_wing.tip_deflection_ratio < 0.09
+
+    # half as much dynamic pressure again moves the tip by 5% of the semispan from the reference: lift and induced
+    # drag stay within 0.2% and tip twist within 1.5% of the coupled iteration, where the model about the undeformed
+    # wing, 13% from its own reference, is 0.5%, 0.8% and 3.9% off
+    lattice, structure = coupled_iteration(alpha, 0.15 * q_D)
+    near    = solve(about_flight_shape, alpha, 0.15 * q_D)
+    far     = solve(model, alpha, 0.15 * q_D)
+    twist   = structure.main_wing.rotation[0, -1, 1]
+    assert 0.04 < near.main_wing.tip_departure_ratio < 0.06 and near.within_validated_range
+    assert abs(near.CLift - lattice.CLift[0, 0]) < 0.002 * lattice.CLift[0, 0] < abs(far.CLift - lattice.CLift[0, 0])
+    assert abs(near.CDrag_induced - lattice.CDrag_induced[0, 0]) < 0.002 * lattice.CDrag_induced[0, 0] < abs(far.CDrag_induced - lattice.CDrag_induced[0, 0])
+    assert abs(near.main_wing.rotation[-1, 1] - twist) < 0.015 * abs(twist) < abs(far.main_wing.rotation[-1, 1] - twist)
+
+    # far from the reference shape the solution is still returned, and flagged
+    beyond = solve(about_flight_shape, alpha, 0.24 * q_D)
+    assert beyond.main_wing.tip_departure_ratio > 0.10 and not beyond.within_validated_range and np.all(np.isfinite(beyond.main_wing.deflection))
+
+    # the one-way response and the rigid-wing coefficients are those of the undeformed wing, whatever the reference
+    one_way, one_way_jig = solve(about_flight_shape, alpha, 0.1 * q_D, coupled=False), solve(model, alpha, 0.1 * q_D, coupled=False)
+    assert np.allclose(one_way.main_wing.deflection, one_way_jig.main_wing.deflection, rtol=1e-12, atol=1e-15)
+    assert one_way.CLift == one_way_jig.CLift and near.CLift_rigid == far.CLift_rigid and near.CDrag_induced_rigid == far.CDrag_induced_rigid
+
+    # stored values
+    assert np.isclose(near.CLift,         0.40485179833225643, rtol=1e-6), near.CLift
+    assert np.isclose(near.CDrag_induced, 0.0055703731674087474, rtol=1e-6), near.CDrag_induced
     return
 
 
