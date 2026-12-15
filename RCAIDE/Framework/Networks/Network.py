@@ -13,6 +13,7 @@ from RCAIDE.Library.Mission.Common.Unpack_Unknowns.energy import unknowns
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance         import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Generator.compute_generator_performance import * 
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_to_rotor_interaction import compute_rotor_to_rotor_interaction
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_component_power_to_distributors
 from RCAIDE.Library.Components import Component
 
 # python imports 
@@ -157,7 +158,8 @@ class Network(Component):
         """ True when propulsor can reuse the results, unknowns and residuals of reference, the last propulsor solved on its own """
         return (reference is not None and propulsor.identical_propulsors
                 and not (self.wing_on_rotor_coupling or self.rotor_on_rotor_coupling)
-                and propulsor.assigned_distributors == reference.assigned_distributors)
+                and propulsor.assigned_distributors == reference.assigned_distributors
+                and propulsor.distributor_power_fractions == reference.distributor_power_fractions)
 
     def wing_vortex_distribution(self, state):
         """ VLM mesh whose induced velocities enter the rotor discs when wing_on_rotor_coupling is on, else None """
@@ -230,14 +232,9 @@ class Network(Component):
 
                 for output_power_type in outputs.power.keys():
                     state.conditions.energy.outputs.power[output_power_type] += outputs.power[output_power_type] 
-                # compute losses for assigned distributors
-                if propulsor.assigned_distributors != None:
-                    for distributor_tag in propulsor.assigned_distributors[0]: 
-                        distributor = network.distributors[distributor_tag]  
-                        distributor.compute_distribution_losses(state.conditions.energy.propulsors[propulsor.tag],state,network)   
- 
-                        state.conditions.energy.distributors[distributor_tag].outputs.power[distributor.domain]   += inputs.power[distributor.domain]  
-                        state.conditions.energy.distributors[distributor_tag].inputs.power[distributor.domain]    += outputs.power[distributor.domain] 
+
+                # power and losses on the assigned distributors
+                append_component_power_to_distributors(propulsor, state.conditions.energy.propulsors[propulsor.tag], inputs, outputs, state, network)
    
         # ----------------------------------------------------------
         # Systems
@@ -257,14 +254,8 @@ class Network(Component):
                 for output_power_type in outputs.power.keys():
                     state.conditions.energy.outputs.power[output_power_type] += outputs.power[output_power_type] 
 
-                # compute losses for assigned distributors
-                if system.assigned_distributors != None:
-                    for distributor_tag in system.assigned_distributors[0]:
-                        distributor = network.distributors[distributor_tag]
-                        distributor.compute_distribution_losses(state.conditions.energy.systems[system.tag],state,network)
-
-                        state.conditions.energy.distributors[distributor_tag].outputs.power[distributor.domain]   += inputs.power[distributor.domain]
-                        state.conditions.energy.distributors[distributor_tag].inputs.power[distributor.domain]    += outputs.power[distributor.domain]
+                # power and losses on the assigned distributors
+                append_component_power_to_distributors(system, state.conditions.energy.systems[system.tag], inputs, outputs, state, network)
                 
         # ----------------------------------------------------------
         # Converters 
@@ -277,7 +268,8 @@ class Network(Component):
         for converter in ordered:
             if converter.active:
                 same_group = (stored_results_flag == True and
-                              converter.assigned_distributors == converters[stored_converter_tag].assigned_distributors)
+                              converter.assigned_distributors == converters[stored_converter_tag].assigned_distributors and
+                              converter.distributor_power_fractions == converters[stored_converter_tag].distributor_power_fractions)
                 if converter.identical_converters == False or not same_group:
                     converter.reverse_mode_computation = True
                     inputs, outputs, stored_results_flag, stored_converter_tag = converter.compute_performance(state,network)
@@ -297,15 +289,11 @@ class Network(Component):
                 for output_power_type in outputs.power.keys():
                     state.conditions.energy.outputs.power[output_power_type] += outputs.power[output_power_type]
 
-                # compute losses for assigned distributors
-                if converter.assigned_distributors != None and not externally_powered_now:
-                    for distributor_tag in converter.assigned_distributors[0]:
-                        distributor = network.distributors[distributor_tag]
-                        if not isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Pump):
-                            distributor.compute_distribution_losses(state.conditions.energy.converters[converter.tag],state,network)
-
-                        state.conditions.energy.distributors[distributor_tag].outputs.power[distributor.domain]   += inputs.power[distributor.domain]
-                        state.conditions.energy.distributors[distributor_tag].inputs.power[distributor.domain]    += outputs.power[distributor.domain]
+                # power and losses on the assigned distributors, a pump has no losses of its own on the line it sits in
+                if not externally_powered_now:
+                    is_pump = isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Pump)
+                    append_component_power_to_distributors(converter, state.conditions.energy.converters[converter.tag], inputs, outputs, state, network,
+                                                           compute_losses = not is_pump)
 
         # ----------------------------------------------------------
         # Sources 

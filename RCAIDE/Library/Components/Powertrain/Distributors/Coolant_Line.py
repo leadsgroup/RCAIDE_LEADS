@@ -164,7 +164,7 @@ class Coolant_Line(Distributor):
             heat_exchanger.append_segment_conditions(segment, self)
         return
 
-    def compute_distribution_losses(self, component_conditions, state, network):
+    def compute_distribution_losses(self, component_conditions, state, network, power_fraction):
         return
 
     def compute_performance(self, state, network):

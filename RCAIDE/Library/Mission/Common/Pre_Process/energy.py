@@ -9,6 +9,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common import check_distributor_power_fractions
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  energy
@@ -338,6 +339,10 @@ def analyze_topology(network, seg_i,  verbose=False):
         register(system, 'consumer')
 
     topology.distributor_connections = connections
+
+    # report components whose power is not divided consistently among their distributors, and continue
+    for message in check_distributor_power_fractions(network):
+        print('Warning: ' + message)
 
     # ------------------------------------------------------------------
     # Verbose output

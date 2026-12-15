@@ -13,7 +13,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_electrical_bus_distribution_losses
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_electrical_bus_distribution_losses(bus,component_conditions,state,network):
+def compute_electrical_bus_distribution_losses(bus,component_conditions,state,network,power_fraction):
     """
     Computes the resistive line losses of an electrical bus's cable and accumulates
     the resulting power draw and waste heat onto the bus's conditions.
@@ -37,6 +37,8 @@ def compute_electrical_bus_distribution_losses(bus,component_conditions,state,ne
         Mission segment state
     network : RCAIDE.Framework.Networks.Network
         The network this bus belongs to
+    power_fraction : float
+        Fraction of the component's electrical power carried by this bus [-]
 
     Returns
     -------
@@ -56,7 +58,7 @@ def compute_electrical_bus_distribution_losses(bus,component_conditions,state,ne
     RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus.compute_distribution_losses
     RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.size_electrical_cable
     """
-    Power   = abs(component_conditions.outputs.power.electrical - component_conditions.inputs.power.electrical)
+    Power   = power_fraction * abs(component_conditions.outputs.power.electrical - component_conditions.inputs.power.electrical)
     P_cable = Power/ bus.number_of_parallel_wires 
     bus_conditions = state.conditions.energy.distributors[bus.tag]   
     
