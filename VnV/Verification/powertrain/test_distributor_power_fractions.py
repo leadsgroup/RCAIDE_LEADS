@@ -6,12 +6,19 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
+import sys
+import os
+from copy import deepcopy
 
 import RCAIDE
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, Units
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import compute_distributor_power_fraction
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_component_power_to_distributors
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common import check_distributor_power_fractions
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common import compute_component_bus_voltage
+
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Vehicles'))
+from NASA_X57 import vehicle_setup
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
@@ -22,6 +29,15 @@ def main():
     check_power_is_split_between_two_buses()
     check_bus_loss_uses_the_fraction()
     check_inconsistent_fractions_are_reported()
+    check_voltage_is_the_weighted_mean_of_the_buses()
+
+    # the same in a cruise segment of the X-57, with a second bus and pack added
+    separate = fly_x57_cruise('separate')
+    half     = fly_x57_cruise('half')
+    uneven   = fly_x57_cruise('uneven')
+    check_even_split_is_one_propulsor_on_each_bus(separate, half)
+    check_uneven_split_loads_the_packs_by_the_fractions(uneven)
+    check_stored_values(half, uneven)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -114,9 +130,138 @@ def check_inconsistent_fractions_are_reported():
     assert len(messages) == 1 and 'cruise_propulsor' in messages[0]
     return
 
+def check_voltage_is_the_weighted_mean_of_the_buses():
+    network, state = two_bus_network(1)
+    state.conditions.energy.distributors.bus_a.voltage = np.array([[460.]])
+    state.conditions.energy.distributors.bus_b.voltage = np.array([[400.]])
+
+    propulsor                       = RCAIDE.Library.Components.Powertrain.Propulsors.Propulsor()
+    propulsor.assigned_distributors = [['bus_a']]
+    assert compute_component_bus_voltage(propulsor, network, state.conditions)[0, 0] == 460.
+
+    propulsor.assigned_distributors       = [['bus_a', 'bus_b']]
+    propulsor.distributor_power_fractions = [[0.7, 0.3]]
+    assert np.isclose(compute_component_bus_voltage(propulsor, network, state.conditions)[0, 0], 0.7 * 460. + 0.3 * 400., rtol=1e-14)
+    return
+
+
+def check_even_split_is_one_propulsor_on_each_bus(separate, half):
+    # the propulsors are identical and at the same throttle, so two propulsors each drawing half of its power from
+    # each bus load the two packs as one propulsor on each bus does
+    for key in ['angle of attack', 'throttle', 'propulsor power', 'pack power', 'pack energy', 'pack voltage']:
+        assert np.allclose(half[key], separate[key], rtol=1e-10), key
+    return
+
+
+def check_uneven_split_loads_the_packs_by_the_fractions(uneven):
+    # the buses carry 0.7 and 0.3 of the propulsors' power; the first bus also carries the 30 W of the avionics
+    propulsor_power = np.sum(uneven['propulsor power'], axis=1)
+    assert np.allclose(uneven['pack power'][:, 0] - 30., 0.7 * propulsor_power, rtol=1e-12)
+    assert np.allclose(uneven['pack power'][:, 1],       0.3 * propulsor_power, rtol=1e-12)
+
+    # the more heavily loaded pack ends the segment with less energy and a lower voltage
+    assert uneven['pack energy'][-1, 0] < uneven['pack energy'][-1, 1]
+    assert uneven['pack voltage'][-1, 0] < uneven['pack voltage'][-1, 1]
+    return
+
+
+def check_stored_values(half, uneven):
+    values = {'propulsor power [W]':            half['propulsor power'][0, 0],
+              'throttle':                       half['throttle'][0, 0],
+              'final pack energy, even [J]':    half['pack energy'][-1, 0],
+              'final pack energy, 0.7 [J]':     uneven['pack energy'][-1, 0],
+              'final pack energy, 0.3 [J]':     uneven['pack energy'][-1, 1]}
+    stored = {'propulsor power [W]':            24675.593084942462,
+              'throttle':                       0.11836950656128682,
+              'final pack energy, even [J]':    269985370.47011197,
+              'final pack energy, 0.7 [J]':     264518772.8177562,
+              'final pack energy, 0.3 [J]':     275468583.5214543}
+    for name, value in values.items():
+        assert np.isclose(value, stored[name], rtol=1e-6), (name, value, stored[name])
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
-#  Helper
+#  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
+def fly_x57_cruise(feed):
+    """One cruise segment of the X-57 with a second bus and a second, identical pack. feed is 'separate' (the
+    starboard propulsor on the first bus, the port propulsor on the second), 'half' (each propulsor on both buses,
+    0.5 from each) or 'uneven' (each propulsor on both buses, 0.7 and 0.3). Returns arrays by control point, with one
+    column for each propulsor or pack."""
+    vehicle = vehicle_setup('Actuator_Disk_Theory')
+    network = list(vehicle.networks)[0]
+    bus     = list(network.distributors)[0]
+    pack    = list(network.sources)[0]
+
+    second_bus                        = deepcopy(bus)
+    second_bus.tag                    = 'second_bus'
+    second_pack                       = deepcopy(pack)
+    second_pack.tag                   = 'second_battery_pack'
+    second_pack.assigned_distributors = [[second_bus.tag]]
+    network.distributors.append(second_bus)
+    network.sources.append(second_pack)
+
+    # each propulsor is solved on its own, so the comparison does not rest on copying one propulsor's results to the next
+    for propulsor in network.propulsors:
+        propulsor.identical_propulsors = False
+        if feed == 'half':
+            propulsor.assigned_distributors       = [[bus.tag, second_bus.tag]]
+            propulsor.distributor_power_fractions = [[0.5, 0.5]]
+        if feed == 'uneven':
+            propulsor.assigned_distributors       = [[bus.tag, second_bus.tag]]
+            propulsor.distributor_power_fractions = [[0.7, 0.3]]
+    if feed == 'separate':
+        network.propulsors.port_propulsor.assigned_distributors = [[second_bus.tag]]
+
+    configuration     = RCAIDE.Library.Components.Configs.Config(vehicle)
+    configuration.tag = 'base'
+    analyses          = RCAIDE.Framework.Analyses.Vehicle()
+    analyses.vehicle  = configuration
+    geometry          = RCAIDE.Framework.Analyses.Geometry.Geometry()
+    geometry.settings.overwrite_reference = False
+    analyses.append(geometry)
+    analyses.append(RCAIDE.Framework.Analyses.Weights.Electric_General_Aviation())
+    aerodynamics      = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+    aerodynamics.settings.number_of_spanwise_vortices  = 10
+    aerodynamics.settings.number_of_chordwise_vortices = 5
+    analyses.append(aerodynamics)
+    analyses.append(RCAIDE.Framework.Analyses.Energy.Energy())
+    analyses.append(RCAIDE.Framework.Analyses.Planets.Earth())
+    analyses.append(RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976())
+
+    mission      = RCAIDE.Framework.Mission.Sequential_Segments()
+    mission.tag  = 'mission'
+    Segments     = RCAIDE.Framework.Mission.Segments
+    base_segment = Segments.Segment()
+    base_segment.state.numerics.number_of_control_points = 4
+    segment      = Segments.Cruise.Constant_Speed_Constant_Altitude(base_segment)
+    segment.tag  = 'cruise'
+    segment.analyses.extend(analyses)
+    segment.initial_battery_conditions.state_of_charge              = 1.0
+    segment.altitude                                                = 15000 * Units.feet
+    segment.air_speed                                               = 130 * Units.kts
+    segment.distance                                                = 20. * Units.nautical_mile
+    segment.flight_dynamics.force_x                                 = True
+    segment.flight_dynamics.force_z                                 = True
+    segment.assigned_control_variables.throttle.active              = True
+    segment.assigned_control_variables.throttle.assigned_propulsors = [['starboard_propulsor', 'port_propulsor']]
+    segment.assigned_control_variables.pitch_angle.active           = True
+    mission.append_segment(segment)
+
+    cruise = mission.evaluate().segments.cruise
+    assert cruise.converged
+    energy     = cruise.conditions.energy
+    propulsors = ['starboard_propulsor', 'port_propulsor']
+    packs      = [pack.tag, second_pack.tag]
+    results    = {'angle of attack': cruise.conditions.aerodynamics.angles.alpha,
+                  'throttle':        np.hstack([energy.propulsors[tag].throttle for tag in propulsors]),
+                  'propulsor power': np.hstack([energy.propulsors[tag].inputs.power.electrical for tag in propulsors]),
+                  'pack power':      np.hstack([energy.sources[tag].power_draw for tag in packs]),
+                  'pack energy':     np.hstack([energy.sources[tag].energy for tag in packs]),
+                  'pack voltage':    np.hstack([energy.sources[tag].voltage_under_load for tag in packs])}
+    return results
+
+
 def two_bus_network(control_points):
     # a network with two electrical buses at 460 V and the bus conditions the power is added to
     network      = RCAIDE.Framework.Networks.Electric()
