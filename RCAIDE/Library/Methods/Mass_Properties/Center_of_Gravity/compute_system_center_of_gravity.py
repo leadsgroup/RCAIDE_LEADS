@@ -89,7 +89,7 @@ def compute_system_center_of_gravity(system, vehicle):
     if len(main_wings) == 0:
         return
     main_wing  = main_wings[0]
-    spar_mid   = (main_wing.structural.front_spar_percent_chord + main_wing.structural.rear_spar_percent_chord) / 2
+    spar_mid   = (main_wing.structural.front_spar.percent_chord_location + main_wing.structural.rear_spar.percent_chord_location) / 2
     if isinstance(main_wing, Wings.Blended_Wing_Body):
         x_wing_box = main_wing.LEMAC + spar_mid * main_wing.chords.mean_aerodynamic
     else:
@@ -110,7 +110,7 @@ def compute_system_center_of_gravity(system, vehicle):
         x = (S_wing * x_wing_box + S_empennage * x_tail) / (S_wing + S_empennage)
     elif type(system) == Systems.Flight_Controls:
         surfaces = main_wings + tails
-        x_surfaces = [wing.LEMAC + (wing.structural.rear_spar_percent_chord + 1) / 2 * wing.chords.mean_aerodynamic for wing in surfaces]
+        x_surfaces = [wing.LEMAC + (wing.structural.rear_spar.percent_chord_location + 1) / 2 * wing.chords.mean_aerodynamic for wing in surfaces]
         S_surfaces = [wing.areas.reference for wing in surfaces]
         x = np.sum(np.array(x_surfaces) * np.array(S_surfaces)) / np.sum(S_surfaces)
     elif type(system) == Systems.Auxiliary_Power_Unit:

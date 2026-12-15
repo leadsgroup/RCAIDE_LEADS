@@ -22,7 +22,7 @@ import numpy as np
 #  Vortex Lattice
 # ----------------------------------------------------------------------
 
-def VLM(conditions,settings,geometry,induced_velocity_cache=None):
+def VLM(conditions,settings,geometry,induced_velocity_cache=None,precomputed_VD=None):
     """Uses the vortex lattice method to compute the lift, induced drag and moment coefficients.
 
     The user should be forwarned that this will cause very slight differences in results for 0 deflection due to
@@ -85,6 +85,7 @@ def VLM(conditions,settings,geometry,induced_velocity_cache=None):
     settings.use_surrogate                     [Unitless]
     settings.use_VORLAX_matrix_calculation     [boolean]
     induced_velocity_cache                     [dict], optional; reuses the influence matrix across calls with the same geometry and Mach
+    precomputed_VD                             [Data], optional; mesh to solve on (e.g. a deformed wing), never shared with a cache
 
     conditions.aerodynamics.angles.alpha       [radians]
     conditions.aerodynamics.angles.beta        [radians]
@@ -127,7 +128,9 @@ def VLM(conditions,settings,geometry,induced_velocity_cache=None):
     # ---------------------------------------------------------------------------------------
     # Generate Panelization and Vortex Distribution
     # ------------------ --------------------------------------------------------------------
-    VD                                                    = generate_vortex_distribution(conditions,settings,geometry)
+    VD                                                    = precomputed_VD if precomputed_VD is not None else generate_vortex_distribution(conditions,settings,geometry)
+    if precomputed_VD is not None:
+        induced_velocity_cache = None   # a precomputed mesh (a deformed wing) never reuses another mesh's influence matrix
 
     # unpack conditions--------------------------------------------------------------
     K_SPC    = settings.leading_edge_suction_multiplier

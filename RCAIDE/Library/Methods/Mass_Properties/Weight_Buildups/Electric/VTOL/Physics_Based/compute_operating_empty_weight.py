@@ -277,6 +277,10 @@ def compute_operating_empty_weight(vehicle,settings = None):
         else:
             wing_weight               = EVTOL.compute_wing_weight(wing, vehicle, maxLift/5, safety_factor= safety_factor, max_g_load =  max_g_load )
             wing_tag                  = wing.tag
+            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+                wing_weight = wing.mass_properties.mass
+            else:
+                wing.mass_properties.calculated_flag = True
             weight.wings[wing_tag]    = wing_weight
             wing.mass_properties.mass = wing_weight
         weight.wings_total           += wing_weight
