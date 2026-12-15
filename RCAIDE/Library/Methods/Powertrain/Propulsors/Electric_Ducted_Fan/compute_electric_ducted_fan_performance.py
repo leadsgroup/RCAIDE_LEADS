@@ -10,13 +10,14 @@
 from RCAIDE.Library.Methods.Powertrain.Modulators.Electronic_Speed_Controller.compute_esc_performance    import * 
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance                        import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Ducted_Fan.compute_ducted_fan_performance              import * 
+from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter                                               import compute_motor_voltage_from_inverters, compute_power_drawn_by_inverters
 
 # pacakge imports  
 import numpy as np 
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_electric_ducted_fan_performance
 # ----------------------------------------------------------------------------------------------------------------------  
-def compute_electric_ducted_fan_performance(propulsor, state, center_of_gravity=[[0.0, 0.0, 0.0]]):
+def compute_electric_ducted_fan_performance(propulsor, state, network, center_of_gravity=[[0.0, 0.0, 0.0]]):
     """
     Computes the performance of an electric ducted fan propulsion system.
     
@@ -109,17 +110,23 @@ def compute_electric_ducted_fan_performance(propulsor, state, center_of_gravity=
     motor                      = propulsor.motor 
     ducted_fan                 = propulsor.ducted_fan 
     esc                        = propulsor.electronic_speed_controller 
-    conditions.energy.modulators[esc.tag].throttle         = eta 
-    compute_voltage_out_from_throttle(esc,conditions)
+    if len(propulsor.inverters) > 0:
+        # The inverters apply the throttled voltage of their buses to the motor
+        motor_voltage, throttle = compute_motor_voltage_from_inverters(propulsor,state,network)
+    else:
+        conditions.energy.modulators[esc.tag].throttle         = eta 
+        compute_voltage_out_from_throttle(esc,conditions)
+        motor_voltage                                          = conditions.energy.modulators[esc.tag].outputs.voltage
+        throttle                                               = conditions.energy.modulators[esc.tag].throttle
 
     # Assign conditions to the ducted_fan
-    conditions.energy.converters[motor.tag].inputs.voltage = conditions.energy.modulators[esc.tag].outputs.voltage
+    conditions.energy.converters[motor.tag].inputs.voltage = motor_voltage
     compute_motor_performance(motor,conditions) 
     
     # Spin the ducted_fan  
     conditions.energy.converters[ducted_fan.tag].omega              = conditions.energy.converters[motor.tag].outputs.omega 
     conditions.energy.converters[ducted_fan.tag].tip_mach           = (conditions.energy.converters[motor.tag].outputs.omega * ducted_fan.tip_radius) / conditions.freestream.speed_of_sound
-    conditions.energy.converters[ducted_fan.tag].throttle           = conditions.energy.modulators[esc.tag].throttle 
+    conditions.energy.converters[ducted_fan.tag].throttle           = throttle
     conditions.energy.converters[ducted_fan.tag].commanded_thrust_vector_angle =  conditions.energy.propulsors[propulsor.tag].commanded_thrust_vector_angle
     compute_ducted_fan_performance(ducted_fan,conditions)
 
@@ -130,9 +137,12 @@ def compute_electric_ducted_fan_performance(propulsor, state, center_of_gravity=
     moment_vector[:,2] = ducted_fan.origin[0][2]  -  center_of_gravity[0][2]
     moment             =  np.cross(moment_vector, conditions.energy.converters[ducted_fan.tag].thrust) 
     
-    # Detemine esc current 
-    conditions.energy.modulators[esc.tag].outputs.current = conditions.energy.converters[motor.tag].inputs.current
-    compute_current_in_from_throttle(esc,conditions)   
+    # Power drawn from the bus or buses
+    if len(propulsor.inverters) > 0:
+        EDF_conditions.inputs.power.electrical = compute_power_drawn_by_inverters(propulsor,conditions)
+    else:
+        conditions.energy.modulators[esc.tag].outputs.current = conditions.energy.converters[motor.tag].inputs.current
+        compute_current_in_from_throttle(esc,conditions)   
     
     stored_results_flag            = True
     stored_propulsor_tag           = propulsor.tag
@@ -184,7 +194,11 @@ def reuse_stored_electric_ducted_fan_data(propulsor,state,network,stored_propuls
     conditions.energy.propulsors[propulsor.tag].copy_values(conditions.energy.propulsors[stored_propulsor_tag])
     conditions.energy.converters[motor.tag].copy_values(conditions.energy.converters[motor_0.tag])
     conditions.energy.converters[ducted_fan.tag].copy_values(conditions.energy.converters[ducted_fan_0.tag])
-    conditions.energy.modulators[esc.tag].copy_values(conditions.energy.modulators[esc_0.tag])
+    if len(propulsor.inverters) > 0:
+        for inverter, inverter_0 in zip(propulsor.inverters, network.propulsors[stored_propulsor_tag].inverters):
+            conditions.energy.modulators[inverter.tag].copy_values(conditions.energy.modulators[inverter_0.tag])
+    else:
+        conditions.energy.modulators[esc.tag].copy_values(conditions.energy.modulators[esc_0.tag])
 
     # the moment depends on this propulsor's position
     thrust_vector           = conditions.energy.converters[ducted_fan.tag].thrust

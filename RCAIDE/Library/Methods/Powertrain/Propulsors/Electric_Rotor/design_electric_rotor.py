@@ -148,6 +148,8 @@ def design_electric_rotor(electric_rotor,number_of_stations=20, solver_name='SLS
     dummy_network.distributors.append(electrical_line) 
     dummy_electric_rotor   = deepcopy(electric_rotor) # create copy of propulsor so that original is not modified 
     dummy_electric_rotor.assigned_distributors = [[electrical_line.tag]]
+    for inverter in dummy_electric_rotor.inverters:
+        inverter.assigned_distributors = None
     
     # set up operating conditions for 
     operating_state       = setup_operating_conditions(dummy_electric_rotor,electrical_line,velocity_range=np.array([static_sea_level_speed]), altitude = 0, angle_of_attack=0, temperature_deviation=0)  

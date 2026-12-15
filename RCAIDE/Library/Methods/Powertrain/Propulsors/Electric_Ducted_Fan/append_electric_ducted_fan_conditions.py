@@ -69,4 +69,8 @@ def append_electric_ducted_fan_conditions(propulsor, segment):
         if issubclass(type(item), RCAIDE.Library.Components.Component):
             item.append_operating_conditions(segment)
 
+    # the inverters that drive the motor
+    for inverter in propulsor.inverters:
+        inverter.append_operating_conditions(segment)
+
     return

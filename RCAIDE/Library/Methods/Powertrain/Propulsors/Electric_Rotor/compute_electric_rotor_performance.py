@@ -11,7 +11,7 @@ from RCAIDE.Library.Methods.Powertrain.Modulators.Electronic_Speed_Controller.co
 from RCAIDE.Library.Methods.Powertrain.Converters.Motor.compute_motor_performance                      import *
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_performance                      import * 
 from RCAIDE.Library.Methods.Powertrain.Distributors.Common                                             import compute_component_bus_voltage
-from RCAIDE.Library.Methods.Powertrain.Modulators                                                      import Inverter as Inverter_Methods
+from RCAIDE.Library.Methods.Powertrain.Modulators.Inverter                                             import compute_motor_voltage_from_inverters, compute_power_drawn_by_inverters
 
 # pacakge imports  
 import numpy as np 
@@ -121,7 +121,7 @@ def compute_electric_rotor_performance(propulsor,state,network=None,center_of_gr
     
     # Power drawn from the bus or buses
     if len(propulsor.inverters) > 0:
-        electrical_power = compute_inverter_power_drawn(propulsor,conditions)
+        electrical_power = compute_power_drawn_by_inverters(propulsor,conditions)
     else:
         conditions.energy.modulators[esc.tag].outputs.current = conditions.energy.converters[motor.tag].inputs.current
         compute_current_in_from_throttle(esc,conditions)
@@ -148,19 +148,8 @@ def compute_electric_rotor_drive(propulsor,state,network):
     eta                        = conditions.energy.propulsors[propulsor.tag].throttle
     
     if len(propulsor.inverters) > 0:
-        # Each inverter applies the throttled voltage of its bus to its winding set; the motor, taken as one machine,
-        # is at the mean of those voltages weighted by the share of its power that each inverter delivers
-        shares, total_availability = Inverter_Methods.compute_inverter_power_shares(propulsor.inverters)
-        motor_voltage              = 0.0
-        for inverter, share in zip(propulsor.inverters, shares):
-            inverter_conditions                = conditions.energy.modulators[inverter.tag]
-            bus_tag                            = Inverter_Methods.find_inverter_bus(inverter, propulsor, network)
-            inverter_conditions.inputs.voltage = conditions.energy.distributors[bus_tag].voltage
-            inverter_conditions.throttle       = eta
-            inverter_conditions.power_share    = share * state.ones_row(1)
-            Inverter_Methods.compute_voltage_out_from_throttle(inverter,conditions)
-            motor_voltage                      = motor_voltage + share * inverter_conditions.outputs.voltage
-            throttle                           = inverter_conditions.throttle
+        # The inverters apply the throttled voltage of their buses to the motor
+        motor_voltage, throttle = compute_motor_voltage_from_inverters(propulsor,state,network)
     else:
         # Compute electronic speed controller performance, at the voltage of the bus or buses that feed the propulsor
         conditions.energy.modulators[esc.tag].outputs.voltage   = compute_component_bus_voltage(propulsor, network, conditions) 
@@ -179,21 +168,6 @@ def compute_electric_rotor_drive(propulsor,state,network):
     conditions.energy.converters[rotor.tag].commanded_thrust_vector_angle = conditions.energy.propulsors[propulsor.tag].commanded_thrust_vector_angle
     return
                 
-def compute_inverter_power_drawn(propulsor,conditions):
-    """Divides the motor's electrical power among the inverters of the propulsor by their shares, computes what each
-    draws from its bus, and returns the total drawn [W]."""
-    motor_conditions = conditions.energy.converters[propulsor.motor.tag]
-    motor_power      = motor_conditions.inputs.voltage * motor_conditions.inputs.current
-    electrical_power = 0.0
-    for inverter in propulsor.inverters:
-        inverter_conditions                          = conditions.energy.modulators[inverter.tag]
-        inverter_conditions.outputs.power.electrical = inverter_conditions.power_share * motor_power
-        inverter_conditions.outputs.current          = inverter_conditions.power_share * motor_conditions.inputs.current
-        Inverter_Methods.compute_power_in_from_power_out(inverter,conditions)
-        electrical_power                             = electrical_power + inverter_conditions.inputs.power.electrical
-    return electrical_power
-
-
 def reuse_stored_electric_rotor_data(propulsor,state,network,stored_propulsor_tag,center_of_gravity= [[0.0, 0.0,0.0]]):
     '''Reuses results from one propulsor for identical propulsors
     

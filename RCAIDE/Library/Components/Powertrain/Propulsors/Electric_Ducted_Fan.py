@@ -9,7 +9,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports
 import  RCAIDE
-from RCAIDE.Framework.Core                    import Data
+from RCAIDE.Framework.Core                    import Data, Container
 from .   import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Ducted_Fan.append_electric_ducted_fan_conditions           import append_electric_ducted_fan_conditions
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Ducted_Fan.unpack_electric_ducted_fan_unknowns             import unpack_electric_ducted_fan_unknowns
@@ -38,7 +38,12 @@ class Electric_Ducted_Fan(Propulsor):
         The ducted fan component that generates thrust
         
     electronic_speed_controller : None or ESC
-        The electronic speed controller that regulates power to the motor
+        The electronic speed controller that regulates power to the motor, used when the propulsor has no inverters
+
+    inverters : Container
+        The inverters that drive the motor, one for each of its winding sets. A motor with one inverter draws all
+        of its power from the electrical bus of the propulsor; a motor with several names the bus of each in the
+        inverter's assigned_distributors
     
     Notes
     -----
@@ -73,6 +78,7 @@ class Electric_Ducted_Fan(Propulsor):
         self.motor                        = None
         self.ducted_fan                   = None 
         self.electronic_speed_controller  = None
+        self.inverters                    = Container()
 
     def append_operating_conditions(self,segment):
         append_electric_ducted_fan_conditions(self,segment)
@@ -94,7 +100,7 @@ class Electric_Ducted_Fan(Propulsor):
         return 
     
     def compute_performance(self,state,network=None,center_of_gravity = [[0, 0, 0]]):
-        inputs, outputs, stored_results_flag, stored_propulsor_tag =  compute_electric_ducted_fan_performance(self,state,center_of_gravity)
+        inputs, outputs, stored_results_flag, stored_propulsor_tag =  compute_electric_ducted_fan_performance(self,state,network,center_of_gravity)
         return inputs, outputs, stored_results_flag, stored_propulsor_tag
     
     def reuse_stored_data(EDF,state,network,stored_propulsor_tag = None,center_of_gravity = [[0, 0, 0]]):

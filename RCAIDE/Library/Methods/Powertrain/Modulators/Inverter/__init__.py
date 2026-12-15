@@ -16,3 +16,5 @@ from .find_inverter_bus             import find_inverter_bus
 from .compute_inverter_performance  import compute_inverter_performance
 from .compute_inverter_performance  import compute_voltage_out_from_throttle
 from .compute_inverter_performance  import compute_power_in_from_power_out
+from .compute_motor_voltage_from_inverters import compute_motor_voltage_from_inverters
+from .compute_power_drawn_by_inverters     import compute_power_drawn_by_inverters
