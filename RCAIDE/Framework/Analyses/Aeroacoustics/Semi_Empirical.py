@@ -1,115 +1,64 @@
-# RCAIDE/Framework/Analyses/Aeroacoustics/Semi_Empirical.py
-# 
-# 
+ # RCAIDE/Framework/Analyses/Aeroacoustics/Semi_Empirical.py
+#
 # Created:  Jul 2023, M. Clarke
+# Modified: Aug 2026, P. Siripun
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
-# ----------------------------------------------------------------------------------------------------------------------  
-# RCAIDE Imports
-import  RCAIDE
-from RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.airframe_noise              import airframe_noise
-from RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Turbofan.turbofan_engine_noise       import turbofan_engine_noise   
-from RCAIDE.Library.Methods.Aeroacoustics.Common.decibel_arithmetic                           import SPL_arithmetic  
-from RCAIDE.Library.Methods.Aeroacoustics.Common.generate_hemisphere_microphone_locations     import generate_hemisphere_microphone_locations  
-from .Aeroacoustics      import Aeroacoustics
-
-# package imports
-import numpy as np
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.evaluate_aeroacoustics import evaluate_aeroacoustics
+from RCAIDE.Framework.Core                                                      import Data
+from .Aeroacoustics import Aeroacoustics
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Semi_Empirical
-# ---------------------------------------------------------------------------------------------------------------------- 
-class Semi_Empirical(Aeroacoustics): 
-    """This is an acoustic analysis based on a collection of correlative modes
+# ----------------------------------------------------------------------------------------------------------------------
+class Semi_Empirical(Aeroacoustics):
+    """
+    This analysis calls RCAIDE's semi-empirical noise models for individual airframe and
+    turbofan engine components and sums the results into the total sound pressure level at a
+    grid of ground receptors under the flight path.
 
-     Assumptions: 
- 
-     Source:
-     N/A
- 
-     Inputs:
-     None
- 
-     Outputs:
-     None
- 
-     Properties Used:
-     N/A 
-    """    
-    
+    Assumptions
+    -----------
+    * Flat, level ground at the mission's local horizontal-position origin (matches
+      segment.state.conditions.frames.inertial.position_vector).
+    * Only receptors within settings.noise_receptor_search_radius of the aircraft's current
+      ground position are evaluated at each control point.
+    * Jet noise assumes no reverse-thrust/idle-approach ground operation (compute_jet_noise's
+      velocity-reduction flag is always 0) -- there is no tracked reverse-thrust state in
+      conditions to detect that automatically.
+
+    References
+    ----------
+    [1] Guo, Yueping. "A Semi-Empirical Model for Aircraft Landing Gear Noise Prediction." AIAA 2006-2627.
+    [2] Guo, Yueping. "Aircraft Flap Side Edge Noise Modeling and Prediction" (2012)
+    [3] Guo, Yueping. "Aircraft Slat Noise Modeling and Prediction" (2010)
+    [4] SAE-AIR-5662: Method for Predicting Lateral Attenuation of Airplane Noise
+    [5] Enhanced Fan Noise Modeling for Turbofan Engines (NASA)
+    [6] Enhanced Core Noise Modeling for Turbofan Engines (NASA)
+    """
+
     def __defaults__(self):
-        
-        """ This sets the default values for the analysis.
-        
-            Assumptions:
-            Ground microphone angles start in front of the aircraft (0 deg) and sweep in a lateral direction 
-            to the starboard wing and around to the tail (180 deg)
-            
-            Source:
-            N/A
-            
-            Inputs:
-            None
-            
-            Output:
-            None
-            
-            Properties Used:
-            N/A
-        """
-        
-        # Initialize quantities
-        self.tag                              = "Semi_Empirical"
-        self.settings.noise_hemisphere_radius = 50
-        
-        return
-            
-    def evaluate_aeroacoustics(self,segment, vehicle):
-        """ Process vehicle to setup geometry, condititon and configuration
-    
-        Assumptions:
-        None
-    
-        Source:
-        N/4
-    
-        Inputs:
-        self.settings.
-            center_frequencies  - 1/3 octave band frequencies   [unitless]
-    
-        Outputs:
-        None
-    
-        Properties Used: 
-        """         
-    
-        # unpack  
-        settings      = self.settings     
-        conditions    = segment.state.conditions  
-        dim_cf        = len(settings.center_frequencies ) 
-        ctrl_pts      = int(segment.state.numerics.number_of_control_points) 
-         
-        microphone_locations = generate_hemisphere_microphone_locations(settings)      
-        N_hemisphere_mics    = len(microphone_locations)
-        
-        # create empty arrays for results      
-        total_SPL_dBA        = np.ones((ctrl_pts,N_hemisphere_mics))*1E-16 
-        total_SPL_spectra    = np.ones((ctrl_pts,N_hemisphere_mics,dim_cf))*1E-16
-          
-        airframe_noise_res        = airframe_noise(microphone_locations,segment,vehicle,settings) 
-        total_SPL_dBA             = SPL_arithmetic(np.concatenate((total_SPL_dBA[:,None,:],airframe_noise_res.SPL_dBA[:,None,:]),axis =1),sum_axis=1)
-        total_SPL_spectra[:,:,5:] = SPL_arithmetic(np.concatenate((total_SPL_spectra[:,None,:,5:],airframe_noise_res.SPL_1_3_spectrum[:,None,:,:]),axis =1),sum_axis=1) 
-              
-          # iterate through sources  
-        for network in vehicle.networks:  
-            for propulsor in network.propulsors:
-                if type(propulsor) == RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan:
-                    engine_noise              = turbofan_engine_noise(microphone_locations,propulsor,conditions.aeroacoustics.propulsors[propulsor.tag],segment,settings)      
-                    total_SPL_dBA             = SPL_arithmetic(np.concatenate((total_SPL_dBA[:,None,:],engine_noise.SPL_dBA[:,None,:]),axis =1),sum_axis=1)
-                    total_SPL_spectra[:,:,5:] = SPL_arithmetic(np.concatenate((total_SPL_spectra[:,None,:,5:],engine_noise.SPL_1_3_spectrum[:,None,:,:]),axis =1),sum_axis=1) 
-                         
-        conditions.aeroacoustics.hemisphere_SPL_dBA              = total_SPL_dBA *  (1 - settings.noise_reduction_factors.SPL_dbA)
-        conditions.aeroacoustics.hemisphere_SPL_1_3_spectrum_dBA = total_SPL_spectra   *  (1 - settings.noise_reduction_factors.SPL_dbA)                                                    
-        return   
+        self.tag                                    = "Semi_Empirical"
+        self.settings.noise_hemisphere_radius       = 50
+        self.settings.noise_receptor_search_radius  = 30000  # [m] receptors farther than this are skipped per control point
 
+        # empirical model calibration constants, exposed here so they can be tuned/overridden
+        # per vehicle without editing the noise model source
+        self.settings.landing_gear_noise_parameters = Data(
+            Low  = Data(beta=4.5e-8, St0=1.0, sigma=4.0, mu=2.5, q=2.6, h=0.2, A=3.53, B=0.62),
+            Mid  = Data(beta=1.5e-8, St0=0.3, sigma=3.0, mu=1.5, q=4.2, h=0.6, A=0.42, B=0.18),
+            High = Data(beta=3.2e-5, St0=0.1, sigma=2.0, mu=1.1, q=4.2, h=1.0, A=0.08, B=0.10),
+        )
+        self.settings.flap_noise_parameters = Data(
+            A0=3e-5, mu0=0.7693, mu1=1.0, mu2=0.292, alpha_0=0.008, sigma_f=0.436332,
+        )
+        self.settings.slat_noise_parameters = Data(
+            amplitude=1e-5, St_peak=2.0,
+        )
+        return
+
+    def evaluate_aeroacoustics(self, segment, vehicle):
+        evaluate_aeroacoustics(segment, self.settings, vehicle)
+        return

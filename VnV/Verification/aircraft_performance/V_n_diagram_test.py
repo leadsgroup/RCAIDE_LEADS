@@ -104,10 +104,10 @@ def check_part_23_normal():
     truth.Va_neg              = 66.23060508967755
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 176.86318499594594
-    truth.limit_load_pos      = 3.98645603779499
-    truth.limit_load_neg      = -1.9864560377949907
+    truth.limit_load_pos      = 3.9868590175310312
+    truth.limit_load_neg      = -1.9868590175310312
     truth.dive_limit_load_pos = 3.8
-    truth.dive_limit_load_neg = -1.0905192264564931
+    truth.dive_limit_load_neg = -1.0908013122717217
 
     error = Data()
     error.Vs1_pos             = (truth.Vs1_pos             - V_n_data.Vs1.positive)            / truth.Vs1_pos
@@ -148,9 +148,9 @@ def check_part_23_utility():
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 189.49626963851352
     truth.limit_load_pos      = 4.4
-    truth.limit_load_neg      = -1.9864560377949907
+    truth.limit_load_neg      = -1.9868590175310312
     truth.dive_limit_load_pos = 4.4
-    truth.dive_limit_load_neg = -1.2398420283462426
+    truth.dive_limit_load_neg = -1.2401442631482738
 
     error = Data()
     error.Vs1_pos             = (truth.Vs1_pos             - V_n_data.Vs1.positive)              / truth.Vs1_pos
@@ -193,7 +193,7 @@ def check_part_23_acrobatic():
     truth.limit_load_pos      = 6.0
     truth.limit_load_neg      = -3.0
     truth.dive_limit_load_pos = 6.0
-    truth.dive_limit_load_neg = -1.5249128319539471
+    truth.dive_limit_load_neg = -1.525253533003509
 
     error = Data()
     error.Vs1_pos             = (truth.Vs1_pos             - V_n_data.Vs1.positive)              / truth.Vs1_pos

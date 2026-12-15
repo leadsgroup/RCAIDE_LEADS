@@ -12,7 +12,7 @@ definition, and post-optimization parameter setting.
 The design process typically involves:
     1. Setting up the blade geometry with appropriate airfoil sections and twist distribution
     2. Configuring the optimization parameters and constraints
-    3. Defining the design procedure and analysis methods
+    3. Evaluating the hover, one engine inoperative and cruise performance of each design
     4. Running the optimization to find the optimal blade design
     5. Setting the optimized parameters in the rotor object
 
@@ -27,6 +27,6 @@ RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance
 
 from .blade_geometry_setup         import blade_geometry_setup
 from .optimization_setup           import optimization_setup
-from .procedure_setup              import procedure_setup
+from .evaluate_rotor_design        import update_blade_geometry, rotor_design_results, rotor_design_outputs
 from .set_optimized_parameters     import set_optimized_parameters
 

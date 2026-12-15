@@ -129,6 +129,9 @@ def design_turbofan(turbofan, build_idle_fallback=True):
         4. Linking the output conditions of each component to the input conditions of the next
         5. Sizing the core flow to meet the design requirements
         6. Computing sea level static performance
+        7. Sizing the core and fan nozzle exit diameters from continuity, A = m_dot R T / (p V), at the sea-level
+           static takeoff rating with the operating core flow and bypass ratio; the fan exit is an annulus around
+           the core exit
     
     The function follows this sequence for component analysis:
         1. Ram (inlet)
@@ -481,6 +484,18 @@ def design_turbofan(turbofan, build_idle_fallback=True):
     outputs                                = sea_level_static_performance(1.0)
     turbofan.sealevel_static_thrust         = outputs.thrust[0][0]
     turbofan.sealevel_static_chemical_power = operating_state.conditions.energy.propulsors[turbofan.tag].inputs.power.chemical[0][0]
+
+    # Step 26b: Nozzle exit diameters sized at the takeoff rating
+    sls_conditions   = operating_state.conditions.energy
+    sls_turbofan     = sls_conditions.propulsors[turbofan.tag]
+    core_air_flow    = sls_turbofan.core_mass_flow_rate[0][0]
+    core_exit        = sls_conditions.converters[core_nozzle.tag].outputs
+    fan_exit         = sls_conditions.converters[fan_nozzle.tag].outputs
+    gas_constant     = turbofan.working_fluid.gas_specific_constant
+    core_exit_area   = core_air_flow * (1 + sls_turbofan.fuel_to_air_ratio[0][0]) * gas_constant * core_exit.static_temperature[0][0] / (core_exit.static_pressure[0][0] * core_exit.velocity[0][0])
+    fan_exit_area    = core_air_flow * sls_turbofan.bypass_ratio[0][0] * gas_constant * fan_exit.static_temperature[0][0] / (fan_exit.static_pressure[0][0] * fan_exit.velocity[0][0])
+    core_nozzle.diameter       = np.sqrt(4 * core_exit_area / np.pi)
+    fan_nozzle.diameter        = np.sqrt(4 * (core_exit_area + fan_exit_area) / np.pi)
 
     # Fan design-point speed from its rated (100% N1, sea-level static takeoff) speed, using the
     # same total temperature rise scaling as compute_fan_angular_velocity

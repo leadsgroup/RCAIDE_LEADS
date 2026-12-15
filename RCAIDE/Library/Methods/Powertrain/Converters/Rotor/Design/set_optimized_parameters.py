@@ -1,8 +1,14 @@
-# RCAIDE/Methods/Energy/Propulsors/Rotor_Design/set_optimized_parameters.py
-# 
-# 
-# Created:  Jul 2023, M. Clarke 
-    
+# RCAIDE/Library/Methods/Powertrain/Converters/Rotor/Design/set_optimized_parameters.py
+#
+#
+# Created:  Jul 2023, M. Clarke
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+import RCAIDE
+from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.evaluate_rotor_design import rotor_design_results
+
 # ----------------------------------------------------------------------------------------------------------------------  
 #  Set Optimized rotor platform paramters
 # ----------------------------------------------------------------------------------------------------------------------   
@@ -14,8 +20,8 @@ def set_optimized_parameters(rotor, optimization_problem):
     ----------
     rotor : RCAIDE.Library.Components.Powertrain.Converters.Rotor
         Rotor component to be updated with optimized parameters
-    optimization_problem : RCAIDE.Framework.Optimization.Common.Nexus
-        Optimization problem with results and optimized rotor configurations
+    optimization_problem : RCAIDE.Framework.Optimization.Common.Design_Problem
+        The rotor design problem, its vehicle (the designed copy of the rotor) at the optimum
     
     Returns
     -------
@@ -74,11 +80,12 @@ def set_optimized_parameters(rotor, optimization_problem):
     See Also
     --------
     RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.optimization_setup
-    RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.procedure_setup
+    RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.evaluate_rotor_design
     """    
-    results                         = optimization_problem.results 
-    optimal_hover_rotor             = optimization_problem.vehicle_configurations.hover.networks.electric.propulsors.electric_rotor.rotor     
-    optimal_oei_rotor               = optimization_problem.vehicle_configurations.oei.networks.electric.propulsors.electric_rotor.rotor    
+    optimal_rotor                   = optimization_problem.vehicle
+    results                         = rotor_design_results(optimal_rotor)
+    optimal_hover_rotor             = optimal_rotor
+    optimal_oei_rotor               = optimal_rotor
     rotor.chord_distribution        = optimal_hover_rotor.chord_distribution
     rotor.twist_distribution        = optimal_hover_rotor.twist_distribution   
     
@@ -101,8 +108,8 @@ def set_optimized_parameters(rotor, optimization_problem):
     rotor.oei.design_angular_velocity      = results.oei.omega 
     rotor.oei.design_blade_pitch_command   = optimal_oei_rotor.oei.design_blade_pitch_command
     
-    if optimization_problem.prop_rotor_flag:  
-        optimal_cruise_rotor  = optimization_problem.vehicle_configurations.cruise.networks.electric.propulsors.electric_rotor.rotor      
+    if type(rotor) == RCAIDE.Library.Components.Powertrain.Converters.Prop_Rotor:
+        optimal_cruise_rotor  = optimal_rotor
         if rotor.cruise.design_power == None: 
             rotor.cruise.design_power = results.cruise.power 
         

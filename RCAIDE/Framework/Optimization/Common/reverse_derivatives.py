@@ -107,7 +107,7 @@ def reverse_derivatives(problem, design, outputs):
                 for segment, moved_segment in zip(problem.missions[tag].segments.values(), moved.missions[tag].segments.values()):
                     moved_segment.state      = copy_state(segment.state, np.array)
                     moved_segment.conditions = moved_segment.state.conditions
-            direct.append(problem.outputs(moved.missions))
+            direct.append(problem.outputs(moved.vehicle, moved.missions))
         input_changes.append(changes)
         number_changes.append(numbers)
         direct_changes.append({name: (float(direct[0][name]) - float(direct[1][name])) / (2 * step) for name in names})
@@ -202,7 +202,7 @@ def output_seeds(problem, names):
         try:
             for (_, _, container, key, _), array in zip(located, arrays):
                 container[key] = array
-            values = problem.outputs(problem.missions)
+            values = problem.outputs(problem.vehicle, problem.missions)
             return tuple(jnp.asarray(values[name], dtype=float) for name in names)
         finally:
             for (_, _, container, key, _), array in zip(located, originals):

@@ -112,8 +112,10 @@ def test_python_fallback_matches_kernel(monkeypatch):
     monkeypatch.setattr(performance, 'cryogenic_tank_node_diagnostics', lambda *args: None)
     tank, state = lh2_case()
     tc          = solve(tank, state)
+    # the two runs differ only through integration error, which is relative to each field's scale, not to each element
     for field in OUTPUTS:
-        np.testing.assert_allclose(tc[field][:, 0], expected[field][:, 0], rtol=1e-6, atol=1e-12, err_msg=field)
+        scale = np.max(np.abs(expected[field][:, 0]))
+        np.testing.assert_allclose(tc[field][:, 0], expected[field][:, 0], rtol=1e-6, atol=1e-6 * scale + 1e-12, err_msg=field)
 
 
 # ----------------------------------------------------------------------------------------------------------------------

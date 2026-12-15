@@ -699,8 +699,6 @@ def configs_setup(vehicle):
 
     config = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag = 'cruise'
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm  
     config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
     config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
     config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
@@ -716,8 +714,6 @@ def configs_setup(vehicle):
     config.tag = 'takeoff'
     config.wings['main_wing'].control_surfaces.flap.deflection                       = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 25. * Units.deg 
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity      = 3470. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity           = 3470. * Units.rpm 
     config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 200
     config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 200
     config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 300.
@@ -735,8 +731,6 @@ def configs_setup(vehicle):
     config.tag = 'cutback'
     config.wings['main_wing'].control_surfaces.flap.deflection                       = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 20. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity      =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity           =  2780. * Units.rpm 
     config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity =  150
     config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      =  150
     config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  =  260. 
@@ -751,8 +745,6 @@ def configs_setup(vehicle):
     config = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag = 'descent' 
     config.wings['main_wing'].control_surfaces.spoiler.deflection  = 45. * Units.deg    
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm   
     config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
     config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
     config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
@@ -767,8 +759,6 @@ def configs_setup(vehicle):
     config.tag = 'landing'
     config.wings['main_wing'].control_surfaces.flap.deflection  = 30. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  = 25. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm  
     config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
     config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
     config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
@@ -784,8 +774,6 @@ def configs_setup(vehicle):
     config.tag = 'short_field_takeoff'    
     config.wings['main_wing'].control_surfaces.flap.deflection  = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  = 25. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity =  3470. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity      =  3470. * Units.rpm  
     config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
     config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
     config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350

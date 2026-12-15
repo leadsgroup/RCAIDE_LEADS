@@ -8,17 +8,15 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import  Units, Data, array_namespace
-from RCAIDE.Framework.Optimization.Packages.scipy import scipy_setup
-from RCAIDE.Framework.Optimization.Packages.pyopt import pyopt_setup
-from RCAIDE.Framework.Optimization.Common  import Nexus
-from RCAIDE.Framework.Analyses.Process            import Process
+from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Optimization.Common         import minimize
 from RCAIDE.Framework.Mission.Common.Segment_Layout import Segment_Layout
 
 import scipy
 import scipy.optimize
 import numpy as np
 import sys
+import warnings
 import os
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -57,13 +55,15 @@ def converge(segment):
 
     if numerics.mission_solver.type  == "optimize":
         segment.process.initialize.expand_state(segment)
-        problem  = add_mission_variables(segment, Segment_Layout(segment.state))
+        problem  = segment_optimization_problem(segment, Segment_Layout(segment.state))
         package  = getattr(numerics.mission_solver, 'package', 'scipy')
 
         # finite differences taken by the optimizer by default, or the segment's compiled derivatives
-        objective_gradient, constraint_jacobian, no_inequality_jacobian = None, None, None
+        objective_gradient = None
         if numerics.mission_solver.jacobian == "compiled":
-            objective_gradient, constraint_jacobian, no_inequality_jacobian = compiled_optimizer_derivatives(segment, problem)
+            objective_gradient, constraint_jacobian = compiled_optimizer_derivatives(segment, problem)
+            for constraint in problem.constraints:
+                constraint['jac'] = constraint_jacobian
         elif numerics.mission_solver.jacobian != "finite_difference":
             raise ValueError(f"Unsupported mission_solver.jacobian '{numerics.mission_solver.jacobian}'. Supported "
                              f"values are 'finite_difference', 'compiled'.")
@@ -74,59 +74,32 @@ def converge(segment):
             sys.stdout = devnull
 
         try:
-            if package == "scipy":
-                outputs  = scipy_setup.SciPy_Solve(problem,
-                                                   solver     = numerics.mission_solver.method,
-                                                   sense_step = numerics.mission_solver.step_size,
-                                                   iter       = numerics.mission_solver.max_evaluations,
-                                                   tolerance  = numerics.mission_solver.tolerance,
-                                                   objective_gradient  = objective_gradient,
-                                                   equality_jacobian   = constraint_jacobian,
-                                                   inequality_jacobian = no_inequality_jacobian)
-                # leave the segment at the returned solution, not the optimizer's last evaluated point (as the pyopt branch does)
-                problem.evaluate(outputs[0])
-
-                if outputs[3] != 0:
-                    mission_converge = False
-                    error_message =  outputs[4]
-                else:
-                    mission_converge = True
-                    error_message    = ""
-
-            elif package == "pyopt": 
-                outputs = pyopt_setup.Pyoptsparse_Solve(problem,
-                                                        solver     = numerics.mission_solver.method,
-                                                        sense_step = numerics.mission_solver.step_size)
-
-                input_names = problem.optimization_problem.inputs[:,0]
-                x_star      = np.array([np.atleast_1d(outputs.xStar[name])[0] for name in input_names], dtype=float)
-                problem.evaluate(x_star) 
-                residual  = np.atleast_1d(problem.equality_constraint(x_star))
-                converged_residual = (residual.size == 0) or np.all(np.abs(residual) <= numerics.mission_solver.tolerance)
-
-                if outputs.optInform is not None and outputs.optInform['value'] != 0:
-                    mission_converge = False
-                    error_message    = outputs.optInform['text']
-                elif not converged_residual:
-                    mission_converge = False
-                    error_message    = (
-                        f"pyopt ({numerics.mission_solver.method}) reported success but the "
-                        f"equality-constraint residual is not within tolerance: max |residual| = "
-                        f"{np.max(np.abs(residual)) if residual.size else 0.0:.3e} > "
-                        f"{numerics.mission_solver.tolerance:.1e}"
-                    )
-                else:
-                    mission_converge = True
-                    error_message    = ""
-            else:
-                raise ValueError(
-                    f"Unsupported mission_solver.package '{package}'. Supported values "
-                    f"are 'scipy', 'pyopt'."
-                )
+            result = minimize(problem.objective, problem.x0, problem.bounds, problem.constraints,
+                              objective_gradient = objective_gradient, package=package,
+                              method     = numerics.mission_solver.method,
+                              iterations = numerics.mission_solver.max_evaluations,
+                              tolerance  = numerics.mission_solver.tolerance,
+                              step       = numerics.mission_solver.step_size)
         finally:
             # Terminate suppression of console window output
             if numerics.mission_solver.verbose == False:
                 sys.stdout = sys.__stdout__
+
+        # leave the segment at the solution, not at the optimizer's last evaluated point
+        problem.evaluate(result.x, force=True)
+        residual = problem.constraints[0]['fun'](result.x) if len(problem.constraints) > 0 else np.zeros(0)
+        if not result.success:
+            mission_converge = False
+            error_message    = result.message
+        elif package == "pyopt" and residual.size > 0 and np.any(np.abs(residual) > numerics.mission_solver.tolerance):
+            # pyoptsparse can report success with the scaled residuals outside the tolerance
+            mission_converge = False
+            error_message    = (f"pyopt ({numerics.mission_solver.method}) reported success but the equality-constraint "
+                                f"residual is not within tolerance: max |residual| = {np.max(np.abs(residual)):.3e} > "
+                                f"{numerics.mission_solver.tolerance:.1e}")
+        else:
+            mission_converge = True
+            error_message    = ""
 
     elif numerics.mission_solver.type  == "root_finder":
         layout   = Segment_Layout(segment.state)
@@ -146,34 +119,30 @@ def converge(segment):
             def scaled_iterate(x_scaled):
                 return iterate_root_finder(x_scaled * unknown_scale, segment, layout) / residual_scale
 
-            # finite differences of scaled_iterate by default, or the segment's compiled Jacobian
+            # finite differences of scaled_iterate by default; with compiled derivatives, the segment's compiled
+            # residual and its exact Jacobian
+            scaled_function = scaled_iterate
             scaled_jacobian = None
             if numerics.mission_solver.jacobian == "compiled":
-                scaled_jacobian = compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale)
+                scaled_function, scaled_jacobian = compiled_root_finder_functions(unknowns, segment, layout, unknown_scale,
+                                                                                  residual_scale, scaled_iterate,
+                                                                                  numerics.mission_solver.step_size)
             elif numerics.mission_solver.jacobian != "finite_difference":
                 raise ValueError(f"Unsupported mission_solver.jacobian '{numerics.mission_solver.jacobian}'. Supported "
                                  f"values are 'finite_difference', 'compiled'.")
 
             tolerance   = numerics.mission_solver.tolerance
-            x_scaled    = unknowns / unknown_scale
-            evaluations = 0
-            residual    = np.inf
-            # fsolve stops when its steps are small, which a stale Jacobian can reach before the residual is small, so
-            # it is restarted from its result while the residual is above the tolerance and still falling
-            while evaluations < numerics.mission_solver.max_evaluations:
-                x_scaled,infodict,ier,error_message = scipy.optimize.fsolve(scaled_iterate,
-                                                     x_scaled,
-                                                     fprime = scaled_jacobian,
-                                                     xtol   = tolerance,
-                                                     maxfev = numerics.mission_solver.max_evaluations - evaluations,
-                                                     epsfcn = numerics.mission_solver.step_size,
-                                                     full_output = 1)
-                evaluations  += infodict['nfev']
-                last_residual = residual
-                residual      = np.max(np.abs(infodict['fvec']))
-                if residual <= tolerance or residual >= last_residual:
-                    break
-            scaled_iterate(x_scaled)   # leaves the segment at the solution, mirrored into the bounds
+            x_scaled, ier, error_message, residual, evaluations = solve_root_finder(scaled_function, scaled_jacobian,
+                                                                                    unknowns / unknown_scale, 0,
+                                                                                    numerics.mission_solver)
+            # leaves the segment at the solution, mirrored into the bounds; a solve on the compiled residual must also
+            # meet the tolerance on the NumPy residual, or it continues on the NumPy residual
+            numpy_residual = np.max(np.abs(scaled_iterate(x_scaled)))
+            if scaled_function is not scaled_iterate and numpy_residual > tolerance and residual <= tolerance:
+                x_scaled, ier, error_message, residual, evaluations = solve_root_finder(scaled_iterate, scaled_jacobian,
+                                                                                        x_scaled, evaluations,
+                                                                                        numerics.mission_solver)
+                scaled_iterate(x_scaled)
 
         if ier != 1:
             mission_converge = False
@@ -277,20 +246,55 @@ def unknown_bounds(segment):
     return lower, upper
 
 
-def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, residual_scale):
+def solve_root_finder(function, jacobian, x_scaled, evaluations, mission_solver):
     """
-    The Jacobian of the scaled residual for fsolve, from the segment's compiled residual (compile_segment): exact
-    derivatives in place of one residual evaluation per unknown. The first segment of each structure compiles it;
-    later segments and later designs with the same structure reuse it.
+    fsolve on the scaled residual from x_scaled, restarted from its result while the residual is above the tolerance and
+    still falling: fsolve stops when its steps are small, which a stale Jacobian can reach before the residual is small.
+
+    Outputs:
+       x_scaled, ier, error_message, residual (largest scaled residual), evaluations (counted from those given)
+    """
+    residual = np.inf
+    while evaluations < mission_solver.max_evaluations:
+        x_scaled, infodict, ier, error_message = scipy.optimize.fsolve(function,
+                                                                        x_scaled,
+                                                                        fprime      = jacobian,
+                                                                        xtol        = mission_solver.tolerance,
+                                                                        maxfev      = mission_solver.max_evaluations - evaluations,
+                                                                        epsfcn      = mission_solver.step_size,
+                                                                        full_output = 1)
+        evaluations  += infodict['nfev']
+        last_residual = residual
+        residual      = np.max(np.abs(infodict['fvec']))
+        if residual <= mission_solver.tolerance or residual >= last_residual:
+            break
+    return x_scaled, ier, error_message, residual, evaluations
+
+
+def compiled_root_finder_functions(unknowns, segment, layout, unknown_scale, residual_scale, scaled_iterate, step_size):
+    """
+    The scaled residual and its Jacobian for fsolve, from the segment's compiled residual (compile_segment): the
+    residual without the NumPy segment process, and exact derivatives in place of one residual evaluation per unknown.
+    The first segment of each structure compiles them; later segments and later designs with the same structure reuse
+    them.
+
+    At an iterate where the compiled residual or Jacobian is not finite (a point only NumPy evaluates, such as a
+    turbofan point routed to its idle fallback deck), that evaluation is taken on NumPy: the residual from
+    scaled_iterate, the Jacobian by forward differences of it as fsolve takes it on the finite-difference path, with a
+    warning naming the segment. The caller checks the NumPy residual at the solution.
 
     Inputs:
        unknowns                         unknowns at the start of the solve
        segment, layout                  segment and its layout, as for iterate_root_finder
        unknown_scale, residual_scale    scales of the solve
+       scaled_iterate(x_scaled)         the scaled NumPy residual
+       step_size                        fsolve's epsfcn: relative step of the forward differences
 
     Outputs:
+       scaled_residual(x_scaled)        residual / residual_scale
        scaled_jacobian(x_scaled)        d(residual / residual_scale) / d(x_scaled), shape (residuals, unknowns)
     """
+    import jax.numpy as jnp
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, residual_of_inputs
 
     reason = compiled_jacobian_unavailable(segment)
@@ -299,17 +303,52 @@ def compiled_root_finder_jacobian(unknowns, segment, layout, unknown_scale, resi
     compiled, inputs = compile_segment(segment)
     lower, upper     = unknown_bounds(segment)
 
-    # the compiled residual takes the unknowns and returns the residuals in the solver's order: checked once on NumPy
-    expected = iterate_root_finder(unknowns, segment, layout)
-    computed = residual_of_inputs(segment, reflect_into_bounds(unknowns, lower, upper), compiled.paths, list(inputs))
-    if computed.shape != expected.shape or not np.allclose(computed, expected, rtol=1e-9, atol=1e-12):
-        raise ValueError(f"{segment.tag}: the compiled residual does not reproduce the solver's residual")
+    # the compiled residual takes the unknowns and returns the residuals in the solver's order: checked on NumPy for the
+    # first segment of each compiled structure; the solution is checked on NumPy by the caller
+    if not compiled.checked_for_root_finder:
+        expected = iterate_root_finder(unknowns, segment, layout)
+        computed = residual_of_inputs(segment, reflect_into_bounds(unknowns, lower, upper), compiled.paths, list(inputs))
+        if computed.shape != expected.shape or not np.allclose(computed, expected, rtol=1e-9, atol=1e-12):
+            raise ValueError(f"{segment.tag}: the compiled residual does not reproduce the solver's residual")
+        compiled.checked_for_root_finder = True
+
+    # the inputs move to JAX once per solve, not at every call
+    inputs = tuple(jnp.asarray(value) for value in inputs)
+
+    def scaled_residual(x_scaled):
+        x      = reflect_into_bounds(x_scaled * unknown_scale, lower, upper)
+        scaled = np.asarray(compiled.residual(x, inputs)) / residual_scale
+        if np.all(np.isfinite(scaled)):
+            return scaled
+        warnings.warn(f"{segment.tag}: the compiled residual is not finite at this iterate; the NumPy residual is used")
+        return scaled_iterate(x_scaled)
 
     def scaled_jacobian(x_scaled):
         x        = x_scaled * unknown_scale
         jacobian = np.asarray(compiled.jacobian(reflect_into_bounds(x, lower, upper), inputs))
-        return jacobian * (reflection_slope(x, lower, upper) * unknown_scale)[None, :] / residual_scale[:, None]
-    return scaled_jacobian
+        scaled   = jacobian * (reflection_slope(x, lower, upper) * unknown_scale)[None, :] / residual_scale[:, None]
+        if np.all(np.isfinite(scaled)):
+            return scaled
+        warnings.warn(f"{segment.tag}: the compiled Jacobian is not finite at this iterate; forward differences are used")
+        return forward_difference_jacobian(scaled_iterate, x_scaled, step_size)
+    return scaled_residual, scaled_jacobian
+
+
+def forward_difference_jacobian(function, x, step_size):
+    """
+    Forward differences of function at x with MINPACK's step (the step fsolve takes without a Jacobian):
+    sqrt(max(step_size, machine epsilon)) times |x_j|, or that root itself where x_j is zero.
+    """
+    relative = np.sqrt(max(step_size if step_size is not None else 0., np.finfo(float).eps))
+    value    = np.asarray(function(x))
+    jacobian = np.empty((value.size, x.size))
+    for j in range(x.size):
+        step         = relative * abs(x[j]) if x[j] != 0. else relative
+        shifted      = x.copy()
+        shifted[j]  += step
+        jacobian[:, j] = (np.asarray(function(shifted)) - value) / step
+    function(x)   # leaves the segment at x
+    return jacobian
 
 
 def compiled_optimizer_derivatives(segment, problem):
@@ -318,12 +357,11 @@ def compiled_optimizer_derivatives(segment, problem):
     residual evaluation per unknown: the gradient of the scaled objective and the Jacobian of the scaled residuals.
 
     Inputs:
-       segment, problem                 segment and its problem, as built by add_mission_variables
+       segment, problem                 segment and its problem, as built by segment_optimization_problem
 
     Outputs:
        objective_gradient(x_scaled)     d(objective / objective scale) / d(x_scaled), shape (unknowns)
        constraint_jacobian(x_scaled)    d(residual / residual_scale) / d(x_scaled), shape (residuals, unknowns)
-       no_inequality_jacobian(x_scaled) the problem has no inequality constraints, shape (0, unknowns)
     """
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, residual_of_inputs
 
@@ -331,11 +369,10 @@ def compiled_optimizer_derivatives(segment, problem):
     if reason:
         raise ValueError(f"{segment.tag}: the compiled Jacobian needs {reason}")
     compiled, inputs = compile_segment(segment)
-    statement        = problem.optimization_problem
-    unknown_scale    = np.array(statement.inputs[:, 4], dtype=float)
-    residual_scale   = np.array(statement.constraints[:, 3], dtype=float)
-    objective_name   = statement.objective[0][0]
-    objective_scale  = float(statement.objective[0][1]) * float(statement.objective[0][2])
+    unknown_scale    = problem.unknown_scale
+    residual_scale   = problem.residual_scale
+    objective_kind   = segment.state.numerics.mission_solver.objective
+    objective_scale  = problem.objective_scale
 
     # the compiled residual takes the unknowns and returns the residuals in the optimizer's order: checked once on NumPy
     unknowns = problem.layout.buffer[problem.unknown_slice].copy()
@@ -346,9 +383,9 @@ def compiled_optimizer_derivatives(segment, problem):
 
     # the objective as a function of the state arrays it reads
     power = 'state.conditions.energy.outputs.power.propulsive'
-    if objective_name == 'energy_consumed':
+    if objective_kind == 'energy':
         function, paths = energy_consumed, ('state.numerics.dimensionless.quadrature', 'state.conditions.frames.inertial.time', power)
-    elif objective_name == 'maximum_power':
+    elif objective_kind == 'power':
         function, paths = soft_max_power, (power,)
     else:
         function, paths = None, ()
@@ -361,9 +398,7 @@ def compiled_optimizer_derivatives(segment, problem):
     def constraint_jacobian(x_scaled):
         jacobian = np.asarray(compiled.jacobian(x_scaled * unknown_scale, inputs))
         return jacobian * unknown_scale[None, :] / residual_scale[:, None]
-    def no_inequality_jacobian(x_scaled):
-        return np.zeros((0, len(unknown_scale)))
-    return objective_gradient, constraint_jacobian, no_inequality_jacobian
+    return objective_gradient, constraint_jacobian
 
 
 def compiled_jacobian_unavailable(segment):
@@ -434,164 +469,91 @@ def solver_slices(layout, network):
     return out
 
 
-def add_mission_variables(segment, layout):
-    """Sets up the segment's converge as an optimization problem whose inputs are its unknowns and whose
-    equality constraints are its residuals, both held in the segment's layout.
-
-        Assumptions:
-        N/A
-
-        Source:
-        N/A
-
-        Inputs:
-        segment            [Data]
-        layout             [Segment_Layout]
-
-        Outputs:
-        nexus              [Segment_Problem]
-
-        Properties Used:
-        None
+def segment_optimization_problem(segment, layout):
     """
-    nexus                        = Segment_Problem()
-    optimization_problem         = Data()
+    A segment's converge as an optimization problem: the variables are its unknowns and the equality constraints its
+    residuals, both held in the segment's layout.
 
+    Parameters
+    ----------
+    segment : Segment
+    layout : Segment_Layout
+
+    Returns
+    -------
+    problem : Data
+        problem.x0, problem.bounds    the scaled unknowns and their bounds
+        problem.objective             objective(x): nothing (0), the energy consumed or the maximum power, scaled
+        problem.constraints           [{'type': 'eq', 'fun': scaled residuals(x)}]
+        problem.evaluate              evaluate(x, force=False): writes the unknowns and iterates the segment
+        problem.unknown_scale, problem.residual_scale, problem.objective_scale, problem.layout,
+        problem.unknown_slice, problem.residual_slice    for the compiled derivatives
+
+    Notes
+    -----
+    Each unknown is divided by the power of ten above its initial value, each residual and the objective by their
+    own (see magnitude_scale). The objective and residuals of each x are kept, since optimizers take finite
+    differences of the objective and of the constraints in separate sweeps over the same points.
+    """
     network = segment.state.numerics.network_solver.type is None and not is_single_point(segment)
     unknown_slice, residual_slice = solver_slices(layout, network)
-    len_inputs    = unknown_slice.stop - unknown_slice.start
-    len_residuals = residual_slice.stop - residual_slice.start
 
-    # -------------------------------------------------------------------------------------------
     # bounds of the mission unknowns, then of the network unknowns if solved together
-    # -------------------------------------------------------------------------------------------
-    full_upper_bound_vals = Data()
-    full_lower_bound_vals = Data()
+    lower_bounds = Data()
+    upper_bounds = Data()
     groups = ("mission", "network") if network else ("mission",)
     for group in groups:
-        for unkn in segment.state.unknowns[group].keys():
-            if unkn == 'tag':
+        for unknown in segment.state.unknowns[group].keys():
+            if unknown == 'tag':
                 continue
-            full_lower_bound_vals[unkn] = np.atleast_2d(segment.state.unknowns_lower_bounds[group][unkn])
-            full_upper_bound_vals[unkn] = np.atleast_2d(segment.state.unknowns_upper_bounds[group][unkn])
+            lower_bounds[unknown] = np.atleast_2d(segment.state.unknowns_lower_bounds[group][unknown])
+            upper_bounds[unknown] = np.atleast_2d(segment.state.unknowns_upper_bounds[group][unknown])
 
-    # -------------------------------------------------------------------------------------------
-    # Construct inputs nexus format  : [Variable_###, initial, -np.inf, np.inf , scaling, Units.less]
-    # -------------------------------------------------------------------------------------------
-    initial_values    = layout.buffer[unknown_slice].copy()
-    input_len_strings = np.tile('Variable_', len_inputs)
-    input_numbers     = np.linspace(1,len_inputs,len_inputs,dtype=np.int16)
-    input_names       = np.char.add(input_len_strings,np.array(input_numbers).astype(str))
-    lower_bounds      = full_lower_bound_vals.pack_array()
-    upper_bounds      = full_upper_bound_vals.pack_array()
-    units             = np.broadcast_to(Units.less,(len_inputs,))
-    new_inputs        = np.reshape(np.tile(np.atleast_2d(np.array([None,None,None,None,None,None])),len_inputs), (-1, 6))
-
-    # scaling factor for optimizer
-    factor = np.ceil(np.log10(abs(initial_values)))
+    # each unknown scaled by the power of ten above its initial value
+    initial_values = layout.buffer[unknown_slice].copy()
+    factor         = np.ceil(np.log10(abs(initial_values)))
     factor[np.isinf(factor)] = 0
-    scale  = 10 ** (factor)
+    scale          = 10 ** (factor)
 
-    new_inputs[:,0]     = input_names
-    new_inputs[:,1]     = initial_values
-    new_inputs[:,2]     = lower_bounds
-    new_inputs[:,3]     = upper_bounds
-    new_inputs[:,4]     = scale
-    new_inputs[:,5]     = units
-    optimization_problem.inputs = np.array(new_inputs,dtype=object)
-
-    # -------------------------------------------------------------------------------------------
-    # Construct constraints nexus format: equality constraints, scaled per-residual (see magnitude_scale)
-    # -------------------------------------------------------------------------------------------
+    # the residuals and the objective scaled at the initial unknowns
     iterate_in_layout(segment, layout)
     residual_scale = magnitude_scale(layout.buffer[residual_slice].copy())
-
-    new_con = np.reshape(np.tile(np.atleast_2d(np.array([None,None,None,None,None])),len_residuals), (-1, 5))
-    con_len_strings = np.tile('Residual_', len_residuals)
-    con_numbers     = np.linspace(1,len_residuals,len_residuals,dtype=np.int16)
-    con_names       = np.char.add(con_len_strings,np.array(con_numbers).astype(str))
-    equals          = np.broadcast_to('=',(len_residuals,))
-    zeros           = np.zeros(len_residuals)
-
-    new_con[:,0]    = con_names
-    new_con[:,1]    = equals
-    new_con[:,2]    = zeros
-    new_con[:,3]    = residual_scale
-    new_con[:,4]    = 1*Units.less
-    optimization_problem.constraints =  np.array(new_con,dtype=object)
-
-    # -------------------------------------------------------------------------------------------
-    # Objective function
-    # -------------------------------------------------------------------------------------------
-    if segment.state.numerics.mission_solver.objective == None:
-        optimization_problem.objective = np.array([ [  'nothing'  ,  1   ,    1*Units.less]  ],dtype=object)
-    elif segment.state.numerics.mission_solver.objective == "energy":
-        obj_scale = magnitude_scale(np.atleast_1d(segment_energy_consumed(segment)))[0]
-        optimization_problem.objective = np.array([ [  'energy_consumed'  ,  obj_scale   ,    1*Units.less]  ],dtype=object)
-    elif segment.state.numerics.mission_solver.objective == "power":
-        obj_scale = magnitude_scale(np.atleast_1d(segment_soft_max_power(segment)))[0]
-        optimization_problem.objective = np.array([ [  'maximum_power'  ,  obj_scale   ,    1*Units.less]  ],dtype=object)
+    objective_kind = segment.state.numerics.mission_solver.objective
+    if objective_kind == None:
+        objective_value = lambda: 0.
+        objective_scale = 1.
+    elif objective_kind == "energy":
+        objective_value = lambda: segment_energy_consumed(segment)
+        objective_scale = magnitude_scale(np.atleast_1d(segment_energy_consumed(segment)))[0]
+    elif objective_kind == "power":
+        objective_value = lambda: segment_soft_max_power(segment)
+        objective_scale = magnitude_scale(np.atleast_1d(segment_soft_max_power(segment)))[0]
     else:
         raise Exception('undefined objective function')
 
-    nexus.segment              = segment
-    nexus.layout               = layout
-    nexus.unknown_slice        = unknown_slice
-    nexus.residual_slice       = residual_slice
-    nexus.residual_index       = {name: i for i, name in enumerate(con_names)}
-    nexus.procedure            = iterate_segment()
-    nexus.postprocess          = Data()
-    nexus.optimization_problem = optimization_problem
+    outputs = {}
+    def evaluate(x, force=False):
+        key = np.array(x, dtype=float).tobytes()
+        if force or key not in outputs:
+            residuals    = segment_residual(np.array(x, dtype=float) * scale, segment, layout, unknown_slice, residual_slice)
+            outputs[key] = (objective_value() / objective_scale, residuals / residual_scale)
+            if len(outputs) > 512:
+                outputs.pop(next(iter(outputs)))
+        return outputs[key]
 
-    return nexus
-
-
-class Segment_Problem(Nexus):
-    """Nexus for one segment's converge: inputs are evaluated by segment_residual and the residual constraints are
-    read from its result, in place of string aliases."""
-
-    def __defaults__(self):
-        self.segment        = None
-        self.layout         = None
-        self.unknown_slice  = None
-        self.residual_slice = None
-        self.residual_index = {}
-        self.postprocess    = Data()
-        self.unknowns       = None
-        self.residuals      = None
-
-    def set_inputs(self, inputs, converted_values):
-        self.unknowns = converted_values
-
-    def output_values(self, outputs):
-        names = np.array(outputs)[:, 0]
-        return np.array([self.residuals[self.residual_index[n]] if n in self.residual_index else self.postprocess[n]
-                         for n in names], dtype=float)
-
-
-def iterate_segment(): 
-    procedure                           = Process()  
-    procedure.segment                   = Process()
-    procedure.segment.design_mission    = iterate_optimizer     
-    procedure.post_process              = segment_post_process   
-        
-    return procedure
-    
-def iterate_optimizer(nexus):
-    nexus.residuals = segment_residual(nexus.unknowns, nexus.segment, nexus.layout, nexus.unknown_slice, nexus.residual_slice)
-    return nexus
-
-
-  
-def segment_post_process(nexus):
-    segment = nexus.segment
-
-    postprocess                 = nexus.postprocess
-    postprocess.maximum_power   = segment_soft_max_power(segment)
-    postprocess.energy_consumed = segment_energy_consumed(segment)
-    postprocess.nothing         = 0
-
-    return nexus
+    problem                 = Data()
+    problem.x0              = initial_values / scale
+    problem.bounds          = list(zip(lower_bounds.pack_array() / scale, upper_bounds.pack_array() / scale))
+    problem.objective       = lambda x: evaluate(x)[0]
+    problem.constraints     = [{'type': 'eq', 'fun': lambda x: evaluate(x)[1]}] if residual_slice.stop > residual_slice.start else []
+    problem.evaluate        = evaluate
+    problem.unknown_scale   = scale
+    problem.residual_scale  = residual_scale
+    problem.objective_scale = objective_scale
+    problem.layout          = layout
+    problem.unknown_slice   = unknown_slice
+    problem.residual_slice  = residual_slice
+    return problem
 
 
 def segment_energy_consumed(segment):

@@ -172,7 +172,8 @@ def mission_setup(analyses):
     segment.analyses.extend( analyses.cruise ) 
     segment.altitude    = 10.668 * Units.km  
     segment.air_speed   = 230.412 * Units['m/s']
-    segment.distance    = 1000 * Units.nmi   
+    # with the climbs, descents, takeoff and landing (414.9 nmi) the mission flies 1500 nmi
+    segment.distance    = 1085 * Units.nmi
 
     # define flight dynamics to model 
     segment.flight_dynamics.force_x                      = True  

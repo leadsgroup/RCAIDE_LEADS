@@ -8,7 +8,6 @@
 from RCAIDE.Framework.Core import Data, Diffed_Data, base_vehicle
 
 # python imports
-import numpy as np
 from copy import deepcopy
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -141,10 +140,8 @@ def apply_configuration(vehicle, configuration):
         item = vehicle
         for key in path[:-1]:
             item = item[key]
-        # lists and arrays are copied, so the vehicle never shares them with the configuration
-        if isinstance(value, (list, np.ndarray)):
-            value = deepcopy(value)
-        item[path[-1]] = value
+        # copied, so the vehicle never shares an object with the configuration
+        item[path[-1]] = deepcopy(value)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

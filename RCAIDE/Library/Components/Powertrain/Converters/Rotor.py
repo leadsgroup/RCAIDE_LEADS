@@ -58,6 +58,13 @@ class Rotor(Converter):
         
     blade_solidity : float
         Ratio of total blade area to rotor disk area. Default is 0.0.
+
+    chord_r, chord_p, chord_q, chord_t : float
+        Root chord [m], the two shape exponents and the tip chord [m] of the blade chord distribution that rotor
+        design varies (Traub et al., J. Aircraft 52(3), 2015). Default is 0.0.
+
+    twist_r, twist_p, twist_q, twist_t : float
+        The same four parameters of the twist distribution [rad]. Default is 0.0.
         
     flap_angle : float
         Blade flapping angle [rad]. Default is 0.0.
@@ -178,6 +185,14 @@ class Rotor(Converter):
         self.blade_pitch_command               = 0.0
         self.mid_chord_alignment               = 0.0
         self.blade_solidity                    = 0.0 
+        self.chord_r                           = 0.0
+        self.chord_p                           = 0.0
+        self.chord_q                           = 0.0
+        self.chord_t                           = 0.0
+        self.twist_r                           = 0.0
+        self.twist_p                           = 0.0
+        self.twist_q                           = 0.0
+        self.twist_t                           = 0.0
         self.flap_angle                        = 0.0
         self.number_azimuthal_stations         = 16 
         self.vtk_airfoil_points                = 40 

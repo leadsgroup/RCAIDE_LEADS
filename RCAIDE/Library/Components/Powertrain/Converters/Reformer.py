@@ -81,6 +81,7 @@ class Reformer(Converter):
 
     def __defaults__(self): 
         self.tag                                      = 'reformer'
+        self.reverse_mode_computation                 = False
         self.working_fluid                            = None
         self.efficiency                               = 0.78
         self.steam_density                            = 1        # [g/cm**3]  Density of water

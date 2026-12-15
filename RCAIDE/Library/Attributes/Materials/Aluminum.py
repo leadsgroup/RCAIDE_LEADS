@@ -75,7 +75,7 @@ class Aluminum(Solid):
 
         self.density                    = 2719
         self.thermal_conductivity       = 202.4
-        self.specific_heat_capacity     = 871 
+        self.specific_heat_capacity     = 871.0
         self.ultimate_tensile_strength  = 310e6 * Units.Pa
         self.ultimate_shear_strength    = 206e6 * Units.Pa
         self.ultimate_bearing_strength  = 607e6 * Units.Pa

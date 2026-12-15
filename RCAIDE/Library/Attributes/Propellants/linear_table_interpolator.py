@@ -7,6 +7,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import numpy as np
 
+from RCAIDE.Framework.Core import array_namespace
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  linear_table_interpolator
 # ----------------------------------------------------------------------------------------------------------------------
@@ -35,6 +37,10 @@ def linear_table_interpolator(x, y):
     x_min, x_max = x[0], x[-1]
 
     def interpolate(x_new):
+        xp = array_namespace(x_new)
+        if xp is not np:
+            # on JAX the range is not checked (a traced value cannot raise); callers clamp to the table first
+            return xp.interp(x_new, x, y)
         x_new = np.asarray(x_new, dtype=float)
         if np.any(x_new < x_min):
             raise ValueError(f"A value ({np.min(x_new)}) is below the interpolation range's minimum value ({x_min}).")
@@ -72,6 +78,10 @@ def linear_table_set_interpolator(x, Y):
     x_min, x_max = x[0], x[-1]
 
     def interpolate(x_new):
+        xp = array_namespace(x_new)
+        if xp is not np:
+            # on JAX the range is not checked (a traced value cannot raise); callers clamp to the table first
+            return [xp.interp(x_new, x, c) for c in columns]
         x_new = np.asarray(x_new, dtype=float)
         if np.any(x_new < x_min):
             raise ValueError(f"A value ({np.min(x_new)}) is below the interpolation range's minimum value ({x_min}).")

@@ -574,6 +574,7 @@ def vehicle_setup():
     fan.polytropic_efficiency                       = 0.93
     fan.pressure_ratio                              = 1.7   
     fan.rated_angular_velocity                      = 5954.4 * Units.rpm # CF34-10E 100% N1 (EASA TCDS IM.E.021, Issue 06)
+    fan.number_of_blades                            = 24                 # one blade per fan rotor blade retainer (FAA AD, Federal Register 2011-11481)
     turbofan.fan                                    = fan        
                         
     # working fluid                        
@@ -633,7 +634,6 @@ def vehicle_setup():
     core_nozzle.tag                                = 'core nozzle'
     core_nozzle.polytropic_efficiency              = 0.95
     core_nozzle.pressure_ratio                     = 0.99  
-    core_nozzle.diameter                           = 0.92    
     turbofan.core_nozzle                           = core_nozzle
           
     # fan nozzle          
@@ -641,7 +641,6 @@ def vehicle_setup():
     fan_nozzle.tag                              = 'fan nozzle'
     fan_nozzle.polytropic_efficiency            = 0.95
     fan_nozzle.pressure_ratio                   = 0.99 
-    fan_nozzle.diameter                         = 1.659
     turbofan.fan_nozzle                         = fan_nozzle 
     
     # design turbofan

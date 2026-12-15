@@ -71,6 +71,7 @@ class Sequential_Segments(Segments.Segment.Container):
         del self.process.iterate
 
         self.process.merge_hp_decomposed_segments = merge_hp_decomposed_segments
+        self.process.check_undeclared_values      = check_undeclared_values
 
         return
 

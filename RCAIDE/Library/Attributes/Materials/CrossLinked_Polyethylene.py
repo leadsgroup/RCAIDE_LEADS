@@ -49,9 +49,9 @@ class CrossLinked_Polyethylene(Solid):
         """
         self.electrical_permittivity    = 2.3
         self.dielectric_strength        = 4E7 # [3.5E7,5E7]  
-        self.density                    = 930
+        self.density                    = 930.0
         self.thermal_conductivity       = 0.29
-        self.melting_point              = 403  
+        self.melting_point              = 403.0 
         self.temperature_range          = [233, 363]  
         self.modulus_of_elasticity      = 0.6E9
         self.yield_tensile_strength     = 18E6 

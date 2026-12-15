@@ -55,7 +55,12 @@ class Liquid_Cooled_Wavy_Channel(Component):
         self.contact_area_per_module       = 1.  
         self.power_draw                    = 1. 
         self.single_side_contact           = True 
-        self.design_heat_removed           = None   
+        self.design_heat_removed           = None
+        self.design_battery_operating_temperature = None
+        self.design_power_draw             = None
+        self.coolant_outlet_temperature    = None
+        self.coolant_pressure_drop         = None
+        self.channel_area                  = None
         self.percent_operation             = 1.0
         self.type                          = 'Liquid'
         

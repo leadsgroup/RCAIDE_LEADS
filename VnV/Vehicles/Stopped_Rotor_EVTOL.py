@@ -21,7 +21,7 @@ from copy import deepcopy
 # ----------------------------------------------------------------------
 #   Build the Vehicle
 # ----------------------------------------------------------------------
-def vehicle_setup(new_regression=True) : 
+def vehicle_setup(new_regression=False) : 
 
     ospath      = os.path.abspath(__file__) 
     separator   = os.path.sep
@@ -610,7 +610,9 @@ def vehicle_setup(new_regression=True) :
         loaded_propulsor = load_propulsor(os.path.join(local_path, 'stoppedrotor_propulsor.res'))
 
         for key,item in cruise_propulsor_1.rotor.items():
-            cruise_propulsor_1.rotor[key] = loaded_propulsor.rotor[key]
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_propulsor.rotor.keys():
+                cruise_propulsor_1.rotor[key] = loaded_propulsor.rotor[key]
             
     
                
@@ -745,7 +747,9 @@ def vehicle_setup(new_regression=True) :
         design_electric_rotor(regression_lift_propulsor, iterations=2)
         loaded_lift_propulsor = load_propulsor(os.path.join(local_path, 'stopped_rotor_lift_rotor.res'))
         for key,item in lift_propulsor_1.rotor.items():
-            lift_propulsor_1.rotor[key] = loaded_lift_propulsor.rotor[key] 
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_lift_propulsor.rotor.keys():
+                lift_propulsor_1.rotor[key] = loaded_lift_propulsor.rotor[key]
         for key,item in lift_propulsor_1.motor.items():
             lift_propulsor_1.motor[key] = loaded_lift_propulsor.motor[key]
 

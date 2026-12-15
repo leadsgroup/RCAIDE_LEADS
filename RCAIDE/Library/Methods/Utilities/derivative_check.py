@@ -13,7 +13,7 @@ from RCAIDE.Framework.Core import Data, array_namespace
 #  check_derivatives
 # ----------------------------------------------------------------------------------------------------------------------
 def check_derivatives(function, inputs, steps=(1e-4, 1e-5, 1e-6), n_directions=3, value_tolerance=1e-12,
-                      derivative_tolerance=1e-6, seed=0, compiled=True):
+                      derivative_tolerance=1e-6, seed=0, compiled=True, reverse=True):
     """Checks a function written once for NumPy and JAX against itself and against finite differences.
 
     Parameters
@@ -40,6 +40,11 @@ def check_derivatives(function, inputs, steps=(1e-4, 1e-5, 1e-6), n_directions=3
         True (default): the JAX value, forward and reverse products are each compiled once and reused for every
         direction, which is far faster on large functions; False: they run uncompiled (eagerly), and the uncompiled
         value is also checked.
+
+    reverse : bool
+        True (default): reverse mode is checked against forward mode. False for a function that has no reverse mode
+        (a NumPy solve called from JAX with a finite-difference derivative): vjp_consistency_error and
+        input_sensitivity are then None.
 
     Returns
     -------
@@ -70,10 +75,10 @@ def check_derivatives(function, inputs, steps=(1e-4, 1e-5, 1e-6), n_directions=3
     # forward and reverse products, compiled once and reused for every direction unless compiled is False
     def forward(x, v):
         return jax.jvp(flat, x, v)[1]
-    def reverse(x, u):
+    def transpose(x, u):
         return jax.vjp(flat, *x)[1](u)
     if compiled:
-        forward, reverse = jax.jit(forward), jax.jit(reverse)
+        forward, transpose = jax.jit(forward), jax.jit(transpose)
 
     report                = Data()
     y_np                  = flat(*x_np)
@@ -94,18 +99,19 @@ def check_derivatives(function, inputs, steps=(1e-4, 1e-5, 1e-6), n_directions=3
             errors.append(relative_error(jv, (plus - minus) / (2 * h)))
         jvp_errors.append(errors)
 
-        jtu         = reverse(x_jax, jnp.asarray(u))
-        lhs         = float(np.dot(u, jv))
-        rhs         = float(sum(np.sum(np.asarray(g) * d) for g, d in zip(jtu, v)))
-        vjp_errors.append(abs(lhs - rhs) / max(abs(lhs), abs(rhs), 1e-300))
+        if reverse:
+            jtu         = transpose(x_jax, jnp.asarray(u))
+            lhs         = float(np.dot(u, jv))
+            rhs         = float(sum(np.sum(np.asarray(g) * d) for g, d in zip(jtu, v)))
+            vjp_errors.append(abs(lhs - rhs) / max(abs(lhs), abs(rhs), 1e-300))
 
-    report.input_sensitivity     = [np.abs(np.asarray(g)) for g in jtu]
+    report.input_sensitivity     = [np.abs(np.asarray(g)) for g in jtu] if reverse else None
     report.jvp_errors            = jvp_errors
     report.jvp_error             = max(min(e) for e in jvp_errors)
-    report.vjp_consistency_error = max(vjp_errors)
+    report.vjp_consistency_error = max(vjp_errors) if reverse else None
     report.passed = bool(report.value_error <= value_tolerance and report.compiled_error <= value_tolerance
                          and report.jvp_error <= derivative_tolerance
-                         and report.vjp_consistency_error <= derivative_tolerance)
+                         and (not reverse or report.vjp_consistency_error <= derivative_tolerance))
     return report
 
 

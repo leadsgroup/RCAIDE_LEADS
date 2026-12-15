@@ -18,7 +18,7 @@ from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.comp
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.compute_wing_transverse_non_integral_tank_volume  import compute_wing_transverse_non_integral_tank_volume
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_cylindrical_tank_volume            import compute_cryogenic_cylindrical_tank_volume
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_conformal_tank_volume         import compute_cryogenic_conformal_tank_volume
-from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_performance               import compute_cryogenic_tank_performance
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_performance               import compute_cryogenic_tank_performance, solved_by_heater
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.append_cryogenic_tank_unknown_and_residual       import append_cryogenic_tank_unknown_and_residual
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.append_cryogenic_tank_conditions                 import append_cryogenic_tank_conditions, append_cryogenic_tank_segment_conditions
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.append_fuel_tank_conditions                                     import append_fuel_tank_conditions, append_fuel_tank_segment_conditions
@@ -54,6 +54,12 @@ class Cryogenic_Tank(Non_Integral_Tank):
         'quasi_steady' (default) solves the two-phase tank model (ullage and liquid mass and temperature)
         as an ODE within each tank evaluation. 'none' uses the plain fuel tank: fuel leaves only by engine
         draw, with no boil-off.
+    boil_off_solver : str
+        Time integration of the boil-off model across a segment: 'LSODA' (default) or another scipy solve_ivp method,
+        adaptive and NumPy only (on JAX through a host callback, differentiated by finite differences), or 'BDF2',
+        variable-step implicit BDF2 that runs the same on NumPy and JAX, compiled with exact derivatives.
+    boil_off_tolerance : float
+        BDF2 local error allowed per step, relative to each tank state's scale.
     heater_power_margin : float
         Multiple of the takeoff pressurant demand the heater is sized to when ``Heater.design_power``
         is not set (default: 1.5).
@@ -65,6 +71,16 @@ class Cryogenic_Tank(Non_Integral_Tank):
     heater_heat_leak_power_ratio : float
         Heater power cap as a multiple of the design heat leak, used when neither ``Heater.design_power`` nor a
         propulsor takeoff chemical power is available (default: 10, assumption).
+    ullage_interface_convection_coefficient : float
+        Coefficient C of the natural-convection correlation alpha = C (k/L) (Gr Pr)^(1/4) from the ullage to the
+        liquid-vapor interface (default: 0.27, Ring as used by Adler & Martins 2025, Eq. 26).
+    liquid_interface_convection_coefficient : float
+        The same coefficient from the bulk liquid to the interface (default: 0.27, Adler & Martins 2025, Eq. 29).
+    mixer_power : float
+        Power of a liquid mixer run while the aircraft is stationary [W] (default: 0, no mixer). It keeps the liquid
+        mixed, so the tank behaves homogeneously as the two-node model does, and all of it dissipates into the liquid
+        (Lin, Van Dresar and Hasan 2004, Eq. 7). Reported as an electrical load in ``mixer_power`` of the tank
+        conditions.
     heater_direct_boiloff_fraction : float
         Fraction of heater power that boils liquid directly; the rest warms the liquid (default: 0.1).
         This is eta_h of Adler & Martins (2025), Eqs. 13, 17 and 24, tuned on LH2 ground tests (Sec. IV.B).
@@ -103,7 +119,12 @@ class Cryogenic_Tank(Non_Integral_Tank):
         self.tank_accesories_weight_factor  = 1.5
         self.safety_factor                  = 1.6
         self.boil_off_model                 = 'quasi_steady'
+        self.boil_off_solver                = 'LSODA'
+        self.boil_off_tolerance             = 1e-3
         self.heater_direct_boiloff_fraction = 0.1
+        self.ullage_interface_convection_coefficient = 0.27
+        self.liquid_interface_convection_coefficient = 0.27
+        self.mixer_power                    = 0.0
         self.heater_power_margin            = 1.5
         self.heater_heat_leak_power_ratio   = 10.0
         self.insulation_heat_leak_margin    = 1.5
@@ -223,6 +244,10 @@ class Cryogenic_Tank(Non_Integral_Tank):
 
     def compute_performance(self, state, network):
         if self.boil_off_model == 'quasi_steady':
+            if solved_by_heater(self, network):
+                # solved once per evaluation by its heater, which Network.evaluate runs before the sources
+                conditions = state.conditions.energy.sources[self.tag]
+                return conditions.inputs, conditions.outputs, True, self.tag
             return compute_cryogenic_tank_performance(self, state, network)
         else:
             return compute_fuel_tank_performance(self, state, network)

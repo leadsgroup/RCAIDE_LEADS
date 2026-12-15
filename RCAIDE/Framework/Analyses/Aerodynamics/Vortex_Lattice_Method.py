@@ -22,6 +22,10 @@ import numpy as np
 import pickle
 from copy import deepcopy
 
+# the last training made in this process with settings.reuse_training_in_process, and the surrogate inputs it was made
+# from: another analysis with equal inputs (another vehicle build of the same design) takes it instead of training again
+LAST_TRAINING = {}
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Vortex_Lattice_Method
 # ---------------------------------------------------------------------------------------------------------------------- 
@@ -78,6 +82,7 @@ class Vortex_Lattice_Method(Aerodynamics):
         self.settings.horizontal_tail_dynamic_pressure_ratio        = 1.0  # q_h/q at the horizontal tail (Raymer Eq. 16.6)
         self.settings.use_VORLAX_matrix_calculation                 = False
         self.settings.train_surrogates                              = True
+        self.settings.reuse_training_in_process                     = False
 
         # conditions table, used for surrogate model training
         self.training                                               = Data() 
@@ -186,9 +191,15 @@ class Vortex_Lattice_Method(Aerodynamics):
                 with open(self.filename, 'rb') as file:
                     self.training = pickle.load(file) 
                 print("\n Aerodynamic training data loaded. Delete the file and rerun to regenerate.")
+            elif self.settings.reuse_training_in_process and same_surrogate_inputs(inputs, LAST_TRAINING.get('inputs')):
+                # the surrogates of equal inputs are equal: the training of another build of this design is taken
+                self.training = LAST_TRAINING['training']
             else:
                 print("\n Creating aerodynamic surrogate ...")
                 train_VLM_surrogates(self, vehicle)
+                if self.settings.reuse_training_in_process:
+                    LAST_TRAINING['inputs']   = deepcopy(inputs)
+                    LAST_TRAINING['training'] = self.training
     
                 if self.settings.store_training_data:
                     with open(self.filename, 'wb') as file:

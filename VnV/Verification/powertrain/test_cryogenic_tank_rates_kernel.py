@@ -52,7 +52,7 @@ def build_tank_case(geometry='cylindrical', symmetric=False):
     fuel            = tank.fuel
     tank_conditions = state.conditions.energy.sources[tank.tag]
     (T_l_lo, T_l_hi), (P_lo, P_hi) = fuel.property_table_range(phase='liquid')
-    (T_g_lo, T_g_hi), _            = fuel.property_table_range(phase='vapor')
+    T_g_lo, T_g_hi                 = fuel.vapor_temperature_range()
     bounds = (T_g_lo, T_g_hi, T_l_lo, T_l_hi, P_lo, P_hi)
     R      = UNIVERSAL_GAS_CONSTANT / fuel.molecular_weight
     tables = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)
@@ -61,7 +61,7 @@ def build_tank_case(geometry='cylindrical', symmetric=False):
     t      = np.ravel(state.numerics.time.control_points)
     ones   = np.ones_like(t)
     inputs = np.ascontiguousarray(np.vstack([2.0e5 * ones, fs.temperature[:,0], fs.kinematic_viscosity[:,0],
-                                             fs.prandtl_number[:,0], fs.thermal_conductivity[:,0], 0.0 * ones]))
+                                             fs.prandtl_number[:,0], fs.thermal_conductivity[:,0], 0.0 * ones, 0.0 * ones]))
     y0     = np.array([tank_conditions.ullage_mass[0,0], tank_conditions.fuel_mass[0,0],
                        tank_conditions.ullage_temperature[0,0], tank_conditions.fuel_temperature[0,0]])
     return tank, R, bounds, tables, t, inputs, y0
@@ -179,7 +179,7 @@ def test_node_diagnostics_match_python_model():
 def test_tables_vent_time_constant_defaults_to_regulation():
     tank, R, bounds, tables, t, inputs, y0 = build_tank_case()
     tank.vent_time_constant = None
-    params = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)[6]
+    params = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)[-2]
     assert params[20] == tank.pressure_regulation_time_constant
     assert params[0]  == CYLINDER
 
@@ -233,12 +233,47 @@ def test_environment_heat_leak_reports_solver_failure(monkeypatch):
 
 def test_interface_heat_matches_python():
     args = (21.0, 20.3, 3.0, 1.5, 70.0, 9.7e3, 1.3e-5, 0.1)
-    assert python_version(interface_heat)(*args) == pytest.approx(Q_liq_to_int(*args), rel=1e-12)
-    assert interface_heat(*args) == pytest.approx(Q_liq_to_int(*args), rel=1e-12)
+    for C in (0.27, 0.05):
+        assert python_version(interface_heat)(*args, C) == pytest.approx(Q_liq_to_int(*args, C=C), rel=1e-12)
+        assert interface_heat(*args, C) == pytest.approx(Q_liq_to_int(*args, C=C), rel=1e-12)
 
 
 def test_soft_temperature_barrier():
     barrier = python_version(soft_temperature_barrier)
-    assert abs(barrier(20.0, 15.0, 30.0, 0.1)) < 1e-3     # inside the range: negligible
-    assert barrier(35.0, 15.0, 30.0, 0.1) < -4.9         # above: pulls down by the excess
-    assert barrier(10.0, 15.0, 30.0, 0.1) > 4.9          # below: pushes up by the deficit
+    assert barrier(20.0, 15.0, 30.0, 0.1) == 0.0          # inside the range: exactly zero, so it adds no heat
+    assert barrier(15.0, 15.0, 30.0, 0.1) == 0.0          # at the edges: zero
+    assert barrier(30.0, 15.0, 30.0, 0.1) == 0.0
+    assert abs(barrier(35.0, 15.0, 30.0, 0.1) + 4.95) < 1e-12   # above: pulls down by the excess less eps/2
+    assert abs(barrier(10.0, 15.0, 30.0, 0.1) - 4.95) < 1e-12   # below: pushes up by the deficit less eps/2
+    assert abs(barrier(30.05, 15.0, 30.0, 0.1) + 0.05**2 / 0.2) < 1e-15   # quadratic inside the first eps
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Stationary tank with a mixer
+# ----------------------------------------------------------------------------------------------------------------------
+def stationary_rates(mixer_power, stationary=1.0):
+    """Kernel and Python rates of a tank with the given mixer power, stationary or airborne."""
+    tank, R, bounds, tables, t, inputs, y0 = build_tank_case()
+    tank.mixer_power = mixer_power
+    tables    = cryogenic_tank_rates_tables(tank, R, *bounds, MAX_HEATER_POWER)
+    inputs[6] = stationary
+    t_i       = 0.5 * (t[2] + t[3])
+    rates, diagnostics, status = python_version(cryogenic_tank_rates)(t_i, y0, t, inputs, *tables)
+    expected, diag             = python_rates(tank, R, bounds, t_i, y0, t, inputs)
+    return rates, diagnostics, status, expected
+
+
+@pytest.mark.parametrize("mixer_power, stationary", [(0.0, 1.0), (200.0, 1.0), (200.0, 0.0)])
+def test_mixer_matches_python_model(mixer_power, stationary):
+    rates, diagnostics, status, expected = stationary_rates(mixer_power, stationary)
+    assert status == 0
+    np.testing.assert_allclose(rates, expected, rtol=1e-9, atol=1e-14)
+    assert diagnostics[DIAGNOSTICS.index('mixer_power')] == pytest.approx(mixer_power * stationary)
+
+
+def test_mixer_warms_the_liquid_only_while_stationary():
+    without   = stationary_rates(0.0)[0]
+    with_it   = stationary_rates(200.0)[0]
+    airborne  = stationary_rates(200.0, stationary=0.0)[0]
+    assert with_it[3] > without[3]
+    np.testing.assert_allclose(airborne, without, rtol=1e-12)

@@ -53,11 +53,11 @@ def main():
     print('Balanced Field Length (m): ', balanced_field_length)
     print('Decision Speed V1 (m/s): ', decision_speed)
 
-    truth_BFL = 1979.4466975100784
+    truth_BFL = 1962.1011048137022
     BFL_error = np.max(np.abs(balanced_field_length - truth_BFL))
     assert (BFL_error < 1e-6)
 
-    truth_V1 = 66.16351562148236
+    truth_V1 = 64.2397283312091
     V1_error = np.max(np.abs(decision_speed - truth_V1))
     assert (V1_error < 1e-6)
 

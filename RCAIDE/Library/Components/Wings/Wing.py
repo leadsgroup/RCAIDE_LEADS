@@ -129,6 +129,9 @@ class Wing(Component):
     segments_from_planform : bool
         If True, wing_planform sets the root and tip segments from area, aspect ratio and taper, defaults to False
 
+    aft_tank_end_percent : float
+        Chord fraction at which the last transverse fuel tank sized in the wing ends, defaults to None
+
     control_surfaces : Container
         Collection of control surfaces, initialized empty
         
@@ -212,6 +215,7 @@ class Wing(Component):
         
         self.segments                               = Container()
         self.segments_from_planform                 = False
+        self.aft_tank_end_percent                   = None
         self.control_surfaces                       = Container()
    
         self.structural                             = Data()  
