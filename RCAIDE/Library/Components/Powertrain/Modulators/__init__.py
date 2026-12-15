@@ -17,5 +17,6 @@ electronic speed controllers for electric motors, fuel selectors for fuel system
 
 from .Modulator                                    import Modulator
 from .Electronic_Speed_Controller                  import Electronic_Speed_Controller
+from .Inverter                                     import Inverter
 
 

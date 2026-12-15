@@ -135,6 +135,7 @@ modules = [
     'Verification/powertrain/test_compute_power_available.py',
     'Verification/powertrain/test_distributor_power_fractions.py',
     'Verification/powertrain/test_ducted_fan_conditions_schema.py',
+    'Verification/powertrain/test_inverter.py',
     'Verification/powertrain/test_rotor_conditions_schema.py',
     'Verification/powertrain/propeller_non_uniform_inflow.py',
     'Verification/powertrain/propeller_wing_interaction_test.py',
