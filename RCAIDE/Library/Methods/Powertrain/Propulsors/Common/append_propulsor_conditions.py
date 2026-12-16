@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Mission.Common import Conditions
+from RCAIDE.Library.Methods.Powertrain.Distributors.Common import append_distributor_power_fraction_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  append_propulsor_conditions
@@ -39,4 +40,7 @@ def append_propulsor_conditions(propulsor, segment):
     propulsor_conditions.throttle                      = 0. * ones_row(1)
     propulsor_conditions.commanded_thrust_vector_angle = 0. * ones_row(1)
     segment.state.conditions.energy.propulsors[propulsor.tag] = propulsor_conditions
+
+    # fraction of the propulsor's power that each of its distributors carries
+    append_distributor_power_fraction_conditions(propulsor, propulsor_conditions, segment)
     return propulsor_conditions

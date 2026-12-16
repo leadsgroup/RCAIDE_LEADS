@@ -12,6 +12,9 @@ import RCAIDE
 from RCAIDE.Framework.Core                                               import Data, orientation_product, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM       import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compute_zero_lift_moment import compute_zero_lift_moment
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic import converge_aeroelastic_at_control_points
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_FEA         import evaluate_reduced_order_model
+from RCAIDE.Library.Mission.Common.Update.aerostructures                  import exact_flexible_wing_is_flown, reduced_order_flexible_wing_is_flown
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import lookup as cs_lookup, CONTROL_SURFACE_TYPES, HIGH_LIFT_LETTERS, HIGH_LIFT_DRAG_TERMS
 from RCAIDE.Library.Methods.Utilities                                    import Cubic_Spline_Blender
 from RCAIDE.Library.Mission.Common.Update                                import orientations
@@ -180,6 +183,15 @@ def evaluate_surrogate(state,settings,vehicle):
         cs_conditions.static_stability.coefficients.N += derivative['CN'] * deflection
         cs_conditions.static_stability.coefficients.M += derivative['CM'] * deflection
 
+    # the deformed wing of the reduced-order model, as increments over the rigid wing
+    if reduced_order_flexible_wing_is_flown(state.analyses):
+        flexible_wing = reduced_order_flexible_wing(state, vehicle)
+        conditions.aerodynamics.coefficients.lift.inviscid.total   += flexible_wing.lift
+        conditions.aerodynamics.coefficients.drag.induced.inviscid += flexible_wing.induced_drag
+        conditions.static_stability.coefficients.M                 += flexible_wing.moment
+        conditions.aerodynamics.coefficients.lift.spanwise          = conditions.aerodynamics.coefficients.lift.spanwise + flexible_wing.spanwise_lift
+        add_flexible_wing_slopes(derivatives, overrides, flexible_wing)
+
     # body-axis forces: the inviscid lift and induced drag, surfaces included, turned by the angle of attack, Etkin & Reid (5.1,1)
     lift = conditions.aerodynamics.coefficients.lift.inviscid.total
     drag = conditions.aerodynamics.coefficients.drag.induced.inviscid
@@ -206,17 +218,22 @@ def evaluate_no_surrogate(state,settings,vehicle):
         None  
     """          
 
-    # unpack 
-    conditions    = state.conditions 
-    aerodynamics  = state.analyses.aerodynamics 
+    # unpack
+    conditions    = state.conditions
+    aerodynamics  = state.analyses.aerodynamics
     n_cpts        = len(conditions.aerodynamics.angles.alpha)
     alt           =  conditions.freestream.altitude
     g             =  conditions.freestream.gravity
     V             =  conditions.freestream.velocity
     MAC           = vehicle.reference_chord
     b             =  vehicle.reference_span
-    
-    VLM_results = VLM(conditions,settings,vehicle)
+
+    # every lattice solve below is on the rigid wing, or on the converged deformed wing when the mission flies the
+    # exact flexible wing; the beams then carry the masses of the flight conditions
+    VLM_results, structure, convergence = lattice_solution(conditions, settings, vehicle, state.analyses, conditions)
+    if structure is not None:
+        conditions.aerostructures             = structure
+        conditions.aerostructures.convergence = convergence
     Clift = VLM_results.CLift
     Cdrag = VLM_results.CDrag_induced
     CX    = VLM_results.CX
@@ -225,10 +242,23 @@ def evaluate_no_surrogate(state,settings,vehicle):
     CL    = VLM_results.CL
     CM    = VLM_results.CM
     CN    = VLM_results.CN
- 
+    Clift_spanwise = VLM_results.sectional_CLift
+
+    # the deformed wing of the reduced-order model, as increments over the rigid wing; the body-axis forces turn
+    # with the angle of attack, Etkin & Reid (5.1,1)
+    if reduced_order_flexible_wing_is_flown(state.analyses):
+        flexible_wing = reduced_order_flexible_wing(state, vehicle)
+        alpha         = conditions.aerodynamics.angles.alpha
+        Clift         = Clift + flexible_wing.lift
+        Cdrag         = Cdrag + flexible_wing.induced_drag
+        CM            = CM    + flexible_wing.moment
+        Clift_spanwise = Clift_spanwise + flexible_wing.spanwise_lift
+        CX            = CX    + flexible_wing.lift * np.sin(alpha) - flexible_wing.induced_drag * np.cos(alpha)
+        CZ            = CZ    - flexible_wing.lift * np.cos(alpha) - flexible_wing.induced_drag * np.sin(alpha)
+
     conditions.aerodynamics.coefficients.lift.inviscid.wings          = VLM_results.CLift_wings 
     conditions.aerodynamics.coefficients.lift.inviscid.total          = Clift
-    conditions.aerodynamics.coefficients.lift.spanwise                = VLM_results.sectional_CLift
+    conditions.aerodynamics.coefficients.lift.spanwise                = Clift_spanwise
     conditions.aerodynamics.coefficients.drag.induced.wings           = VLM_results.CDrag_induced_wings
     conditions.aerodynamics.coefficients.drag.induced.spanwise        = VLM_results.sectional_CDrag_induced
     conditions.aerodynamics.coefficients.drag.induced.inviscid        = Cdrag
@@ -286,7 +316,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     # Equilibrium Condition 
     # --------------------------------------------------------------------------------------------
     equilibrium_conditions =  create_conditions(n_cpts,alt,g,V,MAC,conditions.energy)
-    VLM_results = VLM(equilibrium_conditions,settings,vehicle)
+    VLM_results = lattice_solution(equilibrium_conditions, settings, vehicle, state.analyses, conditions)[0]
     CY_0     = VLM_results.CY
     CZ_0     = VLM_results.CZ
     CL_0     = VLM_results.CL
@@ -300,7 +330,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     for sign in (1, -1):
         reference_conditions = create_conditions(n_cpts,alt,g,V,MAC,conditions.energy)
         reference_conditions.aerodynamics.angles.alpha[:,0] = sign * aerodynamics.training.reference_angle_perturbation
-        reference.append(VLM(reference_conditions,settings,vehicle))
+        reference.append(lattice_solution(reference_conditions, settings, vehicle, state.analyses, conditions)[0])
     conditions.static_stability.coefficients.M_zero_lift = compute_zero_lift_moment(reference[0].CLift, reference[1].CLift,
                                                                                     reference[0].CM, reference[1].CM)
     
@@ -342,7 +372,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
         perturbed = create_conditions(n_cpts,alt,g,V,MAC,conditions.energy)
         perturbed.aerodynamics.angles.alpha[:,0] = conditions.aerodynamics.angles.alpha[:,0]
         return perturbed
-    VLM_flight      = VLM(flight_alpha_conditions(),settings,vehicle)
+    VLM_flight      = lattice_solution(flight_alpha_conditions(), settings, vehicle, state.analyses, conditions)[0]
     flight_baseline = {'Clift': VLM_flight.CLift, 'Cdrag': VLM_flight.CDrag_induced, 'CX': VLM_flight.CX, 'CY': VLM_flight.CY,
                        'CZ': VLM_flight.CZ, 'CL': VLM_flight.CL, 'CM': VLM_flight.CM, 'CN': VLM_flight.CN}
 
@@ -354,11 +384,13 @@ def evaluate_no_surrogate(state,settings,vehicle):
     for sign in (1, -1):
         pertubation_conditions = create_conditions(n_cpts,alt,g,V,MAC,conditions.energy)
         pertubation_conditions.aerodynamics.angles.alpha[:,0] = conditions.aerodynamics.angles.alpha[:,0] + sign * delta_reference
-        results_alpha.append(VLM(pertubation_conditions,settings,vehicle))
+        results_alpha.append(lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0])
     conditions.static_stability.derivatives.Clift_alpha = (results_alpha[0].CLift - results_alpha[1].CLift) / (2 * delta_reference)
     conditions.static_stability.derivatives.Cdrag_alpha = (results_alpha[0].CDrag_induced - results_alpha[1].CDrag_induced) / (2 * delta_reference)
     minus_alpha = {key: results_alpha[1][key] for key in ('CY', 'CZ', 'CL', 'CM', 'CN')}
     assign_moment_derivatives(conditions, 'alpha', results_alpha[0], minus_alpha, 2 * delta_reference)
+    if reduced_order_flexible_wing_is_flown(state.analyses):
+        add_flexible_wing_slopes(conditions.static_stability.derivatives, aerodynamics.stability_derivatives, flexible_wing)
 
     # --------------------------------------------------------------------------------------------      
     # Beta Purtubation  
@@ -366,7 +398,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     pertubation_conditions =  flight_alpha_conditions() 
     pertubation_conditions.aerodynamics.angles.beta         += delta_angle  
 
-    VLM_results = VLM(pertubation_conditions,settings,vehicle)
+    VLM_results = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
     conditions.static_stability.derivatives.Clift_beta = (VLM_results.CLift        - flight_baseline['Clift'])        / (delta_angle)
     conditions.static_stability.derivatives.Cdrag_beta = (VLM_results.CDrag_induced - flight_baseline['Cdrag']) / (delta_angle)
     conditions.static_stability.derivatives.CX_beta    = (VLM_results.CX           - flight_baseline['CX'])            / (delta_angle)
@@ -384,7 +416,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     for speed in (V_high, V_low):
         pertubation_conditions = create_conditions(n_cpts,alt,g,speed,MAC,conditions.energy)
         pertubation_conditions.aerodynamics.angles.alpha[:,0] = conditions.aerodynamics.angles.alpha[:,0]
-        results_u.append(VLM(pertubation_conditions,settings,vehicle))
+        results_u.append(lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0])
     denominator = (V_high - V_low) / np.maximum(V, 1E-6)
     conditions.static_stability.derivatives.Clift_u = (results_u[0].CLift - results_u[1].CLift) / denominator
     conditions.static_stability.derivatives.Cdrag_u = (results_u[0].CDrag_induced - results_u[1].CDrag_induced) / denominator
@@ -402,7 +434,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     pertubation_conditions.freestream.dynamic_pressure           = 0.5 * pertubation_conditions.freestream.density * np.sum( pertubation_conditions.freestream.velocity**2, axis=1)[:,None] 
     
 
-    VLM_results = VLM(pertubation_conditions,settings,vehicle)
+    VLM_results = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
     conditions.static_stability.derivatives.Clift_v = (VLM_results.CLift        - flight_baseline['Clift'])        / (delta_speed)
     conditions.static_stability.derivatives.Cdrag_v = (VLM_results.CDrag_induced - flight_baseline['Cdrag']) / (delta_speed)
     conditions.static_stability.derivatives.CX_v    = (VLM_results.CX           - flight_baseline['CX'])            / (delta_speed)
@@ -418,7 +450,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     pertubation_conditions.freestream.reynolds_number            = pertubation_conditions.freestream.density * pertubation_conditions.freestream.velocity /  pertubation_conditions.freestream.dynamic_viscosity 
     pertubation_conditions.freestream.dynamic_pressure           = 0.5 * pertubation_conditions.freestream.density * np.sum( pertubation_conditions.freestream.velocity**2, axis=1)[:,None] 
      
-    VLM_results = VLM(pertubation_conditions,settings,vehicle)
+    VLM_results = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
     conditions.static_stability.derivatives.Clift_w = (VLM_results.CLift        - flight_baseline['Clift'])        / (delta_speed)
     conditions.static_stability.derivatives.Cdrag_w = (VLM_results.CDrag_induced - flight_baseline['Cdrag']) / (delta_speed)
     conditions.static_stability.derivatives.CX_w    = (VLM_results.CX           - flight_baseline['CX'])            / (delta_speed)
@@ -434,7 +466,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     pertubation_conditions.static_stability.yaw_rate[:,0]  = 0 
     p_hat =  delta_rate * b / (2 * V)
     
-    VLM_results   = VLM(pertubation_conditions,settings,vehicle)
+    VLM_results   = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
     conditions.static_stability.derivatives.Clift_p = (VLM_results.CLift        - flight_baseline['Clift'])        / (p_hat)
     conditions.static_stability.derivatives.Cdrag_p = (VLM_results.CDrag_induced - flight_baseline['Cdrag']) / (p_hat)
     conditions.static_stability.derivatives.CX_p    = (VLM_results.CX           - flight_baseline['CX'])            / (p_hat)
@@ -449,7 +481,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     pertubation_conditions.static_stability.yaw_rate[:,0]   = 0
     q_hat = MAC * delta_rate / (2 * V)
 
-    VLM_results = VLM(pertubation_conditions,settings,vehicle)
+    VLM_results = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
     conditions.static_stability.derivatives.Clift_q = (VLM_results.CLift        - flight_baseline['Clift'])        / (q_hat)
     conditions.static_stability.derivatives.Cdrag_q = (VLM_results.CDrag_induced - flight_baseline['Cdrag']) / (q_hat)
     conditions.static_stability.derivatives.CX_q    = (VLM_results.CX           - flight_baseline['CX'])            / (q_hat)
@@ -464,7 +496,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     pertubation_conditions.static_stability.yaw_rate[:,0]    = delta_rate
     r_hat =  delta_rate * b / (2 * V)
     
-    VLM_results = VLM(pertubation_conditions,settings,vehicle)
+    VLM_results = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
     conditions.static_stability.derivatives.Clift_r = (VLM_results.CLift        - flight_baseline['Clift'])        / (r_hat)
     conditions.static_stability.derivatives.Cdrag_r = (VLM_results.CDrag_induced - flight_baseline['Cdrag']) / (r_hat)
     conditions.static_stability.derivatives.CX_r    = (VLM_results.CX           - flight_baseline['CX'])            / (r_hat)
@@ -478,7 +510,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
                 original_deflection    = getattr(control_surface, deflection_attr)
                 # perturb relative to the current deflection, not an absolute set-point
                 setattr(control_surface, deflection_attr, original_deflection + delta_ctrl_surf)
-                VLM_results             = VLM(pertubation_conditions,settings,vehicle)
+                VLM_results             = lattice_solution(pertubation_conditions, settings, vehicle, state.analyses, conditions)[0]
                 setattr(control_surface, deflection_attr, original_deflection)
 
                 perturbed_coefficients = {'Clift': VLM_results.CLift, 'Cdrag': VLM_results.CDrag_induced,
@@ -529,6 +561,50 @@ def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coeffici
     d['CL_' + suffix] = (VLM_results.CL - baseline_coefficients['CL']) / denom
     d['CM_' + suffix] = (VLM_results.CM - baseline_coefficients['CM']) / denom
     d['CN_' + suffix] = (VLM_results.CN - baseline_coefficients['CN']) / denom
+
+def reduced_order_flexible_wing(state, vehicle):
+    """Solves the static aeroelastic reduced-order model at each control point, stores the structure in
+    conditions.aerostructures and returns the increments of the deformed wing over the rigid wing (see
+    evaluate_reduced_order_model). The lift and induced drag by wing stay those of the rigid wing."""
+    evaluate_reduced_order_model(state, state.analyses.aerostructures.settings, vehicle)
+    return state.conditions.aerostructures.flexible_wing
+
+
+def add_flexible_wing_slopes(derivatives, overrides, flexible_wing):
+    """Adds the slopes of the flexible-wing increments with the angle of attack to the lift, induced drag and
+    pitching moment slopes that the user did not prescribe."""
+    for coefficient, increment in (('Clift_alpha', flexible_wing.lift_alpha), ('Cdrag_alpha', flexible_wing.induced_drag_alpha), ('CM_alpha', flexible_wing.moment_alpha)):
+        if getattr(overrides, coefficient, None) is None:
+            derivatives[coefficient] = derivatives[coefficient] + increment
+    return
+
+
+def lattice_solution(aerodynamic_conditions, settings, vehicle, analyses, mass_conditions):
+    """Vortex lattice results at each control point: on the rigid wing, or, when the mission flies the exact
+    flexible wing, on the wing deformed until the lattice and the beams agree.
+
+    Assumptions:
+    None
+
+    Source:
+    N/A
+
+    Inputs:
+    aerodynamic_conditions   conditions to solve the lattice at, a flight condition or a perturbation of it    [-]
+    settings                 vortex lattice settings                                                          [-]
+    vehicle                  vehicle                                                                          [-]
+    analyses                 analyses of the segment (aerodynamics, aerostructures)                           [-]
+    mass_conditions          flight conditions, whose masses the beams carry                                  [-]
+
+    Outputs:
+    VLM_results              vortex lattice results
+    structure                beam results by wing tag on the deformed wing, or None on the rigid wing
+    convergence              convergence of each control point (see converge_aeroelastic_at_control_points), or None
+    """
+    if exact_flexible_wing_is_flown(analyses):
+        return converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, analyses.aerostructures, mass_conditions)
+    return VLM(aerodynamic_conditions, settings, vehicle), None, None
+
 
 def create_conditions(n_cpts,altitude,g,V,MAC,energy_conditions):
     

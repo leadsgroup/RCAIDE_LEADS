@@ -132,6 +132,7 @@ class Evaluate(Segment):
         iterate.conditions.thrust                   = Common.Update.thrust
         iterate.conditions.aerodynamics             = Common.Update.aerodynamics
         iterate.conditions.aero_propulsion_coupling = Common.Update.aero_propulsion_coupling
+        iterate.conditions.aerostructures           = Common.Update.aerostructures
         iterate.conditions.weights                  = Common.Update.weights
         iterate.conditions.stability                = Common.Update.stability
         iterate.conditions.forces                   = Common.Update.forces

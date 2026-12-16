@@ -535,12 +535,11 @@ def vehicle_setup():
     starboard_propulsor.tag                          = 'starboard_propulsor'
 
     # Electronic Speed Controller       
-    esc                                              = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                          = 'esc_1'
-    esc.efficiency                                   = 0.95 
-    esc.origin                                       = [[ 9.111545 ,4.219315295, 1.616135105]]
-    esc.nominal_voltage                              = battery_pack.voltage
-    starboard_propulsor.electronic_speed_controller  = esc
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    inverter.origin     = [[ 9.111545 ,4.219315295, 1.616135105]]
+    starboard_propulsor.inverter = inverter
     
     # Propeller              
     propeller                                        = RCAIDE.Library.Components.Powertrain.Converters.Propeller() 
@@ -664,8 +663,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------   
     port_propulsor                                     = deepcopy(starboard_propulsor) 
     port_propulsor.tag                                 = "port_propulsor" 
-    port_propulsor.electronic_speed_controller.origin  = [[ 9.111545 ,-4.219315295, 1.616135105]]       
-    port_propulsor.electronic_speed_controller.tag     = 'port_propulsor_esc'  
+    port_propulsor.inverter.origin = [[ 9.111545 ,-4.219315295, 1.616135105]]
+    port_propulsor.inverter.tag    = 'port_propulsor_inverter'
     port_propulsor.rotor.tag                           = 'port_propulsor_propeller' 
     port_propulsor.rotor.origin                        =  [[ 9.111545 ,-4.219315295, 1.616135105]] 
     port_propulsor.nacelle.tag                         = 'port_propulsor_nacelle' 
@@ -807,6 +806,19 @@ def vehicle_setup():
 
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)     
+
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the propeller blades
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
 
     return vehicle
 

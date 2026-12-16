@@ -393,11 +393,10 @@ def vehicle_setup(rotor_type):
     starboard_propulsor.origin                       = [[2.,  2.5, 0.95]]
   
     # Electronic Speed Controller       
-    esc                                              = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                          = 'esc_1'
-    esc.efficiency                                   = 0.95 
-    esc.nominal_voltage                              = battery_pack.voltage
-    starboard_propulsor.electronic_speed_controller  = esc   
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    starboard_propulsor.inverter = inverter
 
     # ##########################################################   Nacelles  ############################################################    
     nacelle                        = RCAIDE.Library.Components.Nacelles.Stack_Nacelle()
@@ -539,9 +538,10 @@ def vehicle_setup(rotor_type):
     port_propulsor.tag                         = "port_propulsor" 
     port_propulsor.origin                       = [[2.,  -2.5, 0.95]]    
             
-    esc_2                                      = deepcopy(esc)
-    esc_2.origin                               = [[2., -2.5, 0.95]]      
-    port_propulsor.electronic_speed_controller = esc_2  
+    inverter_2        = deepcopy(inverter)
+    inverter_2.tag    = 'inverter_2'
+    inverter_2.origin = [[2., -2.5, 0.95]]      
+    port_propulsor.inverter = inverter_2
 
     propeller_2                                = deepcopy(propeller)
     propeller_2.tag                            = 'propeller_2' 
@@ -583,6 +583,19 @@ def vehicle_setup(rotor_type):
     #   Vehicle Definition Complete
     # ------------------------------------------------------------------
     
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the propeller blades
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
+
     return vehicle
 
 # ---------------------------------------------------------------------
