@@ -1,6 +1,7 @@
 # RCAIDE/Library/Components/Wings/Wing.py
 # 
 # Created:  Mar 2024, M. Clarke 
+# Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -11,7 +12,6 @@ from RCAIDE.Framework.Core      import Data,Container
 from RCAIDE.Library.Components  import Component   
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia.compute_wing_moment_of_inertia import  compute_wing_moment_of_inertia
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity.compute_wing_center_of_gravity import  compute_wing_center_of_gravity
-
 import numpy as np
 
 # ---------------------------------------------------------------------------------------------------------------------- 
@@ -28,7 +28,8 @@ class Wing(Component):
         Unique identifier for the wing, defaults to 'wing'
         
     mass_properties : Mass_Properties
-        Mass and inertia properties, initialized empty
+        Mass and inertia properties, initialized empty. mass_properties.calculated_flag is True once a weight build-up
+        has estimated the mass; a mass above zero with calculated_flag False is a given mass, which the weight build-ups keep
         
     origin : ndarray
         3D coordinates [x, y, z] defining wing's reference point, defaults to [0.0, 0.0, 0.0] 
@@ -138,6 +139,30 @@ class Wing(Component):
     fuel_tanks : Container
         Collection of fuel tanks, initialized empty
 
+    structural : Data
+        Wingbox layout and gauges used by the aerostructures analysis
+
+        - material : Material
+            Wingbox material, defaults to 7075 aluminum
+        - front_spar, rear_spar : Data
+            type ('Rectangular', 'I_Beam' or 'C_Channel'), percent_chord_location (chordwise position as a fraction of chord),
+            web_thickness, cap_width and cap_thickness [m]
+        - top_skin, bottom_skin : Data
+            thickness of the skin and stringer_smeared_thickness, the stringer area smeared over it [m]
+        - rib : Data
+            spacing, the largest distance between two ribs, and thickness [m]
+        - spar_cutouts : list
+            Circular spar web holes, each Data(spar, percent_span_location, diameter, bay_length),
+            used only when the aerostructures setting spar_cutouts is True
+        - construction : Data
+            Materials of the physics-based eVTOL weight build-up: torsion_carrier, shear_carrier,
+            bending_carrier and rib (7075 aluminum), core and adhesive of a sandwich skin (None, no sandwich),
+            covering (paint). An eVTOL with a carbon fiber sandwich wing sets them in its vehicle script
+
+    winglet_fraction : float
+        Winglet length as a fraction of the semispan, modeled as a straight extension of the beam in the
+        physics-based eVTOL wing weight build-up, defaults to 0.0
+
     Notes
     -----
     The Wing class serves as the foundation for all lifting surfaces in RCAIDE. 
@@ -164,10 +189,12 @@ class Wing(Component):
         Sets default values for the wing attributes.
         """         
         self.tag                                    = 'wing'
+        self.mass_properties.calculated_flag        = False
         self.origin                                 = np.array([[0.0,0.0,0.0]]) 
         self.xz_plane_symmetric                     = True 
         self.vertical                               = False
         self.t_tail                                 = False 
+        self.winglet_fraction                       = 0.0
         self.taper                                  = 0.0
         self.dihedral                               = 0.0
         self.aspect_ratio                           = 0.0
@@ -218,11 +245,38 @@ class Wing(Component):
         self.aft_tank_end_percent                   = None
         self.control_surfaces                       = Container()
    
-        self.structural                             = Data()  
-        self.structural.rib                         = False   
-        self.structural.front_spar_percent_chord    = 0.1  
-        self.structural.rear_spar_percent_chord     = 0.6  
-        self.structural.stringer_percent_chords     = []         
+        self.structural                                        = Data()
+        self.structural.material                               = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.front_spar                             = Data()
+        self.structural.front_spar.type                        = 'Rectangular'
+        self.structural.front_spar.percent_chord_location      = 0.1
+        self.structural.front_spar.web_thickness               = 0.0065
+        self.structural.front_spar.cap_width                   = 0.0
+        self.structural.front_spar.cap_thickness               = 0.0
+        self.structural.rear_spar                              = Data()
+        self.structural.rear_spar.type                         = 'Rectangular'
+        self.structural.rear_spar.percent_chord_location       = 0.6
+        self.structural.rear_spar.web_thickness                = 0.0065
+        self.structural.rear_spar.cap_width                    = 0.0
+        self.structural.rear_spar.cap_thickness                = 0.0
+        self.structural.top_skin                               = Data()
+        self.structural.top_skin.thickness                     = 0.0065
+        self.structural.top_skin.stringer_smeared_thickness    = 0.00376
+        self.structural.bottom_skin                            = Data()
+        self.structural.bottom_skin.thickness                  = 0.0065
+        self.structural.bottom_skin.stringer_smeared_thickness = 0.00376
+        self.structural.rib                                    = Data()
+        self.structural.rib.spacing                            = 0.6
+        self.structural.rib.thickness                          = 0.004
+        self.structural.spar_cutouts                           = []
+        self.structural.construction                           = Data()
+        self.structural.construction.torsion_carrier           = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.shear_carrier             = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.bending_carrier           = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.rib                       = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.core                      = None
+        self.structural.construction.adhesive                  = None
+        self.structural.construction.covering                  = RCAIDE.Library.Attributes.Materials.Paint()
 
     def append_segment(self, segment):
         """

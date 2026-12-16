@@ -33,8 +33,8 @@ def design_electric_rotor(electric_rotor,number_of_stations=20, solver_name='SLS
         Electric rotor propulsor component with the following attributes:
             - tag : str
                 Identifier for the propulsor
-            - electronic_speed_controller : Data
-                ESC component 
+            - inverter : Inverter
+                Inverter that drives the motor
             - rotor : Data
                 Rotor component (Propeller, Lift_Rotor, or Prop_Rotor)
             - motor : Data
@@ -105,8 +105,8 @@ def design_electric_rotor(electric_rotor,number_of_stations=20, solver_name='SLS
     RCAIDE.Library.Methods.Powertrain.setup_operating_conditions
     """
 
-    if electric_rotor.electronic_speed_controller == None: 
-        raise AssertionError("Electric Speed Controller not defined on propulsor") 
+    if electric_rotor.inverter == None:
+        raise AssertionError("Inverter not defined on propulsor")
     
     if electric_rotor.rotor == None:
         raise AssertionError("Rotor not defined on propulsor")
@@ -147,7 +147,8 @@ def design_electric_rotor(electric_rotor,number_of_stations=20, solver_name='SLS
     electrical_line        = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
     dummy_network.distributors.append(electrical_line) 
     dummy_electric_rotor   = deepcopy(electric_rotor) # create copy of propulsor so that original is not modified 
-    dummy_electric_rotor.assigned_distributors = [[electrical_line.tag]]
+    dummy_electric_rotor.assigned_distributors       = [[electrical_line.tag]]
+    dummy_electric_rotor.distributor_power_fractions = None
     
     # set up operating conditions for 
     operating_state       = setup_operating_conditions(dummy_electric_rotor,electrical_line,velocity_range=np.array([static_sea_level_speed]), altitude = 0, angle_of_attack=0, temperature_deviation=0)  

@@ -76,6 +76,15 @@ def main():
             error          = Data()
             print('Thrust', thurst[0])
             error.thrust   = np.max(np.abs(thrust_truth[i]   - thurst[0] ))   
+
+            # the pack carries what the three fans draw: each motor's electrical power over its inverter's efficiency
+            energy         = results.segments.cruise.conditions.energy
+            pack_power     = energy.sources['battery_pack'].power_draw[0, 0]
+            fan_power      = energy.propulsors['starboard_propulsor'].inputs.power.electrical[0, 0]
+            motor          = energy.converters['motor2']
+            assert np.isclose(fan_power, motor.inputs.voltage[0, 0] * motor.inputs.current[0, 0] / 0.95, rtol=1e-10)
+            assert np.isclose(pack_power, 3 * fan_power, rtol=1e-10)
+            assert np.isclose(pack_power, 15598.58, rtol=1e-6), pack_power
         
         print('Errors:')
         print(error)

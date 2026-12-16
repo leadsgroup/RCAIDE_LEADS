@@ -17,7 +17,7 @@ from RCAIDE.Library.Methods.Utilities.Linear_Interpolator import Linear_Interpol
 # ----------------------------------------------------------------------------------------------------------------------
 #  Vortex_Lattice
 # ----------------------------------------------------------------------------------------------------------------------   
-def build_VLM_surrogates(aerodynamics, vehicle):
+def build_VLM_surrogates(aerodynamics, vehicle,aerostructural_analyses=None):
     """
     Build surrogate models for aerodynamic coefficients using VLM analysis results.
     
@@ -102,7 +102,6 @@ def build_surrogate(aerodynamics, training, vehicle):
         surrogates.gamma_alpha    = Linear_Interpolator([AoA_data, mach_data], training.gamma_alpha)      
     else:
         surrogates.gamma_alpha    = None
-
 
 
     # Use interpolat.interp1d below

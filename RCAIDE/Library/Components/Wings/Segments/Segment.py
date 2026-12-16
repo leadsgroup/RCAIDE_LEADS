@@ -73,6 +73,15 @@ class Segment(Component):
     Airfoil : Container
         Collection of airfoil definitions, initialized empty
 
+    structural : Data
+        Wingbox at this station, for the aerostructures analysis
+
+        - front_spar, rear_spar : Data
+            percent_chord_location, defaults to 0.1 and 0.6, and web_thickness [m]
+        - top_skin, bottom_skin : Data
+            thickness and stringer_smeared_thickness [m]
+        A thickness left as None is that of the wing, and thicknesses vary linearly between segments
+
     Notes
     -----
     Wing segments are used to build up complete wing geometries by defining 
@@ -111,10 +120,19 @@ class Segment(Component):
         self.areas.reference                           = 0.0
         self.areas.exposed                             = 0.0
         self.areas.wetted                              = 0.0   
-        self.structural                                = Data()  
-        self.structural.rib                            = False   
-        self.structural.front_spar_percent_chord       = 0.1  
-        self.structural.rear_spar_percent_chord        = 0.6  
+        self.structural                                        = Data()
+        self.structural.front_spar                             = Data()
+        self.structural.front_spar.percent_chord_location      = 0.1
+        self.structural.front_spar.web_thickness               = None
+        self.structural.rear_spar                              = Data()
+        self.structural.rear_spar.percent_chord_location       = 0.6
+        self.structural.rear_spar.web_thickness                = None
+        self.structural.top_skin                               = Data()
+        self.structural.top_skin.thickness                     = None
+        self.structural.top_skin.stringer_smeared_thickness    = None
+        self.structural.bottom_skin                            = Data()
+        self.structural.bottom_skin.thickness                  = None
+        self.structural.bottom_skin.stringer_smeared_thickness = None
         self.airfoil                                   = None
         self.control_surfaces                          = None
 

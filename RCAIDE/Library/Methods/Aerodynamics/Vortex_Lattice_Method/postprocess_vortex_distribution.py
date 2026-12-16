@@ -48,6 +48,7 @@ def postprocess_vortex_distribution(VD, settings):
     leading_edge, strip_of_panel = chordwise_strips(VD)
     trailing_edge  = np.flatnonzero(TE_ind)
 
+    VD.panel_areas = compute_panel_area(VD)
     VD.normals     = compute_unit_normal(VD)
 
     # Compute Panel Slopes
@@ -93,6 +94,25 @@ def postprocess_vortex_distribution(VD, settings):
     VD.ZB_TE  = VD.ZB2[trailing_edge_of_panel]
 
     return VD
+
+
+def compute_panel_area(VD):
+    """ Area of each panel of the lifting surfaces.
+
+        Inputs:
+        VD                   vortex distribution with the panel corners
+
+        Outputs:
+        A_panel              (panels,)
+    """
+    xp   = array_namespace(VD.XA1, VD.XB1, VD.XA2, VD.XB2, VD.YA1, VD.YB1, VD.YA2, VD.YB2, VD.ZA1, VD.ZB1, VD.ZA2, VD.ZB2)
+    P1P2 = xp.array([VD.XB1 - VD.XA1,VD.YB1 - VD.YA1,VD.ZB1 - VD.ZA1]).T
+    P1P3 = xp.array([VD.XA2 - VD.XA1,VD.YA2 - VD.YA1,VD.ZA2 - VD.ZA1]).T
+    P2P3 = xp.array([VD.XA2 - VD.XB1,VD.YA2 - VD.YB1,VD.ZA2 - VD.ZB1]).T
+    P2P4 = xp.array([VD.XB2 - VD.XB1,VD.YB2 - VD.YB1,VD.ZB2 - VD.ZB1]).T
+
+    # the quadrilateral as two triangles
+    return 0.5*(xp.linalg.norm(xp.cross(P1P2,P1P3),axis=1) + xp.linalg.norm(xp.cross(P2P3, P2P4),axis=1))
 
 
 def compute_unit_normal(VD):

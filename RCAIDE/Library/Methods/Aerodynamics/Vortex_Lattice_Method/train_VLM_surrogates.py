@@ -15,10 +15,13 @@ from RCAIDE.Library.Plots import *
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM   import VLM
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution, repeat_vortex_distribution
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compute_zero_lift_moment import compute_zero_lift_moment
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA   import FEA
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic import converge_aeroelastic
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import lookup as cs_lookup, CONTROL_SURFACE_TYPES, HIGH_LIFT_LETTERS, HIGH_LIFT_DRAG_TERMS
 
 # package imports
 import numpy  as np
+from copy import deepcopy
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Vortex_Lattice
@@ -28,7 +31,7 @@ HIGH_LIFT_TRAINING_ANGLE = 5.0 * Units.deg
 
 SIDESLIP_AND_RATE_DERIVATIVES = ["dCY_dbeta", "dCL_dbeta", "dCN_dbeta", "dCZ_dq", "dCM_dq", "dCY_dp", "dCL_dp", "dCN_dp", "dCY_dr", "dCL_dr", "dCN_dr"]
 
-def train_VLM_surrogates(aerodynamics, vehicle):
+def train_VLM_surrogates(aerodynamics, vehicle,aerostructural_analyses=None):
     """Call methods to run VLM for sample point evaluation. 
     
     Assumptions:
@@ -45,13 +48,13 @@ def train_VLM_surrogates(aerodynamics, vehicle):
         None    
     """
  
-    Mach          = aerodynamics.training.Mach 
-    training      = aerodynamics.training  
-    sub_len       = int(sum(Mach<1.))  
-    sub_Mach      = Mach[:sub_len] 
-    sup_Mach      = Mach[sub_len:] 
+    Mach          = aerodynamics.training.Mach
+    training      = aerodynamics.training
+    sub_len       = int(sum(Mach<1.))
+    sub_Mach      = Mach[:sub_len]
+    sup_Mach      = Mach[sub_len:]
 
-    training.subsonic    =  train_model(aerodynamics, sub_Mach, vehicle)
+    training.subsonic    =  train_model(aerodynamics, sub_Mach, vehicle, aerostructural_analyses=aerostructural_analyses)
 
     # supersonic/transonic surrogates are trained on first need (see train_VLM_supersonic_surrogates)
     training.supersonic  = None
@@ -79,7 +82,7 @@ def train_VLM_supersonic_surrogates(aerodynamics, vehicle):
         training.transonic   =  train_transonic_model(aerodynamics, training.subsonic,training.supersonic,sub_Mach, sup_Mach, vehicle)
     return
     
-def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
+def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None, aerostructural_analyses=None):
     """Sub function that call methods to run VLM for sample point evaluation.
 
     Assumptions:
@@ -95,11 +98,13 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
         layouts            : lattice layout of each wing by its tag (wing_lattice_layout), needed on JAX
         compiled           : Compiled_Lattice_Cases of the vehicle; the flow cases are then evaluated by its
                              compiled functions instead of calls of the vortex lattice
+        aerostructural_analyses : aerostructures analysis; the structure is then solved at every training case (NumPy)
 
     Returns:
         training           : tables of the coefficients and their derivatives
     """
     settings       = aerodynamics.settings
+    settings_str   = aerostructural_analyses.settings if aerostructural_analyses is not None else None
     AoA            = aerodynamics.training.angle_of_attack                  
     training       = Data()
     training.Mach  = Mach 
@@ -133,6 +138,11 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
         clean_results    = compiled.cases('clean', vehicle, Mach)
     xp               = array_namespace(clean_results[0].CLift)
     VLM_results      = clean_results[0]
+
+    # the flexible wing: the structure solved at every angle of attack case; in the coupled mode the aerodynamic
+    # tables come from the converged deformed wing
+    if aerostructural_analyses is not None:
+        VLM_results, a0, rho0 = train_structural_model(aerodynamics, Mach, vehicle, aerostructural_analyses, training)
     Clift_res        = VLM_results.CLift
     Cdrag_res        = VLM_results.CDrag_induced
     CX_res           = VLM_results.CX
@@ -174,6 +184,10 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
     # shared by all channels; see control_surface_registry.py for why every type is treated identically here.
     if has_control_surfaces:
         VLM_ref = clean_results[3]  # all deflections are 0 here
+        if aerostructural_analyses is not None:
+            lattice_ref    = call_VLM_by_row(control_surface_conditions(Mach), settings, vehicle)
+            structural_ref = Data(FEA(control_surface_structural_conditions(Mach, a0, rho0, vehicle), lattice_ref, lattice_ref.VD, settings_str, vehicle))
+            q_dyn_cs       = 0.5 * rho0 * (np.atleast_2d(Mach).T * a0)**2
     for wing in vehicle.wings:
         for control_surface in wing.control_surfaces:
             for letter, name, channel, flag, deflection_attr in cs_lookup(control_surface):
@@ -191,6 +205,27 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
                 training['dCL_ddelta_'    + letter] = (VLM_results.CL[:,0]            - VLM_ref.CL[:,0]           ) / delta
                 training['dCM_ddelta_'    + letter] = (VLM_results.CM[:,0]            - VLM_ref.CM[:,0]           ) / delta
                 training['dCN_ddelta_'    + letter] = (VLM_results.CN[:,0]            - VLM_ref.CN[:,0]           ) / delta
+
+                # structural derivatives per unit dynamic pressure; gravity loads cancel in the difference
+                if aerostructural_analyses is not None:
+                    lattice_d    = call_VLM_by_row(control_surface_conditions(Mach), settings, vehicle)
+                    structural_d = FEA(control_surface_structural_conditions(Mach, a0, rho0, vehicle), lattice_d, lattice_d.VD, settings_str, vehicle)
+                    for field in ('ddeflection_u_ddelta_', 'ddeflection_v_ddelta_', 'ddeflection_w_ddelta_', 'delastic_twist_ddelta_',
+                                  'drotation_x_ddelta_', 'drotation_y_ddelta_', 'drotation_z_ddelta_'):
+                        training[field + letter] = Data()
+                    for wing2 in vehicle.wings:
+                        if wing2.tag not in structural_d:
+                            continue
+                        d_deflection = (structural_d[wing2.tag].deflection    - structural_ref[wing2.tag].deflection   ) / q_dyn_cs[:, :, None]
+                        d_twist      = (structural_d[wing2.tag].elastic_twist - structural_ref[wing2.tag].elastic_twist) / q_dyn_cs[:, :, None]
+                        training['ddeflection_u_ddelta_'  + letter][wing2.tag] = d_deflection[:, :, 0] / delta
+                        training['ddeflection_v_ddelta_'  + letter][wing2.tag] = d_deflection[:, :, 1] / delta
+                        training['ddeflection_w_ddelta_'  + letter][wing2.tag] = d_deflection[:, :, 2] / delta
+                        training['delastic_twist_ddelta_' + letter][wing2.tag] = d_twist[:, :, 0]      / delta
+                        d_rotation   = (structural_d[wing2.tag].rotation      - structural_ref[wing2.tag].rotation     ) / q_dyn_cs[:, :, None]
+                        training['drotation_x_ddelta_'    + letter][wing2.tag] = d_rotation[:, :, 0]   / delta
+                        training['drotation_y_ddelta_'    + letter][wing2.tag] = d_rotation[:, :, 1]   / delta
+                        training['drotation_z_ddelta_'    + letter][wing2.tag] = d_rotation[:, :, 2]   / delta
                 # reset to 0, not the real deflection, so later surfaces train in isolation
                 setattr(control_surface, deflection_attr, 0.)
 
@@ -204,6 +239,168 @@ def train_model(aerodynamics,Mach, vehicle, layouts=None, compiled=None):
         control_surface.secondary_deflection = secondary_deflection
 
     return training
+
+def train_structural_model(aerodynamics, Mach, vehicle, aerostructural_analyses, training):
+    """The structure at every training angle of attack and Mach number, stored per unit dynamic pressure.
+
+    Args:
+        aerodynamics            : VLM analysis
+        Mach                    : training Mach numbers
+        vehicle                 : vehicle
+        aerostructural_analyses : aerostructures analysis
+        training                : training tables; deflections, elastic twist and rotations of each wing are added
+
+    Returns:
+        VLM_results : lattice results of the cases (of the converged deformed wing in the coupled mode)
+        a0          : speed of sound at the training altitude [m/s]
+        rho0        : density at the training altitude        [kg/m^3]
+    """
+    settings     = aerodynamics.settings
+    settings_str = aerostructural_analyses.settings
+    AoA          = aerodynamics.training.angle_of_attack
+    len_Mach     = len(Mach)
+    len_AoA      = len(AoA)
+    AoAs         = np.atleast_2d(np.tile(AoA,len_Mach).T.flatten()).T
+    Machs        = np.atleast_2d(np.repeat(Mach,len_AoA)).T
+
+    # the lattice needs only the Mach number; the structure needs the dynamic pressure
+    atmosphere  = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
+    atmo        = atmosphere.compute_values(aerodynamics.training.altitude)
+    a0          = atmo.speed_of_sound[0][0]
+    rho0        = atmo.density[0][0]
+    V           = Machs * a0
+
+    conditions                                      = RCAIDE.Framework.Mission.Common.Results()
+    conditions.freestream.mach_number               = Machs
+    conditions.freestream.velocity                  = V
+    conditions.freestream.density                   = rho0 * np.ones_like(Machs)
+    conditions.freestream.dynamic_viscosity         = atmo.dynamic_viscosity[0][0] * np.ones_like(Machs)
+    conditions.freestream.temperature               = atmo.temperature[0][0]       * np.ones_like(Machs)
+    conditions.freestream.pressure                  = atmo.pressure[0][0]          * np.ones_like(Machs)
+    conditions.freestream.dynamic_pressure          = 0.5 * rho0 * V**2
+    conditions.freestream.gravity                   = 9.81 * np.ones_like(Machs)
+    conditions.aerodynamics.angles.alpha            = np.ones_like(Machs)*AoAs
+    conditions.aerodynamics.angles.beta             = np.zeros_like(Machs)*AoAs
+    conditions.static_stability.pitch_rate          = np.zeros_like(Machs)*AoAs
+    conditions.static_stability.roll_rate           = np.zeros_like(Machs)*AoAs
+    conditions.static_stability.yaw_rate            = np.zeros_like(Machs)*AoAs
+    conditions.aerostructures                       = Data()
+    conditions.control_surfaces                     = Data()
+    conditions.weights                              = Data()
+    conditions.weights.components                   = Data()
+    conditions.weights.components.mass              = full_fuel_masses(vehicle, int(AoAs.shape[0]))
+
+    clean_wing_vehicle = deepcopy(vehicle)
+    for wing in clean_wing_vehicle.wings:
+        wing.control_surfaces = []
+
+    coupled     = settings_str.aeroelastic_coupling == 'coupled'
+    VLM_results = call_VLM_by_row(conditions, settings, clean_wing_vehicle, aerostructural_analyses, coupled)
+    if coupled:
+        # each row is already converged on its own deformed mesh
+        FEA_results = VLM_results.structural
+    else:
+        FEA_results = FEA(conditions, VLM_results, VLM_results.VD, settings_str, clean_wing_vehicle)
+
+    # stored per unit dynamic pressure, so the surrogate gives the deflection at any altitude
+    q_dyn_train = 0.5 * rho0 * V**2
+    for name in ('deflection_u', 'deflection_v', 'deflection_w', 'elastic_twist', 'rotation_x', 'rotation_y', 'rotation_z'):
+        training[name] = Data()
+    for wing in clean_wing_vehicle.wings:
+        if wing.tag not in FEA_results:
+            continue
+        n_nodes = FEA_results[wing.tag].deflection.shape[1]
+        training.deflection_u[wing.tag]  = (FEA_results[wing.tag].deflection[:, :, 0] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+        training.deflection_v[wing.tag]  = (FEA_results[wing.tag].deflection[:, :, 1] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+        training.deflection_w[wing.tag]  = (FEA_results[wing.tag].deflection[:, :, 2] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+        training.elastic_twist[wing.tag] = (FEA_results[wing.tag].elastic_twist[:, :, 0] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+        # nodal rotations about the global axes; rotation about y is the streamwise twist
+        training.rotation_x[wing.tag]    = (FEA_results[wing.tag].rotation[:, :, 0] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+        training.rotation_y[wing.tag]    = (FEA_results[wing.tag].rotation[:, :, 1] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+        training.rotation_z[wing.tag]    = (FEA_results[wing.tag].rotation[:, :, 2] / q_dyn_train).reshape(len_Mach, len_AoA, n_nodes).transpose(1, 0, 2)
+    return VLM_results, a0, rho0
+
+
+def call_VLM_by_row(full_conditions, settings, vehicle, aerostructural_analyses=None, coupled=False, tol=1e-6, max_iter=50):
+    """The vortex lattice one flow case at a time, keeping the pressures and the mesh the structure reads (NumPy).
+
+    Args:
+        full_conditions         : flow cases, one per row
+        settings                : vortex lattice settings
+        vehicle                 : vehicle
+        aerostructural_analyses : aerostructures analysis, needed in the coupled mode
+        coupled                 : True converges the lattice and the structure at each row on its deformed mesh
+        tol, max_iter           : tolerance and iteration limit of the coupled iteration
+
+    Returns:
+        RES : coefficients, pressures and vortex strengths, one row per case; the undeformed mesh; in the coupled
+              mode the structure of each wing and the convergence history of each row
+    """
+    jig_vd    = None
+    num_cases = len(full_conditions.aerodynamics.angles.alpha)
+    for i in range(num_cases):
+        conditions                                      = RCAIDE.Framework.Mission.Common.Results()
+        conditions.freestream.mach_number               = np.atleast_2d(full_conditions.freestream.mach_number[i,:])
+        conditions.aerodynamics.angles.alpha            = np.atleast_2d(full_conditions.aerodynamics.angles.alpha[i,:])
+        conditions.aerodynamics.angles.beta             = np.atleast_2d(full_conditions.aerodynamics.angles.beta[i,:])
+        conditions.freestream.velocity                  = np.atleast_2d(full_conditions.freestream.velocity[i,:])
+        conditions.static_stability.pitch_rate          = np.atleast_2d(full_conditions.static_stability.pitch_rate[i,:])
+        conditions.static_stability.roll_rate           = np.atleast_2d(full_conditions.static_stability.roll_rate[i,:])
+        conditions.static_stability.yaw_rate            = np.atleast_2d(full_conditions.static_stability.yaw_rate[i,:])
+
+        if coupled:
+            # the structure also needs the freestream and the point loads
+            conditions.freestream.density               = np.atleast_2d(full_conditions.freestream.density[i,:])
+            conditions.freestream.dynamic_pressure      = np.atleast_2d(full_conditions.freestream.dynamic_pressure[i,:])
+            conditions.freestream.gravity               = np.atleast_2d(full_conditions.freestream.gravity[i,:])
+            conditions.aerostructures                   = Data()
+            if 'weights' in full_conditions:
+                conditions.weights                      = Data()
+                conditions.weights.components           = Data()
+                conditions.weights.components.mass      = Data()
+                for tag in full_conditions.weights.components.mass.keys():
+                    conditions.weights.components.mass[tag] = np.atleast_2d(full_conditions.weights.components.mass[tag][i,:])
+            # the jig mesh is geometry only, so it is built on the first row and reused
+            if jig_vd is None:
+                jig_vd = generate_vortex_distribution(conditions, settings, vehicle)
+            VLM_results, structural_results, history = converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter)
+            row_convergence                = np.full(max_iter, np.nan)
+            row_convergence[:len(history)] = history
+        else:
+            VLM_results        = VLM(conditions,settings,vehicle)
+            structural_results = None
+
+        keys = ('CLift', 'CDrag_induced', 'CP', 'CX', 'CY', 'CZ', 'CL', 'CM', 'CN', 'sectional_CLift', 'gamma')
+        if i == 0:
+            RES    = Data()
+            for key in keys:
+                RES[key] = VLM_results[key]
+            RES.VD = jig_vd if coupled else VLM_results.VD   # undeformed mesh shared by every case
+            if structural_results is not None:
+                RES.structural = Data()
+                for wing_tag in structural_results.keys():
+                    RES.structural[wing_tag] = Data(
+                        structural_node_data = structural_results[wing_tag].structural_node_data,
+                        load                  = structural_results[wing_tag].load,
+                        deflection            = structural_results[wing_tag].deflection,
+                        elastic_twist         = structural_results[wing_tag].elastic_twist,
+                        normal_stress         = structural_results[wing_tag].normal_stress,
+                        shear_stress          = structural_results[wing_tag].shear_stress,
+                        margin_of_safety      = structural_results[wing_tag].margin_of_safety)
+                # convergence.delta[row, iteration], NaN past the row's own convergence
+                RES.convergence       = Data()
+                RES.convergence.delta = row_convergence[None, :]
+        else:
+            for key in keys:
+                RES[key] = np.vstack((RES[key], VLM_results[key]))
+            if structural_results is not None:
+                for wing_tag in structural_results.keys():
+                    s = RES.structural[wing_tag]
+                    for field in ('load', 'deflection', 'elastic_twist', 'normal_stress', 'shear_stress', 'margin_of_safety'):
+                        s[field] = np.vstack((s[field], structural_results[wing_tag][field]))
+                RES.convergence.delta = np.vstack((RES.convergence.delta, row_convergence[None, :]))
+    return RES
+
 
 def train_transonic_model(aerodynamics, training_subsonic,training_supersonic,sub_Mach, sup_Mach, vehicle): 
     """Sub function that call methods to run VLM for sample point evaluation. 
@@ -473,6 +670,32 @@ def control_surface_conditions(Mach):
     conditions.static_stability.roll_rate  = np.zeros_like(Machs)
     conditions.static_stability.yaw_rate   = np.zeros_like(Machs)
     return conditions
+
+
+def control_surface_structural_conditions(Mach, a0, rho0, vehicle):
+    """Zero-incidence conditions with the sea-level freestream and full tank masses FEA needs, one case per Mach."""
+    Machs                                            = np.atleast_2d(Mach).T
+    conditions                                       = control_surface_conditions(Mach)
+    conditions.freestream.velocity                   = Machs * a0
+    conditions.freestream.density                    = rho0 * np.ones_like(Machs)
+    conditions.freestream.dynamic_pressure           = 0.5 * rho0 * (Machs * a0)**2
+    conditions.freestream.gravity = 9.81 * np.ones_like(Machs)
+    conditions.aerostructures                        = Data()
+    conditions.weights                               = Data()
+    conditions.weights.components                    = Data()
+    conditions.weights.components.mass               = full_fuel_masses(vehicle, len(Mach))
+    return conditions
+
+
+def full_fuel_masses(vehicle, n_rows):
+    """Fuel mass in each tank, keyed by fuel tag as the mission stores it, at its loaded value for n_rows cases.
+    FEA adds the empty tank mass (source.mass_properties.mass) itself, so only the fuel goes here."""
+    fuel_masses = Data()
+    for network in vehicle.networks:
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
+                fuel_masses[source.fuel.tag] = source.fuel.mass_properties.mass * np.ones((n_rows, 1))
+    return fuel_masses
 
 
 def neutral_point_objective(cg_location,conditions,settings,clean_wing_vehicle_np,Mach,AoA):

@@ -163,7 +163,7 @@ class Vortex_Lattice_Method(Aerodynamics):
         self.process.compute                                        = compute
         
 
-    def initialize(self, vehicle): 
+    def initialize(self, vehicle, aerostructural_analyses = None): 
 
         # the surrogates are kept when nothing they were built from has changed
         inputs = surrogate_inputs(self, vehicle)
@@ -195,8 +195,11 @@ class Vortex_Lattice_Method(Aerodynamics):
                 # the surrogates of equal inputs are equal: the training of another build of this design is taken
                 self.training = LAST_TRAINING['training']
             else:
-                print("\n Creating aerodynamic surrogate ...")
-                train_VLM_surrogates(self, vehicle)
+                if aerostructural_analyses is not None:
+                    print("\n Creating aerodynamic and aerostructural surrogates ...")
+                else:
+                    print("\n Creating aerodynamic surrogate ...")
+                train_VLM_surrogates(self, vehicle,aerostructural_analyses)
                 if self.settings.reuse_training_in_process:
                     LAST_TRAINING['inputs']   = deepcopy(inputs)
                     LAST_TRAINING['training'] = self.training
@@ -205,7 +208,7 @@ class Vortex_Lattice_Method(Aerodynamics):
                     with open(self.filename, 'wb') as file:
                         pickle.dump(self.training, file) 
 
-            build_VLM_surrogates(self, vehicle)
+            build_VLM_surrogates(self, vehicle,aerostructural_analyses)
             self.training_vehicle = vehicle
             # False holds for one initialize only, so the analysis it leaves has the settings of a trained one
             self.settings.train_surrogates = True
