@@ -37,14 +37,14 @@ class Electric_Rotor(Propulsor):
     rotor : None or Rotor
         The rotor component that generates lift and thrust
         
-    electronic_speed_controller : None or ESC
-        The electronic speed controller that regulates power to the motor
+    inverter : None or Inverter
+        The inverter that drives the motor, with one channel for each electrical bus of the propulsor
     
     Notes
     -----
     This class models an electric propulsion system where an electric motor drives 
-    a rotor to generate lift and thrust. The system includes an electronic speed 
-    controller (ESC) to regulate power delivery from the electrical system to the motor.
+    a rotor to generate lift and thrust. The motor is driven by an inverter, fed by one or more
+    electrical buses.
     
     The class provides methods for:
         * Computing rotor performance (thrust, moment, power)
@@ -63,9 +63,9 @@ class Electric_Rotor(Propulsor):
         A rotating assembly of airfoils (blades) that generates lift and thrust 
         through aerodynamic forces
         
-    'Electronic Speed Controller (ESC)'
-        Device that controls the speed of the electric motor by regulating 
-        power delivery based on input commands
+    'Inverter'
+        Device that drives a winding set of the electric motor from an electrical bus,
+        setting the motor voltage from the throttle
     
     See Also
     --------
@@ -79,7 +79,7 @@ class Electric_Rotor(Propulsor):
         self.domain                        = 'electrical'
         self.motor                         = None
         self.rotor                         = None
-        self.electronic_speed_controller   = None
+        self.inverter                      = None
 
     def append_operating_conditions(self,segment):
         """
@@ -121,7 +121,7 @@ class Electric_Rotor(Propulsor):
     
     def compute_drive(self,state,network):
         """
-        Computes the speed controller and motor and sets the rotor operating point for a rotor wake interaction solve.
+        Computes the inverter and motor and sets the rotor operating point for a rotor wake interaction solve.
         """
         compute_electric_rotor_drive(self,state,network)
         return

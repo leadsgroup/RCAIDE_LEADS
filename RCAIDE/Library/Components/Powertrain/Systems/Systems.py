@@ -68,6 +68,7 @@ class Systems(Component):
         self.tag                             = 'System'
         self.active                          = True
         self.assigned_distributors           = None
+        self.distributor_power_fractions     = None
         self.power_draw                      = 0.0
         self.length                          = 0
         self.width                           = 0

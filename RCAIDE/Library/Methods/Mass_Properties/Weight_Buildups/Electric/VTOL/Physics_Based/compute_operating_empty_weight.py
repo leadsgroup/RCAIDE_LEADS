@@ -30,7 +30,7 @@ def compute_operating_empty_weight(vehicle,settings = None):
         compared with vehicle.mass_properties.max_takeoff by the caller.
 
         settings.miscelleneous_weight_factor (the source's 10 percent "fudge factor") multiplies the masses estimated
-        here (structure, rotors, wiring, fixed equipment). The battery, fuel cell, motors, speed controllers, nacelles
+        here (structure, rotors, wiring, fixed equipment). The battery, fuel cell, motors, inverters, nacelles
         and thermal management are taken at the masses the components carry.
 
         Sources:
@@ -212,12 +212,12 @@ def compute_operating_empty_weight(vehicle,settings = None):
                 weight.servos               += lift_rotor_servo_weight
                 weight.hubs                 += lift_rotor_hub_weight
 
-            # Motor, speed controller and nacelle: the masses the components carry
+            # Motor, inverter and nacelle: the masses the components carry
             eta                 = propulsor.motor.efficiency
             weight.motors      += propulsor.motor.mass_properties.mass
-            for component, group in ((propulsor.electronic_speed_controller, 'controllers'), (propulsor.nacelle, 'nacelles')):
-                if component is not None:
-                    weight[group] += component.mass_properties.mass
+            weight.controllers += propulsor.inverter.mass_properties.mass
+            if propulsor.nacelle is not None:
+                weight.nacelles    += propulsor.nacelle.mass_properties.mass
 
         total_number_of_rotors  = int(number_of_lift_rotors + number_of_propellers)
         if total_number_of_rotors > 1:
@@ -324,7 +324,7 @@ def compute_operating_empty_weight(vehicle,settings = None):
     output                                            = Data()
     output.empty                                      = Data()
 
-    # the miscellaneous factor multiplies the masses estimated here; the battery, fuel cell, motors, speed controllers,
+    # the miscellaneous factor multiplies the masses estimated here; the battery, fuel cell, motors, inverters,
     # nacelles and thermal management carry their own masses and are not factored
     # structural
     output.empty.structural                           = Data()

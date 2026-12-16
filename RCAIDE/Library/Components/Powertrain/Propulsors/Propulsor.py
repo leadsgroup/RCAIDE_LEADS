@@ -106,6 +106,7 @@ class Propulsor(Component):
         self.assigned_converters            = None
         self.assigned_modulators            = None
         self.assigned_distributors          = None
+        self.distributor_power_fractions    = None
         self.nacelle                        = None
         self.efficiency                     = 1.0
         self.sealevel_static_thrust         = 0.0

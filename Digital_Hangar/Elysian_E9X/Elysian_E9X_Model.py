@@ -567,12 +567,11 @@ def vehicle_setup():
     propulsor.tag                          = 'propulsor'
     
     # Electronic Speed Controller       
-    esc                                              = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                          = 'esc_1'
-    esc.efficiency                                   = 0.95 
-    esc.origin                                       = [[4.75,2.8129,1.0]]
-    esc.nominal_voltage                              = battery_pack.voltage
-    propulsor.electronic_speed_controller  = esc   
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    inverter.origin     = [[4.75,2.8129,1.0]]
+    propulsor.inverter = inverter
      
     # Propeller              
     propeller                                        = RCAIDE.Library.Components.Powertrain.Converters.Propeller() 
@@ -708,8 +707,8 @@ def vehicle_setup():
     for i in range(len(propulsor_names)):
         propulsor = deepcopy(propulsor)
         propulsor.tag = propulsor_names[i]
-        propulsor.electronic_speed_controller.origin = [propulsor_origins[i]]
-        propulsor.electronic_speed_controller.tag = f"{propulsor_names[i]}_esc"
+        propulsor.inverter.origin = [propulsor_origins[i]]
+        propulsor.inverter.tag    = f"{propulsor_names[i]}_inverter"
         propulsor.rotor.tag      = f"{propulsor_names[i]}_propeller"
         propulsor.rotor.origin   = [propulsor_origins[i]]
         propulsor.motor.tag      = f"{propulsor_names[i]}_motor"

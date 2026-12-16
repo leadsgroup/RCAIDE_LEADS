@@ -39,6 +39,7 @@ class Converter(Component):
         self.assigned_converters                = None
         self.assigned_modulators                = None
         self.assigned_distributors              = None 
+        self.distributor_power_fractions        = None
         self.identical_converters               = False
         self.efficiency                         = 1.0
         self.provides_domain                    = None

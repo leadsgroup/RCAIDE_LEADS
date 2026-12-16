@@ -222,11 +222,10 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     center_propulsor.tag                          = 'center_propulsor' 
   
     # Electronic Speed Controller       
-    esc                                           = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                       = 'esc_1'
-    esc.efficiency                                = 0.95 
-    esc.nominal_voltage                           = battery_pack.voltage
-    center_propulsor.electronic_speed_controller  = esc   
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    center_propulsor.inverter = inverter
         
 
     # Ducted_fan                            
@@ -281,9 +280,10 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     #------------------------------------------------------------------------------------------------------------------------------------   
     starboard_propulsor                             = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Ducted_Fan() 
     starboard_propulsor.tag                         = "starboard_propulsor"  
-    esc_2                                           = deepcopy(esc)
-    esc_2.origin                                    = [[2., 2.5, 0.95]]      
-    starboard_propulsor.electronic_speed_controller = esc_2 
+    inverter_2        = deepcopy(inverter)
+    inverter_2.tag    = 'inverter_2'
+    inverter_2.origin = [[2., 2.5, 0.95]]      
+    starboard_propulsor.inverter = inverter_2
     ducted_fan_2                                    = deepcopy(ducted_fan)
     ducted_fan_2.tag                                = 'ducted_fan_2' 
     ducted_fan_2.origin                             = [[2.,2.5,0.95]]
@@ -301,9 +301,10 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     #------------------------------------------------------------------------------------------------------------------------------------   
     port_propulsor                             = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Ducted_Fan() 
     port_propulsor.tag                         = "port_propulsor"  
-    esc_3                                      = deepcopy(esc)
-    esc_3.origin                               = [[2., -2.5, 0.95]]      
-    port_propulsor.electronic_speed_controller = esc_3   
+    inverter_3        = deepcopy(inverter)
+    inverter_3.tag    = 'inverter_3'
+    inverter_3.origin = [[2., -2.5, 0.95]]      
+    port_propulsor.inverter = inverter_3
     ducted_fan_3                               = deepcopy(ducted_fan)
     ducted_fan_3.tag                           = 'ducted_fan_3' 
     ducted_fan_3.origin                        = [[2.,-2.5,0.95]]
