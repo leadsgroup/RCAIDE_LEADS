@@ -3,6 +3,11 @@
 # Created:  Dec 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Framework.Core import array_namespace
+
+# ----------------------------------------------------------------------------------------------------------------------
 #  compute_voltage_out_from_throttle
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_voltage_out_from_throttle(inverter,conditions):
@@ -31,9 +36,8 @@ def compute_voltage_out_from_throttle(inverter,conditions):
         * The fundamental of the motor voltage is proportional to the throttle (linear modulation)
     """
     inverter_conditions = conditions.energy.modulators[inverter.tag]
-    eta                 = inverter_conditions.throttle * 1.0
-    eta[eta<=0.0]       = 0.0
-    eta[eta>=1.0]       = 1.0
+    xp                  = array_namespace(inverter_conditions.throttle)
+    eta                 = xp.clip(inverter_conditions.throttle, 0.0, 1.0)
 
     inverter_conditions.outputs.voltage = eta * inverter_conditions.inputs.voltage
     inverter_conditions.throttle        = eta
