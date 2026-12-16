@@ -38,7 +38,6 @@ def vehicle_setup():
     vehicle.mass_properties.max_zero_fuel             = 21000 
     vehicle.mass_properties.cargo                     = 7400
     vehicle.mass_properties.center_of_gravity         = [[0,0,0]] # Unknown 
-    vehicle.mass_properties.moments_of_inertia.tensor = [[0,0,0]] # Unknown 
     vehicle.mass_properties.max_fuel                  = 5000 
 
     # envelope properties
@@ -67,6 +66,7 @@ def vehicle_setup():
     main_gear.number_of_gear_types_in_tandem = 1
     main_gear.number_of_wheels_in_gear_type  = 2  
     main_gear.xz_plane_symmetric             = True
+    main_gear.origin = [[12.025, 2.050, -0.5]]  # gear CG at the 12.5 m axle (APM AC-ATR Fig. 2.2.5)
     vehicle.append_component(main_gear)  
 
     nose_gear                                 = RCAIDE.Library.Components.Landing_Gear.Nose_Landing_Gear()   
@@ -77,6 +77,7 @@ def vehicle_setup():
     nose_gear.wheels                          = 2   
     nose_gear.number_of_gear_types_in_tandem  = 1
     nose_gear.number_of_wheels_in_gear_type   = 2    
+    nose_gear.origin = [[1.178, 0.000, -0.5]]  # gear CG at the 1.728 m axle (APM AC-ATR Fig. 2.2.5)
     vehicle.append_component(nose_gear)
  
     # ################################################# Wings #############################################################   
@@ -98,8 +99,8 @@ def vehicle_setup():
     wing.chords.mean_aerodynamic          = wing.chords.root * 2/3 * (( 1 + wing.taper + wing.taper**2 )/( 1 + wing.taper )) 
     wing.areas.exposed                    = 2 * wing.areas.reference
     wing.areas.wetted                     = 2 * wing.areas.reference  
-    wing.origin                           = [[11.52756129,0,2.009316366]]  
-    wing.aerodynamic_center               = [11.52756129 + 0.25*wing.chords.root ,0,2.009316366]  
+    wing.origin                           = [[11.08,0,2.009316366]]  
+    wing.aerodynamic_center               = [11.08 + 0.25*wing.chords.root ,0,2.009316366]  
     wing.vertical                         = False   
     wing.xz_plane_symmetric               = True  
     wing.dynamic_pressure_ratio           = 1.0 
@@ -137,6 +138,24 @@ def vehicle_setup():
     wing.append_segment(segment)    
     
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    flap                          = RCAIDE.Library.Components.Wings.Control_Surfaces.Flap()
+    flap.tag                      = 'flap'
+    flap.span_fraction_start      = 0.1
+    flap.span_fraction_end        = 0.727
+    flap.deflection               = 0.0 * Units.degrees
+    flap.configuration_type       = 'double_slotted'
+    flap.chord_fraction           = 0.25
+    wing.append_control_surface(flap)
+
+    aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
+    aileron.tag                   = 'aileron'
+    aileron.span_fraction_start   = 0.727
+    aileron.span_fraction_end     = 1
+    aileron.deflection            = 0.0 * Units.degrees
+    aileron.chord_fraction        = 0.4
+    wing.append_control_surface(aileron)
+
     vehicle.append_component(wing)
 
     # ------------------------------------------------------------------
@@ -144,13 +163,13 @@ def vehicle_setup():
     # ------------------------------------------------------------------ 
     wing                         = RCAIDE.Library.Components.Wings.Horizontal_Tail()
     wing.tag                     = 'horizontal_stabilizer'  
-    wing.spans.projected         = 3.61*2 
-    wing.areas.reference         = 15.2 
+    wing.spans.projected         = 7.31  # APM AC-ATR Fig. 2.2.5
+    wing.areas.reference         = 11.73  # APM AC-ATR Fig. 2.2.5
     wing.aspect_ratio            = (wing.spans.projected**2) /  wing.areas.reference
     wing.sweeps.leading_edge     = 11.56*Units.degrees  
     wing.thickness_to_chord      = 0.15  
-    wing.chords.root             = 2.078645129 
-    wing.chords.tip              = 0.953457347 
+    wing.chords.root             = 2.200130 
+    wing.chords.tip              = 1.009180 
     wing.total_length            = wing.chords.root  
     wing.taper                   = wing.chords.tip/wing.chords.root  
     wing.chords.mean_aerodynamic = wing.chords.root * 2/3 * (( 1 + wing.taper + wing.taper**2 )/( 1 + wing.taper ))
@@ -163,6 +182,15 @@ def vehicle_setup():
     wing.dynamic_pressure_ratio  = 1.0 
 
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    elevator                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
+    elevator.tag                   = 'elevator'
+    elevator.span_fraction_start   = 0.1
+    elevator.span_fraction_end     = 0.9
+    elevator.deflection            = 0.0  * Units.deg
+    elevator.chord_fraction        = 0.3
+    wing.append_control_surface(elevator)
+
     vehicle.append_component(wing)
 
     # ------------------------------------------------------------------
@@ -243,6 +271,15 @@ def vehicle_setup():
     wing.append_segment(segment)   
     
     # add to vehicle
+    # control surfaces, as in the RESEARCH ATR_72 model (sizes not from a cited source)
+    rudder                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder()
+    rudder.tag                   = 'rudder'
+    rudder.span_fraction_start   = 0.09
+    rudder.span_fraction_end     = 1
+    rudder.deflection            = 0.0  * Units.deg
+    rudder.chord_fraction        = 0.3
+    wing.append_control_surface(rudder)
+
     vehicle.append_component(wing)
 
      
@@ -465,28 +502,31 @@ def vehicle_setup():
     vehicle.append_component(fuselage) 
  
     # ########################################################  Energy Network  #########################################################  
-    net                                         = RCAIDE.Framework.Networks.Hybrid()    
+    net                                         = RCAIDE.Framework.Networks.Network()
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Bus
     #------------------------------------------------------------------------------------------------------------------------------------  
     bus                              = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus() 
 
-    #------------------------------------------------------------------------------------------------------------------------------------           
+    #------------------------------------------------------------------------------------------------------------------------------------
     # Battery
-    #------------------------------------------------------------------------------------------------------------------------------------  
-    bat_module                                             = RCAIDE.Library.Components.Powertrain.Sources.Battery_Modules.Lithium_Ion_NMC()
-    bat_module.electrical_configuration.series             = 20 
-    bat_module.electrical_configuration.parallel           = 210 *  4 
-    bat_module.cell.nominal_capacity                       = 3.8 
-    bat_module.geometric_configuration.normal_count       = 42 
-    bat_module.geometric_configuration.parallel_count     = 100 *  4 
+    #------------------------------------------------------------------------------------------------------------------------------------
+    battery_pack                                           = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack()
+    bat_module                                             = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Modules.Lithium_Ion_NMC()
+    bat_module.electrical_configuration.series             = 20
+    bat_module.electrical_configuration.parallel           = 210 *  4
+    bat_module.cell.nominal_capacity                       = 3.8
+    bat_module.geometric_configuration.normal_count       = 42
+    bat_module.geometric_configuration.parallel_count     = 100 *  4
 
     for _ in range(12):
         bat_copy = deepcopy(bat_module)
-        bus.battery_modules.append(bat_copy)
+        battery_pack.append_module(bat_copy)
 
-    bus.battery_module_electric_configuration = 'Series' 
-    bus.initialize_bus_properties() 
+    battery_pack.battery_module_electric_configuration = 'Series'
+    battery_pack.assigned_distributors                 = [[bus.tag]]
+    net.sources.append(battery_pack)
+    battery_pack.initialize(net)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Starboard Propulsor
@@ -495,12 +535,11 @@ def vehicle_setup():
     starboard_propulsor.tag                          = 'starboard_propulsor'
 
     # Electronic Speed Controller       
-    esc                                              = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                          = 'esc_1'
-    esc.efficiency                                   = 0.95 
-    esc.origin                                       = [[ 9.559106394 ,4.219315295, 1.616135105]]
-    esc.bus_voltage                                  = bus.voltage   
-    starboard_propulsor.electronic_speed_controller  = esc
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    inverter.origin     = [[ 9.111545 ,4.219315295, 1.616135105]]
+    starboard_propulsor.inverter = inverter
     
     # Propeller              
     propeller                                        = RCAIDE.Library.Components.Powertrain.Converters.Propeller() 
@@ -513,7 +552,7 @@ def vehicle_setup():
     propeller.cruise.design_altitude                 = 25000. * Units.feet 
     propeller.cruise.design_thrust                   = 15000 * Units.N  
     
-    propeller.origin                                 = [[ 9.559106394 ,4.219315295, 1.616135105]] 
+    propeller.origin                                 = [[ 9.111545 ,4.219315295, 1.616135105]] 
     ospath                                           = os.path.abspath(__file__)
     separator                                        = os.path.sep
     rel_path                                         = os.path.dirname(ospath)   + separator  
@@ -532,8 +571,8 @@ def vehicle_setup():
     # DC_Motor       
     motor                                            = RCAIDE.Library.Components.Powertrain.Converters.DC_Motor()
     motor.efficiency                                 = 0.98
-    motor.origin                                     = [[ 9.559106394 ,4.219315295, 1.616135105]]
-    motor.nominal_voltage                            = bus.voltage * 0.7
+    motor.origin                                     = [[ 9.111545 ,4.219315295, 1.616135105]]
+    motor.nominal_voltage                            = battery_pack.voltage * 0.7
     motor.no_load_current                            = 1
     starboard_propulsor.motor                        = motor 
 
@@ -548,7 +587,7 @@ def vehicle_setup():
     nacelle.length                              = 5
     nacelle.diameter                            = 0.85 
     nacelle.areas.wetted                        = 1.0   
-    nacelle.origin                              = [[ 9.559106394 ,4.219315295, 1.616135105]]
+    nacelle.origin                              = [[ 9.111545 ,4.219315295, 1.616135105]]
     nacelle.flow_through                        = False     
 
     nac_segment                                 = RCAIDE.Library.Components.Nacelles.Segments.Segment()
@@ -624,14 +663,14 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------   
     port_propulsor                                     = deepcopy(starboard_propulsor) 
     port_propulsor.tag                                 = "port_propulsor" 
-    port_propulsor.electronic_speed_controller.origin  = [[ 9.559106394 ,-4.219315295, 1.616135105]]       
-    port_propulsor.electronic_speed_controller.tag     = 'port_propulsor_esc'  
+    port_propulsor.inverter.origin = [[ 9.111545 ,-4.219315295, 1.616135105]]
+    port_propulsor.inverter.tag    = 'port_propulsor_inverter'
     port_propulsor.rotor.tag                           = 'port_propulsor_propeller' 
-    port_propulsor.rotor.origin                        =  [[ 9.559106394 ,-4.219315295, 1.616135105]] 
+    port_propulsor.rotor.origin                        =  [[ 9.111545 ,-4.219315295, 1.616135105]] 
     port_propulsor.nacelle.tag                         = 'port_propulsor_nacelle' 
-    port_propulsor.nacelle.origin                      =  [[ 9.559106394 ,-4.219315295, 1.616135105]]   
+    port_propulsor.nacelle.origin                      =  [[ 9.111545 ,-4.219315295, 1.616135105]]   
     port_propulsor.motor.t                             ='port_propulsor_motor' 
-    port_propulsor.motor.origin                        =  [[ 9.559106394 ,-4.219315295, 1.616135105]]    
+    port_propulsor.motor.origin                        =  [[ 9.111545 ,-4.219315295, 1.616135105]]    
 
     # append propulsor to distribution line 
     net.propulsors.append(port_propulsor)
@@ -644,17 +683,17 @@ def vehicle_setup():
     net.systems.append(avionics)  
 
     #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to bus       
-    bus.assigned_propulsors =  [[starboard_propulsor.tag, port_propulsor.tag]] 
+    # Assign distributors to propulsors and append bus
+    starboard_propulsor.assigned_distributors = [[bus.tag]]
+    port_propulsor.assigned_distributors      = [[bus.tag]]
+    net.distributors.append(bus)
 
-    # append bus   
-    net.busses.append(bus)
 
-
+    #-------------------------------------------------------------------------------------------------------------------------
+    # Fuel Distribution Line
     #------------------------------------------------------------------------------------------------------------------------- 
-    # Fuel Distribution Line 
-    #------------------------------------------------------------------------------------------------------------------------- 
-    fuel_line                                  = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line() 
+    fuel_line                                  = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                    = RCAIDE.Library.Attributes.Propellants.Jet_A1()
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Turboelectric_Generator
@@ -663,9 +702,10 @@ def vehicle_setup():
     turboelectric_generator.origin                              = [[ 15 ,0, 1.616135105]]  
     turboelectric_generator.length                              = 0.945 
 
-    #------------------------------------------------------------------------------------------------------------------------------------  
+    #------------------------------------------------------------------------------------------------------------------------------------
     # Turboshaft of the Turboelectric_Generator
-    turboshaft = turboelectric_generator.turboshaft 
+    turboshaft                          = RCAIDE.Library.Components.Powertrain.Converters.Turboshaft()
+    turboelectric_generator.turboshaft  = turboshaft
     turboshaft.design_altitude          = 25000*Units.ft
     turboshaft.design_mach_number       = 0.5   
     turboshaft.design_power             = 3E6 *Units.W       
@@ -723,45 +763,62 @@ def vehicle_setup():
     core_nozzle.pressure_ratio                                = 0.99  
     turboshaft.core_nozzle            = core_nozzle
 
-    #-----------------------------------------------------------------------------------------------------------------------------------  
-    # Generator of the Turboelectric_Generator 
-    generator = turboelectric_generator.generator 
-    generator.efficiency              = 0.98 
-    generator.nominal_voltage         = bus.voltage 
+    #-----------------------------------------------------------------------------------------------------------------------------------
+    # Generator of the Turboelectric_Generator
+    generator                         = RCAIDE.Library.Components.Powertrain.Converters.Generator()
+    turboelectric_generator.generator = generator
+    generator.efficiency              = 0.98
+    generator.nominal_voltage         = battery_pack.voltage 
     generator.no_load_current         = 1  
     generator.design_power            = turboshaft.design_power 
     generator.design_angular_velocity = turboshaft.design_angular_velocity
 
     # design turboelectric_generator
     design_turboelectric_generator(turboelectric_generator)
-    
-    net.converters.append(turboelectric_generator)
-  
-    turboelectric_generator_2 = deepcopy(turboelectric_generator)
-    turboelectric_generator_2.tag  = 'turboelectric_generator_2' 
-    net.converters.append(turboelectric_generator_2)
-    fuel_line.assigned_converters = [[turboelectric_generator.tag,turboelectric_generator_2.tag]]
 
-    #------------------------------------------------------------------------------------------------------------------------- 
+    # two identical generators share the electrical demand equally, and each is linked
+    # to both the fuel line (fuel draw) and the electrical bus (power delivery)
+    turboelectric_generator.power_split_ratio     = 0.5
+    turboelectric_generator.assigned_distributors = [[fuel_line.tag, bus.tag]]
+    net.converters.append(turboelectric_generator)
+
+    turboelectric_generator_2 = deepcopy(turboelectric_generator)
+    turboelectric_generator_2.tag  = 'turboelectric_generator_2'
+    net.converters.append(turboelectric_generator_2)
+
+    #-------------------------------------------------------------------------------------------------------------------------
     #  Energy Source: Fuel Tank
-    #------------------------------------------------------------------------------------------------------------------------- 
+    #-------------------------------------------------------------------------------------------------------------------------
     # fuel tank
     fuel_tank                                        = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
-    fuel_tank.origin                                 = vehicle.wings.main_wing.origin  
-    fuel_tank.fuel                                   = RCAIDE.Library.Attributes.Propellants.Jet_A1()   
+    fuel_tank.origin                                 = vehicle.wings.main_wing.origin
+    fuel_tank.fuel                                   = RCAIDE.Library.Attributes.Propellants.Jet_A1()
     fuel_tank.fuel.mass_properties.mass              = vehicle.mass_properties.max_fuel
-    fuel_tank.fuel.origin                            = vehicle.wings.main_wing.mass_properties.center_of_gravity      
+    fuel_tank.fuel.origin                            = vehicle.wings.main_wing.mass_properties.center_of_gravity
     fuel_tank.fuel.mass_properties.center_of_gravity = vehicle.wings.main_wing.aerodynamic_center
-    fuel_tank.volume_properties.internal             = fuel_tank.fuel.mass_properties.mass/fuel_tank.fuel.density   
+    fuel_tank.volume_properties.internal             = fuel_tank.fuel.mass_properties.mass/fuel_tank.fuel.density
 
-    # apend fuel tank to dataclass of fuel tanks on fuel line 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
 
-    # Append fuel line to Network      
-    net.fuel_lines.append(fuel_line)   
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
 
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)     
+
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the propeller blades
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
 
     return vehicle
 

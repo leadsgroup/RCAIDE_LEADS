@@ -22,6 +22,8 @@ import os
 # ----------------------------------------------------------------------------------------------------------------------
 #   Build the Vehicle
 # ----------------------------------------------------------------------------------------------------------------------
+# Stability note: the rigid VLM neutral point (~18.4 m) is 0.6-0.9 m aft of the point giving a 15-25% static margin at the
+# APM aft CG limit (16.91 m, APM-1901); aeroelastic and power effects that would move it forward are not modeled.
 def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------
     # ################################################# Vehicle-level Properties ########################################################  
@@ -33,7 +35,7 @@ def vehicle_setup():
     vehicle.mass_properties.max_takeoff               = 51800. # kg
     vehicle.mass_properties.takeoff                   = 51800. # kg
     vehicle.mass_properties.max_zero_fuel             = 40900. # kg
-    vehicle.mass_properties.max_fuel                  = 13100. # kg
+    vehicle.mass_properties.max_fuel                  = 13100. # kg, APM max usable fuel
     vehicle.mass_properties.max_payload               = 12900. # kg
     vehicle.mass_properties.operating_empty           = 27900  #     
     vehicle.mass_properties.center_of_gravity         = [[16.8, 0, 1.6]]
@@ -83,7 +85,7 @@ def vehicle_setup():
     main_gear.wheels                         = 4   
     main_gear.number_of_gear_types_in_tandem = 1
     main_gear.number_of_wheels_in_gear_type  = 2
-    main_gear.origin                         = [[18, 5.72/2, -0.5]]
+    main_gear.origin                         = [[17.34, 5.94/2, -0.5]]  # gear CG at the 17.96 m main axle, 5.94 m track (APM-1901 Fig. 2.1)
     main_gear.xz_plane_symmetric             = True
     vehicle.append_component(main_gear)  
 
@@ -95,7 +97,7 @@ def vehicle_setup():
     nose_gear.wheels                         = 2   
     nose_gear.number_of_gear_types_in_tandem = 1
     nose_gear.number_of_wheels_in_gear_type  = 2   
-    nose_gear.origin                         = [[5, 0, -0.5]]
+    nose_gear.origin                         = [[3.14, 0, -0.5]]  # gear CG at the 4.13 m nose axle (APM-1901 Fig. 2.1)
     vehicle.append_component(nose_gear)
     
 
@@ -119,9 +121,9 @@ def vehicle_setup():
     wing.origin                  = [[13.0,0,-1.]]
     wing.vertical                = False
     wing.xz_plane_symmetric      = True
-    wing.areas.exposed           = 0.80 * wing.areas.wetted
-    wing.twists.root             = 2.0 * Units.degrees
-    wing.twists.tip              = -1.0 * Units.degrees
+    wing.areas.exposed           = 0.80 * wing.areas.wetted    
+    wing.twists.root             = 1.0 * Units.degrees
+    wing.twists.tip              = -1.0 * Units.degrees    
     wing.dynamic_pressure_ratio  = 1.0
      
     ospath                                = os.path.abspath(__file__)
@@ -192,7 +194,7 @@ def vehicle_setup():
     flap.span_fraction_end        = 0.7
     flap.deflection               = 0.0 * Units.degrees
     flap.configuration_type       = 'double_slotted'
-    flap.chord_fraction           = 0.14
+    flap.chord_fraction           = 0.25   # stowed flap chord of most transports is 0.20 to 0.35 of local wing chord (Rudolph, NASA CR-4746, 1996, p. 37)
     wing.append_control_surface(flap)
 
     aileron                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Aileron()
@@ -227,15 +229,15 @@ def vehicle_setup():
     wing.aspect_ratio            = 5.5
     wing.spans.projected         = 12
     wing.sweeps.quarter_chord    = 34.5 * Units.deg
-    wing.thickness_to_chord      = 0.16
+    wing.thickness_to_chord      = 0.10
     wing.taper                   = 0.2
     wing.dihedral                = 8.4 * Units.degrees
     wing.origin                  = [[31,0,1.5]]
     wing.vertical                = False
     wing.xz_plane_symmetric      = True
     wing.areas.exposed           = 0.9 * wing.areas.wetted
-    wing.twists.root             = 2.0 * Units.degrees
-    wing.twists.tip              = 2.0 * Units.degrees
+    wing.twists.root             = 0.0 * Units.degrees
+    wing.twists.tip              = 0.0 * Units.degrees
     wing.dynamic_pressure_ratio  = 0.90
 
     # control surfaces -------------------------------------------
@@ -262,7 +264,7 @@ def vehicle_setup():
     wing.sweeps.quarter_chord    = 35. * Units.deg
     wing.chords.root             = 4.68
     wing.chords.tip              = 1.45
-    wing.thickness_to_chord      = 0.16
+    wing.thickness_to_chord      = 0.10
     wing.taper                   = 0.31
     wing.dihedral                = 0.00
     wing.origin                  = [[30.4,0,1.675]]
@@ -297,8 +299,22 @@ def vehicle_setup():
     economy_class.number_of_rows                      = 27
     economy_class.number_of_passengers                = 108
     economy_class.galley_lavatory_percent_x_locations = [0, 1]      
-    economy_class.emergency_exit_percent_x_locations  = [0.5, 0.5]      
-    economy_class.type_A_exit_percent_x_locations     = [0, 1]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit'
+    cabin_exit.percent_x_location = 0.5
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit_2'
+    cabin_exit.percent_x_location = 0.5
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    economy_class.append_exit(cabin_exit)
     cabin.origin                                      = [[4.65, 0, 0]]
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin) 
@@ -319,7 +335,6 @@ def vehicle_setup():
     fuselage.areas.front_projected              = np.pi * (fuselage.heights.maximum  / 2) ** 2
     fuselage.effective_diameter                 = 3.18 
     fuselage.differential_pressure              = 10**5 * Units.pascal    # Maximum differential pressure   
-    fuselage.operational_items.origin = [[fuselage.lengths.total * 0.6, 0, 0]]
     
 
     # Segment  
@@ -469,35 +484,27 @@ def vehicle_setup():
      
     ##  Systems   
     avionics =  RCAIDE.Library.Components.Powertrain.Systems.Avionics()
-    avionics.origin                   = [[4,0,0]]   
     net.systems.append(avionics)
 
     flight_controls =  RCAIDE.Library.Components.Powertrain.Systems.Flight_Controls()
-    flight_controls.origin            = [[17,0,0]]
     net.systems.append(flight_controls)
 
     auxillary_power_unit =  RCAIDE.Library.Components.Powertrain.Systems.Auxiliary_Power_Unit()
-    auxillary_power_unit.origin       = [[35,0,0]]
     net.systems.append(auxillary_power_unit)
 
     electrical =  RCAIDE.Library.Components.Powertrain.Systems.Electrical()
-    electrical.origin                 = [[16,0,0]]
     net.systems.append(electrical)
 
     hydraulics =  RCAIDE.Library.Components.Powertrain.Systems.Hydraulics()
-    hydraulics.origin                 = [[17,0,0]]
     net.systems.append(hydraulics)
 
     environmental_controls =  RCAIDE.Library.Components.Powertrain.Systems.Environmental_Controls()
-    environmental_controls.origin     = [[16,0,-0.5]]
     net.systems.append(environmental_controls)
 
     instruments =  RCAIDE.Library.Components.Powertrain.Systems.Instruments()
-    instruments.origin                = [[15,0,0]]
     net.systems.append(instruments)
 
     furnishings = RCAIDE.Library.Components.Powertrain.Systems.Furnishings()
-    furnishings.origin                = [[18,0,0]]
     net.systems.append(furnishings)
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Fuel Distribution Line 
@@ -516,35 +523,28 @@ def vehicle_setup():
     fuel_line.insulation.diameters                 = Data()
     fuel_line.insulation.diameters.external        = 0.0
     fuel_line.insulation.diameters.internal        = 0.0
-    
+    fuel_line.working_fluid                        = RCAIDE.Library.Attributes.Propellants.Jet_A()
+
     #------------------------------------------------------------------------------------------------------------------------------------  
-    #  Fuel Tank & Fuel
+    #  Fuel Tank & Fuel: wing tanks only, spar-bounded (20-61% chord), 13,172 kg vs APM 13,100 kg max usable
     #------------------------------------------------------------------------------------------------------------------------------------   
     inboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
     inboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
     inboard_tank.tag = 'inboard_tank'
     inboard_tank.segments_bounding_tank       = ['root','yehudi']  
-    inboard_tank.segments_percent_chord_start = [0.15  ,0.15 ]
-    inboard_tank.segments_percent_chord_end   = [0.65  ,0.65]
-    fuel_line.fuel_tanks.append(inboard_tank)
+    inboard_tank.segments_percent_chord_start = [0.20 ,0.20 ]
+    inboard_tank.segments_percent_chord_end   = [0.61 ,0.61 ]
+    inboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(inboard_tank)
     
     outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
     outboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
     outboard_tank.tag = 'outboard_tank'
     outboard_tank.segments_bounding_tank       = ['yehudi', 'section_2']  
-    outboard_tank.segments_percent_chord_start = [0.15 ,0.15 ]
-    outboard_tank.segments_percent_chord_end   = [0.65 ,0.65]
-    fuel_line.fuel_tanks.append(outboard_tank)    
-
-    fuel_tank                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank()  
-    fuel_tank.lengths.external                  = 2 
-    fuel_tank.widths.external                   = 2
-    fuel_tank.geometry_type                     = 'prismatic'   
-    fuel_tank.heights.external                  = 0.75
-    fuel_tank.origin                            = [[15.0,0.0, 0.0]]
-    fuel_tank.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A()
-    fuel_tank.fuel.origin                       = [[15.0,0.0, 0.0]]
-    fuel_line.fuel_tanks.append(fuel_tank)     
+    outboard_tank.segments_percent_chord_start = [0.20 ,0.20 ]
+    outboard_tank.segments_percent_chord_end   = [0.61 ,0.61 ]
+    outboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(outboard_tank)
     
 
     #------------------------------------------------------------------------------------------------------------------------------------  
@@ -557,7 +557,10 @@ def vehicle_setup():
     turbofan.diameter                               = 52 *  Units.inches
     turbofan.design_altitude                        = 35000.0*Units.ft
     turbofan.design_mach_number                     = 0.78
-    turbofan.design_thrust                          = 22500 * Units.N
+    turbofan.rated_takeoff_thrust                   = 83720. * Units.N # CF34-10E6 maximum takeoff rating, 83.72 kN (EASA TCDS IM.E.021, Issue 06)
+    turbofan.mass_properties.mass                   = 2079. * Units.kg # CF34-10E dry weight with thrust reverser, starter and FADEC (EASA TCDS IM.E.021, Issue 06, p. 6)
+    # the TCDS weight includes the thrust reverser and aft core cowl, which it calls part of the nacelle system, so they
+    # overlap partly with the FLOPS nacelle weight added on top; the split is not in public data
     turbofan.origin                                 = [[13.15,4.38,-2.1]]
     turbofan.mass_properties.center_of_gravity      = [[turbofan.length /2,0,0]]
 
@@ -580,6 +583,8 @@ def vehicle_setup():
     fan.tag                                         = 'fan'
     fan.polytropic_efficiency                       = 0.93
     fan.pressure_ratio                              = 1.7   
+    fan.rated_angular_velocity                      = 5954.4 * Units.rpm # CF34-10E 100% N1 (EASA TCDS IM.E.021, Issue 06)
+    fan.number_of_blades                            = 24                 # one blade per fan rotor blade retainer (FAA AD, Federal Register 2011-11481)
     turbofan.fan                                    = fan        
                         
     # working fluid                        
@@ -607,29 +612,29 @@ def vehicle_setup():
     high_pressure_compressor                       = RCAIDE.Library.Components.Powertrain.Converters.Compressor()    
     high_pressure_compressor.tag                   = 'hpc'
     high_pressure_compressor.polytropic_efficiency = 0.91
-    high_pressure_compressor.pressure_ratio        = 10.0    
+    high_pressure_compressor.pressure_ratio        = 8.978 # overall pressure ratio 29 (GE Aviation CF34-10E datasheet, AE-44029E)
     turbofan.high_pressure_compressor              = high_pressure_compressor
 
     # low pressure turbine  
     low_pressure_turbine                           = RCAIDE.Library.Components.Powertrain.Converters.Turbine()   
     low_pressure_turbine.tag                       ='lpt'
-    low_pressure_turbine.mechanical_efficiency     = 0.99
+    low_pressure_turbine.mechanical_efficiency     = 0.98
     low_pressure_turbine.polytropic_efficiency     = 0.93 
     turbofan.low_pressure_turbine                  = low_pressure_turbine
    
     # high pressure turbine     
     high_pressure_turbine                          = RCAIDE.Library.Components.Powertrain.Converters.Turbine()   
     high_pressure_turbine.tag                      ='hpt'
-    high_pressure_turbine.mechanical_efficiency    = 0.99
+    high_pressure_turbine.mechanical_efficiency    = 0.98
     high_pressure_turbine.polytropic_efficiency    = 0.93 
     turbofan.high_pressure_turbine                 = high_pressure_turbine 
    
     # combustor     
     combustor                                      = RCAIDE.Library.Components.Powertrain.Converters.Combustor()   
     combustor.tag                                  = 'Comb'
-    combustor.efficiency                           = 0.99 
+    combustor.efficiency                           = 0.98
     combustor.alphac                               = 1.0     
-    combustor.turbine_inlet_temperature            = 1550
+    combustor.turbine_inlet_temperature            = 1400
     combustor.pressure_ratio                       = 0.95
     combustor.fuel_data                            = RCAIDE.Library.Attributes.Propellants.Jet_A()  
     turbofan.combustor                             = combustor
@@ -638,16 +643,14 @@ def vehicle_setup():
     core_nozzle                                    = RCAIDE.Library.Components.Powertrain.Converters.Expansion_Nozzle()   
     core_nozzle.tag                                = 'core nozzle'
     core_nozzle.polytropic_efficiency              = 0.95
-    core_nozzle.pressure_ratio                     = 0.99  
-    core_nozzle.diameter                           = 0.92    
+    core_nozzle.pressure_ratio                     = 0.98
     turbofan.core_nozzle                           = core_nozzle
           
     # fan nozzle          
     fan_nozzle                                  = RCAIDE.Library.Components.Powertrain.Converters.Expansion_Nozzle()   
     fan_nozzle.tag                              = 'fan nozzle'
     fan_nozzle.polytropic_efficiency            = 0.95
-    fan_nozzle.pressure_ratio                   = 0.99 
-    fan_nozzle.diameter                         = 1.659
+    fan_nozzle.pressure_ratio                   = 0.98
     turbofan.fan_nozzle                         = fan_nozzle 
     
     # design turbofan
@@ -672,11 +675,12 @@ def vehicle_setup():
 
     #------------------------------------------------------------------------------------------------------------------------------------   
     # Assign propulsors to fuel line    
-    fuel_line.assigned_propulsors =  [[turbofan.tag, turbofan_2.tag]]
+    turbofan.assigned_distributors   = [[fuel_line.tag]]
+    turbofan_2.assigned_distributors = [[fuel_line.tag]]
 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to fuel line to network      
-    net.fuel_lines.append(fuel_line)        
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
     
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)    
@@ -698,12 +702,6 @@ def configs_setup(vehicle):
     configs     = RCAIDE.Library.Components.Configs.Config.Container() 
     base_config = RCAIDE.Library.Components.Configs.Config(vehicle)
     base_config.tag = 'base'  
-    base_config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    base_config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm   
-    base_config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
-    base_config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
-    base_config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
-    base_config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       = 350
     configs.append(base_config)
 
     # ------------------------------------------------------------------
@@ -712,12 +710,6 @@ def configs_setup(vehicle):
 
     config = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag = 'cruise'
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm  
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       = 350
     configs.append(config)
 
 
@@ -729,12 +721,6 @@ def configs_setup(vehicle):
     config.tag = 'takeoff'
     config.wings['main_wing'].control_surfaces.flap.deflection                       = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 25. * Units.deg 
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity      = 3470. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity           = 3470. * Units.rpm 
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 200
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 200
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 300.
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       = 300.
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)
@@ -748,12 +734,6 @@ def configs_setup(vehicle):
     config.tag = 'cutback'
     config.wings['main_wing'].control_surfaces.flap.deflection                       = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 20. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity      =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity           =  2780. * Units.rpm 
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity =  150
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      =  150
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  =  260. 
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       =  260. 
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)
@@ -764,12 +744,6 @@ def configs_setup(vehicle):
     config = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag = 'descent' 
     config.wings['main_wing'].control_surfaces.spoiler.deflection  = 45. * Units.deg    
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm   
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       = 350
     configs.append(config)  
     
     # ------------------------------------------------------------------
@@ -780,12 +754,6 @@ def configs_setup(vehicle):
     config.tag = 'landing'
     config.wings['main_wing'].control_surfaces.flap.deflection  = 30. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  = 25. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity    =  2780. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity         =  2780. * Units.rpm  
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       = 350
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)   
@@ -797,12 +765,6 @@ def configs_setup(vehicle):
     config.tag = 'short_field_takeoff'    
     config.wings['main_wing'].control_surfaces.flap.deflection  = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  = 25. * Units.deg
-    config.networks.fuel.propulsors['starboard_propulsor'].fan.angular_velocity =  3470. * Units.rpm
-    config.networks.fuel.propulsors['port_propulsor'].fan.angular_velocity      =  3470. * Units.rpm  
-    config.networks.fuel.propulsors['starboard_propulsor'].core_nozzle.exit_velocity = 300
-    config.networks.fuel.propulsors['port_propulsor'].core_nozzle.exit_velocity      = 300
-    config.networks.fuel.propulsors['starboard_propulsor'].fan_nozzle.exit_velocity  = 350
-    config.networks.fuel.propulsors['port_propulsor'].fan_nozzle.exit_velocity       = 350
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)    

@@ -11,17 +11,13 @@
 # RCAIDE imports
 import  RCAIDE 
 from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry,  compute_naca_4series 
-from RCAIDE.Library.Methods.Geometry.Planform import compute_segment_meshes
 
 # Python Imports 
 import numpy as np
 from scipy.interpolate import interp1d 
 from shapely import Polygon
-import shapely
-import matplotlib.pyplot as plt
+from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Common.section_overlap import section_overlap
 import trimesh
-from copy import deepcopy
-
 # ----------------------------------------------------------------------------------------------------------------------
 #  METHOD
 # ----------------------------------------------------------------------------------------------------------------------
@@ -80,9 +76,9 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
             fuel_tank.wing_root_twist = segments[seg_names[seg_i]].twist
         if segment.airfoil != None:
             if type(segment.airfoil) == RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil:
-                geometry = compute_naca_4series(segment.airfoil.NACA_4_Series_code)
+                geometry = compute_naca_4series(segment.airfoil.NACA_4_Series_code, thickness_multiplier = segment.airfoil.thickness_multiplier)
             elif type(segment.airfoil) == RCAIDE.Library.Components.Airfoils.Airfoil:
-                geometry = import_airfoil_geometry(segment.airfoil.coordinate_file)
+                geometry = import_airfoil_geometry(segment.airfoil.coordinate_file, thickness_multiplier = segment.airfoil.thickness_multiplier)
         else:
             geometry = compute_naca_4series('0012')
         # Get segment chord
@@ -131,27 +127,15 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     tank_lengths = np.zeros(num_tank_sections - 1)
     intersection_polygons = []
 
+    # each section's tank is the overlap of its cross section with the tank up to the section before it
+    intersection_polygon = Polygon(polygon_points[0]).buffer(0)
     for seg_i in range(1, num_tank_sections):
-
-        if seg_i == 1:
-            inner_polygon = Polygon(polygon_points[seg_i - 1]).buffer(0)
-        else:
-            inner_polygon = intersection_polygon
-
+        inner_polygon = intersection_polygon
         outer_polygon = Polygon(polygon_points[seg_i]).buffer(0)
 
-        intersection_polygon = inner_polygon.intersection(outer_polygon)
+        intersection_polygon = section_overlap(inner_polygon, outer_polygon)
 
         if intersection_polygon.is_empty:
-            tank_volumes[seg_i - 1] = 0.0
-            tank_lengths[seg_i - 1] = 0.0
-            intersection_polygons.append(None)
-            continue
-
-        if not isinstance(intersection_polygon, shapely.geometry.Polygon):
-            polys = [g for g in getattr(intersection_polygon, 'geoms', []) if isinstance(g, shapely.geometry.Polygon)]
-            intersection_polygon = max(polys, key=lambda g: g.area) if polys else None
-        if intersection_polygon is None:
             tank_volumes[seg_i - 1] = 0.0
             tank_lengths[seg_i - 1] = 0.0
             intersection_polygons.append(None)
@@ -175,8 +159,7 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     max_volume = np.max(tank_volumes)
     max_idx = np.argmax(tank_volumes)
 
-    fuel_tank.volume_external = max_volume
-    fuel_tank.length_external = tank_lengths[max_idx]
+    length_external = tank_lengths[max_idx]
 
     # ------------------------------------------------------
     # Plot shaded intersection polygon
@@ -196,24 +179,23 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     if np.allclose(coords[0], coords[-1]):
         coords = coords[:-1]
 
-    # Ensure it's 4-sided
-    if len(coords) != 4:
-        raise AttributeError(f"Polygon has {len(coords)} sides, not 4.")
-
-    # Compute edge lengths
+    # Compute edge lengths; section intersections can add vertices where upper/lower bounds cross
     edge_lengths = []
+    vertical_edge = []
+    x_tol = 1e-6 * (x_tank_bounds[-1] - x_tank_bounds[0])
     for i in range(len(coords)):
         x1, y1 = coords[i]
         x2, y2 = coords[(i + 1) % len(coords)]
         length = np.sqrt((x2 - x1)**2 + (y2 - y1)**2)
         edge_lengths.append(length)
+        vertical_edge.append(abs(x2 - x1) < x_tol)
+    edge_lengths  = np.array(edge_lengths)
+    vertical_edge = np.array(vertical_edge)
 
-    fuel_tank.max_volume_intersection_edge_lengths = np.array(edge_lengths)
-    fuel_tank.max_volume_intersection_num_edges    = int(len(edge_lengths)) 
-    fuel_tank.widths.external                      = (edge_lengths[0]+edge_lengths[2])/2
-    fuel_tank.lengths.external                     = fuel_tank.length_external
-    fuel_tank.heights.external                     = (edge_lengths[1]+edge_lengths[3])/2 
-    fuel_tank.aspect_ratio                         = fuel_tank.lengths.external /fuel_tank.heights.external 
+    # chordwise edges (upper + lower chains) give width, vertical walls give height
+    fuel_tank.widths.external                      = np.sum(edge_lengths[~vertical_edge])/2
+    fuel_tank.lengths.external                     = length_external
+    fuel_tank.heights.external                     = np.sum(edge_lengths[vertical_edge])/2
     fuel_tank.volume_properties.net_volume         = max_volume
     fuel_tank.volume_properties.gross_volume       = max_volume
 
@@ -223,18 +205,17 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
             print('Warning:Specified fuel mass greater than mass of fuel capable of being stored in fuel tank')
         fuel_tank.fuel.volume_properties.net_volume = max_volume
     else:
-        fuel_tank.fuel.mass_properties.mass         = max_volume *  fuel_tank.fuel.density
         fuel_tank.fuel.volume_properties.net_volume = max_volume
    
     # Build a 3D tank mesh by extruding the 2D section over length_external.
     # Extrusion is centered about y = 0 (symmetric about origin in spanwise axis).
     tank_mesh = trimesh.creation.extrude_polygon(
         polygon=polygon_for_calc,
-        height=float(fuel_tank.length_external),
+        height=float(length_external),
     )
     R = trimesh.transformations.rotation_matrix(-np.pi / 2.0, [1.0, 0.0, 0.0])
     T = trimesh.transformations.translation_matrix(
-        [0.0, -0.5 * float(fuel_tank.length_external), 0.0]
+        [0.0, -0.5 * float(length_external), 0.0]
     )
   
     tank_mesh.apply_transform(R)
@@ -249,10 +230,11 @@ def compute_wing_transverse_integral_tank_volume(fuel_tank, wing,_):
     tank_mesh.density = 1.0
     I_fuel_nd = tank_mesh.moment_inertia / tank_mesh.mass
 
-    fuel_tank.mass_properties.center_of_gravity                              = [[cg_x, cg_y, cg_z]]
-    fuel_tank.fuel.mass_properties.center_of_gravity                         = [[cg_x, cg_y, cg_z]]
-    fuel_tank.fuel.mass_properties.moments_of_inertia.non_dimensional_tensor = I_fuel_nd
-    fuel_tank.origin                                                         = [[0, 0, 0]]
+    # the tank sits at its centroid, so its CG and the fuel CG are zero relative to that origin
+    fuel_tank.origin                                                         = [[wing.origin[0][0] + cg_x, cg_y, wing.origin[0][2] + cg_z]]
     fuel_tank.fuel.origin                                                    = fuel_tank.origin
+    fuel_tank.mass_properties.center_of_gravity                              = [[0.0, 0.0, 0.0]]
+    fuel_tank.fuel.mass_properties.center_of_gravity                         = [[0.0, 0.0, 0.0]]
+    fuel_tank.fuel.mass_properties.moments_of_inertia.non_dimensional_tensor = I_fuel_nd
     
     return

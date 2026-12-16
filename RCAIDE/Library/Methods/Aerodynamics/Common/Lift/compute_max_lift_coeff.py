@@ -110,7 +110,9 @@ def compute_max_lift_coeff(state,settings,geometry):
             flap_type  = wing.control_surfaces.flap.configuration_type
             flap_chord = wing.control_surfaces.flap.chord_fraction # correct !!! 
             flap_angle = wing.control_surfaces.flap.deflection
-            Swf        = wing.areas.affected  # portion of wing area with flaps
+            # flapped wing area; the flap's spanwise share of the wing area when it is not set, as in compute_flap_profile_drag
+            flap       = wing.control_surfaces.flap
+            Swf        = wing.areas.affected if wing.areas.affected > 0 else wing.areas.reference * (flap.span_fraction_end - flap.span_fraction_start)
             dcl_flap   = compute_flap_lift(tc,flap_type,flap_chord,flap_angle,sweep,Sref,Swf)
         else:
             dcl_flap = 0.0

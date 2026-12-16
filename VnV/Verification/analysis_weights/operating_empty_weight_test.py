@@ -8,6 +8,8 @@ from RCAIDE.Input_Output import load as load_results
 from RCAIDE.Input_Output import save as save_results
 from RCAIDE.Library.Methods.Geometry.LOPA import compute_layout_of_passenger_accommodations
 from RCAIDE.Library.Methods.Geometry.Planform import compute_fuel_volume, wing_planform
+from RCAIDE.Library.Mission.Common.Pre_Process.mass_properties import iterate_max_fuel_and_max_zero_fuel
+from RCAIDE.Library.Mission.Common.Pre_Process.geometry import geometry_preprocess_routine
 import numpy as  np 
 import sys
 import os
@@ -50,12 +52,21 @@ def main():
     print('Elapsed time (min): ', elapsed_time_min)
     return
 
+def geometry_pre_processing(vehicle):
+    # the geometry pre-processing of a mission: planform, cabin layout and reference values, which the weights need
+    analyses         = RCAIDE.Framework.Analyses.Vehicle()
+    analyses.vehicle = vehicle
+    analyses.append(RCAIDE.Framework.Analyses.Geometry.Geometry())
+    geometry_preprocess_routine(analyses)
+    return
+
 def Electric_Transport_Test(update_regression_values, show_figure):
     method_types = ['Raymer', 'Raymer', 'FLOPS', 'FLOPS']
     systems = [True, False, True, False]
 
     for i in range(len(method_types)):
         vehicle = electric_transport_setup()
+        geometry_pre_processing(vehicle)
         system = 'systems' if systems[i] else 'none'
         print(f'Testing Electric Transport Aircraft Method: {method_types[i]} | Method: {"Complex"} | System: {systems[i]}')        
         weight_analysis = RCAIDE.Framework.Analyses.Weights.Electric_Transport()
@@ -134,18 +145,15 @@ def Transport_Hydrogen_Test(update_regression_values, show_figure):
     vehicle = hydrogen_transport_setup()
     for propulsor in vehicle.networks.fuel.propulsors:
         propulsor.combustor.fuel_data =  RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen() 
-    for fuel_line in vehicle.networks.fuel.fuel_lines:
-        for fuel_tank in fuel_line.fuel_tanks:
-            fuel_tank.fuel                                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()   
+    for fuel_tank in vehicle.networks.fuel.sources:
+        if isinstance(fuel_tank, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
+            fuel_tank.fuel                                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
             fuel_tank.gravimetric_efficiency            = 0.5
 
     for method_type in method_types:
         print(f'Testing Transport Aircraft Method: {method_type} | Method: {"Complex"}')        
         weight_analysis = RCAIDE.Framework.Analyses.Weights.Cryogenic_Transport() 
-        for wing in vehicle.wings: 
-            wing_planform(wing) 
-            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                vehicle.reference_area = wing.areas.reference
+        geometry_pre_processing(vehicle)
         weight_analysis.method = method_type 
 
 
@@ -182,10 +190,7 @@ def Transport_Aircraft_Test(update_regression_values, show_figure):
             print(f'Testing Transport Aircraft Method: {method_type} | Advanced Composites: {advanced_composites} | Method: {"Simple" if FLOPS_number == 0 else "Complex"}')        
             weight_analysis = RCAIDE.Framework.Analyses.Weights.Conventional_Transport()
             vehicle = transport_setup()
-            for wing in vehicle.wings: 
-                wing_planform(wing) 
-                if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                    vehicle.reference_area = wing.areas.reference
+            geometry_pre_processing(vehicle)
             weight_analysis.method = method_type
             weight_analysis.settings.advanced_composites = advanced_composites 
 
@@ -238,10 +243,7 @@ def General_Aviation_Test(update_regression_values, show_figure):
 
             weight_analysis = RCAIDE.Framework.Analyses.Weights.Conventional_General_Aviation()
             vehicle = general_aviation_setup()
-            for wing in vehicle.wings: 
-                wing_planform(wing) 
-                if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-                    vehicle.reference_area = wing.areas.reference
+            geometry_pre_processing(vehicle)
             if systems[i]:
                 add_systems_weights(vehicle)
             else:
@@ -292,8 +294,9 @@ def General_Aviation_Test(update_regression_values, show_figure):
         jet_cessna_172.networks.fuel.propulsors.pop('ice_propeller')
         turbine = Jet_engine()
         jet_cessna_172.networks.fuel.propulsors.append(turbine)
-        jet_cessna_172.networks.fuel.fuel_lines['fuel_line'].assigned_propulsors = [[turbine.tag]]
+        turbine.assigned_distributors = [[jet_cessna_172.networks.fuel.distributors.fuel_line.tag]]
         vehicle = jet_cessna_172
+        geometry_pre_processing(vehicle)
         weight_analysis.method = method_type 
         weight_analysis.settings.advanced_composites = False
 
@@ -338,23 +341,24 @@ def BWB_Hydrogen_Aircraft_Test(update_regression_values,show_figure):
             vehicle  = bwb_setup()
             for propulsor in vehicle.networks.fuel.propulsors:
                 propulsor.combustor.fuel_data =  RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen() 
-            for fuel_line in vehicle.networks.fuel.fuel_lines:
-                fuel_line.fuel_tanks.clear()
-                fuel_tank                                        = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank(vehicle.wings.main_wing)
-                fuel_tank.fuel                                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
-                fuel_tank.design_inlet_temperature               = 20
-                fuel_tank.design_altitude                        = 30000 * Units.ft
-                fuel_tank.design_heat_flux                       = 20
-                fuel_tank.design_total_heat_transfer             = 2000
-                fuel_tank.ullage_volume_fraction                 = 0.07
-                fuel_tank.gravimetric_efficiency                  = 0.5
-                fuel_tank.inner_structure.material                = RCAIDE.Library.Attributes.Materials.Aluminum_2219()
-                fuel_tank.insulation.material                     = RCAIDE.Library.Attributes.Materials.Vacuum_Cellular_Multilayer_Insulation()
-                fuel_tank.segments_bounding_tank                = ['fuel_wall', 'wing_section_1']
-                fuel_line.fuel_tanks.append(fuel_tank)
+            fuel_line = vehicle.networks.fuel.distributors.fuel_line
+            vehicle.networks.fuel.sources.clear()
+            fuel_tank                                        = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank(vehicle.wings.main_wing)
+            fuel_tank.fuel                                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
+            fuel_tank.design_inlet_temperature               = 20
+            fuel_tank.design_altitude                        = 30000 * Units.ft
+            fuel_tank.design_heat_flux                       = 20
+            fuel_tank.design_total_heat_transfer             = 2000
+            fuel_tank.ullage_volume_fraction                 = 0.07
+            fuel_tank.gravimetric_efficiency                  = 0.5
+            fuel_tank.inner_structure.material                = RCAIDE.Library.Attributes.Materials.Aluminum_2219()
+            fuel_tank.insulation.material                     = RCAIDE.Library.Attributes.Materials.Vacuum_Cellular_Multilayer_Insulation()
+            fuel_tank.segments_bounding_tank                = ['fuel_wall', 'wing_section_1']
+            fuel_tank.assigned_distributors                 = [[fuel_line.tag]]
+            vehicle.networks.fuel.sources.append(fuel_tank)
 
 
-            if cabin_type == 'PERSUS':
+            if cabin_type == 'PRSEUS':
                 weight_analysis.settings.PRSEUS = True
             elif cabin_type == 'Non-PRSEUS':
                 weight_analysis.settings.PRSEUS = False
@@ -365,6 +369,8 @@ def BWB_Hydrogen_Aircraft_Test(update_regression_values,show_figure):
                     vehicle.reference_area = wing.areas.reference 
             compute_fuel_volume(vehicle, compute_fuel_volume=True)
             weight_analysis.settings.FLOPS.fidelity   = 'Simple' if FLOPS_number == 0 else 'Complex'
+            # max zero fuel mass from the same iteration the mission Pre_Process runs
+            iterate_max_fuel_and_max_zero_fuel(Data(vehicle = vehicle, weights = weight_analysis))
             weight                   = weight_analysis.evaluate(vehicle)
             plot_weight_breakdown(vehicle, show_figure = show_figure) 
 
@@ -418,6 +424,9 @@ def BWB_Aircraft_Test(update_regression_values,show_figure):
             else:
                 add_systems_no_weights(vehicle)
 
+            # max zero fuel mass from the same iteration the mission Pre_Process runs
+            compute_fuel_volume(vehicle)
+            iterate_max_fuel_and_max_zero_fuel(Data(vehicle = vehicle, weights = weight_analysis))
             weight                   = weight_analysis.evaluate(vehicle)
             plot_weight_breakdown(vehicle, show_figure = show_figure) 
 
@@ -450,10 +459,7 @@ def BWB_Aircraft_Test(update_regression_values,show_figure):
 def EVTOL_Aircraft_Test(update_regression_values,show_figure): 
     weight_analysis          = RCAIDE.Framework.Analyses.Weights.Electric_VTOL()
     vehicle  = evtol_setup(update_regression_values) 
-    for wing in vehicle.wings: 
-        wing_planform(wing) 
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            vehicle.reference_area = wing.areas.reference 
+    geometry_pre_processing(vehicle)
     weight_analysis.method   = 'Physics_Based'
     weight_analysis.settings.safety_factor = 1.5    # CHECK THIS VALUE
     weight_analysis.settings.miscelleneous_weight_factor = 1.1 # CHECK THIS VALUE

@@ -1,4 +1,4 @@
-# RCAIDE/Library/Components/Propulsors/Converters/Expansion_Nozzle.py
+# RCAIDE/Library/Components/Powertrain/Converters/Expansion_Nozzle.py
 # (c) Copyright 2023 Aerospace Research Community LLC
 # 
 # Created:  Feb 2024, M. Clarke
@@ -27,6 +27,10 @@ class Expansion_Nozzle(Converter):
         
     pressure_ratio : float
         Ratio of outlet to inlet pressure. Default is 1.0.
+
+    diameter : float
+        Exit diameter [m]; for a turbofan fan nozzle, the outer diameter of the exit annulus. Turbofan nozzles are
+        sized from continuity by design_turbofan. Default is 0.0.
 
     Notes
     -----
@@ -79,9 +83,8 @@ class Expansion_Nozzle(Converter):
         self.tag                             = 'Nozzle'
         self.polytropic_efficiency           = 1.0
         self.pressure_ratio                  = 1.0
-        self.diameter                        = 1.0
-        self.exit_velocity                   = 1.0
+        self.diameter                        = 0.0
 
-    def append_operating_conditions(self,segment,energy_conditions,noise_conditions=None):
-        append_expansion_nozzle_conditions(self,segment,energy_conditions)
+    def append_operating_conditions(self,segment):
+        append_expansion_nozzle_conditions(self,segment)
         return                        

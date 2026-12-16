@@ -44,13 +44,14 @@ def vehicle_setup():
     vehicle = RCAIDE.Vehicle()
     vehicle.tag = 'Concorde'
     
-    vehicle.mass_properties.max_takeoff              = 185000.  # kg
-    vehicle.mass_properties.operating_empty          = 78700.   # kg
-    vehicle.mass_properties.takeoff                  = 185000   # kg 
+    vehicle.mass_properties.max_takeoff              = 185070.  # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.operating_empty          = 81560.   # kg, corrected basic weight of F-BTSC (BEA report f-sc000725a, weight and balance)
+    vehicle.mass_properties.takeoff                  = 185070   # kg
     vehicle.mass_properties.cargo                    = 1000.    # kg
-    vehicle.mass_properties.max_zero_fuel            = 92000.
-    vehicle.mass_properties.max_fuel                 = 95680
-    vehicle.mass_properties.max_payload              = 13380  # kg 
+    vehicle.mass_properties.max_zero_fuel            = 92080.   # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_landing              = 111130.  # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_fuel                 = 211200. * Units.lbs  # usable fuel, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_payload              = 10520.   # kg, maximum zero fuel weight less the operating empty weight
     vehicle.flight_envelope.design_cruise_altitude   = 40000 * Units.feet 
     vehicle.flight_envelope.design_dynamic_pressure  = 55169 
     vehicle.flight_envelope.design_mach_number       = 2.05 
@@ -218,21 +219,14 @@ def vehicle_setup():
     aileron.chord_fraction        = 0.22 
     wing.append_control_surface(aileron)
         
-    spoiler                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
-    spoiler.tag                   = 'elevator'
-    spoiler.span_fraction_start   = 0.08
-    spoiler.span_fraction_end     = 0.24
-    spoiler.deflection            = 0.0 * Units.degrees
-    spoiler.chord_fraction        = 0.1
-    wing.append_control_surface(spoiler) 
+    elevator                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
+    elevator.tag                   = 'elevator'
+    elevator.span_fraction_start   = 0.08
+    elevator.span_fraction_end     = 0.24
+    elevator.deflection            = 0.0 * Units.degrees
+    elevator.chord_fraction        = 0.1
+    wing.append_control_surface(elevator) 
 
-    spoiler                       = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
-    spoiler.tag                   = 'elevator'
-    spoiler.span_fraction_start   = 0.08
-    spoiler.span_fraction_end     = 0.24
-    spoiler.deflection            = 0.0 * Units.degrees
-    spoiler.chord_fraction        = 0.1
-    wing.append_control_surface(spoiler)     
     
     # add to vehicle
     vehicle.append_component(wing)
@@ -338,7 +332,6 @@ def vehicle_setup():
     fuselage.areas.front_projected                  = 11.9 
     fuselage.effective_diameter                     = 3.1 
     fuselage.differential_pressure                  = 7.4e4 * Units.pascal    # Maximum differential pressure
-    fuselage.operational_items.origin = [[fuselage.lengths.total * 0.6, 0, 0]]
 
 
     cabin                                               = RCAIDE.Library.Components.Fuselages.Cabins.Cabin()
@@ -350,7 +343,18 @@ def vehicle_setup():
     business_class.seat_width                           = 17 *  Units.inches
     business_class.aisle_width                          = 13  *  Units.inches  
     business_class.galley_lavatory_percent_x_locations  = [0, 0.5, 0.51, 1]       
-    business_class.type_A_exit_percent_x_locations      = [0.02, 0.4, 1]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0.02
+    business_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'center_exit'
+    cabin_exit.percent_x_location = 0.4
+    business_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    business_class.append_exit(cabin_exit)
     cabin.append_cabin_class(business_class)  
     fuselage.append_cabin(cabin)
     
@@ -489,19 +493,26 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                     = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()  
+    fuel_line                                     = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                       = RCAIDE.Library.Attributes.Propellants.Jet_A()
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Inner Right Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
     outer_right_turbojet                          = RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet()  
     outer_right_turbojet.tag                      = 'outer_right_turbojet'     
+    # engine, exhaust nozzle and reverser, starter and controls of one engine: Olympus 593 Mk 610 dry weight with its
+    # equipment and air starter, 6,510 lb, without the reheat components (FAA TCDS E20EU, Rev. 4), and half of the
+    # 2,535 lb twin secondary nozzle assembly (heritageconcorde.com, not a primary source). The reheat components are
+    # not included: no weight was found.
+    outer_right_turbojet.mass_properties.mass     = (6510. + 2535. / 2) * Units.lbs
     outer_right_turbojet.length                   = 4.039
     outer_right_turbojet.diameter                 = 1.212  
     outer_right_turbojet.areas.wetted             = 30
     outer_right_turbojet.design_altitude          = 60000.0*Units.ft
     outer_right_turbojet.design_mach_number       = 2.02
-    outer_right_turbojet.design_thrust            = 10000. * Units.lbf  
+    outer_right_turbojet.design_thrust            = 10000. * Units.lbf
+    outer_right_turbojet.rated_takeoff_thrust     = 31350. * Units.lbf # Olympus 593 Mk 610 dry sea-level static rating (Jane's, via Wikipedia)
     outer_right_turbojet.origin                   = [[43.,6.5,-1.6]] 
     outer_right_turbojet.working_fluid            = RCAIDE.Library.Attributes.Gases.Air()
     
@@ -515,21 +526,21 @@ def vehicle_setup():
     inlet_nozzle.tag                              = 'inlet_nozzle' 
     inlet_nozzle.polytropic_efficiency            = 1.0
     inlet_nozzle.pressure_ratio                   = 1.0
-    inlet_nozzle.pressure_recovery                = 0.94 
+    inlet_nozzle.pressure_recovery                = 0.933 # intake pressure ratio 7.3 at Mach 2.0 (Wikipedia, Olympus 593, ref. [21]) over the isentropic 7.82
     outer_right_turbojet.inlet_nozzle             = inlet_nozzle    
           
     #  Low Pressure Compressor      
     lp_compressor                                 = RCAIDE.Library.Components.Powertrain.Converters.Compressor()    
     lp_compressor.tag                             = 'low_pressure_compressor' 
     lp_compressor.polytropic_efficiency           = 0.88
-    lp_compressor.pressure_ratio                  = 3.1     
+    lp_compressor.pressure_ratio                  = 2.647 # LP x HP = 11.3 at Mach 2 cruise (Wikipedia, Olympus 593, ref. [21]); LP/HP split assumed
     outer_right_turbojet.low_pressure_compressor  = lp_compressor         
         
     # High Pressure Compressor        
     hp_compressor                                 = RCAIDE.Library.Components.Powertrain.Converters.Compressor()    
     hp_compressor.tag                             = 'high_pressure_compressor' 
     hp_compressor.polytropic_efficiency           = 0.88
-    hp_compressor.pressure_ratio                  = 5.0  
+    hp_compressor.pressure_ratio                  = 4.269
     outer_right_turbojet.high_pressure_compressor = hp_compressor
  
     # Low Pressure Turbine 
@@ -551,7 +562,7 @@ def vehicle_setup():
     combustor.tag                                 = 'combustor' 
     combustor.efficiency                          = 0.96
     combustor.alphac                              = 1.0     
-    combustor.turbine_inlet_temperature           = 1440.
+    combustor.turbine_inlet_temperature           = 1550. # K, calibrated so cruise airflow (82.8 kg/s) matches the 186 kg/s takeoff airflow at cruise inlet conditions
     combustor.pressure_ratio                      = 0.92
     combustor.fuel_data                           = RCAIDE.Library.Attributes.Propellants.Jet_A()     
     outer_right_turbojet.combustor                = combustor
@@ -561,7 +572,7 @@ def vehicle_setup():
     afterburner.tag                               = 'afterburner' 
     afterburner.efficiency                        = 0.95
     afterburner.alphac                            = 1.0     
-    afterburner.turbine_inlet_temperature         = 1500
+    afterburner.turbine_inlet_temperature         = 1254. # K, calibrated to the 38,050 lbf (169.2 kN) reheat takeoff rating (Jane's, via Wikipedia)
     afterburner.pressure_ratio                    = 1.0
     afterburner.fuel_data                         = RCAIDE.Library.Attributes.Propellants.Jet_A()     
     outer_right_turbojet.afterburner              = afterburner   
@@ -600,8 +611,9 @@ def vehicle_setup():
     nac_segment.width                           = 1.5
     nac_segment.curvature                       = 10
     nacelle.append_segment(nac_segment)      
-    outer_right_turbojet.nacelle = nacelle  
-    net.propulsors.append(outer_right_turbojet) 
+    outer_right_turbojet.nacelle = nacelle
+    outer_right_turbojet.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(outer_right_turbojet)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Inner Right Propulsor
@@ -647,37 +659,37 @@ def vehicle_setup():
     fuel_tank.segments_bounding_tank               = ['section_1', 'section_2']   
     fuel_tank.segments_percent_chord_start         = [0.1,0.1]
     fuel_tank.segments_percent_chord_end           = [0.5,0.2]
-    fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank)  
-    
+    fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A()
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
+
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
-    fuel_tank.tag                                  = 'tank_6_7_3_2'   
-    fuel_tank.segments_bounding_tank               = ['section_1', 'section_2']   
+    fuel_tank.tag                                  = 'tank_6_7_3_2'
+    fuel_tank.segments_bounding_tank               = ['section_1', 'section_2']
     fuel_tank.segments_percent_chord_start         = [0.5,0.2]
     fuel_tank.segments_percent_chord_end           = [0.75,0.45]
-    fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
-    
+    fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A()
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
+
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
-    fuel_tank.tag                                  = 'tank_5A_and_7A'  
-    fuel_tank.segments_bounding_tank               = ['section_2','section_3']   
+    fuel_tank.tag                                  = 'tank_5A_and_7A'
+    fuel_tank.segments_bounding_tank               = ['section_2','section_3']
     fuel_tank.segments_percent_chord_start         = [0.1,0.1]
     fuel_tank.segments_percent_chord_end           = [0.7,0.2]
-    fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank)  
+    fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A()
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
 
     trim_fuel_tank = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.fuselages.fuselage)
-    trim_fuel_tank.tag                             = 'tank_11' 
-    trim_fuel_tank.segments_bounding_tank          = ['segment_8','segment_9'] 
-    trim_fuel_tank.fuel                            = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(trim_fuel_tank)    
-  
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[outer_left_turbojet.tag,inner_left_turbojet.tag, outer_right_turbojet.tag, inner_right_turbojet.tag]]    
-    
-     # Append fuel line to network      
-    net.fuel_lines.append(fuel_line)    
+    trim_fuel_tank.tag                             = 'tank_11'
+    trim_fuel_tank.segments_bounding_tank          = ['segment_8','segment_9']
+    trim_fuel_tank.fuel                            = RCAIDE.Library.Attributes.Propellants.Jet_A()
+    trim_fuel_tank.assigned_distributors           = [[fuel_line.tag]]
+    net.sources.append(trim_fuel_tank)
+
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
   
     #------------------------------------------------------------------------------------------------------------------------------------          
     # Append energy network to aircraft 

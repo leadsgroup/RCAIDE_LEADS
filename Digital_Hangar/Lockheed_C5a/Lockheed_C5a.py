@@ -353,7 +353,6 @@ def vehicle_setup():
     fuselage.heights.at_quarter_length          = 8.0 * Units.meter
     fuselage.heights.at_three_quarters_length   = 6.75 * Units.meter
     fuselage.heights.at_wing_root_quarter_chord = 8.1 * Units.meter
-    fuselage.operational_items.origin           = [[10.0, 0, 5.0]]
     
     # Segment  
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment() 
@@ -551,22 +550,25 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line() 
-    
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Jet_A1()
+
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel
     #------------------------------------------------------------------------------------------------------------------------------------   
     fuel_tank_1                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing) 
     fuel_tank_1.tag                               = 'main_wing_inboard_fuel_tank'
     fuel_tank_1.segments_bounding_tank            = ['root', 'yehudi']   
-    fuel_tank_1.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A1()  
-    fuel_line.fuel_tanks.append(fuel_tank_1) 
+    fuel_tank_1.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A1()
+    fuel_tank_1.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_1)
 
-    fuel_tank_2                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing) 
+    fuel_tank_2                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
     fuel_tank_2.tag                               = 'main_wing_outboard_fuel_tank'
-    fuel_tank_2.segments_bounding_tank            = ['yehudi', 'tip']   
-    fuel_tank_2.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A1()  
-    fuel_line.fuel_tanks.append(fuel_tank_2) 
+    fuel_tank_2.segments_bounding_tank            = ['yehudi', 'tip']
+    fuel_tank_2.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A1()
+    fuel_tank_2.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_2)
      
 
     #------------------------------------------------------------------------------------------------------------------------------------  
@@ -580,9 +582,10 @@ def vehicle_setup():
     turbofan.bypass_ratio                           = 8  
     turbofan.design_altitude                        = 0*Units.ft
     turbofan.design_mach_number                     = 0.01
-    turbofan.design_thrust                          = 193000* Units.N 
-     
-    # Nacelle 
+    turbofan.rated_takeoff_thrust                   = 43000. * Units.lbf # TF39-GE-1C rating, 43,000 lbf (GlobalSecurity.org, TF39; no civil TCDS)
+    turbofan.takeoff_combustor_exit_temperature_ratio = 1.0 # the design point is sea-level static at the takeoff turbine inlet temperature
+
+    # Nacelle
     nacelle                                         = RCAIDE.Library.Components.Nacelles.Body_of_Revolution_Nacelle()
     nacelle.diameter                                = 2.5
     nacelle.length                                  = 3.00
@@ -649,7 +652,7 @@ def vehicle_setup():
     combustor.tag                                  = 'Comb'
     combustor.efficiency                           = 0.99 
     combustor.alphac                               = 1.0     
-    combustor.turbine_inlet_temperature            = 1370 # celcius
+    combustor.turbine_inlet_temperature            = 1370 + 273.15  # 1370 C in K
     combustor.pressure_ratio                       = 0.95
     combustor.fuel_data                            = RCAIDE.Library.Attributes.Propellants.Jet_A()  
     turbofan.combustor                             = combustor
@@ -673,7 +676,8 @@ def vehicle_setup():
     #design turbofan
     design_turbofan(turbofan)  
     
-    # append propulsor to distribution line 
+    # append propulsor to distribution line
+    turbofan.assigned_distributors            = [[fuel_line.tag]]
     net.propulsors.append(turbofan)
 
 
@@ -713,16 +717,12 @@ def vehicle_setup():
     turbofan_4.origin                      = [[26.429, -17.6,0.2]]   # change origin  
     turbofan_4.nacelle.origin              = [[26.429, -17.6,0.2]]    
     
-    # append propulsor to distribution line 
+    # append propulsor to distribution line
     net.propulsors.append(turbofan_4)
- 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line   
-    fuel_line.assigned_propulsors =  [[turbofan.tag, turbofan_2.tag, turbofan_3.tag, turbofan_4.tag]]
- 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to network      
-    net.fuel_lines.append(fuel_line)        
+
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
     
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)     

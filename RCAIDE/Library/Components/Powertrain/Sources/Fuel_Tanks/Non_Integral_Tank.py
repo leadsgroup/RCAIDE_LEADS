@@ -112,6 +112,8 @@ class Non_Integral_Tank(Fuel_Tank):
         self.geometry_type               = 'cylindrical'   # ['prismatic', 'cylindrical']
         self.transverse_tank_segment_bound      = None # This only has one bound since it is more of a end bound and it will always start from the rootchord and grow symmetrically till bound
         self.radial_offset               = None
+        self.tank_percent_span_location  = 0.0
+        self.spanwise_spacing            = 0.0
         self.aspect_ratio                = None # Defined as the ratio of total length of the tank to the diameter of the tank. or for a conformal tank it is defined as the ratio of length to height
 
 
@@ -125,7 +127,7 @@ class Non_Integral_Tank(Fuel_Tank):
             if isinstance(compoment, RCAIDE.Library.Components.Fuselages.Fuselage):  
                 self.fuselage_tag = compoment.tag        
        
-    def append_operating_conditions(self,segment,fuel_line):  
+    def append_operating_conditions(self,segment):  
         """
         Append fuel tank operating conditions for a flight segment
         
@@ -136,7 +138,7 @@ class Non_Integral_Tank(Fuel_Tank):
         fuel_line : Component
             Connected fuel line component
         """
-        append_fuel_tank_conditions(self,segment, fuel_line)  
+        append_fuel_tank_conditions(self,segment)  
         return                      
     
     def compute_volume(self, wings, fuselages,fuel_tanks):

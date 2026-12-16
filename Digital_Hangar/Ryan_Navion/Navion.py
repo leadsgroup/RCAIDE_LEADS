@@ -227,8 +227,6 @@ def vehicle_setup():
     economy_class.number_of_rows                      = 1
     economy_class.aisle_width                         = 0 *  Units.inches         
     economy_class.galley_lavatory_percent_x_locations = []  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = []
     economy_class.number_of_seats                     = economy_class.number_of_rows  * economy_class.number_of_seats_abrest 
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin) 
@@ -238,7 +236,6 @@ def vehicle_setup():
     fuselage.areas.wetted                       = 12. 
     fuselage.areas.front_projected              = fuselage.width*fuselage.heights.maximum
     fuselage.effective_diameter                 = 1.22028016  
-    fuselage.operational_items.origin            = [[2.5, 0, 0]]
 
     # Segment
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment()
@@ -382,7 +379,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Bus
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()   
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline()
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel
@@ -390,7 +388,8 @@ def vehicle_setup():
     fuel_tank                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
     fuel_tank.fuel                              = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline()
     fuel_tank.segments_bounding_tank            = ['root_segment', 'tip']
-    fuel_line.fuel_tanks.append(fuel_tank)  
+    fuel_tank.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
@@ -399,7 +398,7 @@ def vehicle_setup():
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()
 
-    engine.sea_level_power                     = 185. * Units.horsepower 
+    engine.sealevel_static_power                 = 185. * Units.horsepower
     engine.rated_speed                         = 2300. * Units.rpm 
     engine.power_specific_fuel_consumption     = 0.01  * Units['lb/hp/hr']
     ice_prop.engine                            = engine 
@@ -422,15 +421,12 @@ def vehicle_setup():
     # design propeller ICE  
     design_internal_combustion_engine(ice_prop)
     
-    net.propulsors.append(ice_prop) 
-    
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[ice_prop.tag]]
-    
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to fuel line to network      
-    net.fuel_lines.append(fuel_line)        
+    ice_prop.assigned_distributors           = [[fuel_line.tag]]
+    net.propulsors.append(ice_prop)
+
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
     
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)    

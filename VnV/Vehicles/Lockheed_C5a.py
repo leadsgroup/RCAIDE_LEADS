@@ -352,7 +352,6 @@ def vehicle_setup():
     fuselage.heights.at_quarter_length          = 8.0 * Units.meter
     fuselage.heights.at_three_quarters_length   = 6.75 * Units.meter
     fuselage.heights.at_wing_root_quarter_chord = 8.1 * Units.meter
-    fuselage.operational_items.origin           = [[10.0, 0, 5.0]]
     
     # Segment  
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment() 
@@ -554,7 +553,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line() 
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Jet_A1()
     
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel
@@ -563,13 +563,15 @@ def vehicle_setup():
     fuel_tank_1.tag                               = 'main_wing_inboard_fuel_tank'
     fuel_tank_1.segments_bounding_tank            = ['root', 'yehudi']   
     fuel_tank_1.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A1()  
-    fuel_line.fuel_tanks.append(fuel_tank_1) 
+    fuel_tank_1.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_1)
 
     fuel_tank_2                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing) 
     fuel_tank_2.tag                               = 'main_wing_outboard_fuel_tank'
     fuel_tank_2.segments_bounding_tank            = ['yehudi', 'tip']   
     fuel_tank_2.fuel                              = RCAIDE.Library.Attributes.Propellants.Jet_A1()  
-    fuel_line.fuel_tanks.append(fuel_tank_2) 
+    fuel_tank_2.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_2)
      
 
     #------------------------------------------------------------------------------------------------------------------------------------  
@@ -583,7 +585,8 @@ def vehicle_setup():
     turbofan.bypass_ratio                           = 8  
     turbofan.design_altitude                        = 0*Units.ft
     turbofan.design_mach_number                     = 0.01
-    turbofan.design_thrust                          = 193000* Units.N 
+    turbofan.rated_takeoff_thrust                   = 43000. * Units.lbf # TF39-GE-1C rating, 43,000 lbf (GlobalSecurity.org, TF39; no civil TCDS)
+    turbofan.takeoff_combustor_exit_temperature_ratio = 1.0 # the design point is sea-level static at the takeoff turbine inlet temperature
      
     # Nacelle 
     nacelle                                         = RCAIDE.Library.Components.Nacelles.Body_of_Revolution_Nacelle()
@@ -652,7 +655,7 @@ def vehicle_setup():
     combustor.tag                                  = 'Comb'
     combustor.efficiency                           = 0.99 
     combustor.alphac                               = 1.0     
-    combustor.turbine_inlet_temperature            = 1370 # celcius
+    combustor.turbine_inlet_temperature            = 1370 + 273.15  # 1370 C in K
     combustor.pressure_ratio                       = 0.95
     combustor.fuel_data                            = RCAIDE.Library.Attributes.Propellants.Jet_A()  
     turbofan.combustor                             = combustor
@@ -662,7 +665,6 @@ def vehicle_setup():
     core_nozzle.tag                                = 'core nozzle'
     core_nozzle.polytropic_efficiency              = 0.95
     core_nozzle.pressure_ratio                     = 0.99  
-    core_nozzle.diameter                           = 0.92    
     turbofan.core_nozzle                           = core_nozzle
           
     # fan nozzle          
@@ -670,7 +672,6 @@ def vehicle_setup():
     fan_nozzle.tag                              = 'fan nozzle'
     fan_nozzle.polytropic_efficiency            = 0.95
     fan_nozzle.pressure_ratio                   = 0.99 
-    fan_nozzle.diameter                         = 1.659
     turbofan.fan_nozzle                         = fan_nozzle 
     
     #design turbofan
@@ -721,11 +722,14 @@ def vehicle_setup():
  
     #------------------------------------------------------------------------------------------------------------------------------------   
     # Assign propulsors to fuel line   
-    fuel_line.assigned_propulsors =  [[turbofan.tag, turbofan_2.tag, turbofan_3.tag, turbofan_4.tag]]
- 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to network      
-    net.fuel_lines.append(fuel_line)        
+    turbofan.assigned_distributors   = [[fuel_line.tag]]
+    turbofan_2.assigned_distributors = [[fuel_line.tag]]
+    turbofan_3.assigned_distributors = [[fuel_line.tag]]
+    turbofan_4.assigned_distributors = [[fuel_line.tag]]
+
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
     
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)     
@@ -765,10 +769,6 @@ def configs_setup(vehicle):
     config.tag = 'takeoff'
     config.wings['main_wing'].control_surfaces.flap.deflection  =  16 * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  =  16 * Units.deg 
-    config.networks.fuel.propulsors['outer_starboard_propulsor'].fan.angular_velocity =   3860* Units.rpm
-    config.networks.fuel.propulsors['outer_port_propulsor'].fan.angular_velocity      =   3860* Units.rpm 
-    config.networks.fuel.propulsors['inner_starboard_propulsor'].fan.angular_velocity =   3860* Units.rpm
-    config.networks.fuel.propulsors['inner_port_propulsor'].fan.angular_velocity      =   3860* Units.rpm    
     configs.append(config)
 
     
@@ -780,10 +780,6 @@ def configs_setup(vehicle):
     config.tag = 'cutback'
     config.wings['main_wing'].control_surfaces.flap.deflection  =  0* Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  =  0* Units.deg
-    config.networks.fuel.propulsors['outer_starboard_propulsor'].fan.angular_velocity =   3474* Units.rpm
-    config.networks.fuel.propulsors['outer_port_propulsor'].fan.angular_velocity      =   3474* Units.rpm
-    config.networks.fuel.propulsors['inner_starboard_propulsor'].fan.angular_velocity =   3474* Units.rpm
-    config.networks.fuel.propulsors['inner_port_propulsor'].fan.angular_velocity      =   3474* Units.rpm     
     configs.append(config)   
     
         
@@ -796,13 +792,9 @@ def configs_setup(vehicle):
     config.tag = 'landing'
     config.wings['main_wing'].control_surfaces.flap.deflection  =  40* Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  =  40* Units.deg
-    config.networks.fuel.propulsors['outer_starboard_propulsor'].fan.angular_velocity =  2316 * Units.rpm
-    config.networks.fuel.propulsors['outer_port_propulsor'].fan.angular_velocity      =  2316 * Units.rpm
-    config.networks.fuel.propulsors['inner_starboard_propulsor'].fan.angular_velocity =  2316 * Units.rpm
-    config.networks.fuel.propulsors['inner_port_propulsor'].fan.angular_velocity      =  2316 * Units.rpm    
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
-    config.Vref_VS_ratio = 1.3
+    config.flight_envelope.Vref_VS_ratio = 1.3
     configs.append(config)   
      
     # ------------------------------------------------------------------
@@ -813,10 +805,6 @@ def configs_setup(vehicle):
     config.tag = 'short_field_takeoff'    
     config.wings['main_wing'].control_surfaces.flap.deflection  =  16* Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection  =  16* Units.deg
-    config.networks.fuel.propulsors['outer_starboard_propulsor'].fan.angular_velocity =   4091* Units.rpm
-    config.networks.fuel.propulsors['outer_port_propulsor'].fan.angular_velocity      =   4091* Units.rpm
-    config.networks.fuel.propulsors['inner_starboard_propulsor'].fan.angular_velocity =   4091* Units.rpm
-    config.networks.fuel.propulsors['inner_port_propulsor'].fan.angular_velocity      =   4091* Units.rpm    
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)    

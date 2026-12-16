@@ -238,7 +238,6 @@ def vehicle_setup():
     fuselage.heights.at_wing_root_quarter_chord = 23. * Units.inches
     fuselage.areas.front_projected              = fuselage.width* fuselage.heights.maximum
     fuselage.effective_diameter                 = 50. * Units.inches
-    fuselage.operational_items.origin           = [[1.8, 0, 0]]
 
     cabin              = RCAIDE.Library.Components.Fuselages.Cabins.Cabin()
     economy_class      = RCAIDE.Library.Components.Fuselages.Cabins.Classes.Economy() 
@@ -391,7 +390,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Bus
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()   
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline()
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel
@@ -400,8 +400,9 @@ def vehicle_setup():
     fuel_tank.origin                            = vehicle.wings.main_wing.origin  
     fuel_tank.fuel                              = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline() 
     fuel_tank.fuel.mass_properties.mass         = 319 *Units.lbs 
-    fuel_tank.mass_properties.center_of_gravity = wing.mass_properties.center_of_gravity 
-    fuel_line.fuel_tanks.append(fuel_tank)   
+    fuel_tank.mass_properties.center_of_gravity = wing.mass_properties.center_of_gravity
+    fuel_tank.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor
@@ -410,7 +411,7 @@ def vehicle_setup():
                                                      
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()
-    engine.sea_level_power                     = 180. * Units.horsepower
+    engine.sealevel_static_power                 = 180. * Units.horsepower
     engine.flat_rate_altitude                  = 0.0
     engine.rated_speed                         = 2700. * Units.rpm
     engine.power_specific_fuel_consumption     = 0.52 * Units['lb/hp/hr']
@@ -443,15 +444,12 @@ def vehicle_setup():
     # design propeller ICE  
     design_internal_combustion_engine(ice_prop) 
     
+    ice_prop.assigned_distributors           = [[fuel_line.tag]]
     net.propulsors.append(ice_prop)
 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[ice_prop.tag]]
-    
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to fuel line to network      
-    net.fuel_lines.append(fuel_line)            
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
  
     #------------------------------------------------------------------------------------------------------------------------------------ 
     #   Vehicle Definition Complete

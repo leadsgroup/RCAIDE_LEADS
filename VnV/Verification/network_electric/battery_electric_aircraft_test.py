@@ -38,8 +38,8 @@ def main():
          
     battery_types = ['lithium_ion_nmc', 'lithium_ion_lfp']
     btms_types    = ['Liquid_Cooled_Wavy_Channel', 'Air_Cooled', None] 
-    CL_true       = [[ 0.8285112002922213, 0.8285112002922213, 0.8285112002922213],
-                     [ 0.8285112002922213, 0.8285112002922213, 0.8285112002922213]] 
+    CL_true       = [[ 0.8281926963403539, 0.8281926963397768, 0.8281926963400391],
+                     [ 0.8281926963398154, 0.8281926963398901, 0.8281926963401752]]
     # vehicle data
     for i , battery_type in enumerate(battery_types):
         for j , btms_type in enumerate(btms_types):
@@ -161,7 +161,7 @@ def mission_setup(analyses):
     segment.altitude_end                                             = 35 * Units.feet
     segment.air_speed_start                                          = Vstall *1.2  
     segment.air_speed_end                                            = Vstall *1.25
-    segment.initial_battery_state_of_charge                          = 1.0
+    segment.initial_battery_conditions.state_of_charge               = 1.0
                        
     # define flight dynamics to model            
     segment.flight_dynamics.force_x                                  = True  

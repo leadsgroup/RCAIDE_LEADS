@@ -221,8 +221,6 @@ def vehicle_setup():
     economy_class.number_of_rows                      = 1 
     economy_class.aisle_width                         = 0 
     economy_class.galley_lavatory_percent_x_locations = []  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = [] 
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin)
      
@@ -241,7 +239,6 @@ def vehicle_setup():
     fuselage.areas.wetted                       = 22.36
     fuselage.areas.front_projected              = 1.35 * Units.meters**2.
     fuselage.effective_diameter                 = 50. * Units.inches
-    fuselage.operational_items.origin            = [[fuselage.lengths.total * 0.6, 0, 0]]
 
     # Segment
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment()
@@ -367,18 +364,21 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------           
     # Battery
     #------------------------------------------------------------------------------------------------------------------------------------  
-    module                                                    = RCAIDE.Library.Components.Powertrain.Sources.Battery_Modules.Lithium_Ion_NMC() 
+    battery_pack                                              = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack()
+    module                                                    = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Modules.Lithium_Ion_NMC()
     module.tag                                                = 'li_ion_battery'
-    module.electrical_configuration.series                    = 30   
+    module.electrical_configuration.series                    = 30
     module.electrical_configuration.parallel                  = 20
     module.geometric_configuration.normal_count               = 30
-    module.geometric_configuration.parallel_count             = 20 
-    module.geometric_configuration.stacking_rows              = 12   
+    module.geometric_configuration.parallel_count             = 20
+    module.geometric_configuration.stacking_rows              = 12
     for i in range(8):
         bat_module = deepcopy(module)
         bat_module.origin = [[3+i*0.15, 0, 0.4]]
-        bus.battery_modules.append(bat_module)      
-    bus.initialize_bus_properties()      
+        battery_pack.append_module(bat_module)
+    battery_pack.assigned_distributors = [[bus.tag]]
+    net.sources.append(battery_pack)
+    battery_pack.initialize(net)
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Starboard Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
@@ -387,11 +387,10 @@ def vehicle_setup():
     starboard_propulsor.origin                       = [[2.,  1.75, 0.95]]
   
     # Electronic Speed Controller       
-    esc                                              = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                          = 'esc_1'
-    esc.efficiency                                   = 0.95 
-    esc.bus_voltage                                  = bus.voltage   
-    starboard_propulsor.electronic_speed_controller  = esc   
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    starboard_propulsor.inverter = inverter
 
     # ##########################################################   Nacelles  ############################################################    
     nacelle                        = RCAIDE.Library.Components.Nacelles.Stack_Nacelle()
@@ -484,15 +483,16 @@ def vehicle_setup():
     motor                                            = RCAIDE.Library.Components.Powertrain.Converters.DC_Motor()
     motor.efficiency                                 = 0.98
     motor.origin                                     = [[2.5,  1.75, 0.95]]
-    motor.nominal_voltage                            = bus.voltage * 0.5  
+    motor.nominal_voltage                            = battery_pack.voltage * 0.5  
     motor.no_load_current                            = 1.0
     starboard_propulsor.motor                        = motor   
 
     # design starboard propulsor 
     design_electric_rotor(starboard_propulsor)        
      
-    # append propulsor to distribution line 
-    net.propulsors.append(starboard_propulsor) 
+    # append propulsor to distribution line
+    starboard_propulsor.assigned_distributors = [[bus.tag]]
+    net.propulsors.append(starboard_propulsor)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Port Propulsor
@@ -501,9 +501,10 @@ def vehicle_setup():
     port_propulsor.tag                         = "port_propulsor" 
     port_propulsor.origin                      = [[2.5,  -1.75, 0.95]]    
             
-    esc_2                                      = deepcopy(esc)
-    esc_2.origin                               = [[2.5, -1.75, 0.95]]      
-    port_propulsor.electronic_speed_controller = esc_2  
+    inverter_2        = deepcopy(inverter)
+    inverter_2.tag    = 'inverter_2'
+    inverter_2.origin = [[2.5, -1.75, 0.95]]      
+    port_propulsor.inverter = inverter_2
 
     propeller_2                                = deepcopy(propeller)
     propeller_2.tag                            = 'propeller_2' 
@@ -520,22 +521,19 @@ def vehicle_setup():
     nacelle_2.origin                           = [[2.5,-1.75,1.0]]
     port_propulsor.nacelle                     = nacelle_2
      
-    # append propulsor to distribution line 
-    net.propulsors.append(port_propulsor) 
+    # append propulsor to distribution line
+    port_propulsor.assigned_distributors = [[bus.tag]]
+    net.propulsors.append(port_propulsor)
 
-    #------------------------------------------------------------------------------------------------------------------------------------  
+    #------------------------------------------------------------------------------------------------------------------------------------
     # Avionics
-    #------------------------------------------------------------------------------------------------------------------------------------  
+    #------------------------------------------------------------------------------------------------------------------------------------
     avionics                     = RCAIDE.Library.Components.Powertrain.Systems.Avionics()
     avionics.power_draw          = 20. # Watts
-    bus.avionics                 = avionics   
- 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to bus       
-    bus.assigned_propulsors =  [[starboard_propulsor.tag, port_propulsor.tag]]
- 
-    # append bus   
-    net.busses.append(bus)
+    bus.avionics                 = avionics
+
+    # append bus
+    net.distributors.append(bus)
     
     vehicle.append_energy_network(net)
 
@@ -543,6 +541,19 @@ def vehicle_setup():
     #   Vehicle Definition Complete
     # ------------------------------------------------------------------
     
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the propeller blades
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
+
     return vehicle 
 
 if __name__ == '__main__': 

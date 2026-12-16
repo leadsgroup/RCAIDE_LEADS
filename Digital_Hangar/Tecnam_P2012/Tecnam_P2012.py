@@ -306,7 +306,6 @@ def vehicle_setup():
     fuselage.areas.wetted                       = 52.94 * Units.meter**2.
     fuselage.areas.front_projected              = 2.72 * Units.meter**2.
     fuselage.effective_diameter                 = 1.760 * Units.meter
-    fuselage.operational_items.origin            = [[fuselage.lengths.total * 0.6, 0, 0]]
 
     # Segment
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment()
@@ -412,8 +411,14 @@ def vehicle_setup():
     economy_class.seat_width                          = 16 *  Units.inches
     economy_class.number_of_rows                      = 5
     economy_class.galley_lavatory_percent_x_locations = []  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = [0.01,1] 
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0.01
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    economy_class.append_exit(cabin_exit)
     economy_class.number_of_seats                     = economy_class.number_of_rows  * economy_class.number_of_seats_abrest
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin)          
@@ -490,8 +495,9 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Fuel Line
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()   
-    
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline()
+
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel. Update Fuel tank location and size
     #------------------------------------------------------------------------------------------------------------------------------------       
@@ -500,8 +506,9 @@ def vehicle_setup():
     fuel_tank.fuel                                        = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline() 
     fuel_tank.fuel.mass_properties.mass                   = 1190 *Units.lbs 
     fuel_tank.fuel.mass_properties.center_of_gravity      = wing.mass_properties.center_of_gravity
-    fuel_tank.internal_volume                             = fuel_tank.fuel.mass_properties.mass/fuel_tank.fuel.density   
-    fuel_line.fuel_tanks.append(fuel_tank)  
+    fuel_tank.internal_volume                             = fuel_tank.fuel.mass_properties.mass/fuel_tank.fuel.density
+    fuel_tank.assigned_distributors                       = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Starboard Propulsor. Continental GTSIO-520-S.
@@ -512,7 +519,7 @@ def vehicle_setup():
 
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()
-    engine.sea_level_power                     = 375. * Units.horsepower 
+    engine.sealevel_static_power                 = 375. * Units.horsepower
     engine.rated_speed                         = 3350. * Units.rpm 
     engine.power_specific_fuel_consumption     = 0.40  * Units['lb/hp/hr'] # This is a very rough estimate
     engine.origin                              = [[3.75,2.25,1.15]]
@@ -551,7 +558,8 @@ def vehicle_setup():
               
     # design propeller ICE  
     design_internal_combustion_engine(starboard_propulsor)
-    net.propulsors.append(starboard_propulsor) 
+    starboard_propulsor.assigned_distributors        = [[fuel_line.tag]]
+    net.propulsors.append(starboard_propulsor)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Port Propulsor
@@ -565,12 +573,11 @@ def vehicle_setup():
     port_propulsor.engine.origin                    = [[3.75,-2.25,1.15]]
     port_propulsor.propeller.tag                    = 'propeller_2'
     
-    # append propulsor to distribution line 
-    net.propulsors.append(port_propulsor) 
-    fuel_line.assigned_propulsors =  [[starboard_propulsor.tag, port_propulsor.tag]]
+    # append propulsor to distribution line
+    net.propulsors.append(port_propulsor)
 
-    # append bus   
-    net.fuel_lines.append(fuel_line) 
+    # append fuel line
+    net.distributors.append(fuel_line)
     vehicle.append_energy_network(net)
 
     #------------------------------------------------------------------------------------------------------------------------------------ 

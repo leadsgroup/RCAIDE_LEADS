@@ -102,7 +102,7 @@ def vehicle_setup():
     main_gear.wheels                               = 2
     main_gear.number_of_gear_types_in_tandem       = 1
     main_gear.number_of_wheels_in_gear_type        = 2
-    main_gear.origin                               = [[10.5, 3.945,0]]
+    main_gear.origin = [[9.455, 3.935, 0]]  # gear CG at the 9.79 m axle (APM PSM 1-8-13 Fig. 7-1)
     main_gear.xz_plane_symmetric                   = True
     vehicle.append_component(main_gear)
 
@@ -114,7 +114,7 @@ def vehicle_setup():
     nose_gear.wheels                               = 2
     nose_gear.number_of_gear_types_in_tandem       = 1
     nose_gear.number_of_wheels_in_gear_type        = 2
-    nose_gear.origin                               = [[3.0, 0,0]]
+    nose_gear.origin = [[1.180, 0.000, 0]]  # gear CG at the 1.84 m axle (APM PSM 1-8-13 Fig. 7-1)
     vehicle.append_component(nose_gear)
     
 
@@ -359,7 +359,6 @@ def vehicle_setup():
     fuselage.heights.at_quarter_length          = fuselage.heights.maximum * Units.meter
     fuselage.heights.at_three_quarters_length   = fuselage.heights.maximum * Units.meter
     fuselage.heights.at_wing_root_quarter_chord = fuselage.heights.maximum * Units.meter
-    fuselage.operational_items.origin = [[fuselage.lengths.total * 0.6, 0, 0]]
 
     # define cabin    
     cabin                                             = RCAIDE.Library.Components.Fuselages.Cabins.Cabin()
@@ -371,8 +370,14 @@ def vehicle_setup():
     economy_class.seat_width                          = 17 *  Units.inches
     economy_class.number_of_rows                      = 9
     economy_class.galley_lavatory_percent_x_locations = [0 ]  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = [0.01,1] 
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0.01
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    economy_class.append_exit(cabin_exit)
     economy_class.number_of_seats                     = economy_class.number_of_rows  * economy_class.number_of_seats_abrest 
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin) 
@@ -512,41 +517,34 @@ def vehicle_setup():
 
     ##  Systems
     avionics =  RCAIDE.Library.Components.Powertrain.Systems.Avionics()
-    avionics.origin                   = [[2,0,0]]
     net.systems.append(avionics)
 
     flight_controls =  RCAIDE.Library.Components.Powertrain.Systems.Flight_Controls()
-    flight_controls.origin            = [[9,0,0]]
     net.systems.append(flight_controls)
 
     auxillary_power_unit =  RCAIDE.Library.Components.Powertrain.Systems.Auxiliary_Power_Unit()
-    auxillary_power_unit.origin       = [[19,0,0]]
     net.systems.append(auxillary_power_unit)
 
     electrical =  RCAIDE.Library.Components.Powertrain.Systems.Electrical()
-    electrical.origin                 = [[9,0,0]]
     net.systems.append(electrical)
 
     hydraulics =  RCAIDE.Library.Components.Powertrain.Systems.Hydraulics()
-    hydraulics.origin                 = [[9,0,0]]
     net.systems.append(hydraulics)
 
     environmental_controls =  RCAIDE.Library.Components.Powertrain.Systems.Environmental_Controls()
-    environmental_controls.origin     = [[9,0,-0.5]]
     net.systems.append(environmental_controls)
 
     instruments =  RCAIDE.Library.Components.Powertrain.Systems.Instruments()
-    instruments.origin                = [[8,0,0]]
     net.systems.append(instruments)
 
     furnishings = RCAIDE.Library.Components.Powertrain.Systems.Furnishings()
-    furnishings.origin                = [[10,0,0]]
     net.systems.append(furnishings)
 
     #-------------------------------------------------------------------------------------------------------------------------
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------- 
-    fuel_line                                       = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()  
+    fuel_line                                       = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor
@@ -556,8 +554,8 @@ def vehicle_setup():
     starboard_propulsor.origin                       = [[5.780,3.945, 1.86 ]]
     starboard_propulsor.working_fluid                = RCAIDE.Library.Attributes.Gases.Air()               
     starboard_propulsor.gearbox.efficiency           = 0.99                                             
-    starboard_propulsor.design_thrust                = 8200.0 * Units.N 
-    starboard_propulsor.design_altitude              = 25000*Units.ft                                
+    starboard_propulsor.design_thrust                = 8200.0 * Units.N
+    starboard_propulsor.design_altitude              = 25000*Units.ft
     starboard_propulsor.design_freestream_velocity   = 270 * Units.kts
     starboard_propulsor.length                       = 1.8
     starboard_propulsor.diameter                     = 0.52
@@ -614,6 +612,7 @@ def vehicle_setup():
     low_pressure_turbine                             = RCAIDE.Library.Components.Powertrain.Converters.Turbine()   
     low_pressure_turbine.tag                         ='lpt'
     low_pressure_turbine.mechanical_efficiency       = 0.99                      
+    low_pressure_turbine.pressure_ratio              = 0.24552  # targets ~90% propeller / 10% core thrust split
     starboard_propulsor.low_pressure_turbine         = low_pressure_turbine
     
     # core nozzle    
@@ -703,7 +702,8 @@ def vehicle_setup():
     
     starboard_propulsor.nacelle =  nacelle
 
-    net.propulsors.append(starboard_propulsor)    
+    starboard_propulsor.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(starboard_propulsor)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor: Port Propulsor
@@ -725,19 +725,17 @@ def vehicle_setup():
     inboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
     inboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
     inboard_tank.segments_bounding_tank       = ['root', 'yehudi']
-    fuel_line.fuel_tanks.append(inboard_tank)
+    inboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(inboard_tank)
 
     outboard_tank                             = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
     outboard_tank.fuel                        = RCAIDE.Library.Attributes.Propellants.Jet_A()
     outboard_tank.segments_bounding_tank      = ['yehudi', 'tip']
-    fuel_line.fuel_tanks.append(outboard_tank)
+    outboard_tank.assigned_distributors       = [[fuel_line.tag]]
+    net.sources.append(outboard_tank)
 
-    #------------------------------------------------------------------------------------------------------------------------------------
-    # Assign propulsors to fuel line
-    fuel_line.assigned_propulsors =  [[starboard_propulsor.tag, port_propulsor.tag]]
-    
-    # Append fuel line to Network      
-    net.fuel_lines.append(fuel_line)   
+    # Append fuel line to Network
+    net.distributors.append(fuel_line)
 
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)    

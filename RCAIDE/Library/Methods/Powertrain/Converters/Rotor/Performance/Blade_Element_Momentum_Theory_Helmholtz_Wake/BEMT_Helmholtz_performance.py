@@ -1,6 +1,7 @@
 # RCAIDE/Library/Methods/Powertrain/Converters/Rotor/Performance/BEMT_Hemholtz_Vortex_Theory/BEMT_Helmholtz_performance.py
 # 
 # Created:  Jul 2024, RCAIDE Team 
+# Modified: Oct 2026, H. Hussien
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -9,13 +10,14 @@
 import RCAIDE
 from RCAIDE.Framework.Core                              import Data , Units, orientation_product, orientation_transpose  
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift    import compute_airfoil_aerodynamics,compute_inflow_and_tip_loss 
+from .compute_wing_induced_rotor_velocity               import compute_wing_induced_rotor_velocity
 
 # package imports
 import  numpy as  np 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  BEMT_Helmholtz_performance
 # ----------------------------------------------------------------------------------------------------------------------  
-def BEMT_Helmholtz_performance(rotor, conditions):
+def BEMT_Helmholtz_performance(rotor, conditions, wing_vortex_distribution=None):
     """
     Analyzes a general rotor given geometry and operating conditions using
     Blade Element Momentum Theory with a Helmholtz Vortex Wake Prescription.
@@ -34,8 +36,8 @@ def BEMT_Helmholtz_performance(rotor, conditions):
                 Blade twist distribution [radians]
             - chord_distribution : array_like
                 Blade chord distribution [m]
-            - sweep_distribution : array_like
-                Blade sweep distribution [m]
+            - mid_chord_alignment : array_like
+                Mid-chord offset from the root mid-chord, toward the trailing edge [m]
             - radius_distribution : array_like
                 Radial station positions [m]
             - thickness_to_chord : array_like
@@ -91,6 +93,8 @@ def BEMT_Helmholtz_performance(rotor, conditions):
                         - design_flag : bool
                             Flag indicating design condition
     
+    wing_vortex_distribution : Data, optional
+        VLM mesh whose induced velocities enter the rotor disc (wing-on-rotor coupling); None omits them
     Returns
     -------
     None
@@ -160,14 +164,17 @@ def BEMT_Helmholtz_performance(rotor, conditions):
     R                     = rotor.tip_radius
     beta_0                = rotor.twist_distribution
     c                     = rotor.chord_distribution
-    sweep                 = rotor.sweep_distribution     
+    MCA                   = rotor.mid_chord_alignment
     r_1d                  = rotor.radius_distribution
     tc                    = rotor.thickness_to_chord
     a_loc                 = rotor.airfoil_polar_stations
     airfoils              = rotor.airfoils 
     Na                    = rotor.number_azimuthal_stations
     nonuniform_freestream = rotor.nonuniform_freestream
-    use_2d_analysis       = rotor.use_2d_analysis
+    # the wing's induced velocities, once its vortex strengths exist (NaN until the segment's first aerodynamics evaluation)
+    wing_coupled          = wing_vortex_distribution is not None and 'gamma' in conditions.aerodynamics and bool(np.all(np.isfinite(conditions.aerodynamics.gamma)))
+    # the azimuthal (2D) analysis is decided once, before any step that depends on it
+    use_2d_analysis       = rotor.use_2d_analysis or nonuniform_freestream or wing_coupled
  
     # Unpack freestream conditions
     rho     = conditions.freestream.density[:,0,None]
@@ -224,12 +231,13 @@ def BEMT_Helmholtz_performance(rotor, conditions):
  
     total_blade_pitch = beta_0  +  pitch_c
     
-    # apply blade sweep to azimuthal position
-    if np.any(np.array([sweep])!=0):
-        use_2d_analysis     = True
-        sweep_2d            = np.repeat(sweep[:, None], (1,Na))
-        sweep_offset_angles = np.tan(sweep_2d/r_dim_2d)
-        psi_2d             += sweep_offset_angles
+    # blade sweep: each section's loads act at its quarter chord, offset from the root quarter chord toward the trailing
+    # edge, so the section trails the blade by the angle that offset subtends at its radius. Only the azimuthal (2D)
+    # analysis represents it; the 1D analysis has no azimuth.
+    if use_2d_analysis:
+        quarter_chord_offset = MCA - c/4 + c[0]/4
+        sweep_offset_angles  = np.arctan2(np.reshape(quarter_chord_offset * np.ones(Nr), (1, Nr, 1)), r_dim_2d)
+        psi_2d               = psi_2d - sweep_offset_angles
 
     # Starting with uniform freestream
     ua       = 0
@@ -239,8 +247,11 @@ def BEMT_Helmholtz_performance(rotor, conditions):
     # Include velocities introduced by rotor incidence angles
     if (np.any(abs(V_thrust[:,1]) >1e-3) or np.any(abs(V_thrust[:,2]) >1e-3)) and use_2d_analysis:
 
+        # azimuth runs clockwise viewed from behind, so a counter-clockwise rotor is its mirror image in y
+        rotation = 1 if rotor.clockwise_rotation else -1
+
         # y-component of freestream in the propeller cartesian plane
-        Vy  = V_thrust[:,1,None,None]
+        Vy  = rotation*V_thrust[:,1,None,None]
         Vy  = np.repeat(Vy, Nr,axis=1)
         Vy  = np.repeat(Vy, Na,axis=2)
 
@@ -253,7 +264,7 @@ def BEMT_Helmholtz_performance(rotor, conditions):
         utz =  -Vz*np.sin(psi_2d)
         urz =   Vz*np.cos(psi_2d)
         uty =  -Vy*np.cos(psi_2d)
-        ury =   Vy*np.sin(psi_2d)
+        ury =  -Vy*np.sin(psi_2d)
 
         ut +=  (utz + uty)  # tangential velocity in direction of rotor rotation
         ur +=  (urz + ury)  # radial velocity (positive toward tip)
@@ -261,12 +272,18 @@ def BEMT_Helmholtz_performance(rotor, conditions):
     
     # Include external velocities introduced by user
     if nonuniform_freestream:
-        use_2d_analysis   = True
-
         # include additional influences specified at rotor sections, shape=(ctrl_pts,Nr,Na)
         ua += rotor.axial_velocities_2d
         ut += rotor.tangential_velocities_2d
         ur += rotor.radial_velocities_2d
+
+    # Include velocities induced by the wing at the rotor disc
+    if wing_coupled:
+        ua_wing, ut_wing, ur_wing = compute_wing_induced_rotor_velocity(rotor, conditions, wing_vortex_distribution, T_body2thrust, r_dim_2d, psi_2d)
+
+        ua += ua_wing
+        ut += ut_wing
+        ur += ur_wing
 
     if use_2d_analysis:
         # make everything 2D with shape (ctrl_pts,Nr,Na)
@@ -469,7 +486,8 @@ def BEMT_Helmholtz_performance(rotor, conditions):
     thrust_prop_frame[:,0] = thrust[:,0]
     thrust_vector          = orientation_product(orientation_transpose(T_body2thrust),thrust_prop_frame)
      
-    conditions.energy.converters[rotor.tag]  = Data( 
+    # write into the rotor's conditions, keeping fields set by its propulsor and reusing memory
+    conditions.energy.converters.copy_values({rotor.tag: Data( 
                 torque                            = torque,
                 thrust                            = thrust_vector,  
                 power                             = power, 
@@ -529,6 +547,6 @@ def BEMT_Helmholtz_performance(rotor, conditions):
                 blade_pitch_command               = pitch_c,
                 commanded_thrust_vector_angle     = commanded_TV, 
                 figure_of_merit                   = FoM, 
-        )  
+        )})
 
     return 

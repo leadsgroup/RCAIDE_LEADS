@@ -59,9 +59,9 @@ def main():
     cruise_elevator       = results.segments.cruise.conditions.control_surfaces.elevator.deflection[0,0] / Units.deg
     cruise_aileron        = results.segments.cruise.conditions.control_surfaces.aileron.deflection[0,0] / Units.deg
     cruise_rudder         = results.segments.cruise.conditions.control_surfaces.rudder.deflection[0,0] / Units.deg
-    cruise_elevator_true  = -1.2951988200466242
-    cruise_aileron_true   = -7.634707088892023
-    cruise_rudder_true    = 14.063748124170242
+    cruise_elevator_true  = -3.7584984463007833
+    cruise_aileron_true   = -6.1562618607884065
+    cruise_rudder_true    = 9.893767615718193
     print('Cruise elevator:', cruise_elevator, 'aileron:', cruise_aileron, 'rudder:', cruise_rudder)
     assert np.abs((cruise_elevator - cruise_elevator_true) / cruise_elevator_true) < 5e-3
     assert np.abs((cruise_aileron  - cruise_aileron_true)  / cruise_aileron_true)  < 5e-3
@@ -71,7 +71,7 @@ def main():
     # Cruise 2 segment (2-DOF longitudinal only)
     # ------------------------------------------------------------------
     cruise2_throttle       = results.segments.cruise_2.conditions.energy.propulsors['ice_propeller'].throttle[0,0]
-    cruise2_throttle_true  = 0.5282810040710573
+    cruise2_throttle_true  = 0.4531841651055663
     print('Cruise 2 throttle:', cruise2_throttle)
     assert np.abs((cruise2_throttle - cruise2_throttle_true) / cruise2_throttle_true) < 5e-3
 
@@ -79,7 +79,7 @@ def main():
     # Cruise 3 segment (6-DOF with sideslip = 10 deg)
     # ------------------------------------------------------------------
     cruise3_throttle       = results.segments.cruise_3.conditions.energy.propulsors['ice_propeller'].throttle[0,0]
-    cruise3_throttle_true  = 0.5040747537875034
+    cruise3_throttle_true  = 0.5381879622919026
     print('Cruise 3 throttle:', cruise3_throttle)
     assert np.abs((cruise3_throttle - cruise3_throttle_true) / cruise3_throttle_true) < 5e-3
 
@@ -89,9 +89,9 @@ def main():
     cw_elevator       = results.segments.cruise_crosswind.conditions.control_surfaces.elevator.deflection[0,0] / Units.deg
     cw_aileron        = results.segments.cruise_crosswind.conditions.control_surfaces.aileron.deflection[0,0]  / Units.deg
     cw_rudder         = results.segments.cruise_crosswind.conditions.control_surfaces.rudder.deflection[0,0]   / Units.deg
-    cw_elevator_true  = -1.3055871396309358
-    cw_aileron_true   = -7.630757925642522
-    cw_rudder_true    = 14.064164436790977
+    cw_elevator_true  = -3.7596390286565264
+    cw_aileron_true   = -6.155956039950226
+    cw_rudder_true    = 9.893910886181455
     print('Crosswind elevator:', cw_elevator, 'aileron:', cw_aileron, 'rudder:', cw_rudder)
     assert np.abs((cw_elevator - cw_elevator_true) / cw_elevator_true) < 5e-3
     assert np.abs((cw_aileron  - cw_aileron_true)  / cw_aileron_true)  < 5e-3
@@ -104,12 +104,51 @@ def main():
     fs_elevator       = results.segments.cruise_free_sideslip.conditions.control_surfaces.elevator.deflection[0,0] / Units.deg
     fs_aileron        = results.segments.cruise_free_sideslip.conditions.control_surfaces.aileron.deflection[0,0] / Units.deg
     fs_rudder         = results.segments.cruise_free_sideslip.conditions.control_surfaces.rudder.deflection[0,0]  / Units.deg
-    fs_elevator_true  = -1.312266286101222
+    fs_elevator_true  = -3.765136020727182
     print('Free sideslip beta:', fs_sideslip, 'elevator:', fs_elevator, 'rudder:', fs_rudder, 'aileron:', fs_aileron)
-    assert np.abs(fs_sideslip) < 1e-6
-    assert np.abs(fs_aileron)  < 1e-6
-    assert np.abs(fs_rudder)   < 1e-6
+    # symmetric trim: zero to solver noise (~1e-6 deg)
+    assert np.abs(fs_sideslip) < 1e-5
+    assert np.abs(fs_aileron)  < 1e-5
+    assert np.abs(fs_rudder)   < 1e-5
     assert np.abs((fs_elevator - fs_elevator_true) / fs_elevator_true) < 5e-3
+
+    # ------------------------------------------------------------------
+    # Dynamic stability modes (cruise segment)
+    # ------------------------------------------------------------------
+    DS                             = results.segments.cruise.conditions.dynamic_stability
+    phugoid_freq                   = DS.LongModes.phugoidFreqHz[0,0]
+    phugoid_damping                = DS.LongModes.phugoidDamping[0,0]
+    short_period_freq              = DS.LongModes.shortPeriodFreqHz[0,0]
+    short_period_damping           = DS.LongModes.shortPeriodDamping[0,0]
+    dutch_roll_freq                = DS.LatModes.dutchRollFreqHz[0,0]
+    dutch_roll_damping             = DS.LatModes.dutchRollDamping[0,0]
+    roll_subsistence_time_constant = DS.LatModes.rollSubsistenceTimeConstant[0,0]
+    spiral_time_double_half        = DS.LatModes.spiralTimeDoubleHalf[0,0]
+
+    phugoid_freq_true                   = 0.03740614924471058
+    phugoid_damping_true                = 0.10330817290922661
+    short_period_freq_true              = 0.709173010774678
+    short_period_damping_true           = 0.7734237420189498
+    dutch_roll_freq_true                = 0.4174244071906405
+    dutch_roll_damping_true             = 0.17360523802324596
+    roll_subsistence_time_constant_true = 0.07805717089875533
+    spiral_time_double_half_true        = 319.08405037562574
+
+    print('Phugoid freq (Hz):', phugoid_freq, 'damping:', phugoid_damping)
+    print('Short period freq (Hz):', short_period_freq, 'damping:', short_period_damping)
+    print('Dutch roll freq (Hz):', dutch_roll_freq, 'damping:', dutch_roll_damping)
+    print('Roll subsistence time constant (s):', roll_subsistence_time_constant)
+    print('Spiral time to double/half (s):', spiral_time_double_half)
+    assert np.abs((phugoid_freq                   - phugoid_freq_true)                   / phugoid_freq_true)                   < 5e-3
+    assert np.abs((phugoid_damping                - phugoid_damping_true)                / phugoid_damping_true)                < 5e-3
+    assert np.abs((short_period_freq               - short_period_freq_true)              / short_period_freq_true)              < 5e-3
+    assert np.abs((short_period_damping            - short_period_damping_true)           / short_period_damping_true)           < 5e-3
+    assert np.abs((dutch_roll_freq                 - dutch_roll_freq_true)                / dutch_roll_freq_true)                < 5e-3
+    assert np.abs((dutch_roll_damping              - dutch_roll_damping_true)             / dutch_roll_damping_true)             < 5e-3
+    assert np.abs((roll_subsistence_time_constant  - roll_subsistence_time_constant_true) / roll_subsistence_time_constant_true) < 5e-3
+    assert np.abs((spiral_time_double_half         - spiral_time_double_half_true)        / spiral_time_double_half_true)        < 5e-3
+
+    check_spiral_criteria(results)
 
     # plt results
     plot_mission(results)
@@ -122,6 +161,23 @@ def main():
 # ----------------------------------------------------------------------
 #   Define the Vehicle Analyses
 # ----------------------------------------------------------------------
+
+def check_spiral_criteria(results):
+    # the spiral criteria stored for a segment is that of its converged conditions, not of the solver's first guess
+    checked = 0
+    for segment in results.segments.values():
+        stability   = segment.conditions.static_stability
+        derivatives = stability.derivatives
+        if np.all(stability.spiral_criteria == 0):
+            continue
+        expected = derivatives.CL_beta * derivatives.CN_r / (derivatives.CL_r * derivatives.CN_beta)
+        error    = np.max(np.abs(stability.spiral_criteria - expected) / np.abs(expected))
+        print(f'Spiral criteria of {segment.tag}: {stability.spiral_criteria[0,0]}, from the converged derivatives {expected[0,0]}')
+        assert error < 1e-12, f"{segment.tag}: spiral criteria differs from its converged derivatives by {error}"
+        checked += 1
+    assert checked > 0, "no segment stored a spiral criteria"
+    return
+
 
 def analyses_setup(configs):
 

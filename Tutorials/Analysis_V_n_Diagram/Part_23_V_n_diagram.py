@@ -379,17 +379,19 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Bus
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()   
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline()
 
-    #------------------------------------------------------------------------------------------------------------------------------------  
+    #------------------------------------------------------------------------------------------------------------------------------------
     #  Fuel Tank & Fuel
     #------------------------------------------------------------------------------------------------------------------------------------       
     fuel_tank                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank() 
     fuel_tank.origin                            = vehicle.wings.main_wing.origin  
     fuel_tank.fuel                              = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline() 
     fuel_tank.fuel.mass_properties.mass         = 319 *Units.lbs 
-    fuel_tank.mass_properties.center_of_gravity = wing.mass_properties.center_of_gravity 
-    fuel_line.fuel_tanks.append(fuel_tank)   
+    fuel_tank.mass_properties.center_of_gravity = wing.mass_properties.center_of_gravity
+    fuel_tank.assigned_distributors             = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor
@@ -398,7 +400,7 @@ def vehicle_setup():
                                                      
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()
-    engine.sea_level_power                     = 180. * Units.horsepower
+    engine.sealevel_static_power                 = 180. * Units.horsepower
     engine.flat_rate_altitude                  = 0.0
     engine.rated_speed                         = 2700. * Units.rpm
     engine.power_specific_fuel_consumption     = 0.52 * Units['lb/hp/hr']
@@ -431,15 +433,12 @@ def vehicle_setup():
     # design propeller ICE  
     design_internal_combustion_engine(ice_prop) 
     
+    ice_prop.assigned_distributors = [[fuel_line.tag]]
     net.propulsors.append(ice_prop)
 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[ice_prop.tag]]
-    
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to fuel line to network      
-    net.fuel_lines.append(fuel_line)            
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
 
     #------------------------------------------------------------------------------------------------------------------------------------ 
     # Avionics
@@ -478,7 +477,7 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'takeoff' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg
-    config.maximum_lift_coefficient                            = 2.
+    config.flight_envelope.maximum_lift_coefficient                            = 2.
     
     configs.append(config)
     
@@ -490,7 +489,7 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'landing' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg 
-    config.maximum_lift_coefficient                            = 2.
+    config.flight_envelope.maximum_lift_coefficient                            = 2.
                                                                
     configs.append(config)
     

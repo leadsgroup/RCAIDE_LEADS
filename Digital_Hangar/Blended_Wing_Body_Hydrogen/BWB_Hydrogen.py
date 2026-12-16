@@ -4,9 +4,8 @@
 # RCAIDE imports 
 import RCAIDE
 from RCAIDE.Framework.Core import Units   
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan  import design_turbofan      
-from RCAIDE.Library.Methods.Powertrain.Converters.Pump      import design_pump
-from RCAIDE.Library.Plots                 import *    
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan  import design_turbofan
+from RCAIDE.Library.Plots                 import *
 
 # python imports 
 import numpy as np   
@@ -152,14 +151,28 @@ def vehicle_setup():
     business_class.seat_arm_rest_width                     = 4 *  Units.inches 
     business_class.seat_width                              = 25 *  Units.inches
     business_class.aisle_width                              = 15  *  Units.inches 
-    business_class.type_A_exit_percent_x_locations         = [0,0]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    business_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit_2'
+    cabin_exit.percent_x_location = 0
+    business_class.append_exit(cabin_exit)
     cabin.append_cabin_class(business_class)  
 
     economy_class                                          = RCAIDE.Library.Components.Fuselages.Cabins.Classes.Economy() 
     economy_class.number_of_seats_abrest                   = 6
     economy_class.number_of_rows                           = 12
     economy_class.galley_lavatory_percent_x_locations      = [0,1.0]       
-    economy_class.type_A_exit_percent_x_locations          = [0, 1.0]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1.0
+    economy_class.append_exit(cabin_exit)
     cabin.append_cabin_class(economy_class)
     wing.append_cabin(cabin)  
 
@@ -175,14 +188,28 @@ def vehicle_setup():
     business_class.seat_arm_rest_width                     = 4 *  Units.inches 
     business_class.seat_width                              = 30 *  Units.inches
     business_class.aisle_width                              = 15  *  Units.inches  
-    business_class.type_A_exit_percent_x_locations         = [0,0]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit_3'
+    cabin_exit.percent_x_location = 0
+    business_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit_4'
+    cabin_exit.percent_x_location = 0
+    business_class.append_exit(cabin_exit)
     side_cabin.append_cabin_class(business_class)
     
     side_economy_class                                     = RCAIDE.Library.Components.Fuselages.Cabins.Classes.Economy() 
     side_economy_class.number_of_seats_abrest              = 6
     side_economy_class.number_of_rows                      = 12
     side_economy_class.galley_lavatory_percent_x_locations = [0,1.0] 
-    side_economy_class.type_A_exit_percent_x_locations     = [0, 1.0]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    side_economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1.0
+    side_economy_class.append_exit(cabin_exit)
     side_cabin.append_cabin_class(side_economy_class) 
     wing.append_cabin(side_cabin)
 
@@ -405,6 +432,7 @@ def vehicle_setup():
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------- 
     fuel_line                                      = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                        = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
     fuel_line.pipe.rigid_material                  = RCAIDE.Library.Attributes.Materials.Stainless_Steel_304()
     fuel_line.pipe.flexible_material               = RCAIDE.Library.Attributes.Materials.Stainless_Steel_304() 
     fuel_line.venting_system_length                = vehicle.wings.main_wing.chords.root/2 # Length of venting system
@@ -522,9 +550,10 @@ def vehicle_setup():
     nacelle_airfoil.NACA_4_Series_code          = '4305'
     nacelle.append_airfoil(nacelle_airfoil) 
     turbofan1.nacelle                            = nacelle  
-    turbofan1.origin                             = [[0.8*vehicle.wings.main_wing.chords.root, 3.5, 2.25]] 
-    
-    
+    turbofan1.origin                             = [[0.8*vehicle.wings.main_wing.chords.root, 3.5, 2.25]]
+
+
+    turbofan1.assigned_distributors              = [[fuel_line.tag]]
     net.propulsors.append(turbofan1)
     
     #------------------------------------------------------------------------------------------------------------------------------------  
@@ -556,7 +585,8 @@ def vehicle_setup():
     fuel_tank_1.segments_bounding_tank                 = ['fuel_wall', 'wing_section_1']
     fuel_tank_1.segments_percent_chord_bounds          = [0.1 ,0.1]
     fuel_tank_1.segments_percent_chord_end             = [0.55,0.55]
-    fuel_line.fuel_tanks.append(fuel_tank_1)
+    fuel_tank_1.assigned_distributors                  = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_1)
 
     fuel_tank_2                                        = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank(vehicle.wings.main_wing)
     fuel_tank_2.tag                                    = 'tank_2l_2r'
@@ -571,7 +601,8 @@ def vehicle_setup():
     fuel_tank_2.segments_bounding_tank                 = ['fuel_wall', 'wing_section_1']
     fuel_tank_2.segments_percent_chord_bounds          = [0.1 ,0.1]
     fuel_tank_2.segments_percent_chord_end             = [0.55,0.55]
-    fuel_line.fuel_tanks.append(fuel_tank_2)
+    fuel_tank_2.assigned_distributors                  = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_2)
 
     fuel_tank_3                                        = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank(vehicle.wings.main_wing)
     fuel_tank_3.tag                                    = 'tank_3l_3r'
@@ -586,7 +617,8 @@ def vehicle_setup():
     fuel_tank_3.segments_bounding_tank                 = ['fuel_wall', 'wing_section_1']
     fuel_tank_3.segments_percent_chord_bounds          = [0.1 ,0.1]
     fuel_tank_3.segments_percent_chord_end             = [0.55,0.55]
-    fuel_line.fuel_tanks.append(fuel_tank_3)
+    fuel_tank_3.assigned_distributors                  = [[fuel_line.tag]]
+    net.sources.append(fuel_tank_3)
 
     # ------------------------------------------------
     # Bounds for aft tank
@@ -618,12 +650,9 @@ def vehicle_setup():
         fuel_tank_4.transverse_tank_chord_bounds             = [cabin_bound,rotor_burst_bound]
         fuel_tank_4.transverse_tank_segment_bound                 = aft_segment_bound
         fuel_tank_4.radial_offset                          = 0.1
-        fuel_line.fuel_tanks.append(fuel_tank_4)
+        fuel_tank_4.assigned_distributors                  = [[fuel_line.tag]]
+        net.sources.append(fuel_tank_4)
 
-
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [['propulsor_1', 'propulsor_2']] 
 
     ##------------------------------------------------------------------------------------------------------------------------- 
     ##  Systems
@@ -676,22 +705,20 @@ def vehicle_setup():
     #  PUMPS      
     #------------------------------------------------------------------------------------------------------------------------- 
     # Starboard Pump 
-    starboard_pump                                 = RCAIDE.Library.Components.Powertrain.Converters.Liquid_Hydrogen_Fuel_Cell_Pump()
+    starboard_pump                                 = RCAIDE.Library.Components.Powertrain.Converters.Pump()
     starboard_pump.working_fluid                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()  
     starboard_pump.power_density                   = 15000 # W/kg
-    starboard_pump.pump_efficiency                 = 0.8
+    starboard_pump.efficiency                      = 0.8
     starboard_pump.turbine_efficiency              = 0.92
-    starboard_pump.design_mass_flow_rate           = 1      # kg/s
     starboard_pump.distributor_split               = 0.5
-    starboard_pump.design_power_rating             = 3E5    
     starboard_pump.design_inlet_pressure           = 200000 # Pascals (2 bar)
     starboard_pump.tag                             = 'starboard_engine_pump' 
-    starboard_pump.design_outlet_pressure          = 35000000 # Pascals (350 bar)    
-    design_pump(starboard_pump)
+    starboard_pump.design_outlet_pressure          = 35000000 # Pascals (350 bar)
     starboard_pump.origin                          = [[27 * 36  /35,1,0]] # Location checked
-    net.converters.append(starboard_pump)  
-   
-    # Port Pump 
+    starboard_pump.assigned_distributors           = [[fuel_line.tag]]
+    net.converters.append(starboard_pump)
+
+    # Port Pump
     port_pump                                      = deepcopy(starboard_pump) 
     port_pump.tag                                  = 'port_engine_pump' 
     port_pump.origin                               = [[27 * 36  /35,-1,0]] # Location checked
@@ -703,29 +730,10 @@ def vehicle_setup():
     reserve_pump.tag                              = 'reserve_pump' 
     reserve_pump.origin                           = [[27 * 36  /35,0,0]] # Location checked
     reserve_pump.distributor_split                = 0
-    net.converters.append(reserve_pump)  
+    net.converters.append(reserve_pump)
 
-    starboard_pump                                 = RCAIDE.Library.Components.Powertrain.Converters.Pump()
-    starboard_pump.working_fluid                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()  
-    starboard_pump.power_density                   = 15000 # W/kg
-    starboard_pump.pump_efficiency                 = 0.8
-    starboard_pump.turbine_efficiency              = 0.92
-    starboard_pump.design_mass_flow_rate           = 1      # kg/s
-    starboard_pump.distributor_split               = 0.5
-    starboard_pump.design_power_rating             = 3E5    
-    starboard_pump.design_inlet_pressure           = 200000 # Pascals (2 bar)
-    starboard_pump.tag                             = 'starboard_engine_pump' 
-    starboard_pump.design_outlet_pressure          = 35000000 # Pascals (350 bar)    
-    design_pump(starboard_pump)
-    starboard_pump.origin                          = [[27 * 36  /35,1,0]] # Location checked
-    net.converters.append(starboard_pump)  
-          
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_converters =  [[starboard_pump.tag, port_pump.tag,reserve_pump.tag]]        
-
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to fuel line to network      
-    net.fuel_lines.append(fuel_line)         
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
 
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)  

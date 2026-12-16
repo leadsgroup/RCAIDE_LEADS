@@ -64,8 +64,8 @@ def main():
     plot_results(results,noise_data,regression_plotting_flag)
     plot_battery_pack_conditions(results) 
 
-    X57_SPL        = np.max(results.segments.cruise.conditions.aeroacoustics.hemisphere_SPL_dBA) 
-    X57_SPL_true   = 85.63436752934628
+    X57_SPL        = np.max(results.segments.cruise.conditions.aeroacoustics.SPL_dBA) 
+    X57_SPL_true   = 79.4900921363874
     X57_diff_SPL   = np.abs(X57_SPL - X57_SPL_true)
     print('Error: ',X57_diff_SPL)
     assert np.abs((X57_SPL - X57_SPL_true)/X57_SPL_true) < 1e-3 
@@ -185,7 +185,7 @@ def mission_setup(analyses):
     segment = Segments.Cruise.Constant_Speed_Constant_Altitude(base_segment)
     segment.tag = "cruise" 
     segment.analyses.extend( analyses.base ) 
-    segment.initial_battery_state_of_charge               = 1.0
+    segment.initial_battery_conditions.state_of_charge    = 1.0
      
     segment.altitude                                     = 30
     segment.air_speed                                    = 175.*Units['mph']   

@@ -10,12 +10,12 @@ import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Geometry.LOPA      import  compute_layout_of_passenger_accommodations
 from RCAIDE.Library.Methods.Geometry.Planform  import  fuselage_planform, wing_planform , compute_fuel_volume 
+from .configurations                           import  apply_configuration
 
 # python imports 
 import numpy as  np 
 import os, sys
 import pandas as pd
-from copy import deepcopy 
 # ----------------------------------------------------------------------------------------------------------------------
 #  geometry
 # ----------------------------------------------------------------------------------------------------------------------  
@@ -53,41 +53,18 @@ def geometry(mission):
     RCAIDE.Library.Methods.Geometry.Planform
     RCAIDE.Framework.Mission.Segments
     """
-    for i ,  segment in enumerate(mission.segments): 
-        # --------------------------------------------------------------------------------------------------------------------        
-        # check if geometry analysis is defined 
-        # --------------------------------------------------------------------------------------------------------------------
-        if segment.analyses.geometry is None: 
-            raise AssertionError('Geometry Analyses not defined') 
-        if i == 0 or segment.analyses.geometry.settings.unique_geometry: 
-            geometry_preprocess_routine(segment.analyses) 
-        else:
-            # Reuses previous segment pre processed data to save computational time.
-            # Ensures that changes in configuration are not overwritten. 
-            vehicle_0 = deepcopy(segment.analyses.vehicle)
-            segment.analyses.vehicle = deepcopy(mission.segments[i-1].analyses.vehicle)
-            for wing in segment.analyses.vehicle.wings:
-                for control_surface in wing.control_surfaces:
-                    control_surface.deflection = vehicle_0.wings[wing.tag].control_surfaces[control_surface.tag].deflection
-            for landing_gear in segment.analyses.vehicle.landing_gears:
-                landing_gear.gear_extended = vehicle_0.landing_gears[landing_gear.tag].gear_extended
-            for network in segment.analyses.vehicle.networks: 
-                network.reverse_thrust = vehicle_0.networks[network.tag].reverse_thrust
-                for bus in network.busses:
-                    bus.active = vehicle_0.networks[network.tag].busses[bus.tag].active
-                for propulsor in network.propulsors:
-                    propulsor_0              =  vehicle_0.networks[network.tag].propulsors[propulsor.tag]
-                    propulsor.active         = propulsor_0.active
-                    if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan):
-                        propulsor.fan.angular_velocity        = propulsor_0.fan.angular_velocity   
-                        propulsor.fan_nozzle.exit_velocity    = propulsor_0.fan_nozzle.exit_velocity 
-                        propulsor.core_nozzle.exit_velocity   = propulsor_0.core_nozzle.exit_velocity
-                    if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor):
-                        propulsor.rotor.orientation_euler_angles =  propulsor_0.rotor.orientation_euler_angles 
-                        propulsor.rotor.blade_pitch_command      =  propulsor_0.rotor.blade_pitch_command
+    first_segment = None
+    for segment in mission.segments:
+        if segment.analyses.geometry is None:
+            raise AssertionError('Geometry Analyses not defined')
+        if first_segment is None:
+            first_segment = segment
 
-    return 
-        
+    # every segment flies the same vehicle, so its geometry is processed once
+    apply_configuration(first_segment.analyses.vehicle, first_segment.configuration)
+    geometry_preprocess_routine(first_segment.analyses)
+    return
+
 def geometry_preprocess_routine(analyses):
     settings = analyses.geometry.settings
     vehicle  = analyses.vehicle
@@ -130,17 +107,26 @@ def geometry_preprocess_routine(analyses):
         landing_gear.wheels = landing_gear.number_of_gear_types_in_tandem * landing_gear.number_of_wheels_in_gear_type * (symm + 1) 
     
     # ================================================================================================================================================
-    # update wing properties 
+    # update wing properties
     # ================================================================================================================================================
-    for wing in vehicle.wings:  
+    main_wing_chord = None
+    for wing in vehicle.wings:
         # --------------------------------------------------------------------------------------------------------------------
         #  Blended Wing Body
         # --------------------------------------------------------------------------------------------------------------------
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):            
-            # compute planform properties 
+        if isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
+            # compute planform properties
             wing_planform(wing)
             compute_layout_of_passenger_accommodations(wing)
-            
+            main_wing_chord = wing.chords.mean_aerodynamic
+
+            # the centre-body root chord is the body axis, so a twisted centreline only offsets the angle of attack
+            root_twist = wing.segments[list(wing.segments.keys())[0]].twist if len(wing.segments) > 0 else wing.twists.root
+            if abs(root_twist) > 1e-6:
+                print(f'Warning: {wing.tag} centreline twist is {root_twist / Units.degrees:.2f} deg. A blended wing body has no fuselage, '
+                      f'so its root chord is the body axis; this twist tilts the body and offsets the angle of attack. '
+                      f'Twist the other sections relative to the root chord instead.')
+
             # update reference properties 
             if settings.overwrite_reference:
                 vehicle.reference_area = wing.areas.reference
@@ -164,12 +150,14 @@ def geometry_preprocess_routine(analyses):
         # All other wing surfaces
         # --------------------------------------------------------------------------------------------------------------------
         else: 
-            wing_planform(wing)                   
+            wing_planform(wing)
+            if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
+                main_wing_chord = wing.chords.mean_aerodynamic
             if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) and settings.overwrite_reference:
                 vehicle.reference_area = wing.areas.reference
                 vehicle.LEMAC          = wing.LEMAC 
              
-        # reference chord 
+        # reference chord fallback when no main wing is defined
         vehicle.reference_chord  = np.maximum(vehicle.reference_chord , wing.chords.mean_aerodynamic)
         
         # reference span 
@@ -179,7 +167,11 @@ def geometry_preprocess_routine(analyses):
         vehicle.length = np.maximum(vehicle.length, wing.chords.root)                         
         
         # max cross sectional area 
-        sectional_area +=  wing.areas.front_projected  
+        sectional_area +=  wing.areas.front_projected
+
+    # reference chord is the main wing MAC, not the largest MAC of any lifting surface
+    if main_wing_chord is not None:
+        vehicle.reference_chord = main_wing_chord
 
     for network in  vehicle.networks: 
         for propulsor in network.propulsors:  
@@ -198,11 +190,13 @@ def geometry_preprocess_routine(analyses):
             vehicle.number_of_first_class_seats    = NPF
             vehicle.number_of_business_class_seats = NPB
             vehicle.number_of_economy_class_seats  = NPE
-        else:  
+            vehicle.number_of_seats                = total_seats
+        else:
             vehicle.number_of_first_class_seats    = vehicle.number_of_passengers / 20.
             vehicle.number_of_business_class_seats = vehicle.number_of_passengers / 10.
-            vehicle.number_of_economy_class_seats  = vehicle.number_of_passengers - NPF - NPB 
-     
+            vehicle.number_of_economy_class_seats  = vehicle.number_of_passengers - NPF - NPB
+            vehicle.number_of_seats                = vehicle.number_of_passengers
+
     # --------------------------------------------------------------------------------------------------------------------
     # Compute fuel volume  
     # -------------------------------------------------------------------------------------------------------------------- 
@@ -305,14 +299,12 @@ def write_geometry_to_excel(vehicle):
                 "TSFC [lb/lbf-hr]"      : getattr(propulsor, "TSFC", None)[0][0]
             })
             
-        for fuel_line in network.fuel_lines:
-            container_tag = getattr(fuel_line, "tag", None)
-            for fuel_tank in fuel_line.fuel_tanks:
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
+                fuel_tank = source
                 fuel_rows.append({
                     "Network Tag"                  : network_tag,
                     "Tank Type"                    : str(type(fuel_tank)[0]).split('.')[-1],
-                    "Container Type"               : "fuel_line",
-                    "Container Tag"                : container_tag,
                     "Fuel Tank Tag"                : fuel_tank.tag,
                     "Wing Tag"                     : getattr(fuel_tank, "wing_tag", None),
                     "Fuselage Tag"                 : getattr(fuel_tank, "fuselage_tag", None),

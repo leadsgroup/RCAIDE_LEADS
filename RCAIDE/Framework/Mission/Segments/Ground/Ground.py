@@ -76,12 +76,13 @@ class Ground(Evaluate):
         # -------------------------------------------------------------------------------------------------------------- 
         #  Mission Specific Unknowns and Residuals 
         # --------------------------------------------------------------------------------------------------------------       
-        iterate.unknowns.mission           = Unpack_Unknowns.ground
+        iterate                                    = self.process.iterate
+        iterate.unknowns.mission.mission           = Unpack_Unknowns.ground
+        iterate.residuals.mission.flight_dynamics  = Residuals.flight_dynamics
         
         # -------------------------------------------------------------------------------------------------------------- 
         #  Mission specific processes 
         # -------------------------------------------------------------------------------------------------------------- 
-        iterate                            = self.process.iterate    
         iterate.conditions.forces_ground   = Update.ground_forces
     
         return

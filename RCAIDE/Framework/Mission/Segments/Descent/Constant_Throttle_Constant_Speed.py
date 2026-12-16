@@ -68,7 +68,7 @@ class Constant_Throttle_Constant_Speed(Evaluate):
         # Update Conditions
         iterate.conditions = Process()
         iterate.conditions.velocities                 = Segments.Descent.Constant_Throttle_Constant_Speed.update_velocity_vector_from_wind_angle 
-        iterate.conditions.angles                     = Segments.Descent.Constant_Throttle_Constant_Speed.unpack_body_angle  
+        iterate.conditions.angles                     = Segments.Descent.Constant_Throttle_Constant_Speed.unpack_pitch_angle  
         iterate.conditions.differentials_altitude     = Segments.Descent.Constant_Throttle_Constant_Speed.update_differentials_altitude  
         iterate.conditions.differentials              = Common.Update.differentials_time 
         iterate.conditions.orientations               = Common.Update.orientations   
@@ -76,8 +76,10 @@ class Constant_Throttle_Constant_Speed(Evaluate):
         iterate.conditions.atmosphere                 = Common.Update.atmosphere
         iterate.conditions.gravity                    = Common.Update.gravity
         iterate.conditions.freestream                 = Common.Update.freestream 
-        iterate.conditions.energy                     = Common.Update.thrust
+        iterate.conditions.network                    = Common.Update.network
+        iterate.conditions.thrust                     = Common.Update.thrust
         iterate.conditions.aerodynamics               = Common.Update.aerodynamics
+        iterate.conditions.aero_propulsion_coupling   = Common.Update.aero_propulsion_coupling
         iterate.conditions.stability                  = Common.Update.stability
         iterate.conditions.weights                    = Common.Update.weights
         iterate.conditions.forces                     = Common.Update.forces

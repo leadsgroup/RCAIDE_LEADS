@@ -68,11 +68,11 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         self.linear_acceleration_y                   = 0.  
         self.linear_acceleration_z                   = 0.  
         self.roll_rate                               = 0.
-        self.pitch_rate                              = 0.  
-        self.yaw_rate                                = 0.  
-        self.state.numerics.number_of_control_points = 1
+        self.pitch_rate                              = 0.
+        self.yaw_rate                                = 0.
         self.hybrid_power_split_ratio                = None
-        self.battery_fuel_cell_power_split_ratio     = None 
+        self.battery_fuel_cell_power_split_ratio     = None
+        self.state.numerics.number_of_control_points = 1
         self.state.conditions.update(Results())
         
         # ---------------------------------------------------------------
@@ -101,38 +101,43 @@ class Set_Speed_Set_Altitude_AVL_Trimmed(Segment):
         
         
         # Unpack Unknowns
-        iterate.unknowns                   = Process()
-        iterate.unknowns.mission           = Common.Unpack_Unknowns.orientation  
+        iterate.unknowns.mission                 = Process()
+        iterate.unknowns.mission.mission         = Common.Unpack_Unknowns.orientation
         
         # Update Conditions
         iterate.conditions = Process()
-        iterate.conditions.differentials         = Common.Update.differentials_time
-        iterate.conditions.orientations          = Common.Update.orientations
-        iterate.conditions.acceleration          = skip 
-        iterate.conditions.angular_acceleration  = skip 
-        iterate.conditions.altitude              = Common.Update.altitude
-        iterate.conditions.atmosphere            = Common.Update.atmosphere
-        iterate.conditions.gravity               = Common.Update.gravity
-        iterate.conditions.freestream            = Common.Update.freestream 
-        iterate.conditions.thrust                = Common.Update.thrust
-        iterate.conditions.aerodynamics          = Common.Update.aerodynamics
-        iterate.conditions.stability             = Common.Update.stability
-        iterate.conditions.weights               = skip  
-        iterate.conditions.forces                = Common.Update.forces
-        iterate.conditions.moments               = Common.Update.moments
-        iterate.conditions.planet_position       = skip
+        iterate.conditions.differentials            = Common.Update.differentials_time
+        iterate.conditions.orientations             = Common.Update.orientations
+        iterate.conditions.acceleration             = skip
+        iterate.conditions.angular_acceleration     = skip
+        iterate.conditions.altitude                 = Common.Update.altitude
+        iterate.conditions.atmosphere               = Common.Update.atmosphere
+        iterate.conditions.gravity                  = Common.Update.gravity
+        iterate.conditions.freestream               = Common.Update.freestream
+        iterate.conditions.network                  = Common.Update.network
+        iterate.conditions.thrust                   = Common.Update.thrust
+        iterate.conditions.aerodynamics             = Common.Update.aerodynamics
+        iterate.conditions.aero_propulsion_coupling = Common.Update.aero_propulsion_coupling
+        iterate.conditions.stability                = Common.Update.stability
+        iterate.conditions.weights                  = skip
+        iterate.conditions.forces                   = Common.Update.forces
+        iterate.conditions.moments                  = Common.Update.moments
+        iterate.conditions.planet_position          = skip
 
-        # Solve Residuals  
-        iterate.residuals.flight_dynamics        = Common.Residuals.flight_dynamics
+        # Solve Residuals
+        iterate.residuals.mission          = Process()
+        iterate.residuals.network          = Process()
+        iterate.residuals.flight_dynamics  = Common.Residuals.flight_dynamics
 
-        # --------------------------------------------------------------  
-        #  Post Process   
+        # --------------------------------------------------------------
+        #  Post Process
         # -------------------------------------------------------------- 
         post_process                    = self.process.post_process   
         post_process.inertial_position  = skip
         post_process.energy             = skip
         post_process.aeroacoustics      = Common.Update.aeroacoustics
         post_process.emissions          = skip 
+        post_process.dynamic_stability  = Common.Update.dynamic_stability
                 
         return
 

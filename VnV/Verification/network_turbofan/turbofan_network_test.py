@@ -14,7 +14,6 @@ from RCAIDE.Library.Plots             import *
 
 # python imports 
 import numpy as np
-import pylab as plt 
 import sys
 import os
 
@@ -100,33 +99,33 @@ def main():
             print(val)
     
     # Truth values
-    takeoff_thrust_truth     = 98694.23114812144
-    ICA_climb_CL_truth       = 1.6932653361978682
-    climb_throttle_1_truth   = 0.9241197117126813
-    climb_throttle_2_truth   = 1.2411502082270411
-    climb_throttle_3_truth   = 0.5360979408678473
-    climb_throttle_4_truth   = 0.8894826026475227
-    climb_throttle_5_truth   = 0.8760495571671193
-    climb_throttle_6_truth   = 1.1033082307560644
-    climb_throttle_7_truth   = 1.2260595735172046
-    climb_throttle_8_truth   = 0.4945951790200549
-    climb_throttle_9_truth   = 0.6625057931891197
-    climb_throttle_10_truth  = 0.8494054285706668
-    cruise_CL_1_truth        = 0.6745766964738386
-    cruise_CL_2_truth        = 0.5234891102120519
-    descent_throttle_1_truth = 0.020324248371734757
-    descent_2_CL_truth       = 0.686712383828485
-    curved_cruise_CL_truth   = 1.281275641400063
+    takeoff_thrust_truth     = 97347.93566737135
+    ICA_climb_CL_truth       = 1.6903686142909997
+    climb_throttle_1_truth   = 0.9833685900844761
+    climb_throttle_2_truth   = 0.9202953248171507
+    climb_throttle_3_truth   = 0.732887900242441
+    climb_throttle_4_truth   = 0.8508771509715132
+    climb_throttle_5_truth   = 0.9106593112399746
+    climb_throttle_6_truth   = 0.8944487161726811
+    climb_throttle_7_truth   = 0.9098762397476975
+    climb_throttle_8_truth   = 0.7853842693398357
+    climb_throttle_9_truth   = 0.8687147543093441
+    climb_throttle_10_truth  = 0.8368565318545599
+    cruise_CL_1_truth        = 0.6837155864356567
+    cruise_CL_2_truth        = 0.5287324831743109
+    descent_throttle_1_truth = 0.3993313132331191
+    descent_2_CL_truth       = 0.698693246237626
+    curved_cruise_CL_truth   = 1.3127974113599878
     descent_throttle_3_truth = 0.1
-    single_pt_CL_1_truth     = 0.23780403629774155
-    single_pt_CL_2_truth     = 0.0008800937573689016
-    cruise_4_CL_truth        = 0.48448154542551075
-    cruise_5_CL_truth        = 0.48447636698858665
-    cruise_6_CL_truth        = 0.32768617695942265
-    cruise_7_CL_truth        = 0.31937828051083933
-    cruise_8_CL_truth        = 0.31203241486488187
-    descent_throttle_4_truth = 0.18306919966965882
-    landing_thrust_truth     = 39880.99351455314
+    single_pt_CL_1_truth     = 0.24459409864155318
+    single_pt_CL_2_truth     = 0.0001859291698100271
+    cruise_4_CL_truth        = 0.49819092773279705
+    cruise_5_CL_truth        = 0.49818693108016665
+    cruise_6_CL_truth        = 0.3387983306547424
+    cruise_7_CL_truth        = 0.33255701130787624
+    cruise_8_CL_truth        = 0.327042050962144
+    descent_throttle_4_truth = 0.5433708977835399
+    landing_thrust_truth     = 4270.067878632428
     
     # Store errors 
     error = Data()
@@ -194,8 +193,8 @@ def main():
     for name, computed, truth in rows:
         print(f"  {name:<22} {computed:>14.8g} {truth:>14.8g} {error[name]:>12.3e}")
     print(divider + '\n')
-     
-    for k,v in list(error.items()): 
+
+    for k,v in list(error.items()):
         assert(np.abs(v)<1e-6)
         
     plot_results(results)
@@ -237,6 +236,7 @@ def base_analysis(vehicle):
     # ------------------------------------------------------------------
     #  Weights
     weights                                          = RCAIDE.Framework.Analyses.Weights.Conventional_Transport() 
+    weights.settings.FLOPS.fidelity = 'Complex'   # detailed FLOPS wing for the cranked wing
     analyses.append(weights)
  
     #  Aerodynamics Analysis
@@ -276,85 +276,85 @@ def mission_setup(analyses):
     base_segment = Segments.Segment()
     base_segment.state.numerics.number_of_control_points = 4  
  
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
+    # ------------------------------------------------------------------------------------------------------------------------------------
     #   Takeoff Roll
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
+    # ------------------------------------------------------------------------------------------------------------------------------------
 
     segment = Segments.Ground.Takeoff(base_segment)
-    segment.tag = "Takeoff" 
+    segment.tag = "Takeoff"
     segment.analyses.extend( analyses.takeoff )
     segment.velocity_start                                           = 100.* Units.knots
     segment.velocity_end                                             = 150 * Units.knots
     segment.friction_coefficient                                     = 0.04
-    segment.altitude                                                 = 0.0   
+    segment.altitude                                                 = 0.0
+    segment.state.numerics.mission_solver.type                       = "root_finder"
     mission.append_segment(segment)
-     
+
     # ------------------------------------------------------------------
     #   Climb Segment to 2500ft: Constant Throttle Constant TAS (250kts @ 2000ft)
-    # ------------------------------------------------------------------    
+    # ------------------------------------------------------------------
 
     segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
-    segment.tag = "ICA_climb" 
+    segment.tag = "ICA_climb"
     segment.analyses.extend( analyses.cruise )
     segment.air_speed = 150 * Units.knots
+    segment.altitude_start                                           = 0.0
     segment.altitude_end   = 2500   * Units.ft
     segment.throttle = 0.94
-    
-    # define flight dynamics to model 
-    segment.flight_dynamics.force_x                      = True  
-    segment.flight_dynamics.force_z                      = True     
-    
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = False           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['left_propulsor','right_propulsor','center_propulsor']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                  
-    segment.assigned_control_variables.angle_of_attack.active             = True 
-    
-    mission.append_segment(segment)   
 
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
-    #    Climb 1 : Constant Speed Constant Rate  
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
-    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "climb_1" 
-    segment.analyses.extend( analyses.takeoff )  
-    segment.altitude_end                                             = 1.0  * Units.km
-    segment.air_speed                                                = 150   * Units.knots
-    segment.climb_rate                                               = 10.0  * Units['m/s'] 
-                
-    # define flight dynamics to model             
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-    
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
-    
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                      = True
+    segment.flight_dynamics.force_z                      = True
+
+    # define flight controls
+    segment.assigned_control_variables.throttle.active               = False
+    segment.assigned_control_variables.pitch_angle.active             = True
+    segment.assigned_control_variables.angle_of_attack.active        = True
+
     mission.append_segment(segment)
 
-   
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
-    #   Climb 2 : Constant Dynamic Pressure Constant Angle 
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    #    Climb 1 : Constant Speed Constant Rate
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
+    segment.tag = "climb_1"
+    segment.analyses.extend( analyses.takeoff )
+    segment.altitude_start                                           =  2500   * Units.ft
+    segment.altitude_end                                             = 1.0  * Units.km
+    segment.air_speed                                                = 150   * Units.knots
+    segment.climb_rate                                               = 10.0  * Units['m/s']
+
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                                  = True
+    segment.flight_dynamics.force_z                                  = True
+
+    # define flight controls
+    segment.assigned_control_variables.throttle.active               = True
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']]
+    segment.assigned_control_variables.pitch_angle.active             = True
+
+    mission.append_segment(segment)
+
+
+    # ------------------------------------------------------------------------------------------------------------------------------------
+    #   Climb 2 : Constant Dynamic Pressure Constant Angle
+    # ------------------------------------------------------------------------------------------------------------------------------------
     segment = Segments.Climb.Constant_Dynamic_Pressure_Constant_Angle(base_segment)
     segment.tag = "climb_2"
-    segment.analyses.extend( analyses.base )  
+    segment.analyses.extend( analyses.base )
     segment.altitude_end                                             = 2.    * Units.km
-    segment.climb_angle                                              = 5.   * Units.degrees 
+    segment.climb_angle                                              = 5.   * Units.degrees
     segment.dynamic_pressure                                         = 3800 * Units.pascals
-     
-    segment.state.numerics.solver.type  = "root_finder"  
-                
-    # define flight dynamics to model             
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-    
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True   
-      
+
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                                  = True
+    segment.flight_dynamics.force_z                                  = True
+
+    # define flight controls
+    segment.assigned_control_variables.throttle.active               = True
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']]
+    segment.assigned_control_variables.pitch_angle.active             = True
+
     mission.append_segment(segment)
 
     # ------------------------------------------------------------------------------------------------------------------------------------ 
@@ -363,12 +363,13 @@ def mission_setup(analyses):
     segment = Segments.Climb.Constant_Dynamic_Pressure_Constant_Rate(base_segment)
     segment.tag = "climb_3"
     segment.analyses.extend( analyses.base )  
+    segment.altitude_start                                           = 2.   * Units.km
     segment.altitude_end                                             = 3.   * Units.km
     segment.climb_rate                                               = 730. * Units['ft/min']    
     segment.dynamic_pressure                                         = 12000 * Units.pascals 
 
-    segment.state.numerics.solver.type       = "optimize"
-    segment.state.numerics.solver.objective  = "power"  #options: # None, energy , power
+    segment.state.numerics.mission_solver.type       = "optimize"
+    segment.state.numerics.mission_solver.objective  = "power"  #options: # None, energy , power
     
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -394,8 +395,8 @@ def mission_setup(analyses):
     segment.assigned_control_variables.altitude.active               = True
     segment.assigned_control_variables.altitude.bounds               = [[-10, 20000]]
 
-    segment.state.numerics.solver.type       = "optimize"
-    segment.state.numerics.solver.objective  = None
+    segment.state.numerics.mission_solver.type       = "optimize"
+    segment.state.numerics.mission_solver.objective  = None
     
     # define flight dynamics to model           
     segment.flight_dynamics.force_x                                  = True  
@@ -435,8 +436,9 @@ def mission_setup(analyses):
     segment = Segments.Climb.Constant_Mach_Linear_Altitude(base_segment)
     segment.tag = "climb_6"
     segment.analyses.extend( analyses.base )  
-    segment.altitude_end                                             = 6. * Units.km   
-    segment.mach_number                                              = 0.75   
+    segment.altitude_end                                             = 6. * Units.km
+    segment.distance                                                 = 25. * Units.km  # ~2.3 deg, ~2000 ft/min
+    segment.mach_number                                              = 0.75
                                                            
     # define flight dynamics to model                      
     segment.flight_dynamics.force_x                                  = True  
@@ -455,8 +457,9 @@ def mission_setup(analyses):
     segment = Segments.Climb.Constant_Speed_Linear_Altitude(base_segment)
     segment.tag = "climb_7"
     segment.analyses.extend( analyses.base )  
-    segment.altitude_end                                             = 7.    * Units.km   
-    segment.air_speed                                                = 250.2 * Units.m / Units.s 
+    segment.altitude_end                                             = 7.    * Units.km
+    segment.distance                                                 = 25.   * Units.km  # ~2.3 deg, ~1800 ft/min
+    segment.air_speed                                                = 230.  * Units.m / Units.s
                  
     # define flight dynamics to model              
     segment.flight_dynamics.force_x                                  = True  
@@ -521,8 +524,8 @@ def mission_setup(analyses):
     segment.mach_number                                              = 0.5
     segment.climb_angle                                              = 3.5 * Units.degrees  
     
-    segment.state.numerics.solver.type       = "optimize"
-    segment.state.numerics.solver.objective  = None
+    segment.state.numerics.mission_solver.type       = "optimize"
+    segment.state.numerics.mission_solver.objective  = None
     
     # define flight dynamics to model           
     segment.flight_dynamics.force_x                                  = True  
@@ -543,7 +546,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_1" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 11. * Units.km    
-    segment.dynamic_pressure                                         = 28000 * Units.pascals   
+    # q giving the 213.8 m/s this cruise has flown: its density was once taken at sea level, where 28000 Pa
+    # gives that speed; at 11 km 28000 Pa is Mach 1.33
+    segment.dynamic_pressure                                         = 8340 * Units.pascals
     segment.distance                                                 = 500 * Units.km  
                
     # define flight dynamics to model            
@@ -771,7 +776,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_4" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -793,7 +800,9 @@ def mission_setup(analyses):
     segment.tag = "cruise_5" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  
@@ -863,7 +872,7 @@ def mission_setup(analyses):
     segment.tag = "cruise_8"
     
     segment.analyses.extend( analyses.cruise )
-    
+    segment.altitude                                                 = 2500  * Units.feet
     segment.mach_number                                              = 0.5
     segment.distance                                                 = 140.0 * Units.nautical_mile    
     # define flight dynamics to model             
@@ -905,14 +914,14 @@ def mission_setup(analyses):
 
     segment = Segments.Ground.Landing(base_segment)
     segment.tag = "landing"
-
     segment.analyses.extend( analyses.reverse_thrust )
     segment.velocity_start                                                = 150 * Units.knots
-    segment.velocity_end                                                  = 10 * Units.knots 
+    segment.velocity_end                                                  = 10 * Units.knots
     segment.friction_coefficient                                          = 0.4
-    segment.altitude                                                      = 0.0 
-    segment.assigned_control_variables.elapsed_time.active                = True   
-    segment.assigned_control_variables.elapsed_time.initial_guess_values  = [[30.]]  
+    segment.altitude                                                      = 0.0
+    segment.assigned_control_variables.elapsed_time.active                = True
+    segment.assigned_control_variables.elapsed_time.initial_guess_values  = [[30.]]
+    segment.state.numerics.mission_solver.type                            = "root_finder"
     mission.append_segment(segment)       
 
     # ------------------------------------------------------------------------------------------------------------------------------------ 
@@ -923,9 +932,11 @@ def mission_setup(analyses):
     segment.tag = "cruise_non_converged" 
     segment.analyses.extend(analyses.base) 
     segment.altitude                                                 = 2500  * Units.feet
-    segment.dynamic_pressure                                         = 12000 * Units.pascals  
+    # q giving the 140.0 m/s this loiter has flown (its density was once taken at sea level, where 12000 Pa
+    # gives that speed)
+    segment.dynamic_pressure                                         = 11150 * Units.pascals
     segment.state.numerics.number_of_control_points                  = 2
-    segment.state.numerics.max_evaluations                           = 10  
+    segment.state.numerics.mission_solver.max_evaluations            = 10  
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  

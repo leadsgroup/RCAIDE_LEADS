@@ -39,7 +39,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
                 -.fuselages: data dictionary with the fuselage properties of the vehicle
                 -.wings: data dictionary with all the wing properties of the vehicle, including horzinotal and vertical stabilizers
                 -.wings['main_wing']: data dictionary with main wing properties
-                    -.flap_ratio: flap surface area over wing surface area
                 -.mass_properties: data dictionary with all the main mass properties of the vehicle including MTOW, ZFW, EW and OEW
             method_type - weight estimation method chosen, available:
                             - FLOPS Simple
@@ -97,6 +96,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
         Properties Used:
             N/A
     """
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     if settings.method == 'Raymer':
         import RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transport.Raymer as Method
     elif settings.method == 'FLOPS':
@@ -110,11 +110,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
             raise ValueError("FLOPS requires a design range for sizing!")
         if vehicle.flight_envelope.design_cruise_altitude == None:
             raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    if not hasattr(vehicle, 'flap_ratio'):
-        flap_ratio = 0.33
-        for wing in vehicle.wings:
-            if isinstance(wing, Wings.Main_Wing):
-                wing.flap_ratio = flap_ratio 
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -124,8 +119,11 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##-------------------------------------------------------------------------------             
     # Operating Items Weight
     ##------------------------------------------------------------------------------- 
-    W_oper = compute_operating_items_weight(vehicle) 
-    
+    W_oper = compute_operating_items_weight(vehicle)
+
+    # split the operational items over the fuselages and blended wing bodies and place them in the cabin
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_operational_items(vehicle, W_oper)
+
     ##-------------------------------------------------------------------------------         
     # System Weight
     ##------------------------------------------------------------------------------- 
@@ -166,11 +164,10 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for network in vehicle.networks: 
         W_energy_network_total   = 0 
     
-        # Electric-Powered Propulsors
-        for bus in network.busses:
-            for battery in bus.battery_modules:
-                W_energy_network_total  += battery.mass_properties.mass * Units.kg
-                W_energy_network.W_battery += battery.mass_properties.mass * Units.kg
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
+                W_energy_network_total  += source.mass_properties.mass * Units.kg
+                W_energy_network.W_battery += source.mass_properties.mass * Units.kg
 
         for propulsor in network.propulsors:
             if 'motor' in propulsor:                           
@@ -215,15 +212,18 @@ def compute_operating_empty_weight(vehicle, settings=None):
     #-------------------------------------------------------------------------------
     # Thermal Management System Weight
     #-------------------------------------------------------------------------------
-    tms_weight = 0.0 
-    for coolant_line in network.coolant_lines:
+    tms_weight = 0.0
+    coolant_lines = [d for d in network.distributors if isinstance(d, RCAIDE.Library.Components.Powertrain.Distributors.Coolant_Line)]
+    for coolant_line in coolant_lines:
         W_energy_network.W_TMS.battery_module = Data()  # Add container for battery module
-        for i, battery_module in enumerate(coolant_line.battery_modules):
-            module_key = f'module_{i+1}'  # Create unique key for each module
-            W_energy_network.W_TMS.battery_module[module_key] = 0.0  # Initialize weight
-            for HAS in battery_module:
-                W_energy_network.W_TMS.battery_module[module_key] = HAS.mass_properties.mass
-                tms_weight +=  HAS.mass_properties.mass
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
+                for i, battery_module in enumerate(source.modules):
+                    HAS = battery_module.heat_acquisition_system
+                    if HAS is not None and battery_module.assigned_distributors is not None and coolant_line.tag in battery_module.assigned_distributors[0]:
+                        module_key = f'module_{i+1}'  # Create unique key for each module
+                        W_energy_network.W_TMS.battery_module[module_key] = HAS.mass_properties.mass
+                        tms_weight +=  HAS.mass_properties.mass
 
         for tag, item in coolant_line.items():
             if tag == 'heat_exchangers':
@@ -249,20 +249,21 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing): 
             fidelity = settings.FLOPS.fidelity
-            try:
+            if settings.method == 'FLOPS':
                 W_wing = Method.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
-            except:
+            else:
                 W_wing = Method.compute_main_wing_weight(vehicle, wing, settings)
-
-            if np.isnan(W_wing):
-                W_wing = 0.
+            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+                W_wing = wing.mass_properties.mass
+            else:
+                wing.mass_properties.calculated_flag = True
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):
-            try:
-                W_tail = Method.compute_horizontal_tail_weight(vehicle, wing, settings)
-            except:
+            if settings.method == 'FLOPS':
                 W_tail = Method.compute_horizontal_tail_weight(vehicle, wing)
+            else:
+                W_tail = Method.compute_horizontal_tail_weight(vehicle, wing, settings)
             if type(W_tail) == np.ndarray:
                 W_tail = sum(W_tail)
 
@@ -270,9 +271,9 @@ def compute_operating_empty_weight(vehicle, settings=None):
             wing.mass_properties.mass = W_tail
             W_tail_horizontal += W_tail
         if isinstance(wing, Wings.Vertical_Tail):
-            try:
+            if settings.method == 'FLOPS':
                 W_tail = Method.compute_vertical_tail_weight(vehicle, wing)
-            except:
+            else:
                 W_tail = Method.compute_vertical_tail_weight(vehicle, wing, settings)
             # Pack and sum
             wing.mass_properties.mass = W_tail
@@ -283,9 +284,9 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##------------------------------------------------------------------------------- 
     W_fuselage_total = 0
     for fuse in vehicle.fuselages:
-        try:
+        if settings.method == 'FLOPS':
             W_fuselage = Method.compute_fuselage_weight(vehicle)
-        except:
+        else:
             W_fuselage = Method.compute_fuselage_weight(vehicle, fuse, settings)
         fuse.mass_properties.mass = W_fuselage
         W_fuselage_total += W_fuselage

@@ -10,7 +10,7 @@ See Also
 --------
 RCAIDE.Library.Methods.Powertrain.Propulsors.Common
 RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Ducted_Fan
-RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller
+RCAIDE.Library.Components.Powertrain.Modulators.Inverter
 """
 
 # ----------------------------------------------------------------------------------------------------------------------

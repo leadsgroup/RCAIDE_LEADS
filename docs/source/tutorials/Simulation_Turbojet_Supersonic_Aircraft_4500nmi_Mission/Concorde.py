@@ -61,12 +61,13 @@ def vehicle_setup():
     vehicle.tag = 'Concorde'
     
     # mass properties
-    vehicle.mass_properties.max_takeoff     = 185000.   # kg
-    vehicle.mass_properties.operating_empty = 78700.   # kg
-    vehicle.mass_properties.takeoff         = 185000   # kg, adjusted due to significant fuel burn on runway
+    vehicle.mass_properties.max_takeoff     = 185070.  # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.operating_empty = 81560.   # kg, corrected basic weight of F-BTSC (BEA report f-sc000725a, weight and balance)
+    vehicle.mass_properties.takeoff         = 185070   # kg
     vehicle.mass_properties.cargo           = 1000.  * Units.kilogram   
-    vehicle.mass_properties.max_zero_fuel   = 92000.
-    vehicle.mass_properties.max_fuel        = 95680
+    vehicle.mass_properties.max_zero_fuel   = 92080.   # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_landing              = 111130.  # kg, FAA TCDS A45EU, Rev. 3
+    vehicle.mass_properties.max_fuel        = 211200. * Units.lbs  # usable fuel, FAA TCDS A45EU, Rev. 3
         
     # envelope properties 
 
@@ -364,7 +365,18 @@ def vehicle_setup():
     business_class.seat_width                           = 17 *  Units.inches
     business_class.aisle_width                          = 13  *  Units.inches  
     business_class.galley_lavatory_percent_x_locations  = [0, 0.5, 0.51, 1]       
-    business_class.type_A_exit_percent_x_locations      = [0.02, 0.4, 1]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0.02
+    business_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'center_exit'
+    cabin_exit.percent_x_location = 0.4
+    business_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    business_class.append_exit(cabin_exit)
     cabin.append_cabin_class(business_class)  
     fuselage.append_cabin(cabin)          
     
@@ -456,7 +468,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------------------  
-    fuel_line                                     = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line() 
+    fuel_line                                     = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                       = RCAIDE.Library.Attributes.Propellants.Jet_A()
     
 
     #------------------------------------------------------------------------------------------------------------------------------------  
@@ -464,6 +477,11 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------   
     outer_right_turbojet                          = RCAIDE.Library.Components.Powertrain.Propulsors.Turbojet()  
     outer_right_turbojet.tag                      = 'outer_right_turbojet'     
+    # engine, exhaust nozzle and reverser, starter and controls of one engine: Olympus 593 Mk 610 dry weight with its
+    # equipment and air starter, 6,510 lb, without the reheat components (FAA TCDS E20EU, Rev. 4), and half of the
+    # 2,535 lb twin secondary nozzle assembly (heritageconcorde.com, not a primary source). The reheat components are
+    # not included: no weight was found.
+    outer_right_turbojet.mass_properties.mass     = (6510. + 2535. / 2) * Units.lbs
     outer_right_turbojet.length                   = 4.039
     outer_right_turbojet.nacelle_diameter         = 1.3
     outer_right_turbojet.inlet_diameter           = 1.212 
@@ -570,7 +588,8 @@ def vehicle_setup():
     nac_segment.curvature                       = 10
     nacelle.append_segment(nac_segment)      
     outer_right_turbojet.nacelle = nacelle  
-    net.propulsors.append(outer_right_turbojet) 
+    outer_right_turbojet.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(outer_right_turbojet)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Inner Right Propulsor
@@ -582,7 +601,8 @@ def vehicle_setup():
     nacelle_2.tag                            = 'nacelle_2'
     nacelle_2.origin                         = [[37.,4,-1.6]]
     inner_right_turbojet.nacelle = nacelle_2 
-    net.propulsors.append(inner_right_turbojet) 
+    inner_right_turbojet.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(inner_right_turbojet)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Inner Right Propulsor
@@ -594,7 +614,8 @@ def vehicle_setup():
     nacelle_3.tag                           = 'nacelle_3'
     nacelle_3.origin                        = [[37.,-4,-1.6]]
     inner_left_turbojet.nacelle = nacelle_3 
-    net.propulsors.append(inner_left_turbojet) 
+    inner_left_turbojet.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(inner_left_turbojet)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Inner Left Propulsor
@@ -606,7 +627,8 @@ def vehicle_setup():
     nacelle_4.tag                           = 'nacelle_4'
     nacelle_4.origin                        = [[37.,-5.5,-1.6]]
     outer_left_turbojet.nacelle = nacelle_4
-    net.propulsors.append(outer_left_turbojet) 
+    outer_left_turbojet.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(outer_left_turbojet)
  
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel
@@ -615,72 +637,76 @@ def vehicle_setup():
     fuel_tank.tag                                  = 'tank_9'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[26.5,0,0]])
     fuel_tank.mass_properties.mass                 = 11096
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_10'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[28.7,0,0]])
     fuel_tank.mass_properties.mass                 = 11943
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_1_and_4'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[31.0,0,0]])
     fuel_tank.mass_properties.mass                 = 4198+4198
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_5_and_8'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[32.9,0,0]])
     fuel_tank.mass_properties.mass                 = 7200+12838
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_6_and_7'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[37.4,0,0]])
     fuel_tank.mass_properties.mass                 = 11587+7405
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_5A_and_7A'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[40.2,0,0]])
     fuel_tank.mass_properties.mass                 = 2225+2225
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank) 
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     
     fuel_tank                                      = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_2_and_3'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[40.2,0,0]])
     fuel_tank.mass_properties.mass                 = 4570+4570
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank)  
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
  
     fuel_tank = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()
     fuel_tank.tag                                  = 'tank_11'
     fuel_tank.mass_properties.center_of_gravity    = np.array([[49.8,0,0]])
     fuel_tank.mass_properties.mass                 = 10415
-    fuel_tank.fuel_selector_ratio                  = 1/8
+    fuel_tank.fuel_flow_split_ratio                  = 1/8
     fuel_tank.fuel                                 = RCAIDE.Library.Attributes.Propellants.Jet_A() 
-    fuel_line.fuel_tanks.append(fuel_tank)
+    fuel_tank.assigned_distributors                = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
      
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[outer_left_turbojet.tag,inner_left_turbojet.tag, outer_right_turbojet.tag, inner_right_turbojet.tag]]    
-    
      # Append fuel line to network      
-    net.fuel_lines.append(fuel_line)    
+    net.distributors.append(fuel_line)    
   
     #------------------------------------------------------------------------------------------------------------------------------------          
     # Append energy network to aircraft 

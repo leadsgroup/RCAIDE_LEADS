@@ -8,3 +8,4 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 from .compute_operating_items_weight import compute_operating_items_weight
+from .compute_supersonic_wing_weight import compute_supersonic_wing_weight

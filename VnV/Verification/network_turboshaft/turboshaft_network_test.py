@@ -26,9 +26,9 @@ def main():
     mach               = 0.1  
     P , eta , PSFC = turboshaft_engine_Boeing_502_14(altitude,mach)
      
-    P_truth    = 149662.83366327186
-    eta_truth  = 0.5088849484982797
-    PSFC_truth = 1.3475293781503966e-07
+    P_truth    = 149663.64746737384
+    eta_truth  = 0.5086898612017963
+    PSFC_truth = 1.3464959961558538e-07
     
 
     P_error = np.abs((P  - P_truth)/P_truth)
@@ -53,7 +53,8 @@ def main():
     print('Elapsed time (min): ', elapsed_time_min)
     return     
   
-def turboshaft_engine_Boeing_502_14(altitude,mach):   
+def turboshaft_Boeing_502_14():
+    """The designed Boeing 502-14 turboshaft."""
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor: Propulsor
@@ -122,16 +123,22 @@ def turboshaft_engine_Boeing_502_14(altitude,mach):
     # design turboshaft
     design_turboshaft(turboshaft) 
 
-    # set up default operating conditions 
-    operating_state  = setup_operating_conditions(turboshaft) 
+    return turboshaft
+
+def turboshaft_engine_Boeing_502_14(altitude,mach):   
+    turboshaft = turboshaft_Boeing_502_14()
+
+    # set up default operating conditions
+    fuel_line        = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    operating_state  = setup_operating_conditions(turboshaft, fuel_line)
     
     # Assign conditions to the turboshaft
     turboshaft_conditions = operating_state.conditions.energy.converters[turboshaft.tag]    
     turboshaft_conditions.throttle[:,0] = 1.0
     
-    compute_turboshaft_performance(turboshaft,operating_state)  
+    compute_turboshaft_performance(turboshaft,operating_state.conditions)
     
-    power                = turboshaft_conditions.power[0][0]
+    power                = turboshaft_conditions.outputs.power.mechanical[0][0]
     thermal_efficiency   = turboshaft_conditions.thermal_efficiency[0][0]
     PSFC                 = turboshaft_conditions.power_specific_fuel_consumption[0][0]
 

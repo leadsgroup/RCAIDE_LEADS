@@ -38,14 +38,26 @@ class Control_Surface(Component):
         
     chord_fraction : float
         Fraction of wing chord occupied by control surface, defaults to 0.0
-        
+
+    root_chord, tip_chord : float
+        Control surface chord at its inboard and outboard ends in meters, set by wing_planform, defaults to 0.0
+
+    area : float
+        Surface area of the control surface in square meters, set by wing_planform; for a slotted flap it includes
+        the elements nested under the wing, defaults to 0.0
+
     sign_duplicate : float
         Sign convention for duplicate control surface deflection (1.0 or -1.0), 
         defaults to 1.0
         
     deflection : float
         Control surface deflection angle, defaults to 0.0
-        
+
+    secondary_deflection : float
+        Second, independent deflection command for compound control surfaces that respond
+        to two trim channels on one physical hinge (e.g. Elevon, Flaperon, Ruddervator).
+        Unused (stays 0.0) for single-channel surfaces. Defaults to 0.0
+
     configuration_type : str
         Type of control surface construction (e.g., 'single_slotted'), 
         defaults to 'single_slotted'
@@ -97,11 +109,15 @@ class Control_Surface(Component):
         """
         self.tag                   = 'control_surface' 
         self.span                  = 0.0
+        self.root_chord            = 0.0
+        self.tip_chord             = 0.0
+        self.area                  = 0.0
         self.span_fraction_start   = 0.0
         self.span_fraction_end     = 0.0 
         self.hinge_fraction        = 0.0
         self.chord_fraction        = 0.0 
         self.sign_duplicate        = 1.0
-        self.deflection            = 0.0  
-        self.configuration_type    = 'single_slotted' 
+        self.deflection            = 0.0
+        self.secondary_deflection  = 0.0
+        self.configuration_type    = 'single_slotted'
         self.gain                  = 1.0 #deflection multiplier used only for AVL

@@ -40,7 +40,7 @@ def main():
     ducted_fan_type  = ['Blade_Element_Momentum_Theory', 'Rankine_Froude_Momentum_Theory']
     
     # truth values 
-    thrust_truth         = [68.08079599102852, 68.08079599102851]
+    thrust_truth         = [50.103484895613725, 49.78965809410486]
    
     for i in range(len(ducted_fan_type)):  
         # vehicle data
@@ -66,16 +66,25 @@ def main():
                 error = Data()
                 error.thrust   = 0
             else:   
-                thurst         =  np.linalg.norm(results.segments.cruise.conditions.energy.propulsors['center_propulsor'].thrust, axis=1)  
+                thurst         =  np.linalg.norm(results.segments.cruise.conditions.energy.propulsors['center_propulsor'].outputs.thrust, axis=1)
                 error          = Data()
                 print('Thrust', thurst[0])
                 error.thrust   = np.max(np.abs(thrust_truth[i]   - thurst[0] ))        
                 
         elif ducted_fan_type[i] ==  'Rankine_Froude_Momentum_Theory':  
-            thurst         =  np.linalg.norm(results.segments.cruise.conditions.energy.propulsors['starboard_propulsor'].thrust, axis=1)  
+            thurst         =  np.linalg.norm(results.segments.cruise.conditions.energy.propulsors['starboard_propulsor'].outputs.thrust, axis=1)
             error          = Data()
             print('Thrust', thurst[0])
             error.thrust   = np.max(np.abs(thrust_truth[i]   - thurst[0] ))   
+
+            # the pack carries what the three fans draw: each motor's electrical power over its inverter's efficiency
+            energy         = results.segments.cruise.conditions.energy
+            pack_power     = energy.sources['battery_pack'].power_draw[0, 0]
+            fan_power      = energy.propulsors['starboard_propulsor'].inputs.power.electrical[0, 0]
+            motor          = energy.converters['motor2']
+            assert np.isclose(fan_power, motor.inputs.voltage[0, 0] * motor.inputs.current[0, 0] / 0.95, rtol=1e-10)
+            assert np.isclose(pack_power, 3 * fan_power, rtol=1e-10)
+            assert np.isclose(pack_power, 15598.58, rtol=1e-6), pack_power
         
         print('Errors:')
         print(error)
@@ -185,7 +194,7 @@ def mission_setup(analyses):
     segment.altitude       = 5000  * Units.feet
     segment.air_speed      = 90 *  Units.mph
     segment.distance       = 5000  
-    segment.initial_battery_state_of_charge                          = 1.0 
+    segment.initial_battery_conditions.state_of_charge               = 1.0
                 
     # define flight dynamics to model             
     segment.flight_dynamics.force_x                                  = True  

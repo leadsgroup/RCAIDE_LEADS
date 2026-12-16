@@ -7,15 +7,11 @@
 # ----------------------------------------------------------------------
 
 import RCAIDE
-from RCAIDE.Framework.Core                                            import Units, Data
-from RCAIDE.Framework.External_Interfaces.OpenVSP.import_vsp_vehicle import import_vsp_vehicle
+from RCAIDE.Framework.Core                                            import Units
 from RCAIDE.Library.Methods.Performance                               import aircraft_aerodynamic_analysis
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan            import design_turbofan
 from RCAIDE.Library.Plots   import plot_aircraft_aerodynamics
 
-from copy   import deepcopy
 from io     import StringIO
-import pickle
 import os
 import sys
 import matplotlib.pyplot as plt
@@ -81,13 +77,17 @@ Lift\tCD Profile Drag Counts\tCD Induced Drag Counts\tCD Wave Drag Counts
 0.6501\t250.0998\t152.9940\t72.6547
 """
 
-# Regression truth values — first 5 data points per quantity (snapshot 2026-04-22)
+# Regression truth values at low, cruise and high lift (points of raw_data_92), snapshot 2026-11-12 (log-log skin friction, cell-temperature air cooling).
+# Total and induced drag updated 2026-11-16 for the Trefftz-plane induced drag of non-planar surfaces (up to 1.1% on induced drag).
+# Wave drag updated 2026-12-02 for Lock's freestream factor with the Mach number squared and the surface curvature of 0.46.
+# Against the wind tunnel polar at the same CL: about +25 counts at CL 0.35-0.45, -230 counts at CL 0.72.
+TRUTH_INDICES = [0, 8, 14, 20, 25]
 TRUTH_VALUES = {
-    'Lift':         np.array([-2.5013857199e-01, -1.1054613425e-01, -4.3671358935e-02,  2.3110966590e-02,  9.1938472921e-02]),
-    'Total Drag':   np.array([ 3.6586579212e-02,  2.7351617523e-02,  2.2997951739e-02,  2.0512203247e-02,  1.8012978407e-02]),
-    'Induced Drag': np.array([ 1.1078637930e-02,  7.7852513243e-03,  6.2646857681e-03,  4.7869310241e-03,  3.3107393207e-03]),
-    'Wave Drag':    np.array([ 9.4800170926e-06,  2.8489918747e-05,  4.7017947099e-05,  7.6005111330e-05,  1.2185721190e-04]),
-    'Profile Drag': np.array([ 0.023290438340032797,0.017328324290169197,0.014475576482664931, 0.013437450527902036,0.012367293114379625]),
+    'Lift':         np.array([-0.2615461722758348, 0.3535946556976157, 0.5575832777670554, 0.7602679893536495, 1.0332337291760005]),
+    'Total Drag':   np.array([0.01761180751797594, 0.022333224532778105, 0.03221843312089987, 0.05556504501478265, 0.08440283061534519]),
+    'Induced Drag': np.array([0.0031279336738266636, 0.0065693813219388445, 0.013385877875094024, 0.021409767487232015, 0.03775667477763652]),
+    'Wave Drag':    np.array([1.116492584044732e-05, 0.0008555750110880425, 0.003355807947942776, 0.008953301764895396, 0.016358313692474577]),
+    'Profile Drag': np.array([0.014472708918308829, 0.01490826819975122, 0.015476747297863074, 0.02520197576265524, 0.03028784214523409]),
 }
 
 # ----------------------------------------------------------------------
@@ -113,13 +113,12 @@ def main():
 #   Regression Check
 # ----------------------------------------------------------------------
 
-def check_truth_values(results, tol=1e-2):
+def check_truth_values(results, tol=1e-4):
     print('\n--- Regression Check ---')
-    n = len(next(iter(TRUTH_VALUES.values())))   # number of truth points (5)
     passed = True
     for key, truth in TRUTH_VALUES.items():
-        computed = results[key].to_numpy()[:n]
-        if not np.allclose(computed, truth, rtol=tol, atol=tol):
+        computed = results[key].to_numpy()[TRUTH_INDICES]
+        if not np.allclose(computed, truth, rtol=tol, atol=0.0):
             max_err = np.max(np.abs(computed - truth))
             print(f'  FAIL  {key:<14}  max deviation = {max_err:.3e}')
             passed = False

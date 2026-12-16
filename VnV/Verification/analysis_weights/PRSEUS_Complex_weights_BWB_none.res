@@ -1,11 +1,11 @@
 {
     "empty": {
         "propulsion": {
-            "total": 17266.468514328055,
-            "engines": 13588.002283152255,
-            "thrust_reversers": 2540.9564269494717,
-            "miscellaneous": 360.13811248553975,
-            "fuel_system": 777.3716917407895,
+            "total": 6750.13950728696,
+            "engines": 4892.412987924545,
+            "thrust_reversers": 1067.361433532205,
+            "miscellaneous": 375.56912131290653,
+            "fuel_system": 414.7959645173038,
             "fuel_tanks": 0,
             "electrical_cabling": 0,
             "thermal_management": 0,
@@ -13,42 +13,43 @@
             "motors": 0
         },
         "structural": {
-            "wings": 10341.065695026738,
-            "empennage": 508.57848775932786,
-            "center_body": 13569.817472096725,
-            "aft_center_body": 5240.800029214259,
-            "landing_gear": 4837.204254398957,
-            "nacelle": 1307.2039005662316,
+            "wings": 8495.600842207694,
+            "empennage": 1828.101419000027,
+            "center_body": 8696.774257829635,
+            "aft_center_body": 4527.485252099974,
+            "landing_gear": 3703.671028041637,
+            "nacelle": 1319.6105516754515,
             "booms": 0,
             "paint": 0,
-            "total": 35804.66983906224
+            "total": 28571.24335085442
         },
         "systems": {
-            "control_systems": 1640.093734900792,
-            "apu": 647.3267839232889,
-            "electrical": 1146.4862471843442,
-            "avionics": 1297.751772059812,
-            "hydraulics": 1290.8506672836997,
-            "furnishings": 172.81869297,
-            "air_conditioner": 1726.34792113087,
-            "instruments": 449.3525469679759,
-            "total": 8371.028366420782
+            "control_systems": 1663.708164986867,
+            "apu": 491.93597164896727,
+            "electrical": 1209.3177494110405,
+            "avionics": 791.1429135026224,
+            "hydraulics": 943.8031311386977,
+            "furnishings": 115.21246198,
+            "air_conditioner": 1095.1225994048937,
+            "instruments": 343.7235671807671,
+            "total": 6653.966559253855
         },
-        "total": 62875.72709604685
+        "total": 42812.12562673748
     },
     "payload": {
-        "total": 30390.68879,
-        "passengers": 21935.7270132,
-        "baggage": 3374.7272328000004,
-        "cargo": 5080.234543999999
+        "total": 15308.742487500002,
+        "passengers": 13267.576822500001,
+        "baggage": 2041.1656650000002,
+        "cargo": 2.2737367544323206e-13
     },
     "operational_items": {
-        "misc": 474.2125136857728,
-        "flight_crew": 306.17484975,
-        "flight_attendants": 653.1730128,
+        "misc": 281.12555609224296,
+        "flight_crew": 204.1165665,
+        "flight_attendants": 351.53408675000003,
         "passenger_service": 0.0,
-        "total": 1433.5603762357728
+        "cargo_containers": 0.0,
+        "total": 836.776209342243
     },
-    "zero_fuel_weight": 93266.41588604686,
-    "max_takeoff": 125000.0
+    "zero_fuel_weight": 58120.86811423748,
+    "max_takeoff": 90535.0202
 }

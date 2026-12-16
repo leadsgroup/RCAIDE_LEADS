@@ -30,7 +30,8 @@ class Cabin(Component):
         self.number_of_seats           = 0
         self.segments_bounding_cabin   = []
         self.filled_seats_arrangement  = 'random'
-        self.type_A_door_length        = 36 * Units.inches
+        self.seat_fill_seed            = 0
+        self.floor_level_exit_length   = 36 * Units.inches
         self.galley_lavatory_length    = 32 * Units.inches
         self.emergency_exit_seat_pitch = 36 * Units.inches
         self.length                    = 0
@@ -43,6 +44,7 @@ class Cabin(Component):
         self.nose.fineness_ratio       = 0
         self.classes                   = Container() 
         self.segments                  = Container()
+        self.layout_of_passenger_accommodations = None
 
     def append_segment(self, segment):
         """

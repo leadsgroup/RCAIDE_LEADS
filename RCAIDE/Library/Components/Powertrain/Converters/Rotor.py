@@ -8,8 +8,9 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 
  # RCAIDE imports 
+import RCAIDE
 from RCAIDE.Framework.Core                              import Data , Units, Container
-from RCAIDE.Library.Components                          import Component  
+from RCAIDE.Library.Components.Powertrain.Converters    import Converter  
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.append_rotor_conditions import  append_rotor_conditions
 
 # package imports
@@ -19,7 +20,7 @@ import scipy as sp
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Generalized Rotor Class
 # ---------------------------------------------------------------------------------------------------------------------- 
-class Rotor(Component):
+class Rotor(Converter):
     """
     A generalized rotor component model serving as the base class for various rotary propulsion devices.
 
@@ -40,9 +41,6 @@ class Rotor(Component):
     twist_distribution : float
         Blade twist angle distribution [rad]. Default is 0.0.
         
-    sweep_distribution : float
-        Quarter chord sweep distribution [m]. Default is 0.0.
-        
     chord_distribution : float
         Blade chord length distribution [m]. Default is 0.0.
         
@@ -56,10 +54,18 @@ class Rotor(Component):
         Radial stations along blade [m]. Default is None.
         
     mid_chord_alignment : float
-        Mid-chord line alignment [m]. Default is 0.0.
+        Mid-chord offset from the root mid-chord, toward the trailing edge [m]; the quarter-chord offset it gives
+        sweeps the blade in the azimuthal (2D) analysis. Default is 0.0.
         
     blade_solidity : float
         Ratio of total blade area to rotor disk area. Default is 0.0.
+
+    chord_r, chord_p, chord_q, chord_t : float
+        Root chord [m], the two shape exponents and the tip chord [m] of the blade chord distribution that rotor
+        design varies (Traub et al., J. Aircraft 52(3), 2015). Default is 0.0.
+
+    twist_r, twist_p, twist_q, twist_t : float
+        The same four parameters of the twist distribution [rad]. Default is 0.0.
         
     flap_angle : float
         Blade flapping angle [rad]. Default is 0.0.
@@ -70,7 +76,7 @@ class Rotor(Component):
     vtk_airfoil_points : int
         Number of points for VTK airfoil visualization. Default is 40.
         
-    Airfoils : Airfoil_Container
+    airfoils : Airfoil_Container
         Container for blade airfoil definitions. Default is empty container.
         
     airfoil_polar_stations : ndarray
@@ -83,7 +89,7 @@ class Rotor(Component):
         Mean blade profile drag coefficient. Default is 0.03.
         
     clockwise_rotation : bool
-        Direction of rotation. Default is True.
+        Direction of rotation, viewed from behind the rotor looking along the thrust direction. Default is True.
         
     phase_offset_angle : float
         Initial blade phase angle [rad]. Default is 0.0.
@@ -105,6 +111,13 @@ class Rotor(Component):
         
     nonuniform_freestream : bool
         Flag for nonuniform inflow conditions. Default is False.
+
+    structural : Data
+        - construction : Data
+            Materials of the physics-based rotor weight build-up: torsion_carrier, shear_carrier and
+            bending_carrier (7075 aluminum), rib and root (6061 aluminum), leading_edge (nickel), core and
+            adhesive of a sandwich blade (None, no sandwich), covering (paint). A rotor with carbon fiber
+            sandwich blades sets them in its vehicle script
 
     Notes
     -----
@@ -173,7 +186,6 @@ class Rotor(Component):
         self.tip_radius                        = 0.0
         self.hub_radius                        = 0.0
         self.twist_distribution                = 0.0
-        self.sweep_distribution                = 0.0         # quarter chord offset from quarter chord of root airfoil
         self.chord_distribution                = 0.0
         self.thickness_to_chord                = 0.0
         self.max_thickness_distribution        = 0.0
@@ -181,6 +193,14 @@ class Rotor(Component):
         self.blade_pitch_command               = 0.0
         self.mid_chord_alignment               = 0.0
         self.blade_solidity                    = 0.0 
+        self.chord_r                           = 0.0
+        self.chord_p                           = 0.0
+        self.chord_q                           = 0.0
+        self.chord_t                           = 0.0
+        self.twist_r                           = 0.0
+        self.twist_p                           = 0.0
+        self.twist_q                           = 0.0
+        self.twist_t                           = 0.0
         self.flap_angle                        = 0.0
         self.number_azimuthal_stations         = 16 
         self.vtk_airfoil_points                = 40 
@@ -223,6 +243,18 @@ class Rotor(Component):
         self.start_angle                       = 0.0         # angle of first blade from vertical
         self.start_angle_idx                   = 0           # azimuthal index at which the blade is started  
         self.electric_propulsion_fraction      = 1.0
+
+        self.structural                              = Data()
+        self.structural.construction                 = Data()
+        self.structural.construction.torsion_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.shear_carrier   = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.bending_carrier = RCAIDE.Library.Attributes.Materials.Aluminum_7075_Alloy()
+        self.structural.construction.rib             = RCAIDE.Library.Attributes.Materials.Aluminum_6061_Alloy()
+        self.structural.construction.root            = RCAIDE.Library.Attributes.Materials.Aluminum_6061_Alloy()
+        self.structural.construction.leading_edge    = RCAIDE.Library.Attributes.Materials.Nickel()
+        self.structural.construction.core            = None
+        self.structural.construction.adhesive        = None
+        self.structural.construction.covering        = RCAIDE.Library.Attributes.Materials.Paint()
  
         # blade optimization parameters     
         self.optimization_parameters                                    = Data() 
@@ -237,8 +269,8 @@ class Rotor(Component):
         self.optimization_parameters.ideal_efficiency                   = 1.0     
         self.optimization_parameters.ideal_figure_of_merit              = 1.0
 
-    def append_operating_conditions(rotor,segment,energy_conditions,noise_conditions=None): 
-        append_rotor_conditions(rotor,segment,energy_conditions,noise_conditions)
+    def append_operating_conditions(rotor,segment): 
+        append_rotor_conditions(rotor,segment)
         return        
          
     def append_airfoil(self,airfoil):

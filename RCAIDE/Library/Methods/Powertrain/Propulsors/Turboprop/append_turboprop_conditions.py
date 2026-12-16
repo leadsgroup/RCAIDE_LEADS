@@ -7,11 +7,12 @@
 # RCAIDE imports  
 import RCAIDE
 from RCAIDE.Framework.Mission.Common     import   Conditions
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.append_propulsor_conditions import append_propulsor_conditions
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  append_turboprop_conditions
 # ----------------------------------------------------------------------------------------------------------------------    
-def append_turboprop_conditions(propulsor, segment, energy_conditions, noise_conditions):
+def append_turboprop_conditions(propulsor, segment):
     """
     Initializes turboprop operating conditions for a mission segment.
     
@@ -29,11 +30,8 @@ def append_turboprop_conditions(propulsor, segment, energy_conditions, noise_con
                 Segment state
                     - ones_row : function
                         Function to create array of ones with specified length
-    energy_conditions : RCAIDE.Framework.Mission.Common.Conditions
-        Energy conditions container where turboprop conditions will be stored
-    noise_conditions : RCAIDE.Framework.Mission.Common.Conditions
-        Noise conditions container where turboprop noise conditions will be stored
-    
+
+
     Returns
     -------
     None
@@ -66,31 +64,19 @@ def append_turboprop_conditions(propulsor, segment, energy_conditions, noise_con
     RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_thrust
     """
     # unpack 
-    ones_row          = segment.state.ones_row
+    ones_row                                                                                = segment.state.ones_row
     
     # add propulsor conditions    
-    energy_conditions.propulsors[propulsor.tag]                                   = Conditions()  
-    energy_conditions.propulsors[propulsor.tag].throttle                          = 0. * ones_row(1)     
-    energy_conditions.propulsors[propulsor.tag].commanded_thrust_vector_angle     = 0. * ones_row(1)   
-    energy_conditions.propulsors[propulsor.tag].power                             = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].fuel_mass_flow_rate               = 0. * ones_row(1)
-    energy_conditions.propulsors[propulsor.tag].thrust_specific_fuel_consumption  = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].non_dimensional_thrust            = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].core_mass_flow_rate               = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].fuel_mass_flow_rate               = 0. * ones_row(1)   
-    energy_conditions.propulsors[propulsor.tag].specific_power                    = 0. * ones_row(1)   
-    energy_conditions.propulsors[propulsor.tag].power_specific_fuel_consumption   = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].thermal_efficiency                = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].propulsive_efficiency             = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].inputs                            = Conditions()
-    energy_conditions.propulsors[propulsor.tag].outputs                           = Conditions() 
-    noise_conditions.propulsors[propulsor.tag]                                    = Conditions()  
-    noise_conditions.propulsors[propulsor.tag].core_nozzle                        = Conditions()
-     
-    for tag, item in  propulsor.items(): 
+    append_propulsor_conditions(propulsor, segment)
+    segment.state.conditions.energy.propulsors[propulsor.tag].thrust                        = 0. * ones_row(3)
+    segment.state.conditions.energy.propulsors[propulsor.tag].moment                        = 0. * ones_row(3)
+    segment.state.conditions.aeroacoustics.propulsors[propulsor.tag]                        = Conditions()
+    segment.state.conditions.aeroacoustics.propulsors[propulsor.tag].core_nozzle            = Conditions()
+
+    for tag, item in propulsor.items():
         if issubclass(type(item), RCAIDE.Library.Components.Component):
-            item.append_operating_conditions(segment,energy_conditions,noise_conditions) 
-            for sub_tag, sub_item in  item.items(): 
-                if issubclass(type(sub_item), RCAIDE.Library.Components.Component): 
-                    sub_item.append_operating_conditions(segment,energy_conditions)      
-    return 
+            item.append_operating_conditions(segment)
+            for sub_tag, sub_item in item.items():
+                if issubclass(type(sub_item), RCAIDE.Library.Components.Component):
+                    sub_item.append_operating_conditions(segment)
+    return

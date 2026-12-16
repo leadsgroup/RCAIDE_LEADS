@@ -36,8 +36,6 @@ def compute_systems_weight(vehicle):
                         Wing reference area [m^2]
                     - spans.projected : float
                         Wing projected span [m]
-                    - flap_ratio : float
-                        Flap area to wing area ratio
             - fuselages : list
                 List of fuselage components containing:
                     - lengths.total : float
@@ -163,20 +161,14 @@ def compute_systems_weight(vehicle):
             else:
                 FNEF += 1              
             
-    VMAX     = vehicle.flight_envelope.design_mach_number
-    SFLAP    = 0
-    ref_wing = None 
-    for wing in  vehicle.wings:
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing)  or isinstance(wing,RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-            SFLAP  += wing.areas.reference * wing.flap_ratio / Units.ft ** 2
-            ref_wing  =  wing
-    
-    SW = 0
-    if ref_wing == None:
-        for wing in  vehicle.wings:
-            if SW < wing.areas.reference / Units.ft ** 2:
-                ref_wing = wing
-                SW = ref_wing.areas.reference / Units.ft ** 2
+    VMAX     = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
+    # FLOPS SW: area of the main wings, of the largest wing when there is no main wing
+    main_wing_areas = [wing.areas.reference for wing in vehicle.wings
+                       if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body)]
+    if len(main_wing_areas) > 0:
+        SW = sum(main_wing_areas) / Units.ft ** 2
+    else:
+        SW = max([wing.areas.reference for wing in vehicle.wings], default=0) / Units.ft ** 2
     DELTA  = 0.85 # Pressure Ratio (cruise to sea level) is assumed to be 0.85
     ULF    = vehicle.flight_envelope.ultimate_load   
     QDIVE  = 1481.35*DELTA*VMAX**2
@@ -188,11 +180,12 @@ def compute_systems_weight(vehicle):
     L_fus = 0
     for fuselage in vehicle.fuselages:
         if L_fus < fuselage.lengths.total:
+            L_fus = fuselage.lengths.total
             ref_fuselage = fuselage 
             XL  = fuselage.lengths.total / Units.ft
             WF  = fuselage.width / Units.ft
     FPAREA      = XL * WF
-    NPASS       = vehicle.number_of_passengers
+    NPASS       = vehicle.number_of_seats or vehicle.number_of_passengers
 
     
     NFLCR = 1 
@@ -213,7 +206,7 @@ def compute_systems_weight(vehicle):
 
     XLP     = 0.25 * XL # Assumption that pax cabin is 25% of fuselage length
     DF      = ref_fuselage.heights.maximum / Units.ft # D stands for depth
-    WFURN   = 127 * NFLCR +  44 * vehicle.number_of_passengers \
+    WFURN   = 127 * NFLCR +  44 * NPASS \
                 + 2.6 * XLP * (WF + DF) * NFUSE  # furnishing weight
 
     WAC     = (3.2 * (FPAREA * DF) ** 0.6 + 9 * NPASS ** 0.83) * VMAX + 0.075 * WAVONC  # ac weight

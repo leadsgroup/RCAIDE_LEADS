@@ -30,11 +30,6 @@ def compute_operating_empty_weight(vehicle, settings=None):
     if vehicle.flight_envelope.design_mach_number  == None: # Added design mach number
         raise ValueError("FLOPS requires a design mach number for sizing!")
     
-    if not hasattr(vehicle, 'flap_ratio'):
-        flap_ratio = 0.33
-        for wing in vehicle.wings:
-            if isinstance(wing, Wings.Main_Wing):
-                wing.flap_ratio = flap_ratio 
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -44,8 +39,11 @@ def compute_operating_empty_weight(vehicle, settings=None):
     ##-------------------------------------------------------------------------------             
     # Operating Items Weight
     ##------------------------------------------------------------------------------- 
-    W_oper = FLOPS.compute_operating_items_weight(vehicle)    
-    
+    W_oper = FLOPS.compute_operating_items_weight(vehicle)
+
+    # split the operational items over the fuselages and blended wing bodies and place them in the cabin
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_operational_items(vehicle, W_oper)
+
     ##-------------------------------------------------------------------------------         
     # System Weight
     ##------------------------------------------------------------------------------- 
@@ -83,12 +81,10 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for network in vehicle.networks: 
         W_energy_network_total   = 0 
     
-        # Electric-Powered Propulsors  
-        for bus in network.busses:  
-    
-            for battery in bus.battery_modules: 
-                W_energy_network_total  += battery.mass_properties.mass * Units.kg
-                W_energy_network.W_battery += battery.mass_properties.mass * Units.kg
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
+                W_energy_network_total  += source.mass_properties.mass * Units.kg
+                W_energy_network.W_battery += source.mass_properties.mass * Units.kg
                 
         for propulsor in network.propulsors:
             if 'motor' in propulsor:                           
@@ -133,8 +129,12 @@ def compute_operating_empty_weight(vehicle, settings=None):
             fidelity = settings.FLOPS.fidelity
             W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
             # Pack and sum
+            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+                W_wing = wing.mass_properties.mass
+            else:
+                wing.mass_properties.calculated_flag = True
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail): # Horizontal tail

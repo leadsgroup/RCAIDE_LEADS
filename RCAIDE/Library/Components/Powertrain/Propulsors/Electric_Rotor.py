@@ -1,18 +1,20 @@
-# RCAIDE/Library/Components/Propulsors/Electric_Rotor.py
+# RCAIDE/Library/Components/Powertrain/Propulsors/Electric_Rotor.py
 #  
 # 
 # Created:  Mar 2024, M. Clarke
+# Modified: Oct 2025, M. Guidotti
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
  # RCAIDE imports 
 import  RCAIDE
-from .   import Propulsor 
+from RCAIDE.Framework.Core                    import Data
+from .   import Propulsor
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.unpack_electric_rotor_unknowns             import unpack_electric_rotor_unknowns
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.pack_electric_rotor_residuals              import pack_electric_rotor_residuals
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.append_electric_rotor_conditions           import append_electric_rotor_conditions
-from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.compute_electric_rotor_performance         import compute_electric_rotor_performance, reuse_stored_electric_rotor_data
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.compute_electric_rotor_performance         import compute_electric_rotor_performance, compute_electric_rotor_drive, reuse_stored_electric_rotor_data
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.append_electric_rotor_residual_and_unknown import append_electric_rotor_residual_and_unknown
  
 # python imports 
@@ -35,17 +37,14 @@ class Electric_Rotor(Propulsor):
     rotor : None or Rotor
         The rotor component that generates lift and thrust
         
-    electronic_speed_controller : None or ESC
-        The electronic speed controller that regulates power to the motor
-        
-    active_crypgenic_tanks_tanks : None or list
-        Collection of active cryogenoc tanks. Default is None.
+    inverter : None or Inverter
+        The inverter that drives the motor, with one channel for each electrical bus of the propulsor
     
     Notes
     -----
     This class models an electric propulsion system where an electric motor drives 
-    a rotor to generate lift and thrust. The system includes an electronic speed 
-    controller (ESC) to regulate power delivery from the electrical system to the motor.
+    a rotor to generate lift and thrust. The motor is driven by an inverter, fed by one or more
+    electrical buses.
     
     The class provides methods for:
         * Computing rotor performance (thrust, moment, power)
@@ -64,9 +63,9 @@ class Electric_Rotor(Propulsor):
         A rotating assembly of airfoils (blades) that generates lift and thrust 
         through aerodynamic forces
         
-    'Electronic Speed Controller (ESC)'
-        Device that controls the speed of the electric motor by regulating 
-        power delivery based on input commands
+    'Inverter'
+        Device that drives a winding set of the electric motor from an electrical bus,
+        setting the motor voltage from the throttle
     
     See Also
     --------
@@ -76,20 +75,20 @@ class Electric_Rotor(Propulsor):
     """
     def __defaults__(self):    
         # setting the default values
-        self.tag                           = 'electric_rotor'    
+        self.tag                           = 'electric_rotor'
+        self.domain                        = 'electrical'
         self.motor                         = None
-        self.rotor                         = None 
-        self.electronic_speed_controller   = None  
-        self.active_crypgenic_tanks_tanks  = None 
+        self.rotor                         = None
+        self.inverter                      = None
 
-    def append_operating_conditions(self,segment,energy_conditions,noise_conditions=None):
+    def append_operating_conditions(self,segment):
         """
         Appends operating conditions of the segment.
         """            
-        append_electric_rotor_conditions(self,segment,energy_conditions,noise_conditions)
+        append_electric_rotor_conditions(self,segment)
         return
     
-    def append_propulsor_unknowns_and_residuals(self,segment):
+    def append_unknowns_and_residuals(self,segment):
         """
         Appends propulsor unknowns and residuals to the segment.
         """ 
@@ -97,7 +96,7 @@ class Electric_Rotor(Propulsor):
             append_electric_rotor_residual_and_unknown(self,segment)
         return
 
-    def unpack_propulsor_unknowns(self,segment):  
+    def unpack_unknowns(self,segment):
         """
         Unpacks propulsor unknowns from the segment.
         """ 
@@ -105,7 +104,7 @@ class Electric_Rotor(Propulsor):
             unpack_electric_rotor_unknowns(self,segment)
         return 
 
-    def pack_propulsor_residuals(self,segment): 
+    def pack_residuals(self,segment):
         """
         Packs propulsor residuals into the segment.
         """
@@ -113,16 +112,23 @@ class Electric_Rotor(Propulsor):
             pack_electric_rotor_residuals(self,segment)
         return    
     
-    def compute_performance(self,state,center_of_gravity = [[0, 0, 0]]):
+    def compute_performance(self,state,network=None,center_of_gravity = [[0, 0, 0]]):
         """
         Computes propulsor performance including thrust, moment, and power. 
         """
-        thrust,moment,power_mech,power_elec,stored_results_flag,stored_propulsor_tag =  compute_electric_rotor_performance(self,state,center_of_gravity)
-        return thrust,moment,power_mech,power_elec,stored_results_flag,stored_propulsor_tag
+        inputs, outputs, stored_results_flag, stored_propulsor_tag = compute_electric_rotor_performance(self,state,network,center_of_gravity)
+        return inputs, outputs, stored_results_flag, stored_propulsor_tag
     
+    def compute_drive(self,state,network):
+        """
+        Computes the inverter and motor and sets the rotor operating point for a rotor wake interaction solve.
+        """
+        compute_electric_rotor_drive(self,state,network)
+        return
+
     def reuse_stored_data(electric_rotor,state,network,stored_propulsor_tag = None,center_of_gravity = [[0, 0, 0]]):
         """
         Reuses stored propulsor data for performance calculations.
         """
-        thrust,moment,power_mech,power_elec = reuse_stored_electric_rotor_data(electric_rotor,state,network,stored_propulsor_tag,center_of_gravity)
-        return thrust,moment,power_mech,power_elec
+        inputs, outputs = reuse_stored_electric_rotor_data(electric_rotor,state,network,stored_propulsor_tag,center_of_gravity)
+        return inputs, outputs

@@ -163,7 +163,7 @@ def vehicle_setup():
     aileron.span_fraction_start   = 0.7
     aileron.span_fraction_end     = 0.9 
     aileron.deflection            = 0.0 * Units.degrees
-    aileron.chord_fraction        = 0.15
+    aileron.chord_fraction        = 0.3561  # area 0.502 m^2 per aileron, NASA TN D-6643 Table I
     wing.append_control_surface(aileron)      
 
     # add to vehicle
@@ -198,7 +198,7 @@ def vehicle_setup():
     elevator.span_fraction_start          = 0.1
     elevator.span_fraction_end            = 0.9
     elevator.deflection                   = 0.0  * Units.deg
-    elevator.chord_fraction               = 0.35
+    elevator.chord_fraction               = 0.3956  # area 1.31 m^2, NASA TN D-6643 Table I
     wing.append_control_surface(elevator)
     
     
@@ -236,7 +236,7 @@ def vehicle_setup():
     rudder.span_fraction_start            = 0.1
     rudder.span_fraction_end              = 0.9
     rudder.deflection                     = 0.0  * Units.deg
-    rudder.chord_fraction                 = 0.45
+    rudder.chord_fraction                 = 0.5217  # area 0.558 m^2, NASA TN D-6643 Table I
     wing.append_control_surface(rudder) 
     
     # add to vehicle
@@ -256,8 +256,6 @@ def vehicle_setup():
     economy_class.number_of_seats_abrest              = 2
     economy_class.number_of_rows                      = 1
     economy_class.galley_lavatory_percent_x_locations = []  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = []
     economy_class.number_of_seats                     = economy_class.number_of_rows  * economy_class.number_of_seats_abrest 
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin) 
@@ -267,7 +265,6 @@ def vehicle_setup():
     fuselage.areas.wetted                       = 12. 
     fuselage.areas.front_projected              = fuselage.width*fuselage.heights.maximum
     fuselage.effective_diameter                 = 1.22028016  
-    fuselage.operational_items.origin           = [[2.5, 0, 0]]
 
     # Segment
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment()
@@ -381,7 +378,8 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------------------
     # Bus
     #------------------------------------------------------------------------------------------------------------------------------------
-    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()   
+    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Aviation_Gasoline()
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Fuel Tank & Fuel
@@ -397,7 +395,8 @@ def vehicle_setup():
     fuel_tank.widths.external                             = 0.5
     fuel_tank.heights.external                            = 0.15    
     fuel_tank.volume_properties.internal                  = fuel_tank.fuel.mass_properties.mass/fuel_tank.fuel.density
-    fuel_line.fuel_tanks.append(fuel_tank)  
+    fuel_tank.assigned_distributors                       = [[fuel_line.tag]]
+    net.sources.append(fuel_tank)
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
@@ -406,7 +405,7 @@ def vehicle_setup():
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()
 
-    engine.sea_level_power                     = 185. * Units.horsepower 
+    engine.sealevel_static_power                 = 185. * Units.horsepower
     engine.rated_speed                         = 2300. * Units.rpm 
     engine.power_specific_fuel_consumption     = 0.01  * Units['lb/hp/hr']
     engine.origin                              = [[0.5,0,0]]
@@ -433,13 +432,13 @@ def vehicle_setup():
     
     net.propulsors.append(ice_prop) 
     
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[ice_prop.tag]]
-    
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to fuel line to network      
-    net.fuel_lines.append(fuel_line)        
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Assign propulsor to fuel line
+    ice_prop.assigned_distributors =  [[fuel_line.tag]]
+
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
     
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)    
@@ -478,7 +477,7 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'takeoff' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg 
-    config.maximum_lift_coefficient                            = 2.
+    config.flight_envelope.maximum_lift_coefficient                            = 2.
     
     configs.append(config)
     
@@ -490,8 +489,8 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'landing' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg
-    config.Vref_VS_ratio                                       = 1.23
-    config.maximum_lift_coefficient                            = 2.
+    config.flight_envelope.Vref_VS_ratio                                       = 1.23
+    config.flight_envelope.maximum_lift_coefficient                            = 2.
                                                                
     configs.append(config) 
      

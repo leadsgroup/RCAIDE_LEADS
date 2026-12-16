@@ -97,6 +97,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
     RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common
     """
     
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.check_cabin_layout(vehicle)
     Wings = RCAIDE.Library.Components.Wings  
 
     if vehicle.flight_envelope.design_mach_number  == None: # Added design mach number
@@ -105,16 +106,6 @@ def compute_operating_empty_weight(vehicle,settings=None):
         raise ValueError("FLOPS requires a design range for sizing!")
     if vehicle.flight_envelope.design_cruise_altitude == None:
         raise ValueError("FLOPS requires a cruise altitude for sizing!")
-    if not hasattr(vehicle, 'flap_ratio'):
-        if vehicle.systems.accessories == None:
-            raise ValueError("FLOPS requires systems accessories!")
-        if vehicle.systems.accessories == "sst":
-            flap_ratio = 0.22
-        else:
-            flap_ratio = 0.33
-        for wing in vehicle.wings:
-            if isinstance(wing, Wings.Main_Wing):
-                wing.flap_ratio = flap_ratio 
                 
     ##-------------------------------------------------------------------------------             
     # Payload Weight
@@ -124,9 +115,12 @@ def compute_operating_empty_weight(vehicle,settings=None):
     ##-------------------------------------------------------------------------------             
     # Operating Items Weight
     ##------------------------------------------------------------------------------- 
-    W_oper = compute_operating_items_weight(vehicle)      
-    
-    ##-------------------------------------------------------------------------------         
+    W_oper = compute_operating_items_weight(vehicle)
+
+    # split the operational items over the fuselages and blended wing bodies and place them in the cabin
+    RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_operational_items(vehicle, W_oper)
+
+    ##-------------------------------------------------------------------------------
     # System Weight
     ##------------------------------------------------------------------------------- 
     W_systems = compute_systems_weight(vehicle)
@@ -153,10 +147,11 @@ def compute_operating_empty_weight(vehicle,settings=None):
     W_energy_network.W_thrust_reverser = 0 
     W_energy_network.W_engine_controls = 0 
     W_energy_network.W_starter         = 0 
-    W_energy_network.W_tanks           = 0 
-    W_energy_network.W_fuel_lines      = 0 
-    W_energy_network.W_pumps           = 0 
-    W_energy_network.W_motors          = 0 
+    W_energy_network.W_tanks           = 0
+    W_energy_network.W_fuel_lines      = 0
+    W_energy_network.W_pumps           = 0
+    W_energy_network.W_fuel_cells      = 0
+    W_energy_network.W_motors          = 0
     W_energy_network.W_nacelle         = 0 
     W_energy_network.W_battery         = 0
     W_energy_network.W_motor           = 0
@@ -164,38 +159,33 @@ def compute_operating_empty_weight(vehicle,settings=None):
     number_of_tanks                    = 0
     W_energy_network_cumulative        = 0 
 
-    for network in vehicle.networks: 
-        W_energy_network_total   = 0 
-        # Fuel-Powered Propulsors  
+    # propulsion of the whole vehicle, computed once over every network: engines, thrust reversers, starters,
+    # controls, fuel system and nacelles; each estimated propulsor gets its own engine group as its mass
+    W_propulsion                         = compute_propulsion_system_weight(vehicle, settings)
+    W_energy_network.W_engine            = W_propulsion.W_engine
+    W_energy_network.W_thrust_reverser   = W_propulsion.W_thrust_reverser
+    W_energy_network.W_engine_controls   = W_propulsion.W_engine_controls
+    W_energy_network.W_starter           = W_propulsion.W_starter
+    W_energy_network.W_tanks             = W_propulsion.W_tanks
+    W_energy_network.W_fuel_lines        = W_propulsion.W_fuel_lines
+    W_energy_network.W_pumps             = W_propulsion.W_pumps
+    W_energy_network.W_fuel_cells        = W_propulsion.W_fuel_cells
+    W_energy_network.W_nacelle           = W_propulsion.W_nacelle
+    number_of_engines                    = W_propulsion.number_of_engines
+    number_of_tanks                      = W_propulsion.number_of_fuel_tanks
+    W_energy_network_cumulative          = W_propulsion.W_prop
 
-        W_propulsion                         = compute_propulsion_system_weight(vehicle, network, settings)
-        W_energy_network_total              += W_propulsion.W_prop 
-        W_energy_network.W_engine           += W_propulsion.W_engine
-        W_energy_network.W_thrust_reverser  += W_propulsion.W_thrust_reverser
-        W_energy_network.W_engine_controls  += W_propulsion.W_engine_controls
-        W_energy_network.W_starter          += W_propulsion.W_starter
-        W_energy_network.W_tanks            += W_propulsion.W_tanks     
-        W_energy_network.W_fuel_lines       += W_propulsion.W_fuel_lines
-        W_energy_network.W_pumps            += W_propulsion.W_pumps     
-        W_energy_network.W_nacelle          += W_propulsion.W_nacelle
-        number_of_engines                   += W_propulsion.number_of_engines
-        number_of_tanks                     += W_propulsion.number_of_fuel_tanks  
-        for propulsor in network.propulsors:
-            propulsor.mass_properties.mass = (W_energy_network.W_engine +W_energy_network.W_thrust_reverser+W_energy_network.W_starter + W_energy_network.W_engine_controls) / number_of_engines
-            propulsor.nacelle.mass_properties.mass = W_energy_network.W_nacelle / number_of_engines
-        
-        # Electric-Powered Propulsors
-        for bus in network.busses:
-            for battery in bus.battery_modules:
-                W_energy_network_total  += battery.mass_properties.mass * Units.kg
-                W_energy_network.W_battery += battery.mass_properties.mass * Units.kg
+    # batteries and motors, network by network
+    for network in vehicle.networks:
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
+                W_energy_network_cumulative += source.mass_properties.mass * Units.kg
+                W_energy_network.W_battery += source.mass_properties.mass * Units.kg
 
         for propulsor in network.propulsors:
             if 'motor' in propulsor:
                 W_energy_network.W_motor +=  propulsor.motor.mass_properties.mass
-                W_energy_network_total  +=  propulsor.motor.mass_properties.mass
-                   
-    W_energy_network_cumulative += W_energy_network_total
+                W_energy_network_cumulative +=  propulsor.motor.mass_properties.mass
     
     ##-------------------------------------------------------------------------------                 
     # Pod Weight Weight 
@@ -219,6 +209,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
     output.empty.propulsion.fuel_tanks         = W_energy_network.W_tanks
     output.empty.propulsion.electrical_cabling = 0
     output.empty.propulsion.thermal_management = 0
+    output.empty.propulsion.fuel_cells         = W_energy_network.W_fuel_cells
 
     ##-------------------------------------------------------------------------------                 
     # Wing Weight 
@@ -240,7 +231,11 @@ def compute_operating_empty_weight(vehicle,settings=None):
             W_wing = compute_wing_weight(vehicle, sym_wing, WPOD, fidelity, settings, num_main_wings)
 
             if np.isnan(W_wing):
-                W_wing = 0.
+                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
+            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+                W_wing = wing.mass_properties.mass
+            else:
+                wing.mass_properties.calculated_flag = True
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing
         if isinstance(wing, Wings.Horizontal_Tail):
@@ -320,7 +315,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
 
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Blended_Wing_Body):    
-            wing.aft_center_body.mass_properties.mass = output.empty.structural.aft_center_body + output.empty.propulsion.miscellaneous
+            wing.aft_center_body.mass_properties.mass = output.empty.structural.aft_center_body
             wing.center_body.mass_properties.mass     = output.empty.structural.center_body
 
     return output

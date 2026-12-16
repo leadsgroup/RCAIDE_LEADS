@@ -194,10 +194,11 @@ def compute_thrust(turbofan,conditions):
     # Compute core mass flow
     mdot_core  = mdhc*np.sqrt(Tref/total_temperature_reference)*(total_pressure_reference/Pref)
 
-    # Compute dimensional thrust
-    FD2   = Fsp*a0*(1.+bypass_ratio)*mdot_core*turbofan_conditions.throttle  
-    FD2_f = Fsp_f*a0*(1.+bypass_ratio)*mdot_core*turbofan_conditions.throttle
-    FD2_c = Fsp_c*a0*(1.+bypass_ratio)*mdot_core*turbofan_conditions.throttle
+    # Compute dimensional thrust (throttle is a fraction of the takeoff rating)
+    design_point_throttle = turbofan_conditions.throttle * turbofan.rated_takeoff_temperature_ratio
+    FD2   = Fsp*a0*(1.+bypass_ratio)*mdot_core*design_point_throttle
+    FD2_f = Fsp_f*a0*(1.+bypass_ratio)*mdot_core*design_point_throttle
+    FD2_c = Fsp_c*a0*(1.+bypass_ratio)*mdot_core*design_point_throttle
 
     # Compute power 
     power   = FD2*u0    
@@ -214,7 +215,7 @@ def compute_thrust(turbofan,conditions):
     turbofan_conditions.core_thrust                       = FD2_c 
     turbofan_conditions.thrust_specific_fuel_consumption  = TSFC
     turbofan_conditions.non_dimensional_thrust            = Fsp  
-    turbofan_conditions.power                             = power   
+    turbofan_conditions.outputs.power.propulsive          = power   
     turbofan_conditions.specific_impulse                  = Isp
     turbofan_conditions.core_mass_flow_rate               = mdot_core
     turbofan_conditions.fuel_mass_flow_rate               = m_dot_fuel   

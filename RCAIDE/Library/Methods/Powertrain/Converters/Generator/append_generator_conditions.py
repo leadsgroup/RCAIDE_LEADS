@@ -2,11 +2,12 @@
 # 
 # Created:  Feb 2025, M. Guidotti 
 from RCAIDE.Framework.Mission.Common     import   Conditions
+from RCAIDE.Library.Methods.Powertrain.Converters.Common.append_converter_power_conditions import append_converter_power_conditions
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  append_generator_conditions
 # ----------------------------------------------------------------------------------------------------------------------    
-def append_generator_conditions(generator, segment, conditions):
+def append_generator_conditions(generator, segment):
     """
     Initializes generator operating conditions for a mission segment.
     
@@ -22,9 +23,7 @@ def append_generator_conditions(generator, segment, conditions):
                 Segment state
                     - ones_row : function
                         Function to create array of ones with specified length
-    conditions : RCAIDE.Framework.Mission.Common.Conditions
-        Energy conditions container where generator conditions will be stored
-    
+
     Returns
     -------
     None
@@ -59,15 +58,13 @@ def append_generator_conditions(generator, segment, conditions):
     --------
     RCAIDE.Library.Methods.Powertrain.Converters.Generator.compute_generator_performance
     """
-    ones_row                                             = segment.state.ones_row                  
-    conditions.converters[generator.tag]                 = Conditions()
-    conditions.converters[generator.tag].inputs          = Conditions()
-    conditions.converters[generator.tag].inputs.torque   = 0. * ones_row(1) 
-    conditions.converters[generator.tag].inputs.power    = 0. * ones_row(1)
-    conditions.converters[generator.tag].inputs.omega    = 0. * ones_row(1)
-    conditions.converters[generator.tag].outputs         = Conditions()
-    conditions.converters[generator.tag].outputs.current = 0. * ones_row(1) 
-    conditions.converters[generator.tag].outputs.voltage = 0. * ones_row(1) 
-    
-    return 
+    ones_row             = segment.state.ones_row
+    generator_conditions = append_converter_power_conditions(generator, segment)
+    generator_conditions.inputs.torque    = 0. * ones_row(1)
+    generator_conditions.inputs.omega     = 0. * ones_row(1)
+    generator_conditions.outputs.current  = 0. * ones_row(1)
+    generator_conditions.outputs.voltage  = 0. * ones_row(1)
+    generator_conditions.outputs.efficiency = 0. * ones_row(1)
+
+    return
 

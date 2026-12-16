@@ -95,11 +95,11 @@ class Results(Conditions):
         # body conditions                                                      
         self.frames.body                                                       = Conditions()        
         self.frames.body.inertial_rotations                                    = ones_3col * 0
-        self.frames.body.thrust_force_vector                                   = ones_3col * 0
+        self.frames.body.total_force_vector                                   = ones_3col * 0
         self.frames.body.moment_vector                                         = ones_3col * 0
         self.frames.body.velocity_vector                                       = ones_3col * 0
-        self.frames.body.thrust_moment_vector                                  = ones_3col * 0 
-        self.frames.body.transform_to_inertial                                 = np.empty([0,0,0])
+        self.frames.body.total_moment_vector                                  = ones_3col * 0 
+        self.frames.body.transform_to_inertial                                 = np.zeros([1,3,3])
                                                                                
         # wind frame conditions                                                
         self.frames.wind                                                       = Conditions()
@@ -111,14 +111,15 @@ class Results(Conditions):
         self.frames.wind.angular_acceleration_vector                           = ones_3col * 0
         self.frames.wind.total_force_vector                                    = ones_3col * 0
         self.frames.wind.total_moment_vector                                   = ones_3col * 0
-        self.frames.wind.transform_to_inertial                                 = np.empty([0,0,0]) 
+        self.frames.wind.transform_to_inertial                                 = np.zeros([1,3,3])
+        self.frames.wind.transform_to_body                                     = np.zeros([1,3,3])
                                                                                
         # planet frame conditions                                              
         self.frames.planet                                                     = Conditions()
         self.frames.planet.start_time                                          = None
         self.frames.planet.latitude                                            = ones_1col * 0
         self.frames.planet.longitude                                           = ones_1col * 0
-        self.frames.planet.true_course                                         = ones_1col * 0
+        self.frames.planet.true_course                                         = np.zeros([1,3,3])
         self.frames.planet.true_heading                                        = ones_1col * 0
 
         # ----------------------------------------------------------------------------------------------------------------------         
@@ -135,6 +136,11 @@ class Results(Conditions):
         self.freestream.density                                                = ones_1col * 0
         self.freestream.speed_of_sound                                         = ones_1col * 0
         self.freestream.dynamic_viscosity                                      = ones_1col * 0
+        self.freestream.kinematic_viscosity                                    = ones_1col * 0
+        self.freestream.thermal_conductivity                                   = ones_1col * 0
+        self.freestream.prandtl_number                                         = ones_1col * 0
+        self.freestream.constant_pressure_specific_heat                        = ones_1col * 0
+        self.freestream.specific_heat                                          = ones_1col * 0
         self.freestream.altitude                                               = ones_1col * 0
         self.freestream.gravity                                                = ones_1col * 0
         self.freestream.reynolds_number                                        = ones_1col * 0
@@ -154,11 +160,6 @@ class Results(Conditions):
                                                                                
         # aerodynamic coefficients                                             
         self.aerodynamics.coefficients                                         = Conditions()
-        self.aerodynamics.coefficients.lift                                    = ones_1col * 0
-        self.aerodynamics.coefficients.drag                                    = ones_1col * 0     
-                                                                               
-        # aerodynamic coefficients                                             
-        self.aerodynamics.coefficients                                         = Conditions()
         self.aerodynamics.coefficients.differential_surface_pressure           = None
         self.aerodynamics.coefficients.lift                                    = Conditions()
         self.aerodynamics.coefficients.lift.total                              = ones_1col * 0   
@@ -169,6 +170,7 @@ class Results(Conditions):
         self.aerodynamics.coefficients.drag.total                              = ones_1col * 0   
         self.aerodynamics.coefficients.drag.parasite                           = Conditions()
         self.aerodynamics.coefficients.drag.miscellaneous                      = Conditions()
+        self.aerodynamics.coefficients.drag.miscellaneous.total                = ones_1col * 0
         self.aerodynamics.coefficients.drag.compressible                       = Conditions() 
         self.aerodynamics.coefficients.drag.compressible.total                 = ones_1col * 0  
         self.aerodynamics.coefficients.drag.compressible.wave                  = Conditions() 
@@ -179,7 +181,8 @@ class Results(Conditions):
         self.aerodynamics.coefficients.drag.induced.total                      = ones_1col * 0   
         self.aerodynamics.coefficients.drag.induced.viscous                    = ones_1col * 0 
         self.aerodynamics.coefficients.drag.induced.inviscid                   = ones_1col * 0 
-        self.aerodynamics.coefficients.drag.induced.efficiency_factor          = ones_1col * 0 
+        self.aerodynamics.coefficients.drag.induced.span_efficiency            = ones_1col * 0
+        self.aerodynamics.coefficients.drag.induced.oswald_efficiency_factor   = ones_1col * 0
         self.aerodynamics.coefficients.drag.cooling                            = Conditions()
         self.aerodynamics.coefficients.drag.cooling.total                      = ones_1col * 0
         self.aerodynamics.coefficients.drag.wave                               = Conditions()
@@ -193,7 +196,6 @@ class Results(Conditions):
         self.aerodynamics.coefficients.drag.windmilling.total                  = ones_1col * 0
         self.aerodynamics.coefficients.drag.asymmetry_trim                     = Conditions()
         self.aerodynamics.coefficients.drag.asymmetry_trim.total               = ones_1col * 0  
-        self.aerodynamics.oswald_efficiency                                    = ones_1col * 0 
  
         # ----------------------------------------------------------------------------------------------------------------------
         # Control Surfaces 
@@ -210,7 +212,6 @@ class Results(Conditions):
         self.control_surfaces.aileron.static_stability.coefficients.Z          = ones_1col * 0         
         self.control_surfaces.aileron.static_stability.coefficients.L          = ones_1col * 0         
         self.control_surfaces.aileron.static_stability.coefficients.M          = ones_1col * 0         
-        self.control_surfaces.aileron.static_stability.coefficients.M_0        = ones_1col * 0        
         self.control_surfaces.aileron.static_stability.coefficients.N          = ones_1col * 0           
         self.control_surfaces.aileron.static_stability.coefficients.e          = ones_1col * 0
         
@@ -268,10 +269,52 @@ class Results(Conditions):
         self.control_surfaces.slat.static_stability.coefficients.e             = ones_1col * 0
 
         self.control_surfaces.spoiler                                          = Conditions()
-        self.control_surfaces.spoiler.deflection                               = ones_1col * 0         
+        self.control_surfaces.spoiler.deflection                               = ones_1col * 0
+
+        self.control_surfaces.flaperon                                         = Conditions()
+        self.control_surfaces.flaperon.deflection                              = ones_1col * 0
+        self.control_surfaces.flaperon.secondary_deflection                    = ones_1col * 0
+        self.control_surfaces.flaperon.hinge_moment                            = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability                        = Conditions()
+        self.control_surfaces.flaperon.static_stability.coefficients           = Conditions()
+        self.control_surfaces.flaperon.static_stability.coefficients.X         = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability.coefficients.Y         = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability.coefficients.Z         = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability.coefficients.L         = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability.coefficients.M         = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability.coefficients.N         = ones_1col * 0
+        self.control_surfaces.flaperon.static_stability.coefficients.e         = ones_1col * 0
+
+        self.control_surfaces.elevon                                           = Conditions()
+        self.control_surfaces.elevon.deflection                                = ones_1col * 0
+        self.control_surfaces.elevon.secondary_deflection                      = ones_1col * 0
+        self.control_surfaces.elevon.hinge_moment                              = ones_1col * 0
+        self.control_surfaces.elevon.static_stability                          = Conditions()
+        self.control_surfaces.elevon.static_stability.coefficients             = Conditions()
+        self.control_surfaces.elevon.static_stability.coefficients.X           = ones_1col * 0
+        self.control_surfaces.elevon.static_stability.coefficients.Y           = ones_1col * 0
+        self.control_surfaces.elevon.static_stability.coefficients.Z           = ones_1col * 0
+        self.control_surfaces.elevon.static_stability.coefficients.L           = ones_1col * 0
+        self.control_surfaces.elevon.static_stability.coefficients.M           = ones_1col * 0
+        self.control_surfaces.elevon.static_stability.coefficients.N           = ones_1col * 0
+        self.control_surfaces.elevon.static_stability.coefficients.e           = ones_1col * 0
+
+        self.control_surfaces.ruddervator                                       = Conditions()
+        self.control_surfaces.ruddervator.deflection                            = ones_1col * 0
+        self.control_surfaces.ruddervator.secondary_deflection                  = ones_1col * 0
+        self.control_surfaces.ruddervator.hinge_moment                          = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability                      = Conditions()
+        self.control_surfaces.ruddervator.static_stability.coefficients         = Conditions()
+        self.control_surfaces.ruddervator.static_stability.coefficients.X       = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability.coefficients.Y       = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability.coefficients.Z       = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability.coefficients.L       = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability.coefficients.M       = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability.coefficients.N       = ones_1col * 0
+        self.control_surfaces.ruddervator.static_stability.coefficients.e       = ones_1col * 0
 
         # ----------------------------------------------------------------------------------------------------------------------
-        # Stability 
+        # Stability
         # ----------------------------------------------------------------------------------------------------------------------  
         self.static_stability                                                  = Conditions()
  
@@ -291,6 +334,7 @@ class Results(Conditions):
         self.static_stability.coefficients.Z                                   = ones_1col * 0
         self.static_stability.coefficients.L                                   = ones_1col * 0
         self.static_stability.coefficients.M                                   = ones_1col * 0
+        self.static_stability.coefficients.M_zero_lift                         = ones_1col * 0
         self.static_stability.coefficients.N                                   = ones_1col * 0 
         self.static_stability.coefficients.roll                                = ones_1col * 0
         self.static_stability.coefficients.pitch                               = ones_1col * 0
@@ -299,6 +343,8 @@ class Results(Conditions):
         self.static_stability.derivatives                                      = Conditions()
                                                                                
         # stability axis                                                       
+        self.static_stability.derivatives.Cdrag_alpha                          = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_u                              = ones_1col * 0
         self.static_stability.derivatives.Clift_alpha                          = ones_1col * 0
         self.static_stability.derivatives.Clift_beta                           = ones_1col * 0
         self.static_stability.derivatives.Clift_delta_a                        = ones_1col * 0
@@ -360,7 +406,68 @@ class Results(Conditions):
         self.static_stability.derivatives.CN_delta_r                           = ones_1col * 0
         self.static_stability.derivatives.CN_delta_f                           = ones_1col * 0
         self.static_stability.derivatives.CN_delta_s                           = ones_1col * 0
-        
+
+        # compound surface: Elevon primary (pitch)
+        self.static_stability.derivatives.Clift_delta_pe                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_delta_pe                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_induced_delta_pe           = ones_1col * 0
+        self.static_stability.derivatives.CX_delta_pe                      = ones_1col * 0
+        self.static_stability.derivatives.CY_delta_pe                      = ones_1col * 0
+        self.static_stability.derivatives.CZ_delta_pe                      = ones_1col * 0
+        self.static_stability.derivatives.CL_delta_pe                      = ones_1col * 0
+        self.static_stability.derivatives.CM_delta_pe                      = ones_1col * 0
+        self.static_stability.derivatives.CN_delta_pe                      = ones_1col * 0
+        # compound surface: Elevon secondary (roll)
+        self.static_stability.derivatives.Clift_delta_se                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_delta_se                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_induced_delta_se           = ones_1col * 0
+        self.static_stability.derivatives.CX_delta_se                      = ones_1col * 0
+        self.static_stability.derivatives.CY_delta_se                      = ones_1col * 0
+        self.static_stability.derivatives.CZ_delta_se                      = ones_1col * 0
+        self.static_stability.derivatives.CL_delta_se                      = ones_1col * 0
+        self.static_stability.derivatives.CM_delta_se                      = ones_1col * 0
+        self.static_stability.derivatives.CN_delta_se                      = ones_1col * 0
+        # compound surface: Flaperon primary (flap)
+        self.static_stability.derivatives.Clift_delta_pf                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_delta_pf                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_induced_delta_pf           = ones_1col * 0
+        self.static_stability.derivatives.CX_delta_pf                      = ones_1col * 0
+        self.static_stability.derivatives.CY_delta_pf                      = ones_1col * 0
+        self.static_stability.derivatives.CZ_delta_pf                      = ones_1col * 0
+        self.static_stability.derivatives.CL_delta_pf                      = ones_1col * 0
+        self.static_stability.derivatives.CM_delta_pf                      = ones_1col * 0
+        self.static_stability.derivatives.CN_delta_pf                      = ones_1col * 0
+        # compound surface: Flaperon secondary (roll)
+        self.static_stability.derivatives.Clift_delta_sf                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_delta_sf                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_induced_delta_sf           = ones_1col * 0
+        self.static_stability.derivatives.CX_delta_sf                      = ones_1col * 0
+        self.static_stability.derivatives.CY_delta_sf                      = ones_1col * 0
+        self.static_stability.derivatives.CZ_delta_sf                      = ones_1col * 0
+        self.static_stability.derivatives.CL_delta_sf                      = ones_1col * 0
+        self.static_stability.derivatives.CM_delta_sf                      = ones_1col * 0
+        self.static_stability.derivatives.CN_delta_sf                      = ones_1col * 0
+        # compound surface: Ruddervator primary (pitch)
+        self.static_stability.derivatives.Clift_delta_pr                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_delta_pr                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_induced_delta_pr           = ones_1col * 0
+        self.static_stability.derivatives.CX_delta_pr                      = ones_1col * 0
+        self.static_stability.derivatives.CY_delta_pr                      = ones_1col * 0
+        self.static_stability.derivatives.CZ_delta_pr                      = ones_1col * 0
+        self.static_stability.derivatives.CL_delta_pr                      = ones_1col * 0
+        self.static_stability.derivatives.CM_delta_pr                      = ones_1col * 0
+        self.static_stability.derivatives.CN_delta_pr                      = ones_1col * 0
+        # compound surface: Ruddervator secondary (yaw)
+        self.static_stability.derivatives.Clift_delta_sr                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_delta_sr                   = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_induced_delta_sr           = ones_1col * 0
+        self.static_stability.derivatives.CX_delta_sr                      = ones_1col * 0
+        self.static_stability.derivatives.CY_delta_sr                      = ones_1col * 0
+        self.static_stability.derivatives.CZ_delta_sr                      = ones_1col * 0
+        self.static_stability.derivatives.CL_delta_sr                      = ones_1col * 0
+        self.static_stability.derivatives.CM_delta_sr                      = ones_1col * 0
+        self.static_stability.derivatives.CN_delta_sr                      = ones_1col * 0
+
         # body axis derivatives
         self.static_stability.derivatives.Clift_u                              = ones_1col * 0
         self.static_stability.derivatives.Clift_v                              = ones_1col * 0
@@ -432,28 +539,56 @@ class Results(Conditions):
         # ----------------------------------------------------------------------------------------------------------------------         
         # Noise
         # ----------------------------------------------------------------------------------------------------------------------       
-        self.aeroacoustics                                            = Conditions() 
-        self.aeroacoustics.converters                                 = Conditions() 
-        self.aeroacoustics.propulsors                                 = Conditions() 
-        self.aeroacoustics.modulators                                 = Conditions() 
+        self.aeroacoustics                                            = Conditions()
+        self.aeroacoustics.converters                                 = Conditions()
+        self.aeroacoustics.propulsors                                 = Conditions()
+        self.aeroacoustics.modulators                                 = Conditions()
 
-        # ----------------------------------------------------------------------------------------------------------------------         
+        # ----------------------------------------------------------------------------------------------------------------------
+        # Aerostructures
+        # ----------------------------------------------------------------------------------------------------------------------
+        self.aerostructures                                           = Conditions()
+
+        # ----------------------------------------------------------------------------------------------------------------------
         # Energy
         # ---------------------------------------------------------------------------------------------------------------------- 
+
         self.energy                                           = Conditions()  
-        self.energy.converters                                = Conditions()
+        self.energy.converters                                = Conditions() 
         self.energy.propulsors                                = Conditions()
         self.energy.modulators                                = Conditions()
-        self.energy.busses                                    = Conditions()
-        self.energy.fuel_lines                                = Conditions()
-        self.energy.coolant_lines                             = Conditions()
-        self.energy.thrust_force_vector                       = ones_3col * 0
-        self.energy.thrust_moment_vector                      = ones_3col * 0
-        self.energy.power                                     = ones_1col * 0 
-        self.energy.fuel_consumption                          = ones_1col * 0
+        self.energy.sources                                   = Conditions()
+        self.energy.distributors                              = Conditions()
+        self.energy.systems                                   = Conditions()
+        self.energy.total_force_vector                        = ones_3col * 0
+        self.energy.total_moment_vector                       = ones_3col * 0 
+        self.energy.fuel_consumption                          = ones_1col * 0      
         self.energy.cumulative_fuel_consumption               = ones_1col * 0
-        self.energy.hybrid_power_split_ratio                  = ones_1col * 0 
-        self.energy.battery_fuel_cell_power_split_ratio       = ones_1col * 0 
+        self.energy.net_electrical_power                      = ones_1col * 0
+        self.energy.net_thermal_power                         = ones_1col * 0
+        self.energy.net_hydraulic_power                       = ones_1col * 0
+        self.energy.net_chemical_power                        = ones_1col * 0
+        self.energy.inputs                                    = Conditions()
+        self.energy.inputs.power                              = Conditions()  
+        self.energy.inputs.power.propulsive                   = ones_1col * 0 
+        self.energy.inputs.power.mechanical                   = ones_1col * 0 
+        self.energy.inputs.power.electrical                   = ones_1col * 0 
+        self.energy.inputs.power.chemical                     = ones_1col * 0 
+        self.energy.inputs.power.pneumatic                    = ones_1col * 0 
+        self.energy.inputs.power.hydraulic                    = ones_1col * 0 
+        self.energy.inputs.power.thermal                      = ones_1col * 0 
+        self.energy.outputs                                   = Conditions()
+        self.energy.outputs.power                             = Conditions()  
+        self.energy.outputs.power.propulsive                  = ones_1col * 0 
+        self.energy.outputs.power.mechanical                  = ones_1col * 0 
+        self.energy.outputs.power.electrical                  = ones_1col * 0 
+        self.energy.outputs.power.chemical                    = ones_1col * 0 
+        self.energy.outputs.power.pneumatic                   = ones_1col * 0 
+        self.energy.outputs.power.hydraulic                   = ones_1col * 0 
+        self.energy.outputs.power.thermal                     = ones_1col * 0 
+        self.energy.hybrid_power_split_ratio                  = ones_1col * 0
+        self.energy.battery_fuel_cell_power_split_ratio       = Conditions()
+        self.energy.recharging                                = False
         
         # ----------------------------------------------------------------------------------------------------------------------         
         # Weights 

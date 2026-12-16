@@ -8,6 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE Imports 
 from RCAIDE.Framework.Core.Arrays  import atleast_2d_col 
+from RCAIDE.Library.Methods.Utilities.Chebyshev.quadrature_weights import quadrature_weights
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Initialize Differentials
@@ -80,7 +81,8 @@ def differentials_dimensionless(segment):
     # pack
     numerics.dimensionless.control_points = x
     numerics.dimensionless.differentiate  = D
-    numerics.dimensionless.integrate      = I    
-    
+    numerics.dimensionless.integrate      = I
+    numerics.dimensionless.quadrature     = quadrature_weights(x)
+
     return
  

@@ -101,12 +101,10 @@ def initialize_conditions(segment):
     if alt is None:
         if not segment.state.initials: raise AttributeError('altitude not set')
         alt = -1.0 * segment.state.initials.conditions.frames.inertial.position_vector[-1,2]
-        segment.altitude = alt
         
     # check for initial pitch
     if T0 is None:
         T0  =  segment.state.initials.conditions.frames.body.inertial_rotations[-1,1]
-        segment.pitch_initial = T0    
     
     # check for initial velocity vector
     if v0 is None:

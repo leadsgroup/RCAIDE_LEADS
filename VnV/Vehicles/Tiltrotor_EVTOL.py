@@ -23,7 +23,7 @@ import  pickle
 # ----------------------------------------------------------------------
 #   Build the Vehicle
 # ----------------------------------------------------------------------
-def vehicle_setup(redesign_rotors=True) : 
+def vehicle_setup(redesign_rotors=False) : 
 
     ospath      = os.path.abspath(__file__)
     separator   = os.path.sep 
@@ -204,24 +204,15 @@ def vehicle_setup(redesign_rotors=True) :
     segment.sweeps.quarter_chord              = 0 * Units.degrees  
     segment.append_airfoil(airfoil)
     wing.append_segment(segment)                                 
-        
-
-    elevator                              = RCAIDE.Library.Components.Wings.Control_Surfaces.Elevator()
-    elevator.tag                          = 'elevator'
-    elevator.span_fraction_start          = 0.6
-    elevator.span_fraction_end            = 0.9
-    elevator.deflection                   = 0.0  * Units.deg
-    elevator.chord_fraction               = 0.4
-    wing.append_control_surface(elevator)       
-    
-
-    rudder                                = RCAIDE.Library.Components.Wings.Control_Surfaces.Rudder()
-    rudder.tag                            = 'rudder'
-    rudder.span_fraction_start            = 0.1
-    rudder.span_fraction_end              = 0.5
-    rudder.deflection                     = 0.0  * Units.deg
-    rudder.chord_fraction                 = 0.4
-    wing.append_control_surface(rudder) 
+         
+    ruddervator                           = RCAIDE.Library.Components.Wings.Control_Surfaces.Ruddervator()
+    ruddervator.tag                       = 'ruddervator'
+    ruddervator.span_fraction_start       = 0.1
+    ruddervator.span_fraction_end         = 0.9
+    ruddervator.deflection                = 0.0  * Units.deg
+    ruddervator.secondary_deflection      = 0.0  * Units.deg
+    ruddervator.chord_fraction            = 0.4
+    wing.append_control_surface(ruddervator)
 
     # add to vehicle
     vehicle.append_component(wing)   
@@ -364,24 +355,27 @@ def vehicle_setup(redesign_rotors=True) :
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Bus Battery
     #------------------------------------------------------------------------------------------------------------------------------------ 
-    battery_module                                                    = RCAIDE.Library.Components.Powertrain.Sources.Battery_Modules.Lithium_Ion_NMC() 
+    battery_pack                                                      = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack()
+    battery_module                                                    = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Modules.Lithium_Ion_NMC()
     battery_module.tag                                                = 'bus_battery'
     battery_module.electrical_configuration.series                    = 60
-    battery_module.electrical_configuration.parallel                  = 60          
+    battery_module.electrical_configuration.parallel                  = 60
     battery_module.geometric_configuration.normal_count              = 60
     battery_module.geometric_configuration.parallel_count            = 60
     battery_module.geometric_configuration.stacking_rows             = 2
-    
-                       # starboard   | port        | front  | rear 
-    modules_origins = [[1.8, 2.0,1.0 ],[1.8, -2.0, 1.0  ],[0.3, 0.0, 0.0 ],[2, 0.0, 0.0]]  
-    orientation     = [[0, 0.0, np.pi],[0, 0.0, np.pi ],[0, 0.0, 0 ],[0, 0.0,0 ]]   
+
+                       # starboard   | port        | front  | rear
+    modules_origins = [[1.8, 2.0,1.0 ],[1.8, -2.0, 1.0  ],[0.3, 0.0, 0.0 ],[2, 0.0, 0.0]]
+    orientation     = [[0, 0.0, np.pi],[0, 0.0, np.pi ],[0, 0.0, 0 ],[0, 0.0,0 ]]
     for m_i in range(bus.number_of_battery_modules):
         module =  deepcopy(battery_module)
-        module.tag = 'nmc_module_' + str(m_i+1) 
-        module.origin = [modules_origins[m_i]] 
-        module.orientation_euler_angles  = orientation[m_i]  
-        bus.battery_modules.append(module) 
-    bus.initialize_bus_properties()    
+        module.tag = 'nmc_module_' + str(m_i+1)
+        module.origin = [modules_origins[m_i]]
+        module.orientation_euler_angles  = orientation[m_i]
+        battery_pack.append_module(module)
+    battery_pack.assigned_distributors = [[bus.tag]]
+    network.sources.append(battery_pack)
+    battery_pack.initialize(network)
     
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsors 
@@ -392,11 +386,10 @@ def vehicle_setup(redesign_rotors=True) :
     propulsor.tag                                 = 'propulsor'       
               
     # Electronic Speed Controller           
-    prop_rotor_esc                                = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    prop_rotor_esc.efficiency                     = 0.95
-    prop_rotor_esc.bus_voltage                    = bus.voltage
-    prop_rotor_esc.tag                            = 'prop_rotor_esc_1'  
-    propulsor.electronic_speed_controller         = prop_rotor_esc  
+    prop_rotor_inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    prop_rotor_inverter.efficiency = 0.95
+    prop_rotor_inverter.tag        = 'prop_rotor_inverter_1'  
+    propulsor.inverter = prop_rotor_inverter
     
     # Prop-Rotor Design
     g                                             = 9.81                                    # gravitational acceleration   
@@ -439,7 +432,7 @@ def vehicle_setup(redesign_rotors=True) :
     #------------------------------------------------------------------------------------------------------------------------------------    
     prop_rotor_motor                         = RCAIDE.Library.Components.Powertrain.Converters.DC_Motor()
     prop_rotor_motor.efficiency              = 0.98
-    prop_rotor_motor.nominal_voltage         = 0.75 * bus.voltage 
+    prop_rotor_motor.nominal_voltage         = 0.75 * battery_pack.voltage 
     prop_rotor_motor.no_load_current         = 0.01  
     propulsor.motor                          = prop_rotor_motor  
 
@@ -525,7 +518,9 @@ def vehicle_setup(redesign_rotors=True) :
         design_electric_rotor(regression_prop_rotor_propulsor, iterations=2, print_iterations=True)
         loaded_propulsor = load_propulsor(os.path.join(local_path, 'tilt_rotor_propulsor.res'))  
         for key,item in propulsor.rotor.items(): 
-            propulsor.rotor[key] = loaded_propulsor.rotor[key] 
+            # values declared since the rotor was saved keep their defaults
+            if key in loaded_propulsor.rotor.keys():
+                propulsor.rotor[key] = loaded_propulsor.rotor[key]
                
         propulsor.rotor.airfoils.airfoil.coordinate_file  =  local_path + 'Airfoils' + separator + 'NACA_4412.txt'
         propulsor.rotor.airfoils.airfoil.polar_files      = [local_path + 'Airfoils' + separator + 'Polars' + separator + 'NACA_4412_polar_Re_50000.txt' ,
@@ -537,8 +532,8 @@ def vehicle_setup(redesign_rotors=True) :
                                                              local_path + 'Airfoils' + separator + 'Polars' + separator + 'NACA_4412_polar_Re_5000000.txt',
                                                              local_path + 'Airfoils' + separator + 'Polars' + separator + 'NACA_4412_polar_Re_7500000.txt' ]
        
-        for key,item in propulsor.motor.items(): 
-            propulsor.motor[key] = loaded_propulsor.motor[key] 
+        for key,item in loaded_propulsor.motor.items():
+            propulsor.motor[key] = item
          
     # Front Rotors Locations 
     origins =[[0.6 , -2.2,  1.195],[0.6 , 2.2,  1.195],
@@ -560,13 +555,13 @@ def vehicle_setup(redesign_rotors=True) :
         propulsor_i.rotor.origin                          = [origins[i]]  
         propulsor_i.motor.tag                             = tags[i] +'motor' 
         propulsor_i.motor.origin                          = [origins[i]]  
-        propulsor_i.electronic_speed_controller.tag       = tags[i] +'esc' 
-        propulsor_i.electronic_speed_controller.origin    = [origins[i]]  
+        propulsor_i.inverter.tag    = tags[i] + '_inverter'
+        propulsor_i.inverter.origin = [origins[i]]
         propulsor_i.nacelle.tag                           = tags[i] +'nacelle' 
         propulsor_i.nacelle.origin                        = [nacelle_origins[i]]   
-        network.propulsors.append(propulsor_i)   
-        assigned_propulsor_list.append(propulsor_i.tag) 
-    bus.assigned_propulsors = [assigned_propulsor_list]
+        propulsor_i.assigned_distributors = [[bus.tag]]
+        network.propulsors.append(propulsor_i)
+        assigned_propulsor_list.append(propulsor_i.tag)
 
 
     # Avionics                            
@@ -590,12 +585,37 @@ def vehicle_setup(redesign_rotors=True) :
     furnishings.origin                                      = [[2.5, 0, 0]]
     network.systems.append(furnishings) 
    
-    network.busses.append(bus)
+    network.distributors.append(bus)
      
     # append energy network 
     vehicle.append_energy_network(network)     
 
       
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the wings, fuselage and rotors
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for wing in vehicle.wings:
+        wing.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+        wing.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+        wing.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+        wing.structural.construction.rib             = Materials.Aluminum_6061_Alloy()
+        wing.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+        wing.structural.construction.adhesive        = Materials.Epoxy()
+    for fuselage in vehicle.fuselages:
+        fuselage.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+        fuselage.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+        fuselage.structural.construction.bearing_carrier = Materials.Bidirectional_Carbon_Fiber()
+        fuselage.structural.construction.skin            = [Materials.Bidirectional_Carbon_Fiber(), Materials.Carbon_Fiber_Honeycomb(), Materials.Paint()]
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
+
     return vehicle      
  
  

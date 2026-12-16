@@ -10,6 +10,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core                                                                import Units    
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor                          import design_electric_rotor
+from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Common                       import design_fuel_cell
 
 # python imports 
 import numpy as np 
@@ -199,8 +200,6 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     economy_class.number_of_seats_abrest              = 2
     economy_class.number_of_rows                      = 10
     economy_class.galley_lavatory_percent_x_locations = []  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = [] 
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin)
     
@@ -348,46 +347,58 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     # add to vehicle
     vehicle.append_component(fuselage)
     
-    # ########################################################  Energy Network  #########################################################  
-    net                              = RCAIDE.Framework.Networks.Fuel_Cell()   
+    # ########################################################  Energy Network  #########################################################
+    net                              = RCAIDE.Framework.Networks.Electric()
 
-    #------------------------------------------------------------------------------------------------------------------------------------  
-    # Bus and Crogenic Line 
-    #------------------------------------------------------------------------------------------------------------------------------------  
-    bus = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()   
-      
-    if fuel_cell_model == 'PEM': 
-        fuel_cell_stack = RCAIDE.Library.Components.Powertrain.Converters.Proton_Exchange_Membrane_Fuel_Cell() 
-        fuel_cell_stack.electrical_configuration.series             = 940
-        fuel_cell_stack.electrical_configuration.parallel           = 7
-        fuel_cell_stack.geometric_configuration.normal_count       = 940
-        fuel_cell_stack.geometric_configuration.parallel_count     = 7
-    if fuel_cell_model == 'Larminie':  
-        fuel_cell_stack   = RCAIDE.Library.Components.Powertrain.Converters.Generic_Fuel_Cell_Stack() 
-        fuel_cell_stack.electrical_configuration.series             = 1020
-        fuel_cell_stack.electrical_configuration.parallel           = 1
-        fuel_cell_stack.geometric_configuration.normal_count       = 1020
-        fuel_cell_stack.geometric_configuration.parallel_count     = 1
-        
-    bus.fuel_cell_stacks.append(fuel_cell_stack)  
-    bus.initialize_bus_properties() 
-      
-    #------------------------------------------------------------------------------------------------------------------------------------  
-    # Crogenic Tank
-    #------------------------------------------------------------------------------------------------------------------------------------       
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Bus and Fuel Line
+    #------------------------------------------------------------------------------------------------------------------------------------
+    bus = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
+
+    fuel_line             = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
+
+    if fuel_cell_model == 'PEM':
+        fuel_cell_stack = RCAIDE.Library.Components.Powertrain.Converters.Proton_Exchange_Membrane_Fuel_Cell()
+    if fuel_cell_model == 'Larminie':
+        fuel_cell_stack   = RCAIDE.Library.Components.Powertrain.Converters.Generic_Fuel_Cell_Stack()
+    # both stacks sized for the mission's peak electrical demand of about 1.31 MW (climb) with a 25% margin, at the
+    # ~509 V bus voltage of the previous hand-picked stacks (940 x 7 PEM cells, 1020 x 1 Larminie cells, which gave
+    # only ~190 kW and ~339 kW, so the stacks ran at maximum power throughout the mission)
+    fuel_cell_stack.design_voltage    = 509.0
+    fuel_cell_stack.design_power      = 1.65E6
+
+    # explicit call still needed here (not just belt-and-suspenders): bus_nominal_voltage
+    # below reads fuel_cell_stack.voltage immediately, before Pre_Process.energy's automatic
+    # initialize() pass (which also calls design_fuel_cell()) ever runs.
+    design_fuel_cell(fuel_cell_stack)
+
+    # linked to both the fuel line (hydrogen supply) and the electrical bus (power extraction)
+    fuel_cell_stack.assigned_distributors = [[fuel_line.tag, bus.tag]]
+    net.converters.append(fuel_cell_stack)
+
+    bus_nominal_voltage = fuel_cell_stack.voltage
+
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Cryogenic Tanks
+    #------------------------------------------------------------------------------------------------------------------------------------
     cryogenic_tank_1 = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank(vehicle.fuselages.fuselage)    # for regression, aircraft has two tanks
-    cryogenic_tank_1.fuel_flow_split_ratio  = 0.5
+    cryogenic_tank_1.power_split_ratio    = 0.5
     cryogenic_tank_1.lengths.external     = 1.0
     cryogenic_tank_1.diameters.external   = 1.0
-    cryogenic_tank_1.fuel                 = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen() 
-    bus.fuel_tanks.append(cryogenic_tank_1)
-    
-    cryogenic_tank_2 = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.fuselages.fuselage)  
-    cryogenic_tank_2.fuel_flow_split_ratio    = 0.5 
-    cryogenic_tank_2.fuel                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen() 
-    cryogenic_tank_2.segments_bounding_tank = ['segment_10','segment_11'] 
-    bus.fuel_tanks.append(cryogenic_tank_2)    
-          
+    cryogenic_tank_1.fuel                 = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
+    cryogenic_tank_1.assigned_distributors = [[fuel_line.tag]]
+    net.sources.append(cryogenic_tank_1)
+
+    cryogenic_tank_2 = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.fuselages.fuselage)
+    cryogenic_tank_2.power_split_ratio      = 0.5
+    cryogenic_tank_2.fuel                   = RCAIDE.Library.Attributes.Propellants.Liquid_Hydrogen()
+    cryogenic_tank_2.segments_bounding_tank = ['segment_10','segment_11']
+    cryogenic_tank_2.assigned_distributors  = [[fuel_line.tag]]
+    net.sources.append(cryogenic_tank_2)
+
+    net.distributors.append(fuel_line)
+
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Starboard Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
@@ -395,12 +406,11 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     starboard_propulsor.tag                          = 'starboard_propulsor'
     
     # Electronic Speed Controller       
-    esc                                              = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                          = 'esc_1'
-    esc.efficiency                                   = 0.95 
-    esc.origin                                       = [[3.8,2.8129,1.22 ]]  
-    esc.bus_voltage                                  = bus.voltage    
-    starboard_propulsor.electronic_speed_controller  = esc   
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    inverter.origin     = [[3.8,2.8129,1.22 ]]  
+    starboard_propulsor.inverter = inverter
      
     # Propeller              
     propeller                                        = RCAIDE.Library.Components.Powertrain.Converters.Propeller() 
@@ -413,7 +423,7 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     speed_of_sound                                   = 343 
     propeller.cruise.design_tip_mach                 = 0.65
     propeller.cruise.design_angular_velocity         = propeller.cruise.design_tip_mach *speed_of_sound/propeller.tip_radius
-    propeller.cruise.design_lift_coefficient                       = 0.7
+    propeller.cruise.design_lift_coefficient         = 0.7
     propeller.cruise.design_altitude                 = 8000. * Units.feet 
     propeller.cruise.design_thrust                   = 12500  
     propeller.clockwise_rotation                     = False
@@ -435,7 +445,7 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     motor                                            = RCAIDE.Library.Components.Powertrain.Converters.DC_Motor()
     motor.efficiency                                 = 0.98
     motor.origin                                     = [[4.0,2.8129,1.22 ]]   
-    motor.nominal_voltage                            = bus.voltage 
+    motor.nominal_voltage                            = bus_nominal_voltage*0.75
     motor.no_load_current                            = 1
     starboard_propulsor.motor                        = motor 
 
@@ -534,9 +544,10 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     port_propulsor                             = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor() 
     port_propulsor.tag                         = "port_propulsor" 
             
-    esc_2                                      = deepcopy(esc)
-    esc_2.origin                               = [[3.8, -2.8129,1.22 ]]        
-    port_propulsor.electronic_speed_controller = esc_2  
+    inverter_2        = deepcopy(inverter)
+    inverter_2.tag    = 'inverter_2'
+    inverter_2.origin = [[3.8, -2.8129,1.22 ]]        
+    port_propulsor.inverter = inverter_2
 
     propeller_2                                = deepcopy(propeller)
     propeller_2.tag                            = 'propeller_2' 
@@ -563,11 +574,10 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     net.systems.append(avionics)
     
     #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to bus       
-    bus.assigned_propulsors =  [[starboard_propulsor.tag, port_propulsor.tag]] 
-
-    # append bus   
-    net.busses.append(bus) 
+    # Assign distributors to propulsors and append bus
+    starboard_propulsor.assigned_distributors = [[bus.tag]]
+    port_propulsor.assigned_distributors      = [[bus.tag]]
+    net.distributors.append(bus)
     
     vehicle.append_energy_network(net)
 
@@ -575,6 +585,19 @@ def vehicle_setup(fuel_cell_model= 'PEM'):
     #   Vehicle Definition Complete
     # ------------------------------------------------------------------
     
+    # ------------------------------------------------------------------
+    #   Carbon fiber sandwich construction of the propeller blades
+    # ------------------------------------------------------------------
+    Materials = RCAIDE.Library.Attributes.Materials
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if 'rotor' in propulsor:
+                propulsor.rotor.structural.construction.torsion_carrier = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.shear_carrier   = Materials.Bidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.bending_carrier = Materials.Unidirectional_Carbon_Fiber()
+                propulsor.rotor.structural.construction.core            = Materials.Carbon_Fiber_Honeycomb()
+                propulsor.rotor.structural.construction.adhesive        = Materials.Epoxy()
+
     return vehicle
 
 # ---------------------------------------------------------------------

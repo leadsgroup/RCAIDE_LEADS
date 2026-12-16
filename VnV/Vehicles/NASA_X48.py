@@ -83,7 +83,14 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     economy_class.number_of_seats_abrest              = 1
     economy_class.number_of_rows                      = 1
     economy_class.galley_lavatory_percent_x_locations = [0,1.0]       
-    economy_class.type_A_exit_percent_x_locations     = [0, 1.0]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1.0
+    economy_class.append_exit(cabin_exit)
     cabin.append_cabin_class(economy_class)
     wing.append_cabin(cabin)  
     
@@ -195,14 +202,17 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     #------------------------------------------------------------------------------------------------------------------------------------           
     # Battery
     #------------------------------------------------------------------------------------------------------------------------------------  
-    bat                                                    = RCAIDE.Library.Components.Powertrain.Sources.Battery_Modules.Lithium_Ion_LFP() 
+    battery_pack                                            = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack()
+    bat                                                    = RCAIDE.Library.Components.Powertrain.Sources.Batteries.Modules.Lithium_Ion_LFP()
     bat.tag                                                = 'li_ion_battery'
-    bat.electrical_configuration.series                    = 40  
-    bat.electrical_configuration.parallel                  = 10 
-    bat.geometric_configuration.normal_count              = 40  
+    bat.electrical_configuration.series                    = 40
+    bat.electrical_configuration.parallel                  = 10
+    bat.geometric_configuration.normal_count              = 40
     bat.geometric_configuration.parallel_count            = 10
-    bus.battery_modules.append(bat)      
-    bus.initialize_bus_properties()
+    battery_pack.append_module(bat)
+    battery_pack.assigned_distributors = [[bus.tag]]
+    net.sources.append(battery_pack)
+    battery_pack.initialize(net)
     
     #------------------------------------------------------------------------------------------------------------------------------------  
     #  Starboard Propulsor
@@ -212,11 +222,10 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     center_propulsor.tag                          = 'center_propulsor' 
   
     # Electronic Speed Controller       
-    esc                                           = RCAIDE.Library.Components.Powertrain.Modulators.Electronic_Speed_Controller()
-    esc.tag                                       = 'esc_1'
-    esc.efficiency                                = 0.95 
-    esc.bus_voltage                               = bus.voltage   
-    center_propulsor.electronic_speed_controller  = esc   
+    inverter            = RCAIDE.Library.Components.Powertrain.Modulators.Inverter()
+    inverter.tag        = 'inverter_1'
+    inverter.efficiency = 0.95 
+    center_propulsor.inverter = inverter
         
 
     # Ducted_fan                            
@@ -257,7 +266,7 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     motor                                         = RCAIDE.Library.Components.Powertrain.Converters.DC_Motor()
     motor.efficiency                              = 0.98
     motor.origin                                  = [[2.,  0, 0.95]]
-    motor.nominal_voltage                         = bus.voltage 
+    motor.nominal_voltage                         = battery_pack.voltage
     motor.no_load_current                         = 0.001
     center_propulsor.motor                        = motor  
 
@@ -271,9 +280,10 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     #------------------------------------------------------------------------------------------------------------------------------------   
     starboard_propulsor                             = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Ducted_Fan() 
     starboard_propulsor.tag                         = "starboard_propulsor"  
-    esc_2                                           = deepcopy(esc)
-    esc_2.origin                                    = [[2., 2.5, 0.95]]      
-    starboard_propulsor.electronic_speed_controller = esc_2 
+    inverter_2        = deepcopy(inverter)
+    inverter_2.tag    = 'inverter_2'
+    inverter_2.origin = [[2., 2.5, 0.95]]      
+    starboard_propulsor.inverter = inverter_2
     ducted_fan_2                                    = deepcopy(ducted_fan)
     ducted_fan_2.tag                                = 'ducted_fan_2' 
     ducted_fan_2.origin                             = [[2.,2.5,0.95]]
@@ -291,9 +301,10 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     #------------------------------------------------------------------------------------------------------------------------------------   
     port_propulsor                             = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Ducted_Fan() 
     port_propulsor.tag                         = "port_propulsor"  
-    esc_3                                      = deepcopy(esc)
-    esc_3.origin                               = [[2., -2.5, 0.95]]      
-    port_propulsor.electronic_speed_controller = esc_3   
+    inverter_3        = deepcopy(inverter)
+    inverter_3.tag    = 'inverter_3'
+    inverter_3.origin = [[2., -2.5, 0.95]]      
+    port_propulsor.inverter = inverter_3
     ducted_fan_3                               = deepcopy(ducted_fan)
     ducted_fan_3.tag                           = 'ducted_fan_3' 
     ducted_fan_3.origin                        = [[2.,-2.5,0.95]]
@@ -301,7 +312,7 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     port_propulsor.ducted_fan                  = ducted_fan_3
     motor_3                                    = deepcopy(motor)
     motor_3.origin                             = [[2., -2.5, 0.95]]      
-    port_propulsor.motor                       = motor_2    
+    port_propulsor.motor                       = motor_3    
     # append propulsor to network
     net.propulsors.append(port_propulsor)     
 
@@ -313,11 +324,11 @@ def vehicle_setup(regression_flag, ducted_fan_type):
     net.systems.append(avionics)   
 
     #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to bus       
-    bus.assigned_propulsors =  [[center_propulsor.tag, starboard_propulsor.tag, port_propulsor.tag]]
-
-    # append bus   
-    net.busses.append(bus)
+    # Assign distributors to propulsors and append bus
+    center_propulsor.assigned_distributors    = [[bus.tag]]
+    starboard_propulsor.assigned_distributors = [[bus.tag]]
+    port_propulsor.assigned_distributors      = [[bus.tag]]
+    net.distributors.append(bus)
     
     vehicle.append_energy_network(net)
 

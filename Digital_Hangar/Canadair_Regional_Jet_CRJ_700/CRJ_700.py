@@ -396,7 +396,6 @@ def vehicle_setup():
     fuselage.heights.at_quarter_length          = 2.69    * Units.meter
     fuselage.heights.at_three_quarters_length   = 2.69    * Units.meter
     fuselage.heights.at_wing_root_quarter_chord = 2.69    * Units.meter
-    fuselage.operational_items.origin = [[fuselage.lengths.total * 0.6, 0, 0]]
 
     cabin                                         = RCAIDE.Library.Components.Fuselages.Cabins.Cabin() 
     cabin.origin                                      = [[3.5, 0, 0.5]] 
@@ -406,8 +405,22 @@ def vehicle_setup():
     economy_class.seat_pitch                          = 29 *  Units.inches
     economy_class.number_of_rows                      = 20
     economy_class.galley_lavatory_percent_x_locations = [0, 1]      
-    economy_class.emergency_exit_percent_x_locations  = [0.5, 0.5]      
-    economy_class.type_A_exit_percent_x_locations     = [0, 1]     
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit'
+    cabin_exit.percent_x_location = 0.5
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()
+    cabin_exit.tag                = 'overwing_exit_2'
+    cabin_exit.percent_x_location = 0.5
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    economy_class.append_exit(cabin_exit)
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin)  
 
@@ -580,8 +593,9 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------- 
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------- 
-    fuel_line                                    = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()  
-    
+    fuel_line                                    = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                      = RCAIDE.Library.Attributes.Propellants.Jet_A1()
+
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor: Starboard Propulsor CF34-8C
     #------------------------------------------------------------------------------------------------------------------------------------         
@@ -684,8 +698,9 @@ def vehicle_setup():
     nacelle_airfoil.NACA_4_Series_code            = '2410'
     nacelle.append_airfoil(nacelle_airfoil)  
     turbofan_1.nacelle                              = nacelle
-    
-    net.propulsors.append(turbofan_1)  
+
+    turbofan_1.assigned_distributors                = [[fuel_line.tag]]
+    net.propulsors.append(turbofan_1)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor: Port Propulsor
@@ -699,30 +714,27 @@ def vehicle_setup():
     # append propulsor to distribution line 
     net.propulsors.append(turbofan_2)
 
-       #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line to network      
-    fuel_line.assigned_propulsors =  [[turbofan_1.tag, turbofan_2.tag]]
-
-  
-    #------------------------------------------------------------------------------------------------------------------------------------  
+    #------------------------------------------------------------------------------------------------------------------------------------
     #  Fuel Tank & Fuel
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    inboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
-    inboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A1()  
-    inboard_tank.segments_bounding_tank       = ['root','inboard']  
+    #------------------------------------------------------------------------------------------------------------------------------------
+    inboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
+    inboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A1()
+    inboard_tank.segments_bounding_tank       = ['root','inboard']
     inboard_tank.segments_percent_chord_start = [0.1 ,0.1 ]
-    inboard_tank.segments_percent_chord_end   = [0.8   ,0.7]  
-    fuel_line.fuel_tanks.append(inboard_tank)
-    
-    outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
-    outboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A1()  
-    outboard_tank.segments_bounding_tank       = ['inboard', 'outboard']  
+    inboard_tank.segments_percent_chord_end   = [0.8   ,0.7]
+    inboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(inboard_tank)
+
+    outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
+    outboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A1()
+    outboard_tank.segments_bounding_tank       = ['inboard', 'outboard']
     outboard_tank.segments_percent_chord_start = [0.1 ,0.1 ]
-    outboard_tank.segments_percent_chord_end   = [0.7,0.7]  
-    fuel_line.fuel_tanks.append(outboard_tank)
- 
-    # Append fuel line to Network      
-    net.fuel_lines.append(fuel_line)   
+    outboard_tank.segments_percent_chord_end   = [0.7,0.7]
+    outboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(outboard_tank)
+
+    # Append fuel line to Network
+    net.distributors.append(fuel_line)
 
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)    

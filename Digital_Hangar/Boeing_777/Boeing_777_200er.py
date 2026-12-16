@@ -190,7 +190,7 @@ def vehicle_setup():
     inboard_flap.span_fraction_start      = 0.05
     inboard_flap.span_fraction_end        = 0.2
     inboard_flap.deflection               = 0.0 * Units.degrees
-    inboard_flap.configuration_type       = 'tripple_slotted'
+    inboard_flap.configuration_type       = 'triple_slotted'
     inboard_flap.chord_fraction           = 0.30
     wing.append_control_surface(inboard_flap)
     
@@ -370,7 +370,6 @@ def vehicle_setup():
     fuselage.heights.at_quarter_length          = fuselage.heights.maximum * Units.meter
     fuselage.heights.at_three_quarters_length   = fuselage.heights.maximum * Units.meter
     fuselage.heights.at_wing_root_quarter_chord = fuselage.heights.maximum* Units.meter
-    fuselage.operational_items.origin = [[fuselage.lengths.total * 0.6, 0, 0]]
     
     # Segment  
     segment                                     = RCAIDE.Library.Components.Fuselages.Segments.Segment() 
@@ -563,7 +562,14 @@ def vehicle_setup():
     first_class.seat_pitch                          = 50 *  Units.inches
     first_class.aisle_width                          = 18  *  Units.inches  
     first_class.galley_lavatory_percent_x_locations = [0, 1]       
-    first_class.type_A_exit_percent_x_locations     = [0, 1]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    first_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    first_class.append_exit(cabin_exit)
     cabin.append_cabin_class(first_class) 
 
     business_class = RCAIDE.Library.Components.Fuselages.Cabins.Classes.Business() 
@@ -578,7 +584,18 @@ def vehicle_setup():
     economy_class.number_of_seats_abrest              = 10
     economy_class.number_of_rows                      = 32
     economy_class.galley_lavatory_percent_x_locations = [0,0.65, 1.0]       
-    economy_class.type_A_exit_percent_x_locations     = [0,0.65, 1.0]
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'center_exit'
+    cabin_exit.percent_x_location = 0.65
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1.0
+    economy_class.append_exit(cabin_exit)
     cabin.append_cabin_class(economy_class)
 
     fuselage.append_cabin(cabin)      
@@ -635,25 +652,29 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------- 
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------- 
-    fuel_line                                  = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()  
-     
+    fuel_line                                  = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                    = RCAIDE.Library.Attributes.Propellants.Jet_A()
+
     #------------------------------------------------------------------------------------------------------------------------- 
     #  Energy Source: Fuel Tank
     #-------------------------------------------------------------------------------------------------------------------------  
     inboard_tank                               = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
     inboard_tank.fuel                          = RCAIDE.Library.Attributes.Propellants.Jet_A()
-    inboard_tank.segments_bounding_tank        = ['root','inboard']   
-    fuel_line.fuel_tanks.append(inboard_tank)
-    
-    yehudi_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
-    yehudi_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
-    yehudi_tank.segments_bounding_tank       = ['inboard', 'outboard']  
-    fuel_line.fuel_tanks.append(yehudi_tank)    
+    inboard_tank.segments_bounding_tank        = ['root','inboard']
+    inboard_tank.assigned_distributors         = [[fuel_line.tag]]
+    net.sources.append(inboard_tank)
 
-    outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
+    yehudi_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
+    yehudi_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
+    yehudi_tank.segments_bounding_tank       = ['inboard', 'outboard']
+    yehudi_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(yehudi_tank)
+
+    outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
     outboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
-    outboard_tank.segments_bounding_tank       = ['outboard', 'tip']  
-    fuel_line.fuel_tanks.append(outboard_tank)    
+    outboard_tank.segments_bounding_tank       = ['outboard', 'tip']
+    outboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(outboard_tank)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor: Starboard Propulsor
@@ -787,7 +808,8 @@ def vehicle_setup():
     nacelle_airfoil.NACA_4_Series_code          = '2410'
     nacelle.append_airfoil(nacelle_airfoil) 
     turbofan.nacelle                            = nacelle
-    
+
+    turbofan.assigned_distributors              = [[fuel_line.tag]]
     net.propulsors.append(turbofan)
     
 
@@ -800,14 +822,12 @@ def vehicle_setup():
     turbofan_2.origin                           = [[ 27.22797886 , -9.69802 , -2.04  ]]   # change origin 
     turbofan_2.nacelle.origin                   = [[26.72797886 , -9.69802 , -2.04 ]]  
     
-    fuel_line.assigned_propulsors =  [[turbofan.tag, turbofan_2.tag]]
-
-    # append propulsor to distribution line 
+    # append propulsor to distribution line
     net.propulsors.append(turbofan_2)
-  
-     #------------------------------------------------------------------------------------------------------------------------------------   
-    # Append fuel line to network      
-    net.fuel_lines.append(fuel_line)        
+
+    #------------------------------------------------------------------------------------------------------------------------------------
+    # Append fuel line to network
+    net.distributors.append(fuel_line)
     
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)

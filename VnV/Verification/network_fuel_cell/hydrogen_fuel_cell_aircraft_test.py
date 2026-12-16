@@ -8,14 +8,13 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports 
 import RCAIDE  
-from RCAIDE.Framework.Core   import Units, Data   
+from RCAIDE.Framework.Core   import Units   
 from RCAIDE.Library.Plots    import *   
 from RCAIDE.Library.Methods.Performance.estimate_stall_speed  import estimate_stall_speed 
  
 # package imports  
 import numpy as np
 import matplotlib.pyplot as plt 
-import matplotlib.cm as cm
 
 # local imports 
 import sys 
@@ -40,7 +39,7 @@ import time
 def main():  
     ti = time.time()
  
-    mdot_H2_true         = [0.01783053350249817, 0.017434650919374024]
+    mdot_H2_true         = [0.01612193816570318, 0.015329689602110256]
     fuel_cell_models     = ['PEM', 'Larminie']
     
     for i in range(2): 
@@ -63,10 +62,12 @@ def main():
         results = missions.base_mission.evaluate()  
         
         # Voltage Cell Regression
-        mdot_H2        = results.segments[0].conditions.energy.busses['bus'].fuel_tanks['non_integral_tank'].mass_flow_rate[0,0] + results.segments[0].conditions.energy.busses['bus'].fuel_tanks['integral_tank'].mass_flow_rate[0,0] 
+        mdot_H2_array  = results.segments[0].conditions.energy.sources['non_integral_tank'].mass_flow_rate + results.segments[0].conditions.energy.sources['integral_tank'].mass_flow_rate
+        assert np.isfinite(mdot_H2_array).all(), 'Non-finite hydrogen mass flow rate somewhere in the segment'
+        mdot_H2        = mdot_H2_array[0,0]
         print('Mass Flow Rate: ' + str(mdot_H2))
-        mdot_H2_diff   = np.abs(mdot_H2 - mdot_H2_true[i]) 
-        print(mdot_H2_diff) 
+        mdot_H2_diff   = np.abs(mdot_H2 - mdot_H2_true[i])
+        print(mdot_H2_diff)
         assert np.abs((mdot_H2_diff)/mdot_H2_true[i]) < 1e-6
         
         if i == 0: 
@@ -169,7 +170,7 @@ def mission_setup(analyses):
     segment.altitude_end                                             = 5 
     segment.air_speed_start                                          = Vstall *1.2  
     segment.air_speed_end                                            = Vstall *1.25
-    segment.initial_battery_state_of_charge                          = 1.0
+    segment.initial_battery_conditions.state_of_charge               = 1.0
                        
     # define flight dynamics to model            
     segment.flight_dynamics.force_x                                  = True  

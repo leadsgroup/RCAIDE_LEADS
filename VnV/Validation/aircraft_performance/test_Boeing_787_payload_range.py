@@ -32,20 +32,18 @@ def main():
     missions = missions_setup(mission)
      
     # run payload range analysis 
-    payload_range_results =  compute_payload_range_diagram(mission = missions.base_mission, fuel_reserve_percentage = 0.11)
+    payload_range_results =  compute_payload_range_diagram(mission = missions.base_mission, fuel_reserve_percentage = 0.10)
 
+    # Boeing D6-58333 Rev L, Sec. 3.2.1 (payload/range, Mach 0.85, typical engines) read at the corners of the diagram,
+    # with the operating empty weight of 264,500 lb (119,950 kg) and maximum zero fuel weight of 355,000 lb of Sec. 2.1.1.
+    # The chart axis ends at 260,000 lb, below the operating empty weight, so the zero-payload point is read on the
+    # fuel capacity line at 264,500 lb.
     apm = {
-        "range":            np.array([0., 5500., 9500., 10000.]) * Units.nmi,
-        "payload":          np.array([44000., 44000., 9071.8474, 0.]),
-        "oew_plus_payload": np.array([161025., 161025., 127005.864, 117934.016]),
+        "range":            np.array([0., 5500., 9500., 9870.]) * Units.nmi,
+        "payload":          np.array([41075., 41075., 7055.864, 0.]),
+        "oew_plus_payload": np.array([161025., 161025., 127005.864, 119950.]),
     }
 
-    # #### DO NOT CHANGE THESE VALUES WITHOUT CONSULTING THE AIRPORT PLANNING MANUAL FIRST ###############
-    #  "Airport Planning Manual": {
-    #     "range": [0, 5500, 9500, 10000]  nmi,
-    #     "payload": (([44000, 44000, 9071.8474, 0]) lbs
-    #     "payload + oew": (([161025, 161025, 127005.864, 117934.016]) lbs
-    
     # #####################################################################################################
     # ########################################### WARNING #################################################
     # #### DO NOT CHANGE THESE VALUES WITHOUT CONSULTING THE AIRPORT PLANNING MANUAL FIRST ################
@@ -53,11 +51,11 @@ def main():
     # #####################################################################################################
         
     truth_values = {
-        "range":            np.array([       0.        , 10090424.13008407, 17488065.51305655, 18153977.03778774]),
-        "payload":          np.array([44000.        , 44000.        , 10271.2719788,     0.        ]),
-        "oew_plus_payload": np.array([160289.63081657, 160289.63081657, 126607.        , 116289.63081657]),
-        "fuel":             np.array([     0.        ,  67640.36918343, 101323.        , 101323.        ]),
-        "takeoff_weight":   np.array([     0.        , 227930.        , 227930.        , 217612.63081657]),
+        "range":            np.array([       0.        , 10136435.59949124 , 17662238.32371484 , 18126206.40628509]),
+        "payload":          np.array([41075.        , 41075.        ,  6657.        ,     0.        ]),
+        "oew_plus_payload": np.array([161025.        , 161025.        , 126607.        , 119950.        ]),
+        "fuel":             np.array([     0.        ,  66905.        , 101323.        , 101323.        ]),
+        "takeoff_weight":   np.array([     0.        , 227930.        , 227930.        , 221273.        ]),
     }
     # ########################################### WARNING #################################################
     ###### DO NOT CHANGE THESE VALUES WITHOUT CONSULTING THE AIRPORT PLANNING MANUAL FIRST ################
@@ -177,256 +175,479 @@ def plot_payload_range(payload_range_results, apm):
 # ----------------------------------------------------------------------
 #   Define the Mission
 # ----------------------------------------------------------------------
-def payload_range_mission_setup(analyses):
-    """This function defines the baseline mission that will be flown by the aircraft in order
-    to compute performance."""
+def payload_range_mission_setup(analyses): 
     # ------------------------------------------------------------------
     #   Initialize the Mission
     # ------------------------------------------------------------------
 
     mission = RCAIDE.Framework.Mission.Sequential_Segments()
     mission.tag = 'the_mission'
-
+  
     Segments = RCAIDE.Framework.Mission.Segments 
-    base_segment = Segments.Segment() 
-    base_segment.state.numerics.solver.type = 'root_finder'
-    
+    base_segment = Segments.Segment()
 
     # ------------------------------------------------------------------------------------------------------------------------------------ 
     #   Takeoff Roll
     # ------------------------------------------------------------------------------------------------------------------------------------ 
 
     segment = Segments.Ground.Takeoff(base_segment)
-    segment.tag = "Takeoff_Ground_Run" 
+    segment.tag = "Takeoff" 
     segment.analyses.extend( analyses.takeoff )
-    segment.velocity_start           = 30.* Units.knots
-    segment.velocity_end             = 167.0 * Units['knots']
-    segment.friction_coefficient     = 0.03
-    segment.altitude                 = 0.0   
-    segment.throttle                 = 1.0
-
-    segment.assigned_control_variables.ground_velocity.active  = True  
-    segment.assigned_control_variables.ground_velocity.bounds  = [[-2, 120]]
-
+    segment.velocity_start           = 10.* Units.knots
+    segment.velocity_end             = 92.6 * Units['m/s']
+    segment.friction_coefficient     = 0.04
+    segment.altitude                 = 0.0
+    # full power on the ground run is the engine's takeoff rating
+    segment.throttle = 1.0  # takeoff rating
     mission.append_segment(segment)
-      
-    #------------------------------------------------------------------
-    #   First Climb Segment: Constant Speed Constant Rate  
-    # ------------------------------------------------------------------    
+
+    # ------------------------------------------------------------------
+    #   First Climb Segment: Constant Speed Constant Rate - to screen height  
+    # ------------------------------------------------------------------
+
+    segment = Segments.Climb.Constant_CAS_Constant_Rate(base_segment)
+    segment.tag = "first_segment" 
+    segment.analyses.extend( analyses.transition ) 
+    segment.altitude_start = 0.0   * Units.km
+    segment.altitude_end   = 35.0   * Units.ft
+    segment.calibrated_air_speed      = 180.0 * Units.kts
+    segment.climb_rate     = 10.0   * Units['m/s']  
+     
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
     
-    segment = Segments.Climb.Linear_Speed_Constant_Rate(base_segment)
-    segment.tag = "Takeoff_Climb" 
-    segment.analyses.extend( analyses.takeoff ) 
-    segment.altitude_start                                           = 0.0 * Units['knots'] 
-    segment.altitude_end                                             = 35 * Units['ft']
-    segment.air_speed_end                                            = 167.0 * Units['knots']
-    segment.air_speed_start                                          = 175.0 * Units['knots']
-    segment.climb_rate                                               = 250 * Units['fpm']  
-             
-    # define flight dynamics to model              
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
     # define flight controls 
     segment.assigned_control_variables.throttle.active               = True           
     segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
     segment.assigned_control_variables.pitch_angle.active             = True                 
-
-    mission.append_segment(segment) 
-
-    #------------------------------------------------------------------
-    #   First Climb Segment: Constant Speed Constant Rate  
-    # ------------------------------------------------------------------
-
-    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "Inital_Climb" 
-    segment.analyses.extend( analyses.cutback )  
-    segment.air_speed_start                                            = 0.0 * Units['knots'] 
-    segment.altitude_end                                             = 1000  * Units['feet']
-    segment.air_speed                                                = 200.0 * Units['knots']
-    segment.climb_rate                                               = 1800   * Units['fpm']  
-              
-    # define flight dynamics to model               
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                 
-
+    
     mission.append_segment(segment)
-
-
+    
     # ------------------------------------------------------------------
-    #   Second Climb Segment: Constant Speed Constant Rate  
+    #   Second Climb Segment: Constant CAS Constant Rate - to 400ft 
     # ------------------------------------------------------------------    
 
-    segment = Segments.Climb.Linear_Speed_Constant_Rate(base_segment)
-    segment.tag = "Climb_to_Cruise_1" 
-    segment.analyses.extend( analyses.cutback ) 
-    segment.air_speed_start                                          = 200.0 * Units['knots'] 
-    segment.altitude_end                                             = 8000   * Units['ft']
-    segment.air_speed_end                                            = 300 * Units['knots']
-    segment.climb_rate                                               = 1700   * Units['fpm']  
-            
-    # define flight dynamics to model             
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
+    segment = Segments.Climb.Constant_CAS_Constant_Rate(base_segment)
+    segment.tag = "second_segment" 
+    segment.analyses.extend( analyses.initial_climb ) 
+    segment.altitude_end   = 400   * Units.ft
+    segment.calibrated_air_speed      = 180.0 * Units.kts
+    segment.climb_rate     = 9.0   * Units['m/s']  
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
     # define flight controls 
     segment.assigned_control_variables.throttle.active               = True           
     segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
     segment.assigned_control_variables.pitch_angle.active             = True                  
-
+    
     mission.append_segment(segment)
 
-    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "Climb_to_Cruise_2" 
-    segment.analyses.extend( analyses.cruise ) 
-    segment.altitude_end                                             = 16000   * Units['ft']
-    segment.air_speed                                                = 350 * Units['knots']
-    segment.climb_rate                                               = 1300   * Units['fpm']  
-             
-    # define flight dynamics to model              
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                  
-
-    mission.append_segment(segment)
-
-
-    segment = Segments.Climb.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "Climb_to_Cruise_3" 
-    segment.analyses.extend( analyses.cruise ) 
-    segment.altitude_end                                             = 35000   * Units['ft']
-    segment.air_speed                                                = 450 * Units['knots']
-    segment.climb_rate                                               = 1000   * Units['fpm']  
-              
-    # define flight dynamics to model               
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                  
-
-    mission.append_segment(segment) 
-
+    # ------------------------------------------------------------------
+    #   Third Segment: Constant Acceleration Constant Altitude (from V2 to climb speed)
     # ------------------------------------------------------------------    
-    #   Cruise Segment: Constant Speed Constant Altitude
+
+    segment = Segments.Cruise.Constant_Acceleration_Constant_Altitude(base_segment)
+    segment.tag = "third_segment" 
+    segment.analyses.extend( analyses.accel ) 
+    segment.air_speed_start      = 180.0 * Units.kts
+    segment.air_speed_end      = 251.4 * Units.kts
+    segment.acceleration = 1.25
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls 
+    segment.assigned_control_variables.throttle.active               = True           
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
+    segment.assigned_control_variables.pitch_angle.active             = True
+    segment.assigned_control_variables.angle_of_attack.active             = True                  
+    
+    mission.append_segment(segment)
+    
+    # ------------------------------------------------------------------
+    #   Fourth Climb Segment: Constant Throttle Constant TAS (250kts @ 950ft) 
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "fourth_segment" 
+    segment.analyses.extend( analyses.cutback )
+    segment.air_speed = 253.361 * Units.kts
+    segment.altitude_end   = 1500   * Units.ft
+    segment.throttle = 0.94
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls            
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]
+    
+    mission.append_segment(segment)
+     
+    # ------------------------------------------------------------------
+    #   Climb Segment to 2500ft: Constant Throttle Constant TAS (250kts @ 2000ft)
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "2500_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed = 257.147 * Units.kts
+    segment.altitude_end   = 2500   * Units.ft
+    segment.throttle = 0.94
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls 
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]
+    
+    mission.append_segment(segment)   
+    
+    # ------------------------------------------------------------------
+    #   Climb Segment to 7500ft: Constant Throttle Constant TAS (250kts CAS @ 5000ft)
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "7500_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed = 268.401 * Units.kts
+    segment.altitude_end   = 7500   * Units.ft
+    segment.throttle = 0.9
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls 
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]
+    
+    mission.append_segment(segment)  
+    
+    # ------------------------------------------------------------------
+    #   Climb Segment to 12500ft: Constant Throttle Constant TAS (250kts CAS @ 10000ft)
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "12500_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed = 288.705 * Units.kts
+    segment.altitude_end   = 12500   * Units.ft
+    segment.throttle = 0.9  
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls 
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]
+    
+    mission.append_segment(segment)  
+    
+    # ------------------------------------------------------------------
+    #   Climb Segment to 17500ft: Constant Throttle Constant TAS (250ktsCAS @ 15000ft)
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "17500_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed = 311.139 * Units.kts
+    segment.altitude_end   = 17500   * Units.ft
+    segment.throttle = 0.9
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls          
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]                
+    
+    mission.append_segment(segment)     
+
+    # ------------------------------------------------------------------
+    #   Climb Segment to 22500ft: Constant Throttle Constant TAS (250ktsCAS @ 15000ft)
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "22500_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed = 335.948 * Units.kts
+    segment.altitude_end   = 22500   * Units.ft
+    segment.throttle = 0.9
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls        
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]             
+    
+    mission.append_segment(segment)     
+
+    # ------------------------------------------------------------------
+    #   Climb Segment to 27500ft: Constant Throttle Constant TAS (250ktsCAS @ 25000ft)
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "27500_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed = 363.391 * Units.kts
+    segment.altitude_end   = 27500   * Units.ft
+    segment.throttle = 0.9
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls 
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                 = True
+    segment.assigned_control_variables.pitch_angle.initial_guess          = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values   = [[ 5.0 * Units.deg]]               
+    
+    mission.append_segment(segment)       
+    
+    # ------------------------------------------------------------------
+    #   Final Climb Segment to 35000ft: Linear Mach Constant Rate
+    # ------------------------------------------------------------------    
+
+    segment = Segments.Climb.Linear_Mach_Constant_Rate(base_segment)
+    segment.tag = "ICA_segment" 
+    segment.analyses.extend( analyses.cruise )
+    segment.mach_number_start = 0.61
+    segment.mach_number_end = 0.8
+    segment.altitude_end   = 35000   * Units.ft
+    segment.climb_rate = 1.78   * Units['m/s'] 
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                      = True  
+    segment.flight_dynamics.force_z                      = True     
+    
+    # define flight controls 
+    segment.assigned_control_variables.throttle.active               = True           
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
+    segment.assigned_control_variables.pitch_angle.active             = True                  
+    
+    mission.append_segment(segment) 
+    
+    # ------------------------------------------------------------------    
+    #   Cruise Segment: Constant Mach Constant Altitude
     # ------------------------------------------------------------------    
 
     segment = Segments.Cruise.Constant_Speed_Constant_Altitude(base_segment)
     segment.tag = "cruise" 
-    segment.analyses.extend( analyses.cruise ) 
-    segment.altitude                                                 = 35000 * Units['ft']  
-    segment.air_speed                                                = 450 * Units['knots']
-    segment.distance                                                 = 7370 * Units.km   
-            
-    # define flight dynamics to model             
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
-
+    segment.analyses.extend(analyses.base) 
+    segment.altitude                                      = 35000.0 * Units.ft  
+    segment.distance                                      = 1000.0 * Units.nmi   
+    
+    # define flight dynamics to model 
+    segment.flight_dynamics.force_x                       = True  
+    segment.flight_dynamics.force_z                       = True     
+    
     # define flight controls 
     segment.assigned_control_variables.throttle.active               = True           
     segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
+    segment.assigned_control_variables.pitch_angle.active             = True   
+    
+    mission.append_segment(segment)
+    
+    # ------------------------------------------------------------------
+    #   Idle Descent: 35000 ft to 29700 ft, Mach 0.8 (466.7 KTAS at 32350 ft)
+    # ------------------------------------------------------------------
+
+    segment = Segments.Descent.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "descent_1"
+    segment.analyses.extend( analyses.cruise )
+    segment.altitude_start                                = 35000.0 * Units.ft
+    segment.air_speed                                     = 466.738 * Units.kts
+    segment.altitude_end                                  = 29700.0 * Units.ft
+    segment.throttle                                      = 0.40  # flight idle (assumed): Tt4 fraction below the matching floor
+
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                       = True
+    segment.flight_dynamics.force_z                       = True
+
+    # define flight controls
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                     = True
+    segment.assigned_control_variables.pitch_angle.initial_guess              = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values       = [[ -2.0 * Units.deg]]
 
     mission.append_segment(segment)
 
-
     # ------------------------------------------------------------------
-    #   First Descent Segment: Constant Speed Constant Rate  
+    #   Idle Descent: 29700 ft to 22500 ft, 300 KCAS (438.6 KTAS at 26100 ft)
     # ------------------------------------------------------------------
 
-    segment = Segments.Descent.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "descent_1" 
-    segment.analyses.extend( analyses.descent ) 
-    segment.altitude_end                                             = 10000   * Units.ft
-    segment.air_speed                                                = 380 * Units['knots']
-    segment.descent_rate                                             = 1850   * Units['fpm']  
-            
-    # define flight dynamics to model             
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
+    segment = Segments.Descent.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "descent_2"
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed                                     = 438.612 * Units.kts
+    segment.altitude_end                                  = 22500.0 * Units.ft
+    segment.throttle                                      = 0.40  # flight idle (assumed): Tt4 fraction below the matching floor
 
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                       = True
+    segment.flight_dynamics.force_z                       = True
+
+    # define flight controls
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                     = True
+    segment.assigned_control_variables.pitch_angle.initial_guess              = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values       = [[ -2.0 * Units.deg]]
 
     mission.append_segment(segment)
 
-
     # ------------------------------------------------------------------
-    #   Second Descent Segment: Constant Speed Constant Rate  
+    #   Idle Descent: 22500 ft to 15000 ft, 300 KCAS (392.6 KTAS at 18750 ft)
     # ------------------------------------------------------------------
 
-    segment = Segments.Descent.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag  = "approach" 
-    segment.analyses.extend( analyses.landing ) 
-    segment.altitude_end                                             = 2000 * Units.ft
-    segment.air_speed                                                = 225.0 * Units['knots']
-    segment.descent_rate                                             = 650  * Units['fpm']  
-             
-    # define flight dynamics to model              
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
+    segment = Segments.Descent.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "descent_3"
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed                                     = 392.586 * Units.kts
+    segment.altitude_end                                  = 15000.0 * Units.ft
+    segment.throttle                                      = 0.40  # flight idle (assumed): Tt4 fraction below the matching floor
 
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                       = True
+    segment.flight_dynamics.force_z                       = True
+
+    # define flight controls
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                     = True
+    segment.assigned_control_variables.pitch_angle.initial_guess              = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values       = [[ -2.0 * Units.deg]]
 
     mission.append_segment(segment)
 
+    # ------------------------------------------------------------------
+    #   Idle Descent: 15000 ft to 10000 ft, 300 KCAS (358.1 KTAS at 12500 ft)
+    # ------------------------------------------------------------------
+
+    segment = Segments.Descent.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "descent_4"
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed                                     = 358.068 * Units.kts
+    segment.altitude_end                                  = 10000.0 * Units.ft
+    segment.throttle                                      = 0.40  # flight idle (assumed): Tt4 fraction below the matching floor
+
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                       = True
+    segment.flight_dynamics.force_z                       = True
+
+    # define flight controls
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                     = True
+    segment.assigned_control_variables.pitch_angle.initial_guess              = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values       = [[ -2.0 * Units.deg]]
+
+    mission.append_segment(segment)
 
     # ------------------------------------------------------------------
-    #   Third Descent Segment: Constant Speed Constant Rate  
+    #   Idle Descent: 10000 ft to 5000 ft, 250 KCAS (278.3 KTAS at 7500 ft)
     # ------------------------------------------------------------------
 
-    segment = Segments.Descent.Constant_Speed_Constant_Rate(base_segment)
-    segment.tag = "final_approach"  
-    segment.analyses.extend( analyses.landing ) 
-    segment.altitude_end                                             = .0   * Units.ft
-    segment.air_speed                                                = 175.0 * Units['knots']
-    segment.descent_rate                                             = 600.0   * Units['fpm']  
-            
-    # define flight dynamics to model             
-    segment.flight_dynamics.force_x                                  = True  
-    segment.flight_dynamics.force_z                                  = True     
+    segment = Segments.Descent.Constant_Throttle_Constant_Speed(base_segment)
+    segment.tag = "descent_5"
+    segment.analyses.extend( analyses.cruise )
+    segment.air_speed                                     = 278.288 * Units.kts
+    segment.altitude_end                                  = 5000.0 * Units.ft
+    segment.throttle                                      = 0.40  # flight idle (assumed): Tt4 fraction below the matching floor
 
-    # define flight controls 
-    segment.assigned_control_variables.throttle.active               = True           
-    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']] 
-    segment.assigned_control_variables.pitch_angle.active             = True                
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                       = True
+    segment.flight_dynamics.force_z                       = True
 
-    mission.append_segment(segment) 
+    # define flight controls
+    segment.assigned_control_variables.angle_of_attack.active                 = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess          = True
+    segment.assigned_control_variables.angle_of_attack.initial_guess_values   = [[ 1.0 * Units.deg]]
+    segment.assigned_control_variables.pitch_angle.active                     = True
+    segment.assigned_control_variables.pitch_angle.initial_guess              = True
+    segment.assigned_control_variables.pitch_angle.initial_guess_values       = [[ -2.0 * Units.deg]]
 
+    mission.append_segment(segment)
 
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
+    # ------------------------------------------------------------------
+    #   Approach Segment: Constant CAS Constant Rate to the runway
+    # ------------------------------------------------------------------
+    segment = Segments.Descent.Constant_CAS_Constant_Rate(base_segment)
+    segment.tag = "approach"
+    segment.analyses.extend( analyses.approach )
+    segment.altitude_start                                = 5000.0   * Units.ft
+    segment.altitude_end                                  = 0.0   * Units.ft
+    segment.calibrated_air_speed                          = 180.0 * Units.kts
+    segment.descent_rate                                  = 2.0   * Units['m/s']
+
+    # define flight dynamics to model
+    segment.flight_dynamics.force_x                       = True
+    segment.flight_dynamics.force_z                       = True
+
+    # define flight controls
+    segment.assigned_control_variables.throttle.active               = True
+    segment.assigned_control_variables.throttle.assigned_propulsors  = [['propulsor_1','propulsor_2']]
+    segment.assigned_control_variables.pitch_angle.active             = True
+    mission.append_segment(segment)
+
+    # ------------------------------------------------------------------
     #   Landing Roll
-    # ------------------------------------------------------------------------------------------------------------------------------------ 
-
+    # ------------------------------------------------------------------
     segment = Segments.Ground.Landing(base_segment)
     segment.tag = "Landing"
+    segment.analyses.extend( analyses.landing )
+    segment.velocity_end                                  = 20 * Units.knots
+    segment.friction_coefficient                          = 0.4
+    segment.altitude                                      = 0.0
+    segment.assigned_control_variables.elapsed_time.active           = True
+    segment.assigned_control_variables.elapsed_time.initial_guess_values  = [[30.]]
+    mission.append_segment(segment)
 
-    segment.analyses.extend( analyses.reverse_thrust ) 
-    segment.velocity_start                                                = 160.0 * Units['knots']
-    segment.velocity_end                                                  = 30 * Units.knots 
-    segment.friction_coefficient                                          = 0.4
-    segment.altitude                                                      = 0.0   
-    segment.assigned_control_variables.elapsed_time.active                = True  
-    segment.assigned_control_variables.elapsed_time.initial_guess_values  = [[30.]]  
-    mission.append_segment(segment)     
-
- 
     return mission
 
 
@@ -470,11 +691,28 @@ def base_analysis(vehicle):
     weights = RCAIDE.Framework.Analyses.Weights.Conventional_Transport() 
     weights.settings.FLOPS.fidelity                                          = 'Complex'      
     weights.settings.advanced_composites                                     = True
+    # the payload range is flown with the operating empty weight of the planning document
+    weights.settings.overwrite_operating_empty_weight                        = False
+
+    # The FLOPS weight buildup is reported next to it. FLOPS has no pylon weight, and its furnishings and electrical
+    # weights are below those of the wide-body transports of Beltramo et al., NASA CR-151970, 1977, Tables 3.3 and 5.6
+    # (747, DC-10-10, DC-10-40, L-1011):
+    #   wing pylon weight over engine thrust 0.0309, 0.0428, 0.0446, 0.0462, mean 0.0411
+    #   furnishings per all-coach seat 110.4, 115.4, 107.5, 99.5 lb, mean 108.2 lb, times the 359 all-economy seats of
+    #     the 787-8 (D6-58333) is 17,617 kg, 1.29 times the FLOPS estimate
+    #   electrical system over takeoff weight 0.0068, 0.0125, 0.0094, 0.0128: FLOPS (0.0057) is below all four
+    # The 787 is a more-electric aircraft, so its electrical factor is the 2.67 of the JetZero AACES final report
+    # (Sec. 3, from the generating capacity data of Moir and Seabridge, Aircraft Systems, 3rd ed.). The ETOPS equipment
+    # allowance of 7.7 kg per passenger is from Waddington, CHEETA Aircraft Sizing, Performance, and Sensitivity,
+    # University of Illinois, https://hdl.handle.net/2142/117727. The 450 kg of paint is the upper value the AACES
+    # report gives for a 787. The composite factor and the battery have no published source.
+    weights.settings.FLOPS.composite_utilization_factor                      = 0.0
+    weights.settings.weight_correction_additions.empty.structural.pylons     = 0.0411 * 2 * 298000. / 9.80665
     weights.settings.weight_correction_additions.empty.structural.paint      = 450 
     weights.settings.weight_correction_additions.operational_items.ETOPS     = 7.7 * vehicle.number_of_passengers
     weights.settings.weight_correction_additions.empty.propulsion.battery    = 150 
-    weights.settings.weight_correction_factors.empty.structural.landing_gear = 1.1   
-    weights.settings.weight_correction_factors.empty.systems.electrical      = 2.7 
+    weights.settings.weight_correction_factors.empty.systems.furnishings     = 1.29
+    weights.settings.weight_correction_factors.empty.systems.electrical      = 2.67
     analyses.append(weights)
 
     # ------------------------------------------------------------------

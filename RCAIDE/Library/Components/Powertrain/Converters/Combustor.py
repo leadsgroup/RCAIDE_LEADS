@@ -1,7 +1,8 @@
-# RCAIDE/Library/Components/Propulsors/Converters/Combustor.py
+# RCAIDE/Library/Components/Powertrain/Converters/Combustor.py
 # (c) Copyright 2023 Aerospace Research Community LLC
 # 
 # Created:  Feb 2024, M. Clarke
+# Modified: May 2025, M. Guidotti
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -148,6 +149,8 @@ class Combustor(Converter):
         self.volume                                  = 0.0023         # [m**3] Combustor volume
         self.length                                  = 0.2            # [m] Combustor Length
         self.number_of_combustors                    = 1              # [-] Number of Combustors for one engine
+        self.number_of_fuel_nozzle                   = 30
+        self.diameter                                = 0.0            # [m] Mean combustor diameter, used by the core noise model
         self.F_SC                                    = 1              # [-] Fuel scale factor
         self.N_PZ                                    = 21             # [-] Number of PSR in the Primary Zone
         self.L_PZ                                    = 0.05           # [m] Primary Zone length  
@@ -165,9 +168,13 @@ class Combustor(Converter):
         self.fuel_to_air_ratio_take_off              = 0.025          # [-] Fuel to air ratio at take-off
         self.air_data                                = RCAIDE.Library.Attributes.Gases.Air()         # [-] Air object
         self.fuel_data                               = RCAIDE.Library.Attributes.Propellants.Jet_A1()       # [-] Fuel object
-    def append_operating_conditions(self,segment,energy_conditions,noise_conditions=None):
+        
+    def append_operating_conditions(self,segment):
         """
         Appends operating conditions of the combustor.
         """ 
-        append_combustor_conditions(self,segment,energy_conditions)
+        append_combustor_conditions(self,segment)
         return
+
+
+        

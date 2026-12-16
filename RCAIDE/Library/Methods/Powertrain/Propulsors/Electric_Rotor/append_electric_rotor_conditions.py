@@ -9,11 +9,12 @@
 # RCAIDE imports
 import RCAIDE
 from RCAIDE.Framework.Mission.Common                      import Conditions
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common.append_propulsor_conditions import append_propulsor_conditions
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  append electric rotor network conditions
 # ----------------------------------------------------------------------------------------------------------------------    
-def append_electric_rotor_conditions(propulsor, segment, energy_conditions, noise_conditions):
+def append_electric_rotor_conditions(propulsor,segment):
     """
     Appends data structures arrays for storing electric rotor conditions.
     
@@ -31,11 +32,8 @@ def append_electric_rotor_conditions(propulsor, segment, energy_conditions, nois
                 Segment state
                 - ones_row : function
                     Function to create array of ones with specified length
-    energy_conditions : RCAIDE.Framework.Mission.Common.Conditions
-        Energy conditions container where electric rotor conditions will be stored
-    noise_conditions : RCAIDE.Framework.Mission.Common.Conditions
-        Noise conditions container where electric rotor noise conditions will be stored
-    
+
+
     Returns
     -------
     None
@@ -63,19 +61,13 @@ def append_electric_rotor_conditions(propulsor, segment, energy_conditions, nois
     RCAIDE.Library.Methods.Powertrain.Propulsors.Electric_Rotor.compute_electric_rotor_performance
     """
     # unpack 
-    ones_row          = segment.state.ones_row 
     
-    # add propulsor conditions              
-    energy_conditions.propulsors[propulsor.tag]                               = Conditions()  
-    energy_conditions.propulsors[propulsor.tag].throttle                      = 0. * ones_row(1)      
-    energy_conditions.propulsors[propulsor.tag].commanded_thrust_vector_angle = 0. * ones_row(1)   
-    energy_conditions.propulsors[propulsor.tag].thrust                        = 0. * ones_row(3) 
-    energy_conditions.propulsors[propulsor.tag].power                         = 0. * ones_row(1) 
-    energy_conditions.propulsors[propulsor.tag].moment                        = 0. * ones_row(3)  
-    noise_conditions.propulsors[propulsor.tag]                                = Conditions() 
+    # add propulsor conditions          
+    append_propulsor_conditions(propulsor, segment)
+    segment.state.conditions.aeroacoustics[propulsor.tag]                                   = Conditions()  
        
     # parse propulsor for comoonent and append 
     for tag, item in  propulsor.items(): 
         if issubclass(type(item), RCAIDE.Library.Components.Component):
-            item.append_operating_conditions(segment,energy_conditions,noise_conditions)
+            item.append_operating_conditions(segment)
     return

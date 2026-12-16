@@ -1,11 +1,16 @@
 # RCAIDE/Library/Missions/Common/Unpack_Unknowns/orientation.py
-# 
-# 
+#
+#
 # Created:  Jul 2023, M. Clarke
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Unpack Unknowns
 # ----------------------------------------------------------------------------------------------------------------------
-def orientation(segment): 
+def orientation(segment):
     """
     Updates vehicle orientation states from solver unknowns
 
@@ -87,47 +92,46 @@ def orientation(segment):
     --------
     RCAIDE.Framework.Mission.Segments
     """
-    ctrls    = segment.assigned_control_variables 
 
-    # Body Angle Control 
+    ctrls    = segment.assigned_control_variables
+
+    # Body Angle Control
     if segment.lift_coefficient !=  None:
-        segment.state.conditions.aerodynamics.coefficients.lift.total          = segment.lift_coefficient * segment.state.ones_row(1) 
-        segment.state.conditions.aerodynamics.coefficients.lift.inviscid.total = segment.lift_coefficient / segment.analyses.aerodynamics.settings.fuselage_lift_correction   * segment.state.ones_row(1)    
-    else: 
-        if ctrls.pitch_angle.active: 
-            segment.state.conditions.frames.body.inertial_rotations[:,1] = segment.state.unknowns.pitch_angle[:,0]  
-        else: 
+        segment.state.conditions.aerodynamics.coefficients.lift.total          = segment.lift_coefficient * segment.state.ones_row(1)
+        segment.state.conditions.aerodynamics.coefficients.lift.inviscid.total = segment.lift_coefficient / segment.analyses.aerodynamics.settings.fuselage_lift_correction   * segment.state.ones_row(1)
+    else:
+        if ctrls.pitch_angle.active:
+            segment.state.conditions.frames.body.inertial_rotations[:,1] = segment.state.unknowns.mission.pitch_angle[:,0]
+        else:
             segment.state.conditions.frames.body.inertial_rotations[:,1] = segment.angle_of_attack
-            
-    # Bank Angle 
-    if ctrls.bank_angle.active: 
-        segment.state.conditions.frames.body.inertial_rotations[:,0] = -segment.state.unknowns.bank_angle[:,0]
+
+    # Bank Angle
+    if ctrls.bank_angle.active:
+        segment.state.conditions.frames.body.inertial_rotations[:,0] = -segment.state.unknowns.mission.bank_angle[:,0]
     else:
-        segment.state.conditions.frames.body.inertial_rotations[:,0] = -segment.bank_angle 
+        segment.state.conditions.frames.body.inertial_rotations[:,0] = -segment.bank_angle
     segment.state.conditions.frames.body.inertial_rotations[:,2] =  segment.state.conditions.frames.planet.true_heading[:,0]
-    
-    # Sideslip Angle
-    if ctrls.sideslip_angle.active:
-        # β is a free solver unknown — solver finds the trimmed sideslip
-        segment.state.conditions.frames.wind.body_rotations[:,2] = segment.state.unknowns.sideslip_angle[:,0]
-    elif segment.crosswind_speed != 0.0:
-        # β computed kinematically from crosswind speed (crab/slip approach)
-        import numpy as np
-        beta = np.arcsin(np.clip(segment.crosswind_speed / segment.air_speed, -1.0, 1.0))
-        segment.state.conditions.frames.wind.body_rotations[:,2] = beta
-    else:
-        # β prescribed directly on the segment (legacy behaviour)
-        segment.state.conditions.frames.wind.body_rotations[:,2] = segment.sideslip_angle
-    
+
     # Velocity Control
     if ctrls.velocity.active:
-        segment.state.conditions.frames.inertial.velocity_vector[:,0] = segment.state.unknowns.velocity[:,0]
-        
+        segment.state.conditions.frames.inertial.velocity_vector[:,0] = segment.state.unknowns.mission.velocity[:,0]
+
     # Altitude Control
     if ctrls.altitude.active:
-        segment.state.conditions.frames.inertial.position_vector[:,2] = -segment.state.unknowns.altitude[:,0]
-        
-    return 
-            
-            
-            
+        segment.state.conditions.frames.inertial.position_vector[:,2] = -segment.state.unknowns.mission.altitude[:,0]
+
+    # Sideslip Angle, after velocity control because a crosswind uses the airspeed at each control point
+    segment.state.conditions.frames.wind.body_rotations[:,2] = sideslip_angle(segment)
+
+    return
+
+
+def sideslip_angle(segment):
+    """Sideslip angle at each control point: a solver unknown, or from a crosswind, or prescribed on the segment."""
+    if segment.assigned_control_variables.sideslip_angle.active:
+        return segment.state.unknowns.mission.sideslip_angle[:,0]
+    if segment.crosswind_speed != 0.0:
+        # beta = arcsin(v/V), Etkin & Reid (1.6,4); zero where the vehicle is not moving
+        V = np.linalg.norm(segment.state.conditions.frames.inertial.velocity_vector, axis=1)
+        return np.arcsin(np.clip(np.divide(segment.crosswind_speed, V, out=np.zeros_like(V), where=V > 0.), -1.0, 1.0))
+    return segment.sideslip_angle

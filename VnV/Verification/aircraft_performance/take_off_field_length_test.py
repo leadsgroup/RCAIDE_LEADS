@@ -8,7 +8,6 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core   import Data,Units 
 from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
 
 # package imports
@@ -16,8 +15,6 @@ import numpy as np
 import pylab as plt 
 import sys
 import os
-import numpy as np
-from  copy import  deepcopy
 
 # import vehicle file
 base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -53,11 +50,11 @@ def main():
     print('Weight (kg): ',takeoff_weight)
     
     print('Takeoff field length (m): ', takeoff_field_length)    
-    truth_TOFL = 1721.5670250994767
+    truth_TOFL = 1506.863072978606
     TOFL_error = np.max(np.abs(takeoff_field_length-truth_TOFL))
     assert(TOFL_error<1e-6)
 
-    truth_SSCG = 0.07847791334209848
+    truth_SSCG = 0.05885038388874128
     print('Second Segment Climb Gradient (%): ', second_seg_clb_grad)
     SSCG_error = np.max(np.abs(second_seg_clb_grad-truth_SSCG))
     assert(SSCG_error<1e-6)

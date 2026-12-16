@@ -7,7 +7,6 @@
 # cg_and_moi_test.py
 
 from RCAIDE.Framework.Core                                     import Units
-from RCAIDE.Library.Methods.Geometry.Planform                  import wing_planform
 from RCAIDE.Library.Mission.Common.Pre_Process                 import geometry, mass_properties
 import numpy as  np
 import RCAIDE
@@ -32,7 +31,7 @@ import time
 def main(): 
     ti = time.time()
     # make true only when resizing aircraft. should be left false for regression
-    update_regression_values = False  
+    update_regression_values = False
     Transport_Aircraft_Test()
     General_Aviation_Test()
     EVTOL_Aircraft_Test(update_regression_values)
@@ -55,8 +54,9 @@ def main():
 def BWB_Test():
 
     vehicle          = BWB_vehicle_setup() 
-    fuel_line        = vehicle.networks.fuel.fuel_lines.fuel_line
-    fuel_line.fuel_tanks.clear()
+    vehicle.mass_properties.moments_of_inertia.tensor = np.zeros((3, 3))  # compute the MOI instead of using the vehicle's prescribed tensor
+    fuel_line        = vehicle.networks.fuel.distributors.fuel_line
+    vehicle.networks.fuel.sources.clear()
     
     #############################################################################################################################    
      #------------------------------------------------------------------------------------------------------------------------- 
@@ -78,7 +78,8 @@ def BWB_Test():
     fuel_tank_1.segments_percent_chord_start    = [0.2,0.2]
     fuel_tank_1.segments_percent_chord_end      = [0.6,0.6]  
     fuel_tank_1.wall_thickness                  = 2*Units.inches
-    fuel_line.fuel_tanks.append(fuel_tank_1)
+    fuel_tank_1.assigned_distributors           = [[fuel_line.tag]]
+    vehicle.networks.fuel.sources.append(fuel_tank_1)
 
 
     fuel_tank_2                               = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank(vehicle.wings.main_wing)
@@ -98,8 +99,8 @@ def BWB_Test():
     fuel_tank_2.transverse_tank_chord_bounds  = [0.65,0.9]
     fuel_tank_2.transverse_tank_segment_bound = 'fuel_wall'
     fuel_tank_2.radial_offset                 = 0.2
-
-    fuel_line.fuel_tanks.append(fuel_tank_2)
+    fuel_tank_2.assigned_distributors         = [[fuel_line.tag]]
+    vehicle.networks.fuel.sources.append(fuel_tank_2)
    
     # define configs, analyses, and mission for the BWB test
     configs  = configs_setup(vehicle)
@@ -118,10 +119,10 @@ def BWB_Test():
     print('BWB  OEW CG Mass Percentage: ' + str(mission_vehicle.mass_properties.OEW_CG_mass_percentage) + ' %')
     print('BWB  Moment of Inertia')
     print(computed_moi)
-    truth_OEW_CG_mass_percentage = 95.66
-    truth_moi = np.array([[ 3673194.85814275,  1408681.72257896,  -792445.12519905],
-                          [ 1408681.72257896, 12678162.42794893,    45141.97278135],
-                          [ -792445.12519905,    45141.97278135, 15212804.74026015]])
+    truth_OEW_CG_mass_percentage = 100.0
+    truth_moi = np.array([[1103885.3596780477, 54055.526582375634, -142914.7317007475],
+                          [54055.526582375634, 3319896.254071639, 11488.43589595783],
+                          [-142914.7317007475, 11488.43589595783, 4200205.91053572]])
 
     error_moi = abs((computed_moi - truth_moi) / truth_moi)
     assert np.all(error_moi < 1e-2),\
@@ -155,10 +156,10 @@ def Transport_Aircraft_Test():
     print('Transport Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 99.32
-    truth_moi  = np.array([[ 7065324.68531665,   -37427.59065828,  -251815.96462790],
-                           [  -37427.59065828, 33603798.78999502,   111974.20695348],
-                           [ -251815.96462790,   111974.20695348, 36335240.25372727]])
+    truth_OEW_CG_mass_percentage = 100.0
+    truth_moi  = np.array([[12700110.938597411, -6154.7703462444479, -1651778.1724473275],
+                           [-6154.7703462444479, 33282897.948678441, 90869.359779842242],
+                           [-1651778.1724473275, 90869.359779842242, 41557141.971195124]])
 
     error_moi = abs((MOI - truth_moi) / np.where(truth_moi != 0, truth_moi, 1))
     assert np.all(error_moi < 1e-6),\
@@ -193,10 +194,10 @@ def General_Aviation_Test():
     print('GA Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 98.78
-    truth_moi  = np.array([[ 3.74934496e+02, -6.95403814e-15, -4.00441102e+01],
-                           [-6.95403814e-15,  3.75654482e+03, -6.13259031e-15],
-                           [-4.00441102e+01, -6.13259031e-15,  3.58247327e+03]])
+    truth_OEW_CG_mass_percentage = 100.0
+    truth_moi  = np.array([[1518.933514838947, -9.103468114212939e-15, -36.38570833923643],
+                           [-9.103468114212939e-15, 3427.396934183519, -3.588447395482367e-15],
+                           [-36.38570833923643, -3.588447395482367e-15, 4289.726512620653]])
 
     error_moi = abs(MOI - truth_moi)
     assert np.all(error_moi < 1e-5),\
@@ -228,10 +229,10 @@ def EVTOL_Aircraft_Test(update_regression_values):
     print('EVTOL Moment of Inertia')
     print(MOI)
 
-    truth_OEW_CG_mass_percentage = 86.35
-    truth_moi  = np.array([[ 9365.33138772,  -432.66324662,  -320.31323661],
-                           [ -432.66324662,  9223.12124891,   -99.75208906],
-                           [ -320.31323661,   -99.75208906, 16826.33807276]])
+    truth_OEW_CG_mass_percentage = 92.12
+    truth_moi  = np.array([[9763.00847761, -580.57189961, -1054.96629341],
+                           [-580.57189961, 9618.80236774, -83.51249155],
+                           [-1054.96629341, -83.51249155, 17641.42151956]])
 
     error_moi = abs((MOI - truth_moi) / truth_moi)
     assert np.all(error_moi < 5e-2),\

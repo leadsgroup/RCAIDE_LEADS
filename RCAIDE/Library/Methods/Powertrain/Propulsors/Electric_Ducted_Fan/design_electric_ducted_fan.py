@@ -15,6 +15,7 @@ from RCAIDE.Library.Methods.Powertrain                                      impo
 
 # Python package imports
 import numpy as np
+from copy import deepcopy
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Design Electric Ducted Fan 
@@ -29,10 +30,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
         Electric ducted fan propulsor component with the following attributes:
             - tag : str
                 Identifier for the propulsor
-            - electronic_speed_controller : Data
-                ESC component
-                    - bus_voltage : float
-                        Bus voltage [V]
+            - inverter : Inverter
+                Inverter that drives the motor
             - ducted_fan : Data
                 Ducted fan component
                     - cruise : Data
@@ -91,11 +90,8 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
     RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Electric.Common.compute_motor_weight
     RCAIDE.Library.Methods.Powertrain.setup_operating_conditions
     """
-    if EDF.electronic_speed_controller == None: 
-        raise AssertionError("electric speed controller not defined on propulsor")
-    
-    if EDF.electronic_speed_controller.bus_voltage == None: 
-        raise AssertionError("ESC bus voltage not specified on propulsor")
+    if EDF.inverter == None:
+        raise AssertionError("Inverter not defined on propulsor")
     
     if EDF.ducted_fan == None:
         raise AssertionError("ducted fan not defined on propulsor")
@@ -118,10 +114,20 @@ def design_electric_ducted_fan(EDF, new_regression_results=False, keep_files=Tru
     # Static Sea Level Thrust   
     atmosphere            = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976() 
     atmo_data_sea_level   = atmosphere.compute_values(0.0,0.0)   
-    V                     = atmo_data_sea_level.speed_of_sound[0][0]*0.01 
-    operating_state       = setup_operating_conditions(EDF,velocity_range=np.array([V]), altitude = 0, angle_of_attack=0, temperature_deviation=0)  
-    operating_state.conditions.energy.propulsors[EDF.tag].throttle[:,0] = 1.0  
-    sls_T,_,sls_P,_,_,_               = EDF.compute_performance(operating_state) 
-    EDF.sealevel_static_thrust        = sls_T[0][0]
-    EDF.sealevel_static_power         = sls_P[0][0]
+    V                     = atmo_data_sea_level.speed_of_sound[0][0]*0.01
+
+    # instantiate dummy network, with a copy of the propulsor on one bus at the motor's nominal voltage
+    dummy_network         = RCAIDE.Framework.Networks.Network()
+    distributor           = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
+    dummy_network.distributors.append(distributor)
+    dummy_EDF             = deepcopy(EDF)
+    dummy_EDF.assigned_distributors       = [[distributor.tag]]
+    dummy_EDF.distributor_power_fractions = None
+
+    operating_state       = setup_operating_conditions(dummy_EDF,distributor,velocity_range=np.array([V]), altitude = 0, angle_of_attack=0, temperature_deviation=0)
+    operating_state.conditions.energy.propulsors[dummy_EDF.tag].throttle[:,0]     = 1.0
+    operating_state.conditions.energy.distributors[distributor.tag].voltage[:, 0] = motor.nominal_voltage
+    _,sls_outputs,_,_                 = dummy_EDF.compute_performance(operating_state,dummy_network)
+    EDF.sealevel_static_thrust        = sls_outputs.thrust[0][0]
+    EDF.sealevel_static_power         = sls_outputs.power.propulsive[0][0]
     return 

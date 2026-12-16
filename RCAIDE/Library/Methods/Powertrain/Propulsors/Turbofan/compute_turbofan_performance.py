@@ -1,4 +1,4 @@
-# RCAIDE/Methods/Energy/Propulsors/Turbofan/compute_turbofan_performance.py
+# RCAIDE/Library/Methods/Powertrain/Propulsors/Turbofan/compute_turbofan_performance.py
 # 
 # 
 # Created:  Jul 2024, RCAIDE Team
@@ -6,24 +6,30 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-# RCAIDE imports  
+# RCAIDE imports
+import RCAIDE
 from RCAIDE.Framework.Core import Data   
 from RCAIDE.Library.Methods.Powertrain.Converters.Ram                  import compute_ram_performance
 from RCAIDE.Library.Methods.Powertrain.Converters.Combustor            import compute_combustor_performance
 from RCAIDE.Library.Methods.Powertrain.Converters.Compressor           import compute_compressor_performance
-from RCAIDE.Library.Methods.Powertrain.Converters.Fan                  import compute_fan_performance
+from RCAIDE.Library.Methods.Powertrain.Converters.Fan                  import compute_fan_performance, compute_fan_angular_velocity
 from RCAIDE.Library.Methods.Powertrain.Converters.Turbine              import compute_turbine_performance
 from RCAIDE.Library.Methods.Powertrain.Converters.Expansion_Nozzle     import compute_expansion_nozzle_performance 
 from RCAIDE.Library.Methods.Powertrain.Converters.Compression_Nozzle   import compute_compression_nozzle_performance
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan             import compute_thrust
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Common               import compute_gas_generator_shaft_power_offtake, extend_thrust_below_floor
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.compute_turbofan_performance_surrogate import compute_turbofan_performance_surrogate
+from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching import (
+    pack_design_constants, pack_reference_point,
+    solve_turbofan_offdesign_robust, OffDesignMatchingError)
 
 import  numpy as  np
-from copy import  deepcopy
+from scipy.interpolate import RegularGridInterpolator
 
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_performance
 # ----------------------------------------------------------------------------------------------------------------------   
-def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 0.0]]):
+def compute_turbofan_performance(turbofan,state,network=None,center_of_gravity=[[0.0, 0.0, 0.0]]):
     """
     Computes the performance of a turbofan engine by analyzing the thermodynamic cycle.
     
@@ -53,12 +59,12 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
                 Low pressure compressor component
                     - tag : str
                         Identifier for the low pressure compressor
-                    - motor : Data, optional
-                        Electric motor component
-                    - generator : Data, optional
-                        Electric generator component
                     - design_angular_velocity : float
                         Design angular velocity [rad/s]
+            - integrated_drive_motor : Data, optional
+                Electric motor on the compressor shaft (parallel-hybrid assist)
+            - integrated_drive_generator : Data, optional
+                Electric generator on the compressor shaft (shaft power extraction)
             - high_pressure_compressor : Data
                 High pressure compressor component
                     - tag : str
@@ -137,14 +143,10 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     
     Returns
     -------
-    thrust_vector : numpy.ndarray
-        Thrust force vector [N]
-    moment : numpy.ndarray
-        Moment vector [N·m]
-    power : numpy.ndarray
-        Shaft power output [W]
-    power_elec : numpy.ndarray
-        Electrical power input/output [W]
+    inputs : Data
+        Turbofan input conditions (power.electrical/mechanical/etc.)
+    outputs : Data
+        Turbofan output conditions (thrust, moment, power.propulsive, etc.)
     stored_results_flag : bool
         Flag indicating if results are stored
     stored_propulsor_tag : str
@@ -187,7 +189,16 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     --------
     RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.compute_thurst
     """ 
-    conditions                = state.conditions   
+
+    if turbofan.offdesign_matching is not None:
+        return compute_turbofan_performance_offdesign(turbofan, state, network, center_of_gravity)
+
+    if turbofan.surrogate is not None:
+        return compute_turbofan_performance_surrogate(turbofan, state, network, center_of_gravity)
+
+    # else: analytical cycle model (below)
+
+    conditions                = state.conditions
     noise_conditions          = conditions.aeroacoustics.propulsors[turbofan.tag] 
     turbofan_conditions       = conditions.energy.propulsors[turbofan.tag] 
     U0                        = conditions.freestream.velocity
@@ -204,6 +215,7 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     core_nozzle               = turbofan.core_nozzle
     fan_nozzle                = turbofan.fan_nozzle 
     bypass_ratio              = turbofan.bypass_ratio 
+    fuel                      = combustor.fuel_data
     
     # unpack component conditions 
     ram_conditions          = conditions.energy.converters[ram.tag]    
@@ -216,8 +228,21 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     hpt_conditions          = conditions.energy.converters[high_pressure_turbine.tag]
     core_nozzle_conditions  = conditions.energy.converters[core_nozzle.tag]
     fan_nozzle_conditions   = conditions.energy.converters[fan_nozzle.tag]    
-
  
+    # ----------------------------------------------------------------------------
+    # Compute Externally Supplied/Delivered Shaft Power from Electric Motors or Generators
+    # ----------------------------------------------------------------------------
+    # throttle is a fraction of the takeoff rating; the cycle runs on the fraction of the design point
+    design_point_throttle   = turbofan_conditions.throttle * turbofan.rated_takeoff_temperature_ratio
+
+    # absolute power [W], converted to specific work with the core mass flow before the HP turbine below
+    lpc_conditions.omega    = low_pressure_compressor.design_angular_velocity * design_point_throttle
+    external_shaft_work, _, _, _ = compute_gas_generator_shaft_power_offtake(turbofan, state, lpc_conditions.omega)
+
+    # ----------------------------------------------------------------------------
+    # Compute Turbofan Performance
+    # ----------------------------------------------------------------------------
+
     # Set the working fluid to determine the fluid properties
     ram.working_fluid = turbofan.working_fluid
 
@@ -283,7 +308,7 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     combustor.working_fluid                                           = high_pressure_compressor.working_fluid     
         
     # Flow through the high pressor compressor 
-    compute_combustor_performance(combustor,conditions)
+    compute_combustor_performance(combustor,conditions) 
 
     # Link the high pressure turbine to the combustor
     hpt_conditions.inputs.stagnation_temperature    = combustor_conditions.outputs.stagnation_temperature
@@ -292,25 +317,38 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     hpt_conditions.inputs.static_temperature        = combustor_conditions.outputs.static_temperature
     hpt_conditions.inputs.static_pressure           = combustor_conditions.outputs.static_pressure
     hpt_conditions.inputs.mach_number               = combustor_conditions.outputs.mach_number  
-    hpt_conditions.inputs.compressor                = hpc_conditions.outputs 
-    hpt_conditions.inputs.bypass_ratio              = 0.0 #set to zero to ensure that fan not linked here 
-    high_pressure_turbine.working_fluid             = combustor.working_fluid 
+    hpt_conditions.inputs.compressor                = hpc_conditions.outputs
+    hpt_conditions.inputs.bypass_ratio              = 0.0 #set to zero to ensure that fan not linked here
+    # external_shaft_work above is an absolute power [W] (electrical/mechanical power
+    # to/from the IDG or motor), but compute_turbine_performance's energy balance
+    # (compressor_work + shaft_work + alpha*fan_work) is entirely in *specific* work
+    # [J/kg] -- compressor_work/fan_work both come from ht_out-ht_in. Converting here
+    # using the same mdot_core relation compute_thurst.py uses later (mdhc corrected by
+    # the current LPC exit stagnation conditions, already computed above) -- this was
+    # previously fed in unconverted, silently overstating the offtake's effect on the HP
+    # turbine (a 300 kW offtake read as 300,000 J/kg is order-of-magnitude too large for
+    # any real core mass flow).
+    mdot_core_for_shaft_work                        = turbofan.compressor_nondimensional_massflow * \
+        np.sqrt(turbofan.reference_temperature / lpc_conditions.outputs.stagnation_temperature) * \
+        (lpc_conditions.outputs.stagnation_pressure / turbofan.reference_pressure)
+    hpt_conditions.inputs.external_shaft.work_done  = external_shaft_work / mdot_core_for_shaft_work
+    high_pressure_turbine.working_fluid             = combustor.working_fluid
         
     # Flow through the high pressure turbine
-    compute_turbine_performance(high_pressure_turbine,conditions) 
-        
+    compute_turbine_performance(high_pressure_turbine,conditions)
+
     # Link the low pressure turbine to the high pressure turbine
     lpt_conditions.inputs.stagnation_temperature     = hpt_conditions.outputs.stagnation_temperature
     lpt_conditions.inputs.stagnation_pressure        = hpt_conditions.outputs.stagnation_pressure
     lpt_conditions.inputs.static_temperature         = hpt_conditions.outputs.static_temperature
-    lpt_conditions.inputs.static_pressure            = hpt_conditions.outputs.static_pressure  
-    lpt_conditions.inputs.mach_number                = hpt_conditions.outputs.mach_number   
-    lpt_conditions.inputs.velocity                   = hpt_conditions.outputs.velocity    
-    lpt_conditions.inputs.compressor                 = lpc_conditions.outputs 
-    lpt_conditions.inputs.fuel_to_air_ratio          = combustor_conditions.outputs.fuel_to_air_ratio 
-    lpt_conditions.inputs.fan                        = fan_conditions.outputs  
+    lpt_conditions.inputs.static_pressure            = hpt_conditions.outputs.static_pressure
+    lpt_conditions.inputs.mach_number                = hpt_conditions.outputs.mach_number
+    lpt_conditions.inputs.velocity                   = hpt_conditions.outputs.velocity
+    lpt_conditions.inputs.compressor                 = lpc_conditions.outputs
+    lpt_conditions.inputs.fuel_to_air_ratio          = combustor_conditions.outputs.fuel_to_air_ratio
+    lpt_conditions.inputs.fan                        = fan_conditions.outputs
     lpt_conditions.inputs.bypass_ratio               = bypass_ratio
-    low_pressure_turbine.working_fluid               = high_pressure_turbine.working_fluid  
+    low_pressure_turbine.working_fluid               = high_pressure_turbine.working_fluid
 
     # Flow through the low pressure turbine
     compute_turbine_performance(low_pressure_turbine,conditions)
@@ -353,7 +391,7 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     turbofan_conditions.total_temperature_reference              = lpc_conditions.outputs.stagnation_temperature
     turbofan_conditions.total_pressure_reference                 = lpc_conditions.outputs.stagnation_pressure 
     turbofan_conditions.bypass_ratio                             = bypass_ratio
-    turbofan_conditions.flow_through_core                        = 1./(1.+bypass_ratio) #scaled constant to turn on core thrust computation
+    turbofan_conditions.flow_through_core                        = 1./(1.+bypass_ratio) # scaled constant to turn on core thrust computation
     turbofan_conditions.flow_through_fan                         = bypass_ratio/(1.+bypass_ratio) #scaled constant to turn on fan thrust computation        
 
     # Compute the thrust
@@ -361,15 +399,17 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
 
     # Compute forces and moments
     moment_vector              = 0*state.ones_row(3)
+    thrust_vector              = 0*state.ones_row(3)
+    thrust_vector[:,0]         =  turbofan_conditions.thrust[:,0]
     center_of_gravity = [[0.0, 0.0,0.0]] 
     moment_vector[:,0]         =  turbofan.origin[0][0] -   center_of_gravity[0][0]
     moment_vector[:,1]         =  turbofan.origin[0][1]  -  center_of_gravity[0][1] 
     moment_vector[:,2]         =  turbofan.origin[0][2]  -  center_of_gravity[0][2]
-    M                          =  np.cross(moment_vector, turbofan_conditions.thrust)   
+    M                          =  np.cross(moment_vector, thrust_vector)   
     moment                     = M 
-    power                      = turbofan_conditions.power 
+    power                      = turbofan_conditions.outputs.power.propulsive
     turbofan_conditions.moment = moment 
-        
+
     # compute efficiencies 
     mdot_air_core                                  = turbofan_conditions.core_mass_flow_rate
     mdot_air_fan                                   = bypass_ratio *  mdot_air_core  
@@ -383,38 +423,27 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
     turbofan_conditions.overall_efficiency         = turbofan_conditions.thrust[:, 0]* U0 / (mdot_fuel * fuel_enthalpy)  
     turbofan_conditions.thermal_efficiency         = 1 - ((mdot_air_core +  mdot_fuel)*(h_e_c -  h_0) + mdot_air_fan*(h_e_f - h_0) + mdot_fuel *h_0)/((mdot_air_core +  mdot_fuel)*h_t4 - mdot_air_core *h_t3)  
      
+    # volumetric flow rate
+    Q  = mdot_fuel /fuel.density 
+
+    # haydraulic power o fuel flow
+    power_hydraulic  = Q * hpc_conditions.outputs.stagnation_pressure  
+        
     # compute shaft RPMs 
-    fan_conditions.omega        = fan.design_angular_velocity * turbofan_conditions.throttle
-    lpc_conditions.omega        = low_pressure_compressor.design_angular_velocity * turbofan_conditions.throttle
-    hpc_conditions.omega        = high_pressure_compressor.design_angular_velocity * turbofan_conditions.throttle
-    
-    # compute electrical power if generated/supplied  
-    power_elec = 0*state.ones_row(1)
-    if low_pressure_compressor.motor != None and  len(state.numerics.time.differentiate) > 0: 
-        compressor_motor_conditions                 = conditions.energy.converters[low_pressure_compressor.motor.tag] 
-        compressor_motor_conditions.outputs.power   = power *conditions.energy.hybrid_power_split_ratio   
-        compressor_motor_conditions.outputs.omega   = lpc_conditions.omega
-        compressor_motor_conditions.outputs.torque  = compressor_motor_conditions.outputs.power / compressor_motor_conditions.outputs.omega   
-        power_elec =  compressor_motor_conditions.outputs.power  
-    
-    if low_pressure_compressor.generator != None and len(state.numerics.time.differentiate) > 0: 
-        compressor_generator_conditions                = conditions.energy.converters[low_pressure_compressor.generator.tag] 
-        compressor_generator_conditions.inputs.power   = power *conditions.energy.hybrid_power_split_ratio  
-        compressor_generator_conditions.inputs.omega   = lpc_conditions.omega
-        compressor_generator_conditions.outputs.torque = compressor_generator_conditions.outputs.power / compressor_generator_conditions.outputs.omega  
-        power_elec =  compressor_generator_conditions.inputs.power  
-    
+    fan_conditions.omega        = compute_fan_angular_velocity(fan, fan_conditions.outputs.stagnation_temperature - fan_conditions.inputs.stagnation_temperature)
+    lpc_conditions.omega        = low_pressure_compressor.design_angular_velocity * design_point_throttle
+    hpc_conditions.omega        = high_pressure_compressor.design_angular_velocity * design_point_throttle
   
     # store data
     fan_res         = Data(
-                    angular_velocity   = fan.angular_velocity
+                angular_velocity   = fan_conditions.omega
     )
-    
+
     core_nozzle_res = Data(
                 exit_static_temperature             = core_nozzle_conditions.outputs.static_temperature,
                 exit_static_pressure                = core_nozzle_conditions.outputs.static_pressure,
                 exit_stagnation_temperature         = core_nozzle_conditions.outputs.stagnation_temperature,
-                exit_stagnation_pressure            = core_nozzle_conditions.outputs.static_pressure,
+                exit_stagnation_pressure            = core_nozzle_conditions.outputs.stagnation_pressure,
                 exit_velocity                       = core_nozzle_conditions.outputs.velocity
             )
 
@@ -422,22 +451,22 @@ def compute_turbofan_performance(turbofan, state, center_of_gravity=[[0.0, 0.0, 
                 exit_static_temperature             = fan_nozzle_conditions.outputs.static_temperature,
                 exit_static_pressure                = fan_nozzle_conditions.outputs.static_pressure,
                 exit_stagnation_temperature         = fan_nozzle_conditions.outputs.stagnation_temperature,
-                exit_stagnation_pressure            = fan_nozzle_conditions.outputs.static_pressure,
+                exit_stagnation_pressure            = fan_nozzle_conditions.outputs.stagnation_pressure,
                 exit_velocity                       = fan_nozzle_conditions.outputs.velocity
                 )
                 
-    lpc_res = Data(
-                angular_velocity    = fan_conditions.omega, 
-            )
-
-    noise_conditions.fan_nozzle             = fan_nozzle_res
-    noise_conditions.core_nozzle            = core_nozzle_res 
-    noise_conditions.fan                    = fan_res  
-    noise_conditions.low_pressure_spool     = lpc_res
-    stored_results_flag                     = True
-    stored_propulsor_tag                    = turbofan.tag 
+    noise_conditions.copy_values({'fan_nozzle': fan_nozzle_res, 'core_nozzle': core_nozzle_res, 'fan': fan_res})
+    stored_results_flag                              = True
+    stored_propulsor_tag                             = turbofan.tag  
     
-    return turbofan_conditions.thrust,moment,power,power_elec,stored_results_flag,stored_propulsor_tag 
+    turbofan_conditions.outputs.thrust               = thrust_vector
+    turbofan_conditions.outputs.moment               = moment
+    turbofan_conditions.outputs.power.propulsive     = power 
+    turbofan_conditions.inputs.power.hydraulic       = power_hydraulic  
+    turbofan_conditions.inputs.power.chemical        = mdot_fuel * combustor.fuel_data.lower_heating_value 
+    turbofan_conditions.fuel_mass_flow_rate          = mdot_fuel  
+
+    return turbofan_conditions.inputs ,turbofan_conditions.outputs, stored_results_flag, stored_propulsor_tag 
     
 def reuse_stored_turbofan_data(turbofan,state,network,stored_propulsor_tag,center_of_gravity= [[0.0, 0.0,0.0]]):
     '''Reuses results from one turbofan for identical turbofans
@@ -485,39 +514,336 @@ def reuse_stored_turbofan_data(turbofan,state,network,stored_propulsor_tag,cente
     core_nozzle_0               = network.propulsors[stored_propulsor_tag].core_nozzle
     fan_nozzle_0                = network.propulsors[stored_propulsor_tag].fan_nozzle 
     
-    # deep copy results 
-    conditions.energy.propulsors[turbofan.tag]                 = deepcopy(conditions.energy.propulsors[stored_propulsor_tag])
-    conditions.aeroacoustics.propulsors[turbofan.tag]          = deepcopy(conditions.aeroacoustics.propulsors[stored_propulsor_tag]) 
-    conditions.energy.converters[ram.tag]                      = deepcopy(conditions.energy.converters[ram_0.tag]                     )
-    conditions.energy.converters[inlet_nozzle.tag]             = deepcopy(conditions.energy.converters[inlet_nozzle_0.tag]            )
-    conditions.energy.converters[fan.tag]                      = deepcopy(conditions.energy.converters[fan_0.tag]                     )
-    conditions.energy.converters[low_pressure_compressor.tag]  = deepcopy(conditions.energy.converters[low_pressure_compressor_0.tag] )
-    conditions.energy.converters[high_pressure_compressor.tag] = deepcopy(conditions.energy.converters[high_pressure_compressor_0.tag])
-    conditions.energy.converters[combustor.tag]                = deepcopy(conditions.energy.converters[combustor_0.tag]               )
-    conditions.energy.converters[low_pressure_turbine.tag]     = deepcopy(conditions.energy.converters[low_pressure_turbine_0.tag]    )
-    conditions.energy.converters[high_pressure_turbine.tag]    = deepcopy(conditions.energy.converters[high_pressure_turbine_0.tag]   )
-    conditions.energy.converters[core_nozzle.tag]              = deepcopy(conditions.energy.converters[core_nozzle_0.tag]             )
-    conditions.energy.converters[fan_nozzle.tag]               = deepcopy(conditions.energy.converters[fan_nozzle_0.tag]              )
+    # copy the stored turbofan's results into this one's, reusing its memory
+    conditions.energy.propulsors[turbofan.tag].copy_values(conditions.energy.propulsors[stored_propulsor_tag])
+    conditions.aeroacoustics.propulsors[turbofan.tag].copy_values(conditions.aeroacoustics.propulsors[stored_propulsor_tag])
+    for component, component_0 in ((ram, ram_0), (inlet_nozzle, inlet_nozzle_0), (fan, fan_0),
+                                    (low_pressure_compressor, low_pressure_compressor_0),
+                                    (high_pressure_compressor, high_pressure_compressor_0), (combustor, combustor_0),
+                                    (low_pressure_turbine, low_pressure_turbine_0),
+                                    (high_pressure_turbine, high_pressure_turbine_0), (core_nozzle, core_nozzle_0),
+                                    (fan_nozzle, fan_nozzle_0)):
+        conditions.energy.converters[component.tag].copy_values(conditions.energy.converters[component_0.tag])
     
     # compute moment  
     moment_vector      = 0*state.ones_row(3)
     thrust_vector      = 0*state.ones_row(3)
-    thrust_vector[:,0] = conditions.energy.propulsors[turbofan.tag].thrust[:,0] 
+    thrust_vector[:,0] = conditions.energy.propulsors[turbofan.tag].outputs.thrust[:,0] 
     moment_vector[:,0] = turbofan.origin[0][0] -   center_of_gravity[0][0] 
     moment_vector[:,1] = turbofan.origin[0][1]  -  center_of_gravity[0][1] 
     moment_vector[:,2] = turbofan.origin[0][2]  -  center_of_gravity[0][2]
     moment             = np.cross(moment_vector,thrust_vector)    
-  
-    power                                             = conditions.energy.propulsors[turbofan.tag].power 
-    conditions.energy.propulsors[turbofan.tag].moment = moment
+   
+    conditions.energy.propulsors[turbofan.tag].outputs.moment = moment
     
-    power_elec = 0*state.ones_row(1)
-    if low_pressure_compressor.motor != None and  len(state.numerics.time.differentiate) > 0: 
-        conditions.energy.converters[low_pressure_compressor.motor.tag]  = deepcopy(conditions.energy.converters[low_pressure_compressor_0.motor.tag]) 
-        power_elec =  conditions.energy.converters[low_pressure_compressor.motor.tag].outputs.power  
     
-    if low_pressure_compressor.generator != None and len(state.numerics.time.differentiate) > 0:  
-        conditions.energy.converters[low_pressure_compressor.generator.tag]  = deepcopy(conditions.energy.converters[low_pressure_compressor_0.generator.tag]) 
-        power_elec =  conditions.energy.converters[low_pressure_compressor.generator.tag].inputs.power
-        
-    return thrust_vector,moment,power, power_elec
+    idm   = turbofan.integrated_drive_motor
+    idm_0 = network.propulsors[stored_propulsor_tag].integrated_drive_motor
+    if idm != None and  len(state.numerics.time.differentiate) > 0:
+        conditions.energy.converters[idm.tag].copy_values(conditions.energy.converters[idm_0.tag])
+        conditions.energy.propulsors[turbofan.tag].inputs.power.electrical = conditions.energy.converters[idm.tag].inputs.power.electrical
+
+    idg   = turbofan.integrated_drive_generator
+    idg_0 = network.propulsors[stored_propulsor_tag].integrated_drive_generator
+    if idg != None and len(state.numerics.time.differentiate) > 0:
+        conditions.energy.converters[idg.tag].copy_values(conditions.energy.converters[idg_0.tag])
+        conditions.energy.propulsors[turbofan.tag].outputs.power.electrical = conditions.energy.converters[idg.tag].outputs.power.electrical
+
+
+    return conditions.energy.propulsors[turbofan.tag].inputs, conditions.energy.propulsors[turbofan.tag].outputs
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  compute_turbofan_performance_offdesign
+# ----------------------------------------------------------------------------------------------------------------------
+def compute_turbofan_performance_offdesign(turbofan, state, network=None, center_of_gravity=[[0.0, 0.0, 0.0]]):
+    """
+    Computes turbofan thrust and fuel flow by live off-design component
+    matching (Mattingly Ch. 8 -- see `solve_turbofan_offdesign_robust`)
+    instead of the fixed-pressure-ratio analytical cycle model or the table-
+    driven surrogate. Dispatched from `compute_turbofan_performance` when
+    `turbofan.offdesign_matching` is not None, checked before `turbofan.surrogate`.
+
+    Parameters
+    ----------
+    turbofan : RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan
+        Must have `turbofan.offdesign_matching` set to
+        `Data(design_constants=..., reference_point=...)`, from
+        `design_turbofan_offdesign_matching`.
+    state : RCAIDE.Framework.Mission.Common.State
+        Must have `conditions.freestream.mach_number/temperature/pressure`,
+        and `conditions.energy.propulsors[turbofan.tag].throttle`.
+
+    Returns
+    -------
+    inputs, outputs, stored_results_flag, stored_propulsor_tag
+        Same return signature as `compute_turbofan_performance`, for a common
+        call site in `Turbofan.compute_performance`.
+
+    Raises
+    ------
+    OffDesignMatchingError
+        If the matching solver fails to converge at a control point AND
+        `turbofan.offdesign_matching.idle_fallback` is not set. With no
+        fallback configured, this fails loudly and stops the run rather than
+        silently substituting an unflagged approximation for the failed point
+        -- unchanged default behavior. If `idle_fallback` (a built
+        `Turbofan_Surrogate`, queried with `rating_code='FID'`) is set, a
+        point that fails to converge is routed to it instead of raising --
+        see Notes. There is no solver-only fix for this: the matching
+        equations are a closed-form power-balance model of a driven cycle,
+        and deep part-power/idle is closer to windmilling (ram drag exceeds
+        gross thrust -- confirmed against real Flight Idle deck data, not
+        assumed), a different regime the equations don't describe at all.
+
+    Notes
+    -----
+    Throttle is consumed differently here than by the analytical cycle model:
+    the analytical model holds `combustor.turbine_inlet_temperature` fixed
+    regardless of throttle and applies throttle as a post-hoc thrust
+    multiplier downstream (`compute_thrust`). This solver instead needs an
+    actual combustor exit temperature to match against, so throttle is used
+    as a fraction of the takeoff rating:
+    `Tt4 = reference_point.Tt4 * rated_takeoff_temperature_ratio * throttle`. This is a simplification (a real
+    engine's throttle-to-Tt4 relationship is not perfectly linear), not a
+    validated correlation -- consistent with how this solver was stress-
+    tested throughout its development (as a Tt4-fraction sweep), but worth
+    revisiting if a specific engine's real throttle schedule is known.
+
+    Unlike the surrogate (which has no component-level station data to
+    report and fills `noise_conditions` with NaN), this path computes real
+    core/fan nozzle exit conditions as part of the matching solve -- except
+    at a point routed to `idle_fallback`, which (being a surrogate query
+    itself) has none either, so `noise_conditions` is NaN for exactly those
+    points, real everywhere else.
+
+    Below the matching floor the fuel flow stays at the floor and the thrust
+    decays from the floor thrust toward zero (extend_thrust_below_floor), so
+    it is never negative and keeps a gradient for the mission solver.
+
+    See Also
+    --------
+    RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.solve_turbofan_offdesign_robust
+    RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.design_turbofan_offdesign_matching
+    """
+    conditions           = state.conditions
+    turbofan_conditions  = conditions.energy.propulsors[turbofan.tag]
+    noise_conditions      = conditions.aeroacoustics.propulsors[turbofan.tag]
+
+    # freestream quantities may be column vectors or 1-D arrays (e.g. estimate_take_off_field_length),
+    # and may hold a single value for all control points -- broadcast each onto the throttle rows
+    # throttle is a fraction of the takeoff rating; the solver runs on the fraction of the design-point Tt4
+    throttle            = np.ravel(turbofan_conditions.throttle) * turbofan.rated_takeoff_temperature_ratio
+    n                   = len(throttle)
+    altitude            = np.ravel(conditions.freestream.altitude)    * np.ones(n)
+    mach_number         = np.ravel(conditions.freestream.mach_number) * np.ones(n)
+    static_temperature  = np.ravel(conditions.freestream.temperature) * np.ones(n)
+    static_pressure     = np.ravel(conditions.freestream.pressure)    * np.ones(n)
+    velocity            = np.ravel(conditions.freestream.velocity)    * np.ones(n)
+
+    design_constants = turbofan.offdesign_matching.design_constants
+    reference_point  = turbofan.offdesign_matching.reference_point
+    idle_fallback    = getattr(turbofan.offdesign_matching, 'idle_fallback', None)
+    matching_floor   = getattr(turbofan.offdesign_matching, 'matching_floor', None)
+
+    # lowest Tt4 fraction the matching solver represents; below it thrust decays from the floor (extend_thrust_below_floor)
+    if matching_floor is not None:
+        floor_interpolator = RegularGridInterpolator((matching_floor.altitude, matching_floor.mach_number),
+                                                     matching_floor.combustor_exit_temperature_fraction,
+                                                     bounds_error=False, fill_value=None)
+        floor_fraction     = floor_interpolator(np.column_stack([altitude, mach_number]))
+    else:
+        floor_fraction     = np.full(n, -np.inf)
+    below_floor = throttle < floor_fraction
+    floor_step  = 0.02  # Tt4 fraction step for the floor thrust slope
+
+    thrust_N             = np.zeros(n)
+    fuel_mass_flow_rate   = np.zeros(n)
+    # NaN, not zero: a point routed to idle_fallback has no real station data (see Notes),
+    # and NaN correctly signals that rather than a silently-wrong 0
+    core_nozzle_exit_velocity            = np.full(n, np.nan)
+    fan_nozzle_exit_velocity             = np.full(n, np.nan)
+    core_nozzle_exit_static_temperature  = np.full(n, np.nan)
+    fan_nozzle_exit_static_temperature   = np.full(n, np.nan)
+    core_nozzle_exit_static_pressure     = np.full(n, np.nan)
+    fan_nozzle_exit_static_pressure      = np.full(n, np.nan)
+    core_nozzle_exit_stagnation_temperature = np.full(n, np.nan)
+    fan_nozzle_exit_stagnation_temperature  = np.full(n, np.nan)
+    core_nozzle_exit_stagnation_pressure    = np.full(n, np.nan)
+    fan_nozzle_exit_stagnation_pressure     = np.full(n, np.nan)
+    # feed bypass_ratio/flow_through_*/fuel_to_air_ratio/total_*_reference below
+    alpha_out       = np.full(n, np.nan)
+    tau_r_out       = np.full(n, np.nan)
+    tau_f_out       = np.full(n, np.nan)
+    tau_f_alone_out = np.full(n, np.nan)
+    pi_r_out        = np.full(n, np.nan)
+    pi_d_out        = np.full(n, np.nan)
+    pi_f_out        = np.full(n, np.nan)
+    fuel_to_air_ratio_out = np.full(n, np.nan)
+    # combustor inlet (station 3) state and core flow, used by the emissions models
+    combustor_inlet_stagnation_temperature = np.full(n, np.nan)
+    combustor_inlet_stagnation_pressure    = np.full(n, np.nan)
+    combustor_exit_stagnation_temperature  = np.full(n, np.nan)
+    core_mass_flow_rate                    = np.full(n, np.nan)
+
+    packed_design_constants = pack_design_constants(design_constants)
+    packed_reference_point  = pack_reference_point(reference_point)
+
+    # HP-spool shaft power to/from the integrated drive motor or generator at the mission's electrical
+    # power; the design-point offtake outside a mission
+    lpc_conditions       = conditions.energy.converters[turbofan.low_pressure_compressor.tag]
+    lpc_conditions.omega = turbofan.low_pressure_compressor.design_angular_velocity * throttle.reshape(-1, 1)
+    external_shaft_power, _, _, in_mission = compute_gas_generator_shaft_power_offtake(turbofan, state, lpc_conditions.omega)
+    shaft_power_offtake  = np.ravel(external_shaft_power) * np.ones(n) if in_mission else [None] * n
+    for i in range(n):
+        combustor_exit_temperature = reference_point.Tt4 * max(throttle[i], floor_fraction[i])
+        combustor_exit_stagnation_temperature[i] = combustor_exit_temperature
+        try:
+            result = solve_turbofan_offdesign_robust(
+                design_constants, reference_point, mach_number[i], static_temperature[i], static_pressure[i],
+                combustor_exit_temperature, packed_design_constants=packed_design_constants,
+                packed_reference_point=packed_reference_point, shaft_power_offtake=shaft_power_offtake[i])
+            thrust = result.thrust
+            if below_floor[i]:
+                # station data and fuel flow stay at the floor
+                above_floor = solve_turbofan_offdesign_robust(
+                    design_constants, reference_point, mach_number[i], static_temperature[i], static_pressure[i],
+                    reference_point.Tt4 * (floor_fraction[i] + floor_step), packed_design_constants=packed_design_constants,
+                    packed_reference_point=packed_reference_point, shaft_power_offtake=shaft_power_offtake[i])
+                floor_slope = (above_floor.thrust - result.thrust) / floor_step
+                thrust      = extend_thrust_below_floor(result.thrust, floor_slope, throttle[i], floor_fraction[i])
+        except OffDesignMatchingError:
+            if idle_fallback is None:
+                raise
+            # the deck is queried at the floor, not extrapolated below its data; fuel flow stays at the floor
+            query_fraction = max(throttle[i], floor_fraction[i])
+            F, FF = idle_fallback.query(np.array([altitude[i]]), np.array([mach_number[i]]),
+                                         throttle=np.array([query_fraction]))
+            if below_floor[i]:
+                F_above, _ = idle_fallback.query(np.array([altitude[i]]), np.array([mach_number[i]]),
+                                                 throttle=np.array([floor_fraction[i] + floor_step]))
+                F = np.array([extend_thrust_below_floor(F[0], (F_above[0] - F[0]) / floor_step, throttle[i], floor_fraction[i])])
+            thrust_N[i]             = F[0]
+            fuel_mass_flow_rate[i]  = FF[0]
+            continue
+        thrust_N[i]                                = thrust
+        fuel_mass_flow_rate[i]                      = result.fuel_mass_flow_rate
+        core_nozzle_exit_velocity[i]                = result.core_nozzle_exit_velocity
+        fan_nozzle_exit_velocity[i]                 = result.fan_nozzle_exit_velocity
+        core_nozzle_exit_static_temperature[i]      = result.core_nozzle_exit_static_temperature
+        fan_nozzle_exit_static_temperature[i]       = result.fan_nozzle_exit_static_temperature
+        core_nozzle_exit_static_pressure[i]         = result.core_nozzle_exit_static_pressure
+        fan_nozzle_exit_static_pressure[i]          = result.fan_nozzle_exit_static_pressure
+        core_nozzle_exit_stagnation_temperature[i]  = result.core_nozzle_exit_stagnation_temperature
+        fan_nozzle_exit_stagnation_temperature[i]   = result.fan_nozzle_exit_stagnation_temperature
+        core_nozzle_exit_stagnation_pressure[i]     = result.core_nozzle_exit_stagnation_pressure
+        fan_nozzle_exit_stagnation_pressure[i]      = result.fan_nozzle_exit_stagnation_pressure
+        alpha_out[i]                                = result.alpha
+        tau_r_out[i]                                = result.tau_r
+        tau_f_out[i]                                = result.tau_f
+        tau_f_alone_out[i]                          = result.tau_f_alone
+        pi_r_out[i]                                 = result.pi_r
+        pi_d_out[i]                                 = result.pi_d
+        pi_f_out[i]                                 = result.pi_f
+        fuel_to_air_ratio_out[i]                    = result.fuel_to_air_ratio
+        combustor_inlet_stagnation_temperature[i]   = static_temperature[i] * result.tau_r * result.tau_f * result.tau_cH
+        combustor_inlet_stagnation_pressure[i]      = static_pressure[i] * result.pi_r * result.pi_d * result.pi_f * result.pi_cH
+        core_mass_flow_rate[i]                      = result.mass_flow_rate / (1 + result.alpha)
+
+    thrust_vector      = np.zeros((n, 3))
+    thrust_vector[:,0] = thrust_N
+
+    TSFC           = np.zeros(n)
+    positive       = thrust_N > 0
+    gravity        = np.ravel(conditions.freestream.gravity) * np.ones(n) if hasattr(conditions.freestream, 'gravity') \
+                     else 9.80665 * np.ones(n)
+    TSFC[positive] = fuel_mass_flow_rate[positive] * gravity[positive] / thrust_N[positive]
+
+    power_propulsive = thrust_N * velocity
+
+    # Compute forces and moments
+    moment_vector      = 0*state.ones_row(3)
+    moment_vector[:,0] = turbofan.origin[0][0] - center_of_gravity[0][0]
+    moment_vector[:,1] = turbofan.origin[0][1] - center_of_gravity[0][1]
+    moment_vector[:,2] = turbofan.origin[0][2] - center_of_gravity[0][2]
+    moment              = np.cross(moment_vector, thrust_vector)
+
+    # Pack turbofan outputs -- same fields as compute_turbofan_performance/_surrogate
+    turbofan_conditions.thrust                            = thrust_vector
+    turbofan_conditions.fuel_mass_flow_rate                = fuel_mass_flow_rate.reshape(-1,1)
+    turbofan_conditions.thrust_specific_fuel_consumption   = TSFC.reshape(-1,1)
+    turbofan_conditions.moment                             = moment
+    turbofan_conditions.outputs.thrust                     = thrust_vector
+    turbofan_conditions.outputs.moment                     = moment
+    turbofan_conditions.outputs.power.propulsive           = power_propulsive.reshape(-1,1)
+    turbofan_conditions.below_matching_floor               = below_floor.astype(float).reshape(-1,1)
+
+    # same fields the analytical path sets (~lines 441-448, 476-477); NaN at idle_fallback points
+    turbofan_conditions.bypass_ratio                       = alpha_out.reshape(-1,1)
+    turbofan_conditions.flow_through_core                  = (1./(1.+alpha_out)).reshape(-1,1)
+    turbofan_conditions.flow_through_fan                   = (alpha_out/(1.+alpha_out)).reshape(-1,1)
+    turbofan_conditions.fuel_to_air_ratio                  = fuel_to_air_ratio_out.reshape(-1,1)
+    turbofan_conditions.core_mass_flow_rate                = core_mass_flow_rate.reshape(-1,1)
+    turbofan_conditions.total_temperature_reference        = (tau_r_out*tau_f_out*static_temperature).reshape(-1,1)
+    turbofan_conditions.total_pressure_reference           = (pi_r_out*pi_d_out*pi_f_out*static_pressure).reshape(-1,1)
+
+    if turbofan.combustor is not None and turbofan.combustor.fuel_data is not None:
+        turbofan_conditions.inputs.power.chemical = \
+            (fuel_mass_flow_rate * turbofan.combustor.fuel_data.lower_heating_value).reshape(-1,1)
+        # uses specific_energy, not lower_heating_value used just above -- different fields
+        turbofan_conditions.overall_efficiency = \
+            (thrust_N * velocity / (fuel_mass_flow_rate * turbofan.combustor.fuel_data.specific_energy)).reshape(-1,1)
+    # thermal_efficiency not set: needs internal enthalpies the offdesign solver doesn't return
+
+    # noise_conditions schema match -- real values at points the live solver handled,
+    # NaN at any point routed to idle_fallback (no station data there either)
+    noise_conditions.copy_values({'core_nozzle': Data(
+        exit_static_temperature      = core_nozzle_exit_static_temperature.reshape(-1,1),
+        exit_static_pressure         = core_nozzle_exit_static_pressure.reshape(-1,1),
+        exit_stagnation_temperature  = core_nozzle_exit_stagnation_temperature.reshape(-1,1),
+        exit_stagnation_pressure     = core_nozzle_exit_stagnation_pressure.reshape(-1,1),
+        exit_velocity                = core_nozzle_exit_velocity.reshape(-1,1),
+    )})
+    noise_conditions.copy_values({'fan_nozzle': Data(
+        exit_static_temperature      = fan_nozzle_exit_static_temperature.reshape(-1,1),
+        exit_static_pressure         = fan_nozzle_exit_static_pressure.reshape(-1,1),
+        exit_stagnation_temperature  = fan_nozzle_exit_stagnation_temperature.reshape(-1,1),
+        exit_stagnation_pressure     = fan_nozzle_exit_stagnation_pressure.reshape(-1,1),
+        exit_velocity                = fan_nozzle_exit_velocity.reshape(-1,1),
+    )})
+    # fan total temperature rise (fan inlet Tt2 = T0*tau_r) sets the fan angular velocity
+    fan_inlet_stagnation_temperature  = tau_r_out * static_temperature
+    fan_exit_stagnation_temperature   = fan_inlet_stagnation_temperature * tau_f_alone_out
+    fan_angular_velocity              = compute_fan_angular_velocity(turbofan.fan, fan_exit_stagnation_temperature - fan_inlet_stagnation_temperature)
+    noise_conditions.copy_values({'fan': Data(angular_velocity = fan_angular_velocity.reshape(-1,1))})
+
+    # component station states, in the same conditions the analytical cycle populates, so that
+    # downstream consumers (e.g. the aeroacoustic engine noise models) read one location
+    converters = conditions.energy.converters
+    for nozzle, V, T_s, P_s, T_t, P_t in [
+            (turbofan.core_nozzle, core_nozzle_exit_velocity, core_nozzle_exit_static_temperature, core_nozzle_exit_static_pressure,
+             core_nozzle_exit_stagnation_temperature, core_nozzle_exit_stagnation_pressure),
+            (turbofan.fan_nozzle, fan_nozzle_exit_velocity, fan_nozzle_exit_static_temperature, fan_nozzle_exit_static_pressure,
+             fan_nozzle_exit_stagnation_temperature, fan_nozzle_exit_stagnation_pressure)]:
+        nozzle_outputs                        = converters[nozzle.tag].outputs
+        nozzle_outputs.velocity               = V.reshape(-1,1)
+        nozzle_outputs.static_temperature     = T_s.reshape(-1,1)
+        nozzle_outputs.static_pressure        = P_s.reshape(-1,1)
+        nozzle_outputs.stagnation_temperature = T_t.reshape(-1,1)
+        nozzle_outputs.stagnation_pressure    = P_t.reshape(-1,1)
+
+    combustor_conditions                                = converters[turbofan.combustor.tag]
+    combustor_conditions.inputs.stagnation_temperature  = combustor_inlet_stagnation_temperature.reshape(-1,1)
+    combustor_conditions.inputs.stagnation_pressure     = combustor_inlet_stagnation_pressure.reshape(-1,1)
+    combustor_conditions.outputs.stagnation_temperature = combustor_exit_stagnation_temperature.reshape(-1,1)
+    combustor_conditions.outputs.fuel_to_air_ratio      = fuel_to_air_ratio_out.reshape(-1,1)
+
+    fan_conditions                                = converters[turbofan.fan.tag]
+    fan_conditions.inputs.stagnation_temperature  = fan_inlet_stagnation_temperature.reshape(-1,1)
+    fan_conditions.outputs.stagnation_temperature = fan_exit_stagnation_temperature.reshape(-1,1)
+    fan_conditions.omega                          = fan_angular_velocity.reshape(-1,1)
+
+    stored_results_flag   = True
+    stored_propulsor_tag  = turbofan.tag
+
+    return turbofan_conditions.inputs, turbofan_conditions.outputs, stored_results_flag, stored_propulsor_tag

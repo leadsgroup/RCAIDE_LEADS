@@ -20,7 +20,7 @@ import numpy as np
 #  Compute field length required for landing
 # ----------------------------------------------------------------------
 def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
-    """
+    r"""
     Computes the landing field length required for a given vehicle configuration at specified airport conditions.
 
     Parameters
@@ -33,7 +33,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
                 Wing reference area [m^2]
             - maximum_lift_coefficient : float, optional
                 Maximum lift coefficient if pre-computed
-            - Vref_VS_ratio : float, optional
+            - flight_envelope.Vref_VS_ratio : float
                 Ratio of approach to stall speed, default 1.23
     analyses : Analyses
         Container with aerodynamic analyses for computing maximum lift coefficient
@@ -69,7 +69,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     The stall speed is computed as:
 
     .. math::
-        V_{stall} = \sqrt{\\frac{2W}{\\rho S C_{L_{max}}}}
+        V_{stall} = \sqrt{\frac{2W}{\rho S C_{L_{max}}}}
 
     References
     ----------
@@ -80,7 +80,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_max_lift_coeff
     """            
 
-    if type(analyses) != RCAIDE.Framework.Analyses.Vehicle:
+    if not isinstance(analyses, RCAIDE.Framework.Analyses.Analysis.Container):
         raise AttributeError('RCAIDE analyses must be defined')
     #------------------------------------------------------------------------   
     # Preprocess Geometry 
@@ -94,10 +94,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     vehicle         = analyses.vehicle
     weight          = vehicle.mass_properties.landing
     reference_area  = vehicle.reference_area
-    if vehicle.Vref_VS_ratio == None:
-        Vref_VS_ratio = 1.23 
-    else:
-        Vref_VS_ratio = vehicle.Vref_VS_ratio
+    Vref_VS_ratio   = vehicle.flight_envelope.Vref_VS_ratio
         
     #------------------------------------------------------------------------ 
     # Computing atmospheric conditions

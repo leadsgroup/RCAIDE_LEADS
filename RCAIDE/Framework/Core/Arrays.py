@@ -5,6 +5,14 @@
 # ----------------------------------------------------------------------
 import numpy as np
 
+def array_namespace(*arrays):
+    """NumPy, or jax.numpy when any argument is a JAX array, including a traced value inside jax.jit."""
+    for A in arrays:
+        if type(A).__module__.startswith(('jax', 'jaxlib')):
+            import jax.numpy as jnp
+            return jnp
+    return np
+
 # ----------------------------------------------------------------------
 #   Array
 # ----------------------------------------------------------------------       
@@ -78,6 +86,8 @@ def atleast_2d(A,oned_as='row'):
         if not isinstance(A,(list,tuple)):
             A = [A]
         A = np.array(A)
+    elif A.ndim == 0:
+        A = A.reshape(1)   # a rank-0 array is a scalar, as above
         
     # check rank
     if A.ndim < 2:

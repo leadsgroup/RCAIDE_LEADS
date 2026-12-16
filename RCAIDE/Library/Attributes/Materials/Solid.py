@@ -26,6 +26,8 @@ class Solid(Data):
         Tensile stress at which material begins to deform plastically in Pa
     yield_shear_strength : float
         Shear stress at which material begins to deform plastically in Pa
+    yield_compressive_strength : float
+        Compressive stress at which material begins to deform plastically in Pa
     yield_bearing_strength : float
         Bearing stress at which material begins to deform plastically in Pa
     minimum_gage_thickness : float
@@ -70,6 +72,7 @@ class Solid(Data):
         self.ultimate_bearing_strength  = None
         self.yield_tensile_strength     = None
         self.yield_shear_strength       = None
+        self.yield_compressive_strength = None
         self.yield_bearing_strength     = None
         self.minimum_gage_thickness     = None
         self.density                    = None

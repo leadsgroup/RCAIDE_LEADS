@@ -1,9 +1,9 @@
-RCAIDE.Framework.Optimization.Common
+RCAIDE.Framework.Optimization
 
 Common
 ======
 
-.. automodule:: RCAIDE.Framework.Optimization.Common
+.. automodule:: RCAIDE.Framework.Optimization
 
    
    
@@ -30,6 +30,6 @@ Common
    :template: custom-module-template.rst
    :recursive:
 
-   Nexus
-   helper_functions
+   Design_Problem
+   minimize
 

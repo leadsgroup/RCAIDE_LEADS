@@ -74,6 +74,7 @@ def compute_fuselage_weight(vehicle):
     L =  0
     for fuselage in vehicle.fuselages:
         if L < fuselage.lengths.total: 
+            L = fuselage.lengths.total
             total_length = fuselage.lengths.total
             width        = fuselage.width
             max_height   = fuselage.heights.maximum

@@ -7,11 +7,13 @@
 #  Imports
 # ---------------------------------------------------------------------------------------------------------------------- 
 import RCAIDE
-from .Propellant import Propellant   
+from .Propellant import Propellant
 
 import os
 import numpy as np
-from scipy.interpolate  import interp1d 
+from functools          import lru_cache
+from .linear_table_interpolator import linear_table_interpolator, linear_table_set_interpolator
+from .vapor_table_interpolator  import vapor_table_arrays, vapor_table_set_interpolator
 # ----------------------------------------------------------------------------------------------------------------------
 #  Liquid_Natural_Gas Class
 # ----------------------------------------------------------------------------------------------------------------------
@@ -32,8 +34,14 @@ class Liquid_Natural_Gas(Propellant):
         Lower heating value (LHV) specific energy content in J/kg (48.632e6)
     energy_density : float
         Energy density in J/m³ (22200.0e6)
+    molecular_weight : float
+        Molecular weight in g/mol (16.04, pure methane approximation)
+    hydrogen_mass_fraction : float
+        Mass fraction of hydrogen content (0.251)
+    carbon_mass_fraction : float
+        Mass fraction of carbon content (0.749)
     stoichiometric_fuel_air_ratio : float
-        Stoichiometric fuel-to-air ratio [-] (0, placeholder)
+        Stoichiometric fuel-to-air ratio [-] (1/17.2, methane combustion)
     heat_of_vaporization : float
         Heat of vaporization at standard conditions in J/kg (0, placeholder)
     temperature : float
@@ -78,8 +86,6 @@ class Liquid_Natural_Gas(Propellant):
                 Particulate matter (1166)
             - Contrails : float
                 Contrail formation factor in kg CO2e/km (11)
-    materials_properties : dict
-        Interpolated thermophysical property data loaded from ``LNG_properties.res``
 
     Notes
     -----
@@ -130,12 +136,19 @@ class Liquid_Natural_Gas(Propellant):
             Lower_and_Higher_Heating_Values_of_Gas_Liquid_and_Solid_Fuels.pdf
         """
         self.tag             = 'Liquid_Natural_Gas'
+        self.cryogenic       = True
         self.reactant        = 'O2'
-        self.density         = 414.2       # [kg/m^3]  saturated liquid at ~111 K
-        self.specific_energy = 48.632e6    # [J/kg]    lower heating value (LHV) 
-        self.energy_density  = 22200.0e6   # [J/m^3]
-        
-        self.stoichiometric_fuel_air_ratio = 0   # [-]    stoichiometric fuel-to-air ratio (placeholder)
+        self.density         = 414.2       # kg/m^3, saturated liquid at 111 K
+        self.specific_energy = 48.632e6    # J/kg
+        self.energy_density  = self.density * self.specific_energy  # J/m^3
+        self.gravimetric_efficiency = 0.7
+        self.lower_heating_value    = 48.632e6  # J/kg, 20,908 Btu/lb [1]
+        self.molecular_weight       = 16.04   # [g/mol] pure methane (CH4) approximation
+        self.hydrogen_mass_fraction = 0.251   # [-]    mass fraction of hydrogen content (CH4)
+        self.carbon_mass_fraction   = 0.749   # [-]    mass fraction of carbon content (CH4)
+        self.kinematic_viscosity    = 1.9e-7  # [m^2/s] kinematic viscosity of liquid methane near its normal boiling point (~111 K)
+
+        self.stoichiometric_fuel_air_ratio = 1/17.2   # [-]    stoichiometric fuel-to-air ratio for methane combustion
         self.heat_of_vaporization          = 0   # [J/kg] heat of vaporization at standard conditions (placeholder)
         self.temperature                   = 0   # [K]    fuel temperature (placeholder)
         self.pressure                      = 0   # [Pa]   fuel pressure (placeholder)
@@ -159,9 +172,7 @@ class Liquid_Natural_Gas(Propellant):
         self.global_warming_potential_100.Soot      = 1166  # [CO2e/kg]    soot / black carbon
         self.global_warming_potential_100.Contrails = 11    # [CO2e/km]    contrail radiative forcing
 
-        self.materials_properties = self.cryogen_properties()
-
-    def cryogen_properties(self, T, prop_name):
+    def cryogen_properties(self, T, prop_name, phase='liquid'):
         """
         Return an interpolated LNG thermophysical property value at a given temperature.
 
@@ -187,6 +198,8 @@ class Liquid_Natural_Gas(Propellant):
                 - ``"Viscosity (Pa*s)"``
                 - ``"Therm. Cond. (W/m*K)"``
                 - ``"Phase"``
+        phase : str
+            Saturation branch to interpolate along, 'liquid' or 'vapor' (default 'liquid').
 
         Returns
         -------
@@ -197,24 +210,116 @@ class Liquid_Natural_Gas(Propellant):
         -----
         * Property data is loaded from ``LNG_properties.res`` via
           :func:`load_lng_properties`.
+        * The table holds both saturated-liquid and saturated-vapor rows at the same
+          temperatures, so it is filtered to ``phase`` before interpolating.
         * Linear interpolation is applied between tabulated data points.
         * Extrapolation outside the tabulated temperature range is not supported
           (``fill_value=None``).
-        * The ``"Phase"`` column is categorical and is not suitable for
-          numerical interpolation.
 
         See Also
         --------
         load_lng_properties
         """
-        data = load_lng_properties()
-        temps = np.array(data["Temperature (K)"], dtype=float)
-        props = np.array(data[prop_name], dtype=float)
-        interp = interp1d(temps, props, kind="linear", fill_value=None)
-        
-        return interp(T)
+        return property_interpolator(prop_name, phase)(T)
 
-def load_lng_properties(): 
+    def cryogen_property_set(self, T, prop_names, phase='liquid'):
+        """
+            Several properties at the same temperature(s) in one call; identical to calling
+            cryogen_properties for each name, with one input conversion and bounds check.
+
+            Parameters
+            ----------
+            T : ndarray
+                Temperature(s) in Kelvin.
+            prop_names : tuple of str
+                Property names, as accepted by cryogen_properties.
+            phase : str
+                Saturation branch, 'liquid' or 'vapor' (default 'liquid').
+
+            Returns
+            -------
+            values : list of ndarray
+                One array per name, in the order given.
+        """
+        return property_set_interpolator(tuple(prop_names), phase)(T)
+
+    def saturation_temperature(self, P):
+        """
+        Invert the saturated-liquid branch of the property table to return the
+        saturation temperature at a given pressure.
+
+        Parameters
+        ----------
+        P : float or ndarray
+            Pressure(s) in MPa at which the saturation temperature is requested.
+
+        Returns
+        -------
+        T_sat : float or ndarray
+            Saturation temperature(s) [K].
+        """
+        return saturation_temperature_interpolator()(P)
+
+    def saturation_table(self, phase='liquid'):
+        """
+            Raw saturated-property table rows for one phase, as the interpolators use them.
+            Parameters
+            ----------
+            phase : str
+                Saturation branch, 'liquid' or 'vapor' (default 'liquid').
+            Returns
+            -------
+            table : dict
+                Property name -> ndarray over the phase's rows, temperature increasing.
+        """
+        data = load_lng_properties()
+        phase_mask = np.array(data["Phase"]) == phase
+        return {name: np.array(data[name], dtype=float)[phase_mask] for name in data.keys() if name != "Phase"}
+
+    def property_table_range(self, phase='liquid'):
+        """
+        Valid (min, max) temperature [K] and pressure [MPa] range of the
+        saturated-property table, for clamping solver iterates before they hit
+        the table's hard edges (the table does not extrapolate).
+        """
+        data = load_lng_properties()
+        phase_mask = np.array(data["Phase"]) == phase
+        temps = np.array(data["Temperature (K)"], dtype=float)[phase_mask]
+        pressures = np.array(data["Pressure (MPa)"], dtype=float)[phase_mask]
+        return (temps.min(), temps.max()), (pressures.min(), pressures.max())
+
+    def vapor_properties(self, T, rho, prop_names):
+        """
+        Real-gas vapor properties at temperature and density, for a saturated or superheated ullage.
+
+        Parameters
+        ----------
+        T : float or ndarray
+            Temperature(s) [K].
+        rho : float or ndarray
+            Vapor density [kg/m^3].
+        prop_names : tuple of str
+            Any of "Compressibility", "Cp (J/g*K)", "Cv (J/g*K)", "Viscosity (Pa*s)",
+            "Therm. Cond. (W/m*K)", "Enthalpy (kJ/kg)", "Internal Energy (kJ/kg)".
+
+        Returns
+        -------
+        values : list of ndarray
+            One array per name, in the order given. The pressure is Z rho R T.
+        """
+        return vapor_property_interpolator(tuple(prop_names))(T, rho)
+
+    def vapor_table(self):
+        """Real-gas vapor table of methane over temperature and density ratio (LNG_vapor_properties.res)."""
+        return load_lng_vapor_properties()
+
+    def vapor_temperature_range(self):
+        """Valid (min, max) temperature [K] of the real-gas vapor table."""
+        temps = load_lng_vapor_properties()["Temperature (K)"]
+        return float(temps[0]), float(temps[-1])
+
+@lru_cache(maxsize=1)
+def load_lng_properties():
     """
     Load liquid natural gas property data from the RES file.
 
@@ -229,7 +334,7 @@ def load_lng_properties():
 
     Notes
     -----
-    Assumes liquid natural gas is pure Methane and behaves as an ideal fluid for the stored properties.  
+    Saturated liquid and vapor of pure methane, matching the Setzmann & Wagner (1991) equation of state.
 
     Source
     ------
@@ -241,6 +346,44 @@ def load_lng_properties():
     """
     ospath    = os.path.abspath(__file__)
     separator = os.path.sep
-    rel_path  = os.path.dirname(ospath) + separator     
+    rel_path  = os.path.dirname(ospath) + separator
 
     return RCAIDE.load(rel_path+ 'LNG_properties.res')
+
+@lru_cache(maxsize=1)
+def load_lng_vapor_properties():
+    """
+    Real-gas methane vapor over temperature and density ratio, from the Setzmann & Wagner (1991)
+    equation of state; written by scripts/generate_cryogen_property_tables.py.
+    """
+    rel_path = os.path.dirname(os.path.abspath(__file__)) + os.path.sep
+    return RCAIDE.load(rel_path + 'LNG_vapor_properties.res')
+
+@lru_cache(maxsize=None)
+def vapor_property_interpolator(prop_names):
+    return vapor_table_set_interpolator(*vapor_table_arrays(load_lng_vapor_properties(), prop_names))
+
+# Cached: cryogen_properties calls this many times per boil-off RHS evaluation.
+@lru_cache(maxsize=None)
+def property_interpolator(prop_name, phase):
+    data = load_lng_properties()
+    phase_mask = np.array(data["Phase"]) == phase
+    temps = np.array(data["Temperature (K)"], dtype=float)[phase_mask]
+    props = np.array(data[prop_name], dtype=float)[phase_mask]
+    return linear_table_interpolator(temps, props)
+
+@lru_cache(maxsize=None)
+def property_set_interpolator(prop_names, phase):
+    data = load_lng_properties()
+    phase_mask = np.array(data["Phase"]) == phase
+    temps = np.array(data["Temperature (K)"], dtype=float)[phase_mask]
+    props = np.column_stack([np.array(data[name], dtype=float)[phase_mask] for name in prop_names])
+    return linear_table_set_interpolator(temps, props)
+
+@lru_cache(maxsize=None)
+def saturation_temperature_interpolator():
+    data = load_lng_properties()
+    phase_mask = np.array(data["Phase"]) == 'liquid'
+    temps = np.array(data["Temperature (K)"], dtype=float)[phase_mask]
+    pressures = np.array(data["Pressure (MPa)"], dtype=float)[phase_mask]
+    return linear_table_interpolator(pressures, temps)

@@ -1,4 +1,4 @@
-# RCAIDE/Methods/Energy/Propulsors/design_prop_rotor.py
+# RCAIDE/Library/Methods/Powertrain/Converters/Rotor/design_prop_rotor.py
 # 
 # 
 # Created:  Jul 2023, M. Clarke 
@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------  
 
 # RCAIDE Imports    
-from RCAIDE.Framework.Optimization.Packages.scipy                                              import scipy_setup 
+from RCAIDE.Framework.Optimization.Common                                              import solve_design_problem 
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.optimization_setup       import optimization_setup
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.set_optimized_parameters import set_optimized_parameters
 
@@ -60,9 +60,9 @@ def design_prop_rotor(rotor, number_of_stations=20, solver_name='SLSQP', iterati
     iterations : int, optional
         Maximum number of iterations, default 200
     solver_sense_step : float, optional
-        Step size for finite difference gradient calculation, default 1E-6
+        Step size for finite difference gradient calculation, default 1E-4
     solver_tolerance : float, optional
-        Convergence tolerance for the optimizer, default 1E-5
+        Convergence tolerance for the optimizer, default 1E-3
     print_iterations : bool, optional
         Flag to print optimization iterations, default False
     
@@ -97,7 +97,7 @@ def design_prop_rotor(rotor, number_of_stations=20, solver_name='SLSQP', iterati
     --------
     RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.optimization_setup
     RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.set_optimized_parameters
-    RCAIDE.Framework.Optimization.Packages.scipy.scipy_setup
+    RCAIDE.Framework.Optimization.Common.solve_design_problem
     """    
 
     # Unpack rotor geometry  
@@ -106,25 +106,25 @@ def design_prop_rotor(rotor, number_of_stations=20, solver_name='SLSQP', iterati
     
     # start optimization 
     ti                   = time.time()   
-    optimization_problem = optimization_setup(rotor,number_of_stations,print_iterations) 
-    
+    optimization_problem = optimization_setup(rotor,number_of_stations,print_iterations)
+    optimization_problem.relative_step = solver_sense_step
+
     # Commense suppression of console window output
-    if print_iterations == False: 
-        devnull    = open(os.devnull,'w')
-        sys.stdout = devnull 
-    outputs    = scipy_setup.SciPy_Solve(optimization_problem,
-                                        solver=solver_name,
-                                        iter = iterations ,
-                                        sense_step = solver_sense_step,
-                                        tolerance = solver_tolerance) 
-    # Terminate suppression of console window output
-    if print_iterations == False: 
-        sys.stdout = sys.__stdout__    
-    if outputs[3] != 0:  
-        print('Prop-rotor Optimization Failed: ', outputs[4] )   
+    if print_iterations == False:
+        devnull = open(os.devnull,'w')
+        sys.stdout = devnull
+    try:
+        solution = solve_design_problem(optimization_problem, optimizer=solver_name, iterations=iterations,
+                                        tolerance=solver_tolerance)
+    finally:
+        # Terminate suppression of console window output
+        sys.stdout = sys.__stdout__
+
+    if not solution.optimizer.success:
+        print('Prop-rotor Optimization Failed: ', solution.optimizer.message )
     else:
         print('Prop-rotor Optimization Successful')
-        
+
     tf                   = time.time()
     elapsed_time         = round((tf-ti)/60,2)
     print('Simulation Time: ' + str(elapsed_time) + ' mins')  

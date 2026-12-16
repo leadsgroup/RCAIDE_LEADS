@@ -87,11 +87,12 @@ class Landing_Gear(Component):
         self.tire_diameter                   = 0  
         self.rim_diameter                    = 0  
         self.tire_width                      = 0 
-        self.strut_length                    = 0  
+        self.strut_length                    = 0
+        self.strut_diameter                  = 0  
         self.wheels                          = 0
         self.length                          = 0 
         self.width                           = 0 
-        self.height                          = 0 
+        self.height                          = 0
         self.longitudinal_wheel_spacing      = 0.25
         self.lateral_wheel_spacing           = 0.25
         self.wheel_clearance_factor          = 1.1
@@ -110,7 +111,7 @@ class Landing_Gear(Component):
             Implementation of the center of gravity calculation
         """
         
-        if type(self) == RCAIDE.Library.Components.Landing_Gear.Nose_Landing_Gear():
+        if isinstance(self, RCAIDE.Library.Components.Landing_Gear.Nose_Landing_Gear):
             length = self.strut_length*self.wheel_clearance_factor 
         else:
             length = self.tire_diameter*self.wheel_clearance_factor 
@@ -127,7 +128,7 @@ class Landing_Gear(Component):
             Reference point coordinates, defaults to [[0, 0, 0]] 
         """
 
-        if type(self) == RCAIDE.Library.Components.Landing_Gear.Nose_Landing_Gear():
+        if isinstance(self, RCAIDE.Library.Components.Landing_Gear.Nose_Landing_Gear):
             length = self.strut_length*self.wheel_clearance_factor  
             width  = self.tire_diameter*self.wheel_clearance_factor 
             height = self.tire_diameter*self.wheel_clearance_factor 

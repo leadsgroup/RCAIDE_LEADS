@@ -36,14 +36,13 @@ def postprocess_vortex_distribution(VD, settings):
     N/A
     """     
     #unpack
-    precision  = settings.floating_point_precision   
     LE_ind     = VD.leading_edge_indices
     TE_ind     = VD.trailing_edge_indices
     strip_n_cw = VD.panels_per_strip[LE_ind]
 
     # Compute Panel Areas and Normals
-    VD.panel_areas = np.array(compute_panel_area(VD) , dtype=precision)
-    VD.normals     = np.array(compute_unit_normal(VD), dtype=precision)  
+    VD.panel_areas = np.array(compute_panel_area(VD))
+    VD.normals     = np.array(compute_unit_normal(VD))  
     
     # Reshape chord_lengths
     VD.chord_lengths = np.atleast_2d(VD.chord_lengths) #need to be 2D for later calculations
@@ -62,8 +61,8 @@ def postprocess_vortex_distribution(VD, settings):
     panel_sweeps[VD.YA1 > VD.YB1] = -panel_sweeps[VD.YA1 > VD.YB1]
     VD.leading_edge_sweeps =  panel_sweeps[LE_ind] 
 
-    # Chord widths
-    Del_Y =  VD.XB1-VD.XA1 
+    # Strip widths: projected spanwise extent of each strip (A inboard, B outboard; abs for the mirrored half)
+    Del_Y =  np.abs(VD.YB1-VD.YA1)
     VD.chord_widths  = Del_Y[LE_ind]  
     
     # Compute strip-wise values
@@ -72,7 +71,8 @@ def postprocess_vortex_distribution(VD, settings):
     TE_X           = X2c[TE_ind]
     TE_Z           = Z2c[TE_ind]
     tan_incidence  = np.repeat((LE_Z-TE_Z)/(LE_X-TE_X), strip_n_cw) # ZETA  in vorlax
-    chord_adjusted = np.repeat(np.sqrt((TE_X-LE_X)**2 + (TE_Z-LE_Z)**2), strip_n_cw) # CHORD in vorlax
+    strip_chords   = np.sqrt((TE_X-LE_X)**2 + (TE_Z-LE_Z)**2)
+    chord_adjusted = np.repeat(strip_chords, strip_n_cw) # CHORD in vorlax
     
     XC_TE_wings  = np.repeat(VD.XC [TE_ind], strip_n_cw)
     YC_TE_wings  = np.repeat(VD.YC [TE_ind], strip_n_cw)
@@ -92,7 +92,8 @@ def postprocess_vortex_distribution(VD, settings):
     VD.SLE                     = SLE
     VD.D                       = D         
     VD.tangent_incidence_angle = tan_incidence
-    VD.chord_lengths           = np.atleast_2d(chord_adjusted)
+    VD.chord_lengths           = np.atleast_2d(chord_adjusted)   # per panel
+    VD.strip_chord_lengths     = strip_chords                    # per spanwise strip
     VD.Y_SW                    = Y_SW
     
     VD.XC_TE  = XC_TE_wings
@@ -162,7 +163,29 @@ def compute_unit_normal(VD):
 
     unit_normal = (cross.T / np.linalg.norm(cross,axis=1)).T
 
-     # adjust Z values, no values should point down, flip vectors if so
-    unit_normal[unit_normal[:,2]<0,:] = -unit_normal[unit_normal[:,2]<0,:]
+    # same normal as the influence matrix and forces in VLM: (0, -sin(phi), cos(phi)), phi = arctan(dz/dy)
+    dy   = VD.YBC - VD.YAC
+    dz   = VD.ZBC - VD.ZAC
+    side = np.where(panels_of_reversed_strips(VD), -1.0, 1.0)
+    flip = unit_normal[:,2]*side*dy - unit_normal[:,1]*side*dz < 0
+    unit_normal[flip,:] = -unit_normal[flip,:]
 
     return unit_normal
+
+
+def panels_of_reversed_strips(VD):
+    """ True for every panel of a chordwise strip whose leading-edge bound vortex runs from B to A along y (the
+    mirrored side of a surface). The orientation of a panel is that of its strip: a rudder panel deflected past the
+    vertical keeps the orientation of the fin it is on."""
+    leading_edge   = np.atleast_2d(VD.leading_edge_indices)[0]
+    strip_of_panel = np.cumsum(leading_edge) - 1
+    first_panel    = np.flatnonzero(leading_edge)[strip_of_panel]
+    return (VD.YAH > VD.YBH)[..., first_panel]
+
+
+def arctangent_of_ratio(numerator, denominator, reversed_strip):
+    """ The angle of the vector (denominator, numerator), turned half a turn on a reversed strip
+    (panels_of_reversed_strips), so it is continuous through a vertical panel."""
+    angle      = np.arctan(numerator/denominator)
+    other_side = (denominator < 0) != reversed_strip
+    return np.where(other_side, np.where(angle > 0, angle - np.pi, angle + np.pi), angle)
