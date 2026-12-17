@@ -108,8 +108,15 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     # the Nyquist mode (k = N/2 for an even number of stations N) is shared equally by +k and -k
     K              = harmonics_load[-1]
     nyquist        = np.where(np.arange(K+1) == num_az/2, 0.5, 1.0)[None,None,:,None]
-    c_L            = sp.fft.rfft(CL[:,:,:,None]*fL, axis=2)[:,:,0:K+1,:]*nyquist/num_az
-    c_D            = sp.fft.rfft(CD[:,:,:,None]*fD, axis=2)[:,:,0:K+1,:]*nyquist/num_az
+    
+    # the section force is 1/2 rho W^2 c CL with the BEMT relative speed W, which varies around the azimuth, while the
+    # radiation integral carries 1/2 rho U^2 with U = sqrt(V^2 + (Omega r)^2) (Hanson 1980, Eqs. 11, 39-40), so the
+    # coefficients are scaled by (W/U)^2 before their modes are taken
+    W_sq           = aeroacoustic_data.disc_axial_velocity[cpt]**2 + aeroacoustic_data.disc_tangential_velocity[cpt]**2
+    U_sq           = np.linalg.norm(velocity_vector)**2 + (aeroacoustic_data.omega[cpt,0]*np.array(rotor.radius_distribution))**2
+    q_ratio        = (W_sq/U_sq[:,None])[None,:,:,None]
+    c_L            = sp.fft.rfft(q_ratio*CL[:,:,:,None]*fL, axis=2)[:,:,0:K+1,:]*nyquist/num_az
+    c_D            = sp.fft.rfft(q_ratio*CD[:,:,:,None]*fD, axis=2)[:,:,0:K+1,:]*nyquist/num_az
     
     # the azimuth advances with the rotation, so F(psi) = sum_k F_k exp(-i k psi) (Hanson 1995, Eq. 4.2): F_k is the
     # conjugate of the rfft coefficient for k >= 0 and the rfft coefficient itself for -k
