@@ -57,13 +57,9 @@ def main():
 # ------------------------------------------------------------------  
 def Harmonic_Noise_Validation(PP):
     
-    F8745_D4_verification_values_60deg = [156.92733365790193,100.86943888034477,109.60611659108622 ]
-    F8745_D4_verification_values_90deg = [159.07711862067382,107.37402397630274,117.14527113998096 ]
+    F8745_D4_verification_values_60deg = [99.91646513342681,98.28349759149165,97.50393260782046]
+    F8745_D4_verification_values_90deg = [99.97663089188305,99.46041300581805,98.52791933327975]
     fidelities                         = ['point_source', 'line_source', 'plane_source']
-
-    F8745_D4_verification_values_60deg = [100.86943888034477,109.60611659108622 ]
-    F8745_D4_verification_values_90deg = [107.37402397630274,117.14527113998096 ]
-    fidelities                         = ['line_source', 'plane_source']
     
     rotor                              = F8745_D4_Propeller()  
     
@@ -207,7 +203,7 @@ def Harmonic_Noise_Validation(PP):
         print(error)
         
         for k,v in list(error.items()):
-            assert(np.abs(v)<1E0)
+            assert(np.abs(v)<1E-3)
         
     axes_1_5.legend(loc='upper center', prop={'size': PP.lf} , bbox_to_anchor=(0.5, -0.4), ncol= 3 )  
     axes_2_1.legend(loc='upper right', prop={'size': PP.lf} , bbox_to_anchor=(1.2,1.5))    
