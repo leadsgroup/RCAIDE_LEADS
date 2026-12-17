@@ -73,7 +73,9 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
 
     aeroacoustic_data       = conditions.energy.converters[rotor.tag] 
     harmonics_blade         = settings.harmonics
-    harmonics_load          = np.arange(-5,6)
+    # loading modes k = -K..K, at most half the number of azimuthal stations
+    K_load                  = min(5, aeroacoustic_data.number_azimuthal_stations//2)
+    harmonics_load          = np.arange(-K_load, K_load + 1)
     angle_of_attack         = np.atleast_2d(conditions.aerodynamics.angles.alpha[cpt]) 
     velocity_vector         = np.atleast_2d(conditions.frames.inertial.velocity_vector[cpt])  
     freestream              = conditions.freestream       
@@ -103,9 +105,11 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     
     # load coefficient on each chordwise panel; its modes are those of the product CL fL, not the product of the modes
     num_az         = CL.shape[2]
+    # the Nyquist mode (k = N/2 for an even number of stations N) is shared equally by +k and -k
     K              = harmonics_load[-1]
-    c_L            = sp.fft.rfft(CL[:,:,:,None]*fL, axis=2)/num_az
-    c_D            = sp.fft.rfft(CD[:,:,:,None]*fD, axis=2)/num_az
+    nyquist        = np.where(np.arange(K+1) == num_az/2, 0.5, 1.0)[None,None,:,None]
+    c_L            = sp.fft.rfft(CL[:,:,:,None]*fL, axis=2)[:,:,0:K+1,:]*nyquist/num_az
+    c_D            = sp.fft.rfft(CD[:,:,:,None]*fD, axis=2)[:,:,0:K+1,:]*nyquist/num_az
     
     # the azimuth advances with the rotation, so F(psi) = sum_k F_k exp(-i k psi) (Hanson 1995, Eq. 4.2): F_k is the
     # conjugate of the rfft coefficient for k >= 0 and the rfft coefficient itself for -k
