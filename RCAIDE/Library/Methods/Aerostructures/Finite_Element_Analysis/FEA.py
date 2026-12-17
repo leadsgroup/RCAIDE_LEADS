@@ -6,7 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 # Import Supporting Functions
-from RCAIDE.Framework.Core                                                                              import Data
+from RCAIDE.Framework.Core                                                                              import Data, array_namespace, add_at
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties           import compute_wingbox_properties 
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_3d_transformation_matrix     import compute_3d_transformation_matrix
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_element_stiffness_arrays     import compute_element_stiffness_arrays
@@ -205,21 +205,34 @@ def assemble_beam(wing, node_data, settings):
     """
     Section properties, element matrices and factorized stiffness of one wing's cantilever beam.
     """
-    num_elements = len(node_data.Le)
-    E            = wing.structural.material.youngs_modulus
-    G            = wing.structural.material.shear_modulus
-
     section = compute_wingbox_properties(wing, node_data, settings.spar_cutouts)
+    return assemble_beam_from_section(section, wing.structural.material.youngs_modulus, wing.structural.material.shear_modulus, node_data)
+
+
+def assemble_beam_from_section(section, E, G, node_data):
+    """
+    Element matrices and stiffness of a cantilever beam from its section properties, on NumPy or JAX.
+
+    Inputs:
+    section     section properties of each element, with A, Ixx, Izz and J    [m^2, m^4]
+    E, G        Young's and shear moduli                                       [Pa]
+    node_data   discretized wing of discretize_wing
+
+    Outputs:
+    beam        element matrices, degree-of-freedom indices and the stiffness of the free degrees of freedom:
+                sparse with its factorization on NumPy, dense on JAX
+    """
+    num_elements = len(node_data.Le)
     A_arr, Ixx_arr, Izz_arr, J_arr = section.A, section.Ixx, section.Izz, section.J
 
     T_all         = compute_3d_transformation_matrix(node_data.sweep_mid_elems, node_data.dihedral_elems, node_data.twist_elems, num_elements)
     K_local       = compute_element_stiffness_arrays(E, G, A_arr, J_arr, Ixx_arr, Izz_arr, node_data.Le, num_elements)
+    xp            = array_namespace(K_local, T_all)
 
     # K_global = T @ K_local @ T^T, consistent with u_global = T @ u_local.
-    K_temp        = np.matmul(K_local, np.transpose(T_all, (0, 2, 1)))
-    K_global_elem = np.matmul(T_all, K_temp)
+    K_temp        = xp.matmul(K_local, xp.transpose(T_all, (0, 2, 1)))
+    K_global_elem = xp.matmul(T_all, K_temp)
 
-    # Sparse assembly: this beam-chain stiffness matrix is banded. COO sums duplicate (row,col) entries on conversion to CSC.
     num_nodes     = num_elements + 1
     dofs_per_node = 6
     total_dof     = dofs_per_node * num_nodes
@@ -230,12 +243,18 @@ def assemble_beam(wing, node_data, settings):
     global_indices[:, :6] = dofs_per_node * node_indices[:-1, np.newaxis] + dof_indices
     global_indices[:, 6:] = dofs_per_node * node_indices[1:, np.newaxis] + dof_indices
 
-    rows     = np.repeat(global_indices, 12, axis=1).ravel()
-    cols     = np.tile(global_indices, 12).ravel()
-    K_global = coo_matrix((K_global_elem.ravel(), (rows, cols)), shape=(total_dof, total_dof)).tocsc()
+    rows = np.repeat(global_indices, 12, axis=1).ravel()
+    cols = np.tile(global_indices, 12).ravel()
 
     # Cantilever: node 0's 6 DOFs are the fixed root, so the free block is a contiguous slice.
-    K_reduced = K_global[6:, 6:].tocsc()
+    if xp is np:
+        # the stiffness of a beam chain is banded; COO sums duplicate (row, col) entries on conversion to CSC
+        K_global      = coo_matrix((K_global_elem.ravel(), (rows, cols)), shape=(total_dof, total_dof)).tocsc()
+        K_reduced     = K_global[6:, 6:].tocsc()
+        factorization = splu(K_reduced)
+    else:
+        K_reduced     = add_at(xp.zeros((total_dof, total_dof)), (rows, cols), K_global_elem.ravel())[6:, 6:]
+        factorization = None
 
     beam                = Data()
     beam.A              = A_arr
@@ -253,7 +272,7 @@ def assemble_beam(wing, node_data, settings):
     beam.global_indices = global_indices
     beam.total_dof      = total_dof
     beam.K_reduced      = K_reduced
-    beam.factorization  = splu(K_reduced)
+    beam.factorization  = factorization
     return beam
 
 
@@ -322,18 +341,22 @@ def nodal_force_vector(beam, node_data, w_x, w_y, w_z, t_y):
     """
     num_elements  = len(node_data.Le)
     F_global_elem = compute_force_vector(w_x=w_x, w_y=w_y, w_z=w_z, t_y=t_y, Le=node_data.Le, num_elem=num_elements, T=beam.T)
-    F_global      = np.zeros(beam.total_dof)
-    np.add.at(F_global, beam.global_indices, F_global_elem)
-    return F_global
+    xp            = array_namespace(F_global_elem)
+    return add_at(xp.zeros(beam.total_dof), beam.global_indices, F_global_elem)
 
 
 def solve_beam(beam, F_global):
     """
     Nodal displacements and rotations of the cantilever beam under F_global.
     """
-    u_full     = np.zeros(beam.total_dof)
-    u_full[6:] = beam.factorization.solve(F_global[6:])
-    return u_full
+    xp = array_namespace(F_global, beam.K_local)
+    if xp is np:
+        free = beam.factorization.solve(F_global[6:])
+    else:
+        # dense solve, which JAX differentiates; a stiffness assembled on NumPy is made dense for traced loads
+        stiffness = beam.K_reduced if beam.factorization is None else xp.asarray(beam.K_reduced.toarray())
+        free      = xp.linalg.solve(stiffness, F_global[6:])
+    return xp.concatenate((xp.zeros(6), free))
 
 
 def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
