@@ -72,7 +72,7 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     angle_of_attack         = np.atleast_2d(conditions.aerodynamics.angles.alpha[cpt]) 
     velocity_vector         = np.atleast_2d(conditions.frames.inertial.velocity_vector[cpt]) 
     harmonics_blade         = settings.harmonics  
-    harmonics_load          = np.linspace(0,5,6).astype(int) 
+    harmonics_load          = np.arange(-5,6)
     freestream              = conditions.freestream       
     num_h_b                 = len(harmonics_blade)
     num_h_l                 = len(harmonics_load)
@@ -190,7 +190,8 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     theta_r_prime_5 = np.arccos(np.cos(theta_r_5)*np.cos(alpha_5) + np.sin(theta_r_5)*np.sin(phi_5)*np.sin(alpha_5))
     theta_r_prime_6 = np.arccos(np.cos(theta_r_6)*np.cos(alpha_6) + np.sin(theta_r_6)*np.sin(phi_6)*np.sin(alpha_6))
     
-    phi_prime_4    = np.arccos((np.sin(theta_r_4)*np.cos(phi_4))/np.sin(theta_r_prime_4))
+    # observer azimuth about the propeller axis, from both of its components (Hanson 1995, Eq. 3.10)
+    phi_prime_4    = np.arctan2(-np.cos(theta_r_4)*np.sin(alpha_4) + np.sin(theta_r_4)*np.sin(phi_4)*np.cos(alpha_4), np.sin(theta_r_4)*np.cos(phi_4))
 
     # Velocity in the rotor frame
     T_body2inertial = conditions.frames.body.transform_to_inertial
@@ -220,10 +221,15 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     F_x            = (1/R_tip)*aeroacoustic_data.disc_thrust_distribution[cpt][None,:,:]
     R_temp         = np.tile(R[None,:,None],(num_cpt,1,num_az))
     F_phi          = (1/R_tip)*(1/R_temp)*aeroacoustic_data.disc_torque_distribution[cpt][None,:,:]
-    F_xk           = sp.fft.rfft(F_x, axis=2)/num_az
-    F_phik         = sp.fft.rfft(F_phi, axis=2)/num_az
-    F_xk_5         = np.tile(F_xk[:,None,:,None,0:num_h_l],(1,num_mic,1,num_h_b,1))
-    F_phik_5       = np.tile(F_phik[:,None,:,None,0:num_h_l],(1,num_mic,1,num_h_b,1))
+    # the azimuth advances with the rotation, so F(psi) = sum_k F_k exp(-i k psi) (Hanson 1995, Eq. 4.2): F_k is the
+    # conjugate of the rfft coefficient for k >= 0 and the rfft coefficient itself for -k
+    K              = harmonics_load[-1]
+    c_x            = sp.fft.rfft(F_x, axis=2)/num_az
+    c_phi          = sp.fft.rfft(F_phi, axis=2)/num_az
+    F_xk           = np.concatenate((c_x[:,:,K:0:-1], np.conj(c_x[:,:,0:K+1])), axis=2)
+    F_phik         = np.concatenate((c_phi[:,:,K:0:-1], np.conj(c_phi[:,:,0:K+1])), axis=2)
+    F_xk_5         = np.tile(F_xk[:,None,:,None,:],(1,num_mic,1,num_h_b,1))
+    F_phik_5       = np.tile(F_phik[:,None,:,None,:],(1,num_mic,1,num_h_b,1))
     X_edge         = np.linspace(-0.5,0.5,chord_coord+1)
     X              = 0.5*(X_edge[0:-1] + X_edge[1:])
     X_6            = np.tile(X[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
@@ -246,8 +252,8 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     V_Integrand_5  = (M_r_5**2)*(k_x_hat_5**2)*t_b_5*psi_V_5*J_mBk_5
     V_Summand_4    = np.trapezoid(V_Integrand_5, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*m_4*B*(phi_prime_4-(np.pi/2)))
     
-    # we take a single dimension along the 4th axis because we only want the loading mode corresponding to k=0
-    V_Summation_3  = V_Summand_4[:,:,:,0]
+    # thickness is steady in the blade frame, so only the mode k = 0 radiates
+    V_Summation_3  = V_Summand_4[:,:,:,list(harmonics_load).index(0)]
     P_Vm           = (-rho_3*(a_3**2)*B*np.exp(1j*k_m_3*r_3)*V_Summation_3)/(4*np.pi*(r_3/R_tip)*(1-M_3*np.cos(theta_r_3)))
 
     # SOUND PRESSURE LEVELS
