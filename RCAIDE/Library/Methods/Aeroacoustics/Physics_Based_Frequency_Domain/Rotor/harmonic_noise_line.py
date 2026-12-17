@@ -216,12 +216,12 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     
     aeroacoustics.f    = B*omega_3*m_3/(2*np.pi)
     
-    # Frequency domain loading modes
+    # Frequency domain loading modes: Fourier coefficients of the force on each blade element around the azimuth
     F_x            = (1/R_tip)*aeroacoustic_data.disc_thrust_distribution[cpt][None,:,:]
     R_temp         = np.tile(R[None,:,None],(num_cpt,1,num_az))
     F_phi          = (1/R_tip)*(1/R_temp)*aeroacoustic_data.disc_torque_distribution[cpt][None,:,:]
-    F_xk           = sp.fft.rfft(F_x, axis=2)
-    F_phik         = sp.fft.rfft(F_phi, axis=2)
+    F_xk           = sp.fft.rfft(F_x, axis=2)/num_az
+    F_phik         = sp.fft.rfft(F_phi, axis=2)/num_az
     F_xk_5         = np.tile(F_xk[:,None,:,None,0:num_h_l],(1,num_mic,1,num_h_b,1))
     F_phik_5       = np.tile(F_phik[:,None,:,None,0:num_h_l],(1,num_mic,1,num_h_b,1))
     X_edge         = np.linspace(-0.5,0.5,chord_coord+1)
@@ -234,7 +234,8 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     Term1_5        = ((m_5*B*z_5*M_t_5*np.cos(theta_r_prime_5))/(1-M_5*np.cos(theta_r_5)))*F_xk_5
     Term2_5        = -(m_5*B-k_5)*F_phik_5
     Integrand_5    = (1/z_5)*(Term1_5 + Term2_5)*J_mBk_5
-    Summand_4      = np.trapezoid(Integrand_5, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*(m_4*B-k_4)*(phi_prime_4-(np.pi/2)))
+    # each element carries a force, not a force per unit span, so the elements are summed (Hanson 1995, Eq. 4.14)
+    Summand_4      = np.sum(Integrand_5, axis=2)*np.exp(1j*(m_4*B-k_4)*(phi_prime_4-(np.pi/2)))
     Summation_3    = np.sum(Summand_4, axis=3)
     P_Lm           = (1j*B*np.exp(1j*k_m_3*r_3)*Summation_3)/(4*np.pi*r_3*(1-M_3*np.cos(theta_r_3))) 
     
