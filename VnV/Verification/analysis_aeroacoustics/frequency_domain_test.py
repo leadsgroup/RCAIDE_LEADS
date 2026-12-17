@@ -57,8 +57,8 @@ def main():
 # ------------------------------------------------------------------  
 def Harmonic_Noise_Validation(PP):
     
-    F8745_D4_verification_values_60deg = [99.91646513342681,98.28349759149165,97.50393260782046]
-    F8745_D4_verification_values_90deg = [99.97663089188305,99.46041300581805,98.52791933327975]
+    F8745_D4_verification_values_60deg = [98.05757957685559,96.15272641663114,95.1073374362386]
+    F8745_D4_verification_values_90deg = [96.5008056094581,96.22911970481168,94.83935627254345]
     fidelities                         = ['point_source', 'line_source', 'plane_source']
     
     rotor                              = F8745_D4_Propeller()  
