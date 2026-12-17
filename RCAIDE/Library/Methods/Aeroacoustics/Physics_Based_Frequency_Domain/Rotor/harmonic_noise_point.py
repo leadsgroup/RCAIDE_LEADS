@@ -216,8 +216,8 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     
     
     # Frequency domain loading modes
-    F_xk          = sp.fft.rfft(T, axis=1)
-    F_phik        = sp.fft.rfft(F_phi, axis=1)
+    F_xk          = sp.fft.rfft(T, axis=1)/num_az
+    F_phik        = sp.fft.rfft(F_phi, axis=1)/num_az
     F_xk_4        = np.tile(F_xk[:,None,None,0:num_h_l],(1,num_mic,num_h_b,1))
     F_phik_4      = np.tile(F_phik[:,None,None,0:num_h_l],(1,num_mic,num_h_b,1))
     X_edge         = np.linspace(-0.5,0.5,chord_coord+1)
@@ -226,7 +226,7 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     exp_term_6     = np.exp(1j*k_x_hat_6*X_6)
     
     # FREQUENCY DOMAIN PRESSURE TERM FOR LOADING
-    J_mBk_4       = jv(m_4*B*k_4, (m_4*B*M_s_4*np.sin(theta_r_prime_4))/(1-M_4*np.cos(theta_r_4)))
+    J_mBk_4       = jv(m_4*B-k_4, (m_4*B*M_s_4*np.sin(theta_r_prime_4))/(1-M_4*np.cos(theta_r_4)))
     J_mBk_5       = np.tile(J_mBk_4[:,:,None,:,:], (1,1,num_sec,1,1))
     Term1_4       = (m_4*B*M_s_4*np.cos(theta_r_prime_4)*F_xk_4)/(1-M_4*np.cos(theta_r_4))
     Term2_4       = -(m_4*B-k_4)*F_phik_4
