@@ -215,16 +215,17 @@ def Harmonic_Noise_Validation(PP):
 # Broadband Noise Validation
 # ------------------------------------------------------------------     
 def Broadband_Noise_Validation(PP):
-    APC_broadboand_verification_60deg = np.array([15.12527918, 17.05865653, 19.35486775, 21.70880183, 24.34934545,
-                                                  27.34543027, 30.7553328 , 33.87619342, 36.61322209, 39.03247278,
-                                                  40.96849047, 42.53019394, 43.7858881 , 44.59572055, 46.58461962,
-                                                  49.15271767, 49.61433894, 50.79835398, 50.95238605, 52.37793939,
-                                                  54.40820869])
-    APC_broadboand_verification_90deg = np.array([21.28334833, 23.21667437, 25.51424316, 27.87113539, 30.51433249,
-                                                  33.51177464, 36.92264228, 40.04222718, 42.77577719, 45.1930248 ,
-                                                  47.12976239, 48.69430141, 49.95308047, 50.76434641, 52.72373368,
-                                                  55.2634795 , 55.73659471, 56.92545406, 57.11246906, 58.55137706,
-                                                  60.58095738])
+    # 1/3-octave broadband SPL at 4200 RPM, 112.5 and 135 deg from the rotor axis (22.5 and 45 deg below the rotor plane)
+    APC_broadband_verification_112_5deg = np.array([ 1.167573970747399,  3.235126945054567,  5.922931895679939,  8.86276374757759 , 12.063056958431142,
+                                                    15.40602721903386 , 18.947728121462898, 21.952551943414008, 24.231995821069678, 25.999075249480764,
+                                                    27.276874914689206, 28.273208339864716, 29.06993258783668 , 29.6516335880617  , 34.134659030884535,
+                                                    38.22107920215507 , 38.10892020427612 , 39.027108709796295, 36.77774369668604 , 36.67131708243234 ,
+                                                    38.85225931789333 ])
+    APC_broadband_verification_135deg   = np.array([ 9.312671776872104, 11.344039162193733, 13.93497558723637 , 16.77630448719938 , 19.929401639923345,
+                                                    23.27755162977345 , 26.857030269054555, 29.93555939990162 , 32.31619208533587 , 34.19265730034172 ,
+                                                    35.562192209692746, 36.61771145563462 , 37.43940834356086 , 38.004788483120166, 41.99371626671371 ,
+                                                    45.894532582323365, 45.848804256178106, 46.80714180803017 , 44.96208360084517 , 45.23515445594539 ,
+                                                    47.413033914030706])
 
     
      
@@ -333,14 +334,14 @@ def Broadband_Noise_Validation(PP):
     # Store errors 
     error = Data()
     print('Compute Time  ='+  str(tf - ti))
-    error.SPL_Case_1_60deg  = np.max(np.abs(APC_SF_SPL_broadband_1_3_spectrum[1,3,8:]  - APC_broadboand_verification_60deg)/APC_broadboand_verification_60deg)
-    error.SPL_Case_1_90deg  = np.max(np.abs(APC_SF_SPL_broadband_1_3_spectrum[1,4,8:] - APC_broadboand_verification_90deg)/APC_broadboand_verification_90deg)
+    error.SPL_4200RPM_112_5deg = np.max(np.abs(APC_SF_SPL_broadband_1_3_spectrum[1,3,8:] - APC_broadband_verification_112_5deg)/APC_broadband_verification_112_5deg)
+    error.SPL_4200RPM_135deg   = np.max(np.abs(APC_SF_SPL_broadband_1_3_spectrum[1,4,8:] - APC_broadband_verification_135deg)/APC_broadband_verification_135deg)
     
     print('Broadband Noise Errors:')
     print(error)
     
     for k,v in list(error.items()):
-        assert(np.abs(v)<1E0)
+        assert(np.abs(v)<1E-3)
         
     return 
 
