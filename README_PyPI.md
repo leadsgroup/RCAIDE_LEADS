@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_LEADS/master/docs/source/_static/rcaide_bwb_turntable.gif" width="80%" alt="Hydrogen blended wing body from the Digital Hangar, drawn with RCAIDE's plot_3d_vehicle">
+  <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_LEADS/master/docs/source/_static/rcaide_digital_hangar.gif" width="80%" alt="Aircraft of the RCAIDE Digital Hangar, each on a short turntable">
 </p>
 
 RCAIDE (pronounced "arcade") is a Python platform for aircraft design and analysis, from airliners and supersonic transports to eVTOL and hydrogen-powered aircraft. It couples a mission solver with a closed-loop powertrain network, so energy, thermal and mass effects of every component are carried through the whole flight. RCAIDE-LEADS is the fork of RCAIDE developed and maintained by the [Laboratory for Emerging Aircraft Design and Systems (LEADS)](https://www.leadsresearchgroup.com/) at the [University of Illinois Urbana-Champaign](https://aerospace.illinois.edu).
