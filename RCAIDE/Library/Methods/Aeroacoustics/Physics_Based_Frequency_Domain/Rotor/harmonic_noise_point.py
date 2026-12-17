@@ -227,7 +227,6 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     
     # FREQUENCY DOMAIN PRESSURE TERM FOR LOADING
     J_mBk_4       = jv(m_4*B-k_4, (m_4*B*M_s_4*np.sin(theta_r_prime_4))/(1-M_4*np.cos(theta_r_4)))
-    J_mBk_5       = np.tile(J_mBk_4[:,:,None,:,:], (1,1,num_sec,1,1))
     Term1_4       = (m_4*B*M_s_4*np.cos(theta_r_prime_4)*F_xk_4)/(1-M_4*np.cos(theta_r_4))
     Term2_4       = -(m_4*B-k_4)*F_phik_4
     Summand_4     = (Term1_4 + Term2_4)*J_mBk_4*np.exp(1j*(m_4*B-k_4)*(phi_prime_4-(np.pi/2)))
@@ -238,6 +237,8 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     psi_V_5        = np.trapezoid(H_6*exp_term_6, x=X, axis=5)
     
     # FREQUENCY DOMAIN PRESSURE TERM FOR THICKNESS
+    # thickness is integrated over the span, so each section radiates with its own Bessel argument (Hanson 1980, Eq. 36)
+    J_mBk_5        = jv(m_5*B-k_5, (m_5*B*z_5*M_t_5*np.sin(theta_r_prime_5))/(1-M_5*np.cos(theta_r_5)))
     V_Integrand_5  = (M_r_5**2)*(k_x_hat_5**2)*t_b_5*psi_V_5*J_mBk_5
     V_Summand_4    = np.trapezoid(V_Integrand_5, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*m_4*B*(phi_prime_4-(np.pi/2)))
     
