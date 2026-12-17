@@ -43,6 +43,9 @@ def main():
     # harmonic noise test
     Harmonic_Noise_Validation(PP)
 
+    # harmonic noise of an inclined rotor, whose loads vary around the azimuth
+    Non_Axial_Harmonic_Noise()
+
     # broadband nosie test function
     Broadband_Noise_Validation(PP)
 
@@ -52,29 +55,21 @@ def main():
     return  
     
     
-# ------------------------------------------------------------------ 
-# Harmonic Noise Validation
-# ------------------------------------------------------------------  
-def Harmonic_Noise_Validation(PP):
-    
-    F8745_D4_verification_values_60deg = [97.29975538357672,96.15272641663114,95.1073374362386]
-    F8745_D4_verification_values_90deg = [96.14820601367107,96.22911970481168,94.83935627254345]
-    fidelities                         = ['point_source', 'line_source', 'plane_source']
-    
+# ------------------------------------------------------------------
+# F8745-D4 propeller and test conditions (Weir and Powers cases 1-3)
+# ------------------------------------------------------------------
+def F8745_D4_setup(mic_positions, angle_of_attack):
     rotor                              = F8745_D4_Propeller()  
     
-    plot_rotor_geometry(rotor, save_figure=False, show_figure=False)
     
     # Operating Conditions                                             
     a                       = 343.376
     T                       = 288.16889478  
     density                 = 1.2250	
     dynamic_viscosity       = 1.81E-5  
-    theta                   = np.array([1,10,20,30.1,40,50,59.9,70,80,89.9,100,110,120.1,130,140,150.1,160,170,179])  
-    S                       = 20 # 4.
     test_omega              = np.array([2390,2710,2630]) * Units.rpm    
     ctrl_pts                = len(test_omega)
-    AoA                     = np.zeros(ctrl_pts)
+    AoA                     = np.ones(ctrl_pts)*angle_of_attack
     true_course             = 0
     fligth_path_angle       = 0 
     three_quarter_twist     = 21 * Units.degrees 
@@ -84,14 +79,6 @@ def Harmonic_Noise_Validation(PP):
     delta_beta              = three_quarter_twist-beta_75
     rotor.twist_distribution = beta + delta_beta 
 
-    # microphone locations
-    mic_positions = np.zeros(( len(theta),3))
-    for i in range(len(theta)):
-        if theta[i]*Units.degrees < np.pi/2:
-            mic_positions[i][:] = [-S*np.cos(theta[i]*Units.degrees)  ,S*np.sin(theta[i]*Units.degrees), 0.0]
-        else: 
-            mic_positions[i][:] = [S*np.sin(theta[i]*Units.degrees- np.pi/2)  ,S*np.cos(theta[i]*Units.degrees - np.pi/2), 0.0]   
- 
     segment                                                = Segment()  
     conditions                                             = Results() 
     conditions.aeroacoustics.relative_microphone_locations         = np.repeat(mic_positions[ np.newaxis,:,: ],1,axis=0)   
@@ -125,6 +112,32 @@ def Harmonic_Noise_Validation(PP):
     # Run BEMT for Unsteady loading
     rotor.number_azimuthal_stations                        = 16
     rotor.use_2d_analysis                                  = True
+    return rotor, segment, conditions, ctrl_pts, test_omega
+
+
+# ------------------------------------------------------------------ 
+# Harmonic Noise Validation
+# ------------------------------------------------------------------  
+def Harmonic_Noise_Validation(PP):
+    
+    F8745_D4_verification_values_60deg = [97.29975538357672,96.15272641663114,95.10312328638977]
+    F8745_D4_verification_values_90deg = [96.14820601367107,96.22911970481168,94.83820348184557]
+    fidelities                         = ['point_source', 'line_source', 'plane_source']
+    
+    theta                   = np.array([1,10,20,30.1,40,50,59.9,70,80,89.9,100,110,120.1,130,140,150.1,160,170,179])  
+    S                       = 20 # 4.
+
+    # microphone locations
+    mic_positions = np.zeros(( len(theta),3))
+    for i in range(len(theta)):
+        if theta[i]*Units.degrees < np.pi/2:
+            mic_positions[i][:] = [-S*np.cos(theta[i]*Units.degrees)  ,S*np.sin(theta[i]*Units.degrees), 0.0]
+        else: 
+            mic_positions[i][:] = [S*np.sin(theta[i]*Units.degrees- np.pi/2)  ,S*np.cos(theta[i]*Units.degrees - np.pi/2), 0.0]   
+ 
+    rotor, segment, conditions, ctrl_pts, test_omega = F8745_D4_setup(mic_positions, 0.)
+    plot_rotor_geometry(rotor, save_figure=False, show_figure=False)
+    
     
     # -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     # Plot Validation Results
@@ -213,6 +226,51 @@ def Harmonic_Noise_Validation(PP):
 
 # ------------------------------------------------------------------ 
 # Broadband Noise Validation
+# ------------------------------------------------------------------
+# Non-Axial Harmonic Noise
+# ------------------------------------------------------------------
+def Non_Axial_Harmonic_Noise():
+    # the F8745-D4 at 10 deg angle of attack: the BEMT loads vary around the azimuth, so the loading modes k != 0
+    # radiate; the microphones are 60 deg from the axis in four opposite quadrants, so a sign error in the modes or
+    # in the observer azimuth changes the levels; harmonics 1-3 of case 1 are stored for each fidelity
+    verification_values = {'point_source': np.array([[93.70939061597859, 86.39432019008973, 71.64254008145816],
+                                                     [86.87020084175407, 84.61404245014816, 80.09002799397729],
+                                                     [96.66739815623075, 92.49784676505766, 86.15497586619821],
+                                                     [99.50690070333144, 94.3210641732405 , 86.07813841321101]]),
+                           'line_source' : np.array([[95.65382611912594,  90.9261932058299 , 85.48448698318572],
+                                                     [81.5493461145965 ,  83.52316382284931, 81.43173387122704],
+                                                     [97.72269900049054,  93.83009563881461, 89.04153667374584],
+                                                     [100.86456671551139, 96.92875265236404, 91.42115190596401]]),
+                           'plane_source': np.array([[94.70431446403975,  90.0762728231582 , 86.76057223102737],
+                                                     [82.70670405477605,  81.98977631561078, 82.73179816157537],
+                                                     [96.57850546011355,  94.08192503884516, 92.00032322895063],
+                                                     [100.01078870125193, 94.41482315189336, 92.89447887317836]])}
+    S             = 20
+    ring          = np.array([0., 90., 180., 270.])*Units.degrees
+    mic_positions = np.array([[-S*np.cos(np.pi/3), S*np.sin(np.pi/3)*np.cos(p), S*np.sin(np.pi/3)*np.sin(p)] for p in ring])
+
+    for fidelity in verification_values:
+        rotor, segment, conditions, ctrl_pts, test_omega = F8745_D4_setup(mic_positions, 10*Units.degrees)
+        rotor.append_operating_conditions(segment)
+        segment.state.conditions.expand_rows(ctrl_pts)
+        segment.state.conditions.energy.converters[rotor.tag].omega[:,0] = test_omega
+        compute_rotor_performance(rotor,segment.state.conditions)
+
+        aeroacoustics                                  = RCAIDE.Framework.Analyses.Aeroacoustics.Physics_Based_Frequency_Domain()
+        settings                                       = aeroacoustics.settings
+        settings.fidelity                              = fidelity
+        settings.use_plane_loading_surrogate           = False
+        conditions.aeroacoustics.number_of_microphones = len(mic_positions)
+        compute_rotor_noise(mic_positions,rotor,segment,settings)
+
+        SPL   = conditions.aeroacoustics.converters[rotor.tag].SPL_harmonic_bpf_spectrum[0,:,0:3]
+        print(fidelity + ' non-axial harmonic SPL [dB] (microphones x harmonics 1-3):')
+        print(repr(SPL))
+        error = np.max(np.abs(SPL - verification_values[fidelity])/verification_values[fidelity])
+        print(fidelity + ' non-axial harmonic noise error: ' + str(error))
+        assert(np.abs(error)<1E-3)
+    return
+
 # ------------------------------------------------------------------     
 def Broadband_Noise_Validation(PP):
     # 1/3-octave broadband SPL at 4200 RPM, 112.5 and 135 deg from the rotor axis (22.5 and 45 deg below the rotor plane)
