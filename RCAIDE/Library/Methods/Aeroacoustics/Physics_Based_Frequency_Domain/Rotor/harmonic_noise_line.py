@@ -149,7 +149,8 @@ def harmonic_noise_line(conditions,coordinates,rotor,settings,aeroacoustics,cpt)
     
     # chordwise thickness distribution normalized wrt chord
     
-    H_6            = (y_u_6 - y_l_6)/c_6
+    # chordwise thickness shape with unit maximum; thickness_to_chord sets its size (Hanson 1980, Eq. 31)
+    H_6            = (y_u_6 - y_l_6)/np.max(y_u_6 - y_l_6, axis=5, keepdims=True)
     
     # Rotorcraft speed and mach number
     V_3            = np.tile(np.linalg.norm(velocity_vector, axis=1) [:,None,None],(1,num_mic,num_h_b))

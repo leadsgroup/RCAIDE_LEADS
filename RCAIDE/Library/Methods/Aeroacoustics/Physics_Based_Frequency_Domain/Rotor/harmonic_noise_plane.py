@@ -164,8 +164,8 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     t_b            = rotor.thickness_to_chord
     t_b_5          = np.tile(t_b[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
     
-    # chordwise thickness distribution normalized wrt chord
-    H_6            = (y_u_6 - y_l_6)/c_6
+    # chordwise thickness shape with unit maximum; thickness_to_chord sets its size (Hanson 1980, Eq. 31)
+    H_6            = (y_u_6 - y_l_6)/np.max(y_u_6 - y_l_6, axis=5, keepdims=True)
     
     
     # Rotorcraft speed and mach number
