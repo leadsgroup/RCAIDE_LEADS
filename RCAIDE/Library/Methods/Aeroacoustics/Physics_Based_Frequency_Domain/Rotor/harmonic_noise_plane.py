@@ -107,10 +107,8 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     CL_k           = sp.fft.rfft(CL, axis=2)/num_az
     CD_k           = sp.fft.rfft(CD, axis=2)/num_az
     
-    # fL and fD are the fraction of the section load on each chordwise panel; dividing by the panel width in X
-    # makes them distributions that integrate to one over the chord (Hanson 1980, Eqs. 37-38)
-    fL_k           = sp.fft.rfft(fL, axis=2)/num_az*chord_coord
-    fD_k           = sp.fft.rfft(fD, axis=2)/num_az*chord_coord
+    fL_k           = sp.fft.rfft(fL, axis=2)/num_az
+    fD_k           = sp.fft.rfft(fD, axis=2)/num_az
     
     # ----------------------------------------------------------------------------------
     # Rotational Noise - Loading Noise
@@ -249,15 +247,23 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     fD_k_6         = np.tile(fD_k[:,None,:,None,0:num_h_l,:],(1,num_mic,1,num_h_b,1,1))
     
     
-    # frequency domain source function for drag and lift
+    # uniform chordwise grid of the thickness shape, X = -1/2 at the leading edge
     X_edge         = np.linspace(-0.5,0.5,chord_coord+1)
-    dX             = np.diff(X_edge)
-    dX_tiled_6     = np.tile(dX[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
     X              = 0.5*(X_edge[0:-1] + X_edge[1:])
     X_6            = np.tile(X[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
     exp_term_6     = np.exp(1j*k_x_hat_6*X_6)
-    psi_Lk_5       = np.trapezoid(fL_k_6*exp_term_6, x=X, axis=5)
-    psi_Dk_5       = np.trapezoid(fD_k_6*exp_term_6, x=X, axis=5)
+    
+    # fL and fD are the fraction of the section load carried by each panel, placed at the panel midpoints of the
+    # airfoil analysis, so the source functions of Hanson 1980 Eqs. 37-38 are sums over the panels
+    X_load         = np.zeros((num_sec,chord_coord))
+    for jj,airfoil in enumerate(airfoils):
+        x_panel    = np.array(airfoil.geometry.x_coordinates)
+        LE_ind     = int((len(x_panel)-1)/2)
+        locs       = np.where(np.array(rotor.airfoil_polar_stations) == jj)[0]
+        X_load[locs,:] = 0.5*(x_panel[LE_ind:-1] + x_panel[LE_ind+1:]) - 0.5
+    exp_load_6     = np.exp(1j*k_x_hat_6*X_load[None,None,:,None,None,:])
+    psi_Lk_5       = np.sum(fL_k_6*exp_load_6, axis=5)
+    psi_Dk_5       = np.sum(fD_k_6*exp_load_6, axis=5)
     
     # sweep phase of every source (Hanson 1980, Eqs. 36 and 44); the observer azimuth enters through phi_prime below
     psi_hat_Lk_5   = psi_Lk_5*np.exp(1j*phi_s_5)
