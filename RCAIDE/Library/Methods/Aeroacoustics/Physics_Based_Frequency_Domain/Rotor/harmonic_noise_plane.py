@@ -259,8 +259,9 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     psi_Lk_5       = np.trapezoid(fL_k_6*exp_term_6, x=X, axis=5)
     psi_Dk_5       = np.trapezoid(fD_k_6*exp_term_6, x=X, axis=5)
     
-    psi_hat_Lk_5   = psi_Lk_5*np.exp(1j*(phi_s_5 + phi_5))
-    psi_hat_Dk_5   = psi_Dk_5*np.exp(1j*(phi_s_5 + phi_5))
+    # sweep phase of every source (Hanson 1980, Eqs. 36 and 44); the observer azimuth enters through phi_prime below
+    psi_hat_Lk_5   = psi_Lk_5*np.exp(1j*phi_s_5)
+    psi_hat_Dk_5   = psi_Dk_5*np.exp(1j*phi_s_5)
     psi_hat_Fk_5   = 0.5*(k_y_hat_5*CL_k_5*psi_hat_Lk_5 + k_x_hat_5*CD_k_5*psi_hat_Dk_5)
     
     
@@ -272,7 +273,7 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     P_Lm           = (-1j*rho_3*(a_3**2)*B*np.exp(1j*k_m_3*r_3)*L_Summation_3)/(4*np.pi*(r_3/R_tip)*(1-M_3*np.cos(theta_r_3)))
     
     # frequency domain source function for drag and lift
-    psi_V_5        = np.trapezoid(H_6*exp_term_6, x=X, axis=5)
+    psi_V_5        = np.trapezoid(H_6*exp_term_6, x=X, axis=5)*np.exp(1j*phi_s_5)
     
     # FREQUENCY DOMAIN PRESSURE TERM FOR THICKNESS
     V_Integrand_5  = (M_r_5**2)*(k_x_hat_5**2)*t_b_5*psi_V_5*J_mBk_5
