@@ -1,0 +1,33 @@
+RCAIDE.Library.Attributes.Propellants.vapor_table_interpolator
+
+vapor\_table\_interpolator
+==========================
+
+.. automodule:: RCAIDE.Library.Attributes.Propellants.vapor_table_interpolator
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      vapor_table_arrays
+      vapor_table_set_interpolator
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

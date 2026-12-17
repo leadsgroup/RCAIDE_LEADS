@@ -7,6 +7,13 @@ Numerics
 
    
    
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+      :toctree:
+   
+      segment_layout
+   
    
 
    

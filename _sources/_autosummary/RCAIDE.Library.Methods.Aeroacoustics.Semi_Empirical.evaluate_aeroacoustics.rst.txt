@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.evaluate_aeroacoustics
+
+evaluate\_aeroacoustics
+=======================
+
+.. automodule:: RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.evaluate_aeroacoustics
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

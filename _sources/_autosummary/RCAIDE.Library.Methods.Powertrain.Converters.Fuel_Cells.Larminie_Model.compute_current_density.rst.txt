@@ -1,0 +1,36 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_current_density
+
+compute\_current\_density
+=========================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_current_density
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      bisect
+      cell_power
+      cell_power_slope
+      compute_current_density
+      compute_maximum_power_current_density
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

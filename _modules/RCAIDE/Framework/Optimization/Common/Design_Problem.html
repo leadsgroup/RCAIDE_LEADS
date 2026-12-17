@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Framework.Optimization.Common.Design_Problem &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Framework/Optimization/Common/Design_Problem';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Framework/Optimization/Common/Design_Problem.html" />
+    <link rel="index" title="Index" href="../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../_static/language_data.js"></script>
+    <script src="../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Framework.Optimization.Common.Design_Problem</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Framework.Optimization.Common.Design_Problem</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Framework/Optimization/Common/Design_Problem.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created:  Nov 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">copy</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span><span class="p">,</span> <span class="n">DataOrdered</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.minimize</span><span class="w">              </span><span class="kn">import</span> <span class="n">minimize</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Design_Problem</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="Design_Problem">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.Design_Problem">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Design_Problem</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A design optimization problem on one vehicle, flown over one or more missions or over none (a component such as</span>
+<span class="sd">    a rotor), with gradients from central finite differences of the design evaluated again.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    vehicle : Vehicle or Component</span>
+<span class="sd">        The vehicle as the vehicle script built it, or the component being designed.</span>
+<span class="sd">    missions : Data</span>
+<span class="sd">        {tag: mission}, built on that vehicle and not solved; empty for a problem without missions.</span>
+<span class="sd">    variables : list</span>
+<span class="sd">        [path, initial, lower bound, upper bound, scale] per variable. A path starts at 'vehicle' or 'missions', such</span>
+<span class="sd">        as 'vehicle.wings.main_wing.spans.projected' or 'missions.design.segments.cruise.distance'.</span>
+<span class="sd">    update_vehicle : function, optional</span>
+<span class="sd">        update_vehicle(vehicle), run after the variables are written: couplings only, such as a tail sized with the</span>
+<span class="sd">        wing. It may only change values that a class declares.</span>
+<span class="sd">    update_missions : function, optional</span>
+<span class="sd">        update_missions(missions), run after update_vehicle: couplings only, such as a climb that ends at the cruise</span>
+<span class="sd">        altitude. It may only change declared floats of the segments.</span>
+<span class="sd">    outputs : function</span>
+<span class="sd">        outputs(vehicle, missions) gives {name: value} from the vehicle and the solved missions.</span>
+<span class="sd">    objective : list</span>
+<span class="sd">        [output name, scale], minimized.</span>
+<span class="sd">    constraints : list</span>
+<span class="sd">        [output name, sense, edge, scale] per constraint, sense '&gt;', '&lt;' or '='.</span>
+<span class="sd">    relative_step : float</span>
+<span class="sd">        Step of the finite differences, relative to each variable's scale.</span>
+<span class="sd">    relative_steps : dict</span>
+<span class="sd">        {variable path: relative step} for variables that need their own step (see sweep_relative_steps).</span>
+<span class="sd">    moved_models : Data</span>
+<span class="sd">        Two copies of the vehicle and missions solved at the moved designs, made by check_design_problem.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    A variable must be a float that a component or a mission segment class declares, that the setup does not</span>
+<span class="sd">    compute, and that changes the missions or the outputs. check_design_problem refuses any other path.</span>
+
+<span class="sd">    The derivatives take two mission solves per variable.</span>
+<span class="sd">    """</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">__defaults__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">vehicle</span>         <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">missions</span>        <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">variables</span>       <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_vehicle</span>  <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">update_missions</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">outputs</span>         <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">objective</span>       <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">constraints</span>     <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">relative_step</span>   <span class="o">=</span> <span class="mf">1e-4</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">relative_steps</span>  <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">moved_models</span>    <span class="o">=</span> <span class="kc">None</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  check_design_problem</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="check_design_problem">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.check_design_problem">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_design_problem</span><span class="p">(</span><span class="n">problem</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Checks the variables, update_vehicle and update_missions of a design problem, and makes the copies for the moved</span>
+<span class="sd">    designs.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    problem : Design_Problem</span>
+<span class="sd">        Not yet evaluated.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    None</span>
+<span class="sd">        problem.moved_models holds two copies of the vehicle and missions.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Each check raises a ValueError naming the path:</span>
+<span class="sd">       1. no segment is split by hp_decomposition, since paths to a split segment would not resolve;</span>
+<span class="sd">       2. the path resolves;</span>
+<span class="sd">       3. the value's owner is a component, the vehicle or a mission segment, and its class declares the key;</span>
+<span class="sd">       4. the value is a float (an integer is structure);</span>
+<span class="sd">       5. update_vehicle adds no value that no class declares, changes no undeclared value and no variable;</span>
+<span class="sd">       6. update_missions adds no value to a segment and changes only declared floats of the segments, not variables.</span>
+<span class="sd">    That the setup does not compute a variable, and that a variable changes something, is checked by the first</span>
+<span class="sd">    evaluation.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Mission.Common.Pre_Process</span><span class="w"> </span><span class="kn">import</span> <span class="n">undeclared_vehicle_paths</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Mission.Common.Pre_Process.hp_decompose_mission</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_decomposed</span>
+
+    <span class="c1"># the pieces of a decomposed segment replace it in the mission, so paths to it would not resolve</span>
+    <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">mission</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">mission</span><span class="o">.</span><span class="n">segments</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">is_decomposed</span><span class="p">(</span><span class="n">segment</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"missions.</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">.segments.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">: hp_decomposition splits this segment into pieces; "</span>
+                                 <span class="sa">f</span><span class="s2">"set state.numerics.hp_decomposition.enabled = False on it"</span><span class="p">)</span>
+
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">vehicle</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">missions</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">variable</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">variable</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">5</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">variable</span><span class="si">}</span><span class="s2">: a variable is [path, initial, lower bound, upper bound, scale]"</span><span class="p">)</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="p">[</span><span class="n">path</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+        <span class="n">check_variable_path</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">update_vehicle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">undeclared</span> <span class="o">=</span> <span class="n">undeclared_vehicle_paths</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">vehicle</span><span class="p">)</span>
+        <span class="n">before</span>     <span class="o">=</span> <span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">value_at</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">))</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">undeclared</span> <span class="o">+</span> <span class="n">paths</span><span class="p">}</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">update_vehicle</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">vehicle</span><span class="p">)</span>
+        <span class="n">added</span>      <span class="o">=</span> <span class="p">[</span><span class="n">path</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">undeclared_vehicle_paths</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">vehicle</span><span class="p">)</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">undeclared</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">added</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'update_vehicle added values that no class declares: '</span> <span class="o">+</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">added</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">before</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">same_value</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">value_at</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">)):</span>
+                <span class="n">kind</span> <span class="o">=</span> <span class="s1">'a variable'</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span> <span class="k">else</span> <span class="s1">'a value that no class declares'</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"update_vehicle changed </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">kind</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">update_missions</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">before</span> <span class="o">=</span> <span class="n">segment_values</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">update_missions</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span>
+        <span class="n">after</span>  <span class="o">=</span> <span class="n">segment_values</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span>
+        <span class="n">added</span>  <span class="o">=</span> <span class="p">[</span><span class="n">path</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">after</span> <span class="k">if</span> <span class="n">path</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">before</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">added</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'update_missions added values to segments: '</span> <span class="o">+</span> <span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">added</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">before</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">same_value</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">after</span><span class="p">[</span><span class="n">path</span><span class="p">]):</span>
+                <span class="k">continue</span>
+            <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">paths</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"update_missions changed </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">, a variable"</span><span class="p">)</span>
+            <span class="n">check_variable_path</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span>
+
+    <span class="c1"># copied before any setup, together so that the copied missions fly the copied vehicle</span>
+    <span class="n">problem</span><span class="o">.</span><span class="n">moved_models</span> <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">plus</span><span class="o">=</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">model</span><span class="p">),</span> <span class="n">minus</span><span class="o">=</span><span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">model</span><span class="p">))</span>
+
+    <span class="c1"># the undeclared values of the vehicle script are listed once, by the problem's own missions</span>
+    <span class="k">for</span> <span class="n">moved</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">moved_models</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">mission</span> <span class="ow">in</span> <span class="n">moved</span><span class="o">.</span><span class="n">missions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">mission</span><span class="o">.</span><span class="n">undeclared_vehicle_values</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="check_variable_path">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.check_variable_path">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">check_variable_path</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Raises a ValueError unless the path is a float that a component, the vehicle or a segment class declares."""</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">keys</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'vehicle'</span><span class="p">,</span> <span class="s1">'missions'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: a variable path starts at 'vehicle' or 'missions'"</span><span class="p">)</span>
+
+    <span class="c1"># the nearest owner with its own class (not a plain Data) declares the rest of the path</span>
+    <span class="n">node</span>  <span class="o">=</span> <span class="n">model</span>
+    <span class="n">owner</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">start</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">keys</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="p">(</span><span class="n">Data</span><span class="p">,</span> <span class="n">DataOrdered</span><span class="p">))</span> <span class="ow">or</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: '</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">' does not resolve"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="p">(</span><span class="n">Data</span><span class="p">,</span> <span class="n">DataOrdered</span><span class="p">))</span> <span class="ow">and</span> <span class="nb">type</span><span class="p">(</span><span class="n">node</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Data</span><span class="p">,</span> <span class="n">DataOrdered</span><span class="p">):</span>
+            <span class="n">owner</span> <span class="o">=</span> <span class="n">node</span>
+            <span class="n">start</span> <span class="o">=</span> <span class="n">index</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span>
+
+    <span class="n">module</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="o">.</span><span class="vm">__module__</span> <span class="k">if</span> <span class="n">owner</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="s1">''</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">module</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'RCAIDE.Library.Components'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">module</span> <span class="o">==</span> <span class="s1">'RCAIDE.Vehicle'</span> <span class="ow">or</span> <span class="n">module</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'RCAIDE.Framework.Mission.Segments'</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: the owner is not a component, the vehicle or a mission segment"</span><span class="p">)</span>
+
+    <span class="n">default</span> <span class="o">=</span> <span class="nb">type</span><span class="p">(</span><span class="n">owner</span><span class="p">)()</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">[</span><span class="n">start</span><span class="p">:]:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">default</span><span class="p">,</span> <span class="p">(</span><span class="n">Data</span><span class="p">,</span> <span class="n">DataOrdered</span><span class="p">))</span> <span class="ow">or</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">default</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">owner</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not declare '</span><span class="si">{</span><span class="s1">'.'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">keys</span><span class="p">[</span><span class="n">start</span><span class="p">:])</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+        <span class="n">default</span> <span class="o">=</span> <span class="n">default</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="nb">bool</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: the value is a </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">, not a float"</span><span class="p">)</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="segment_values">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.segment_values">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">segment_values</span><span class="p">(</span><span class="n">missions</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""{path: copy of the value} of every value a mission's segments hold, outside their state, analyses and process."""</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">tag</span><span class="p">,</span> <span class="n">mission</span> <span class="ow">in</span> <span class="n">missions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">mission</span><span class="o">.</span><span class="n">segments</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">path</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"missions.</span><span class="si">{</span><span class="n">tag</span><span class="si">}</span><span class="s2">.segments.</span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span>
+            <span class="n">collect_values</span><span class="p">(</span><span class="n">segment</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="nb">set</span><span class="p">(),</span> <span class="n">skip</span><span class="o">=</span><span class="p">(</span><span class="s1">'state'</span><span class="p">,</span> <span class="s1">'analyses'</span><span class="p">,</span> <span class="s1">'process'</span><span class="p">,</span> <span class="s1">'conditions'</span><span class="p">,</span> <span class="s1">'configuration'</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">values</span></div>
+
+
+
+<div class="viewcode-block" id="collect_values">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.collect_values">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">collect_values</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">seen</span><span class="p">,</span> <span class="n">skip</span><span class="o">=</span><span class="p">()):</span>
+<span class="w">    </span><span class="sd">"""Adds a copy of every value under node that is not itself a Data, by path."""</span>
+    <span class="k">if</span> <span class="nb">id</span><span class="p">(</span><span class="n">node</span><span class="p">)</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="nb">id</span><span class="p">(</span><span class="n">node</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">node</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">skip</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="p">(</span><span class="n">Data</span><span class="p">,</span> <span class="n">DataOrdered</span><span class="p">)):</span>
+            <span class="n">collect_values</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">path</span> <span class="o">+</span> <span class="s1">'.'</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">),</span> <span class="n">values</span><span class="p">,</span> <span class="n">seen</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">values</span><span class="p">[</span><span class="n">path</span> <span class="o">+</span> <span class="s1">'.'</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">key</span><span class="p">)]</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="value_at">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.value_at">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">value_at</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The value at a path from the model (vehicle and missions)."""</span>
+    <span class="n">node</span> <span class="o">=</span> <span class="n">model</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">):</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">node</span></div>
+
+
+
+<div class="viewcode-block" id="write_value">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.write_value">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">write_value</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Writes a value at a path from the model."""</span>
+    <span class="n">keys</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span>
+    <span class="n">node</span> <span class="o">=</span> <span class="n">model</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+        <span class="n">node</span> <span class="o">=</span> <span class="n">node</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+    <span class="n">node</span><span class="p">[</span><span class="n">keys</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]</span> <span class="o">=</span> <span class="n">value</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="same_value">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.same_value">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">same_value</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""True when two values are equal, arrays element by element and dictionaries entry by entry."""</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">second</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">first</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">==</span> <span class="n">second</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">same_value</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">second</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">first</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">first</span><span class="p">)</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">second</span><span class="p">)))</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">first</span> <span class="ow">is</span> <span class="n">second</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  evaluate_design</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="evaluate_design">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.evaluate_design">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">evaluate_design</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">design</span><span class="p">,</span> <span class="n">derivatives</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The outputs of a design and, when asked, their derivatives with respect to every variable.</span>
+
+<span class="sd">    The missions are solved once on the problem's vehicle. For each variable the two moved copies are set up and</span>
+<span class="sd">    solved at the design moved up and down by one step, and the central difference of their outputs is the</span>
+<span class="sd">    derivative.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    problem : Design_Problem</span>
+<span class="sd">    design : dict</span>
+<span class="sd">        {variable path: value}</span>
+<span class="sd">    derivatives : bool</span>
+<span class="sd">        False gives the outputs only.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    result : Data</span>
+<span class="sd">        result.outputs       {output name: value}</span>
+<span class="sd">        result.derivatives   {output name: array, one entry per variable in the order of problem.variables}</span>
+<span class="sd">    """</span>
+    <span class="n">first_evaluation</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">moved_models</span> <span class="ow">is</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">first_evaluation</span><span class="p">:</span>
+        <span class="n">check_design_problem</span><span class="p">(</span><span class="n">problem</span><span class="p">)</span>
+
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">vehicle</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">missions</span><span class="o">=</span><span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span>
+    <span class="n">set_design</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">design</span><span class="p">)</span>
+
+    <span class="c1"># a variable the setup computes is overwritten by it: checked before anything is solved</span>
+    <span class="k">if</span> <span class="n">first_evaluation</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">mission</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="n">mission</span><span class="o">.</span><span class="n">process</span><span class="o">.</span><span class="n">initialize</span><span class="p">(</span><span class="n">mission</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">design</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">value_at</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">)</span> <span class="o">!=</span> <span class="n">value</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: the setup computes this value (</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2"> written, </span><span class="si">{</span><span class="n">value_at</span><span class="p">(</span><span class="n">model</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="p">)</span><span class="si">}</span><span class="s2"> after the setup)"</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">mission</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="n">mission</span><span class="o">.</span><span class="n">evaluate</span><span class="p">()</span>
+    <span class="n">outputs</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">outputs</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">problem</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">result</span>  <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">outputs</span><span class="o">=</span><span class="n">outputs</span><span class="p">,</span> <span class="n">derivatives</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">derivatives</span><span class="p">:</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">derivatives</span> <span class="o">=</span> <span class="n">finite_difference_derivatives</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">design</span><span class="p">,</span> <span class="n">outputs</span><span class="p">,</span> <span class="n">first_evaluation</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<div class="viewcode-block" id="finite_difference_derivatives">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.finite_difference_derivatives">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">finite_difference_derivatives</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">design</span><span class="p">,</span> <span class="n">outputs</span><span class="p">,</span> <span class="n">first_evaluation</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Derivatives of every output with respect to every variable, one central difference per variable: the two moved</span>
+<span class="sd">    copies set up and solved at the design moved up and down by one step.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    derivatives : dict</span>
+<span class="sd">        {output name: array, one entry per variable in the order of problem.variables}</span>
+<span class="sd">    """</span>
+    <span class="n">derivatives</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">))</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">outputs</span><span class="p">}</span>
+    <span class="n">plus</span><span class="p">,</span> <span class="n">minus</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">moved_models</span><span class="o">.</span><span class="n">plus</span><span class="p">,</span> <span class="n">problem</span><span class="o">.</span><span class="n">moved_models</span><span class="o">.</span><span class="n">minus</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">variable</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">):</span>
+        <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="o">=</span> <span class="n">variable</span>
+        <span class="n">step</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">relative_steps</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">problem</span><span class="o">.</span><span class="n">relative_step</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span>
+        <span class="k">for</span> <span class="n">moved</span><span class="p">,</span> <span class="n">move</span> <span class="ow">in</span> <span class="p">((</span><span class="n">plus</span><span class="p">,</span> <span class="o">+</span><span class="n">step</span><span class="p">),</span> <span class="p">(</span><span class="n">minus</span><span class="p">,</span> <span class="o">-</span><span class="n">step</span><span class="p">)):</span>
+            <span class="n">moved_design</span>       <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">design</span><span class="p">)</span>
+            <span class="n">moved_design</span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">=</span> <span class="n">design</span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">+</span> <span class="n">move</span>
+            <span class="n">set_design</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">moved</span><span class="p">,</span> <span class="n">moved_design</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">moved_mission</span> <span class="ow">in</span> <span class="n">moved</span><span class="o">.</span><span class="n">missions</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                <span class="n">moved_mission</span><span class="o">.</span><span class="n">evaluate</span><span class="p">()</span>
+
+        <span class="n">plus_outputs</span>  <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">outputs</span><span class="p">(</span><span class="n">plus</span><span class="o">.</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">plus</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="n">minus_outputs</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">outputs</span><span class="p">(</span><span class="n">minus</span><span class="o">.</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">minus</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="n">changed</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">outputs</span><span class="p">:</span>
+            <span class="n">derivatives</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">index</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">plus_outputs</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">-</span> <span class="n">minus_outputs</span><span class="p">[</span><span class="n">name</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">step</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">derivatives</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">index</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">changed</span> <span class="o">=</span> <span class="kc">True</span>
+
+        <span class="k">if</span> <span class="n">first_evaluation</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">changed</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: a step of this value changes no output"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">derivatives</span></div>
+
+
+
+<div class="viewcode-block" id="sweep_relative_steps">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.sweep_relative_steps">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">sweep_relative_steps</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">design</span><span class="p">,</span> <span class="n">relative_steps</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    The derivatives of a design at several relative steps, to choose a step per variable: too large a step mixes in</span>
+<span class="sd">    the curvature, too small a step is lost in the noise of the solve and the surrogates.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    problem : Design_Problem</span>
+<span class="sd">    design : dict</span>
+<span class="sd">        {variable path: value}</span>
+<span class="sd">    relative_steps : list of float</span>
+<span class="sd">        Steps relative to each variable's scale, applied to every variable at once.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    sweep : dict</span>
+<span class="sd">        {relative step: {output name: array, one entry per variable}}</span>
+<span class="sd">    """</span>
+    <span class="n">stored</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">relative_steps</span>
+    <span class="n">sweep</span>  <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">relative_step</span> <span class="ow">in</span> <span class="n">relative_steps</span><span class="p">:</span>
+            <span class="n">problem</span><span class="o">.</span><span class="n">relative_steps</span> <span class="o">=</span> <span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="n">relative_step</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">}</span>
+            <span class="n">sweep</span><span class="p">[</span><span class="n">relative_step</span><span class="p">]</span>   <span class="o">=</span> <span class="n">evaluate_design</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">design</span><span class="p">)</span><span class="o">.</span><span class="n">derivatives</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">relative_steps</span> <span class="o">=</span> <span class="n">stored</span>
+    <span class="k">return</span> <span class="n">sweep</span></div>
+
+
+
+<div class="viewcode-block" id="set_design">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.set_design">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_design</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">design</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Writes the design onto a model (vehicle and missions) and runs update_vehicle and update_missions."""</span>
+    <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">design</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">write_value</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">update_vehicle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">update_vehicle</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">vehicle</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">problem</span><span class="o">.</span><span class="n">update_missions</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">problem</span><span class="o">.</span><span class="n">update_missions</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">missions</span><span class="p">)</span>
+    <span class="k">return</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  solve_design_problem</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="solve_design_problem">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Framework.Optimization.Common.Design_Problem.html#RCAIDE.Framework.Optimization.Common.Design_Problem.solve_design_problem">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_design_problem</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">optimizer</span><span class="o">=</span><span class="s1">'SLSQP'</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">package</span><span class="o">=</span><span class="s1">'scipy'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Minimizes the objective of a design problem with an optimizer that takes gradients. Variables, objective and</span>
+<span class="sd">    constraints are divided by their scales.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    problem : Design_Problem</span>
+<span class="sd">    optimizer : str</span>
+<span class="sd">        'SLSQP' with package 'scipy', or 'IPOPT' with package 'pyopt'.</span>
+<span class="sd">    iterations : int</span>
+<span class="sd">        Most optimizer iterations.</span>
+<span class="sd">    tolerance : float</span>
+<span class="sd">        Optimizer tolerance on the scaled problem.</span>
+<span class="sd">    package : str</span>
+<span class="sd">        'scipy' or 'pyopt' (pyoptsparse).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    solution : Data</span>
+<span class="sd">        solution.design      {variable path: value} at the optimum</span>
+<span class="sd">        solution.outputs     {output name: value} at the optimum</span>
+<span class="sd">        solution.history     one Data(design, outputs) per design evaluated, in order</span>
+<span class="sd">        solution.optimizer   the optimizer's result (see minimize)</span>
+<span class="sd">    """</span>
+    <span class="n">paths</span>   <span class="o">=</span> <span class="p">[</span><span class="n">path</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">]</span>
+    <span class="n">scales</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">scale</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">x0</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">initial</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span> <span class="o">/</span> <span class="n">scales</span>
+    <span class="n">bounds</span>  <span class="o">=</span> <span class="p">[(</span><span class="n">lower</span> <span class="o">/</span> <span class="n">scale</span><span class="p">,</span> <span class="n">upper</span> <span class="o">/</span> <span class="n">scale</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">initial</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">variables</span><span class="p">]</span>
+    <span class="n">history</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">last</span>    <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">result</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+
+    <span class="c1"># the optimizer asks for the objective, the constraints and their gradients separately at the same design</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">last</span><span class="o">.</span><span class="n">x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">last</span><span class="o">.</span><span class="n">x</span><span class="p">):</span>
+            <span class="n">design</span>      <span class="o">=</span> <span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">x</span> <span class="o">*</span> <span class="n">scales</span><span class="p">)}</span>
+            <span class="n">last</span><span class="o">.</span><span class="n">result</span> <span class="o">=</span> <span class="n">evaluate_design</span><span class="p">(</span><span class="n">problem</span><span class="p">,</span> <span class="n">design</span><span class="p">)</span>
+            <span class="n">last</span><span class="o">.</span><span class="n">x</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+            <span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">Data</span><span class="p">(</span><span class="n">design</span><span class="o">=</span><span class="n">design</span><span class="p">,</span> <span class="n">outputs</span><span class="o">=</span><span class="n">last</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">outputs</span><span class="p">))</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"  design </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="p">)</span><span class="si">}</span><span class="s2">: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">design</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s2">"     "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2"> = </span><span class="si">{</span><span class="n">value</span><span class="si">:</span><span class="s2">.6g</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">last</span><span class="o">.</span><span class="n">result</span><span class="o">.</span><span class="n">outputs</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+        <span class="k">return</span> <span class="n">last</span><span class="o">.</span><span class="n">result</span>
+
+    <span class="n">objective_name</span><span class="p">,</span> <span class="n">objective_scale</span> <span class="o">=</span> <span class="n">problem</span><span class="o">.</span><span class="n">objective</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">objective</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="n">objective_name</span><span class="p">]</span> <span class="o">/</span> <span class="n">objective_scale</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">objective_gradient</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">derivatives</span><span class="p">[</span><span class="n">objective_name</span><span class="p">]</span> <span class="o">*</span> <span class="n">scales</span> <span class="o">/</span> <span class="n">objective_scale</span>
+
+    <span class="c1"># SciPy inequality constraints are satisfied when positive</span>
+    <span class="n">constraints</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">sense</span><span class="p">,</span> <span class="n">edge</span><span class="p">,</span> <span class="n">scale</span> <span class="ow">in</span> <span class="n">problem</span><span class="o">.</span><span class="n">constraints</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">sense</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'&gt;'</span><span class="p">,</span> <span class="s1">'&lt;'</span><span class="p">,</span> <span class="s1">'='</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unsupported constraint sense '</span><span class="si">{</span><span class="n">sense</span><span class="si">}</span><span class="s2">' for </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">. Supported values are '&gt;', '&lt;', '='."</span><span class="p">)</span>
+        <span class="n">sign</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.</span> <span class="k">if</span> <span class="n">sense</span> <span class="o">==</span> <span class="s1">'&lt;'</span> <span class="k">else</span> <span class="mf">1.</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">edge</span><span class="o">=</span><span class="n">edge</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span> <span class="n">sign</span><span class="o">=</span><span class="n">sign</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">sign</span> <span class="o">*</span> <span class="p">(</span><span class="n">evaluate</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">outputs</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">-</span> <span class="n">edge</span><span class="p">)</span> <span class="o">/</span> <span class="n">scale</span>
+        <span class="k">def</span><span class="w"> </span><span class="nf">gradient</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span> <span class="n">sign</span><span class="o">=</span><span class="n">sign</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">sign</span> <span class="o">*</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="o">.</span><span class="n">derivatives</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">*</span> <span class="n">scales</span> <span class="o">/</span> <span class="n">scale</span>
+        <span class="n">constraints</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s1">'type'</span><span class="p">:</span> <span class="s1">'eq'</span> <span class="k">if</span> <span class="n">sense</span> <span class="o">==</span> <span class="s1">'='</span> <span class="k">else</span> <span class="s1">'ineq'</span><span class="p">,</span> <span class="s1">'fun'</span><span class="p">:</span> <span class="n">value</span><span class="p">,</span> <span class="s1">'jac'</span><span class="p">:</span> <span class="n">gradient</span><span class="p">})</span>
+
+    <span class="n">result</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">objective</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">bounds</span><span class="p">,</span> <span class="n">constraints</span><span class="p">,</span> <span class="n">objective_gradient</span><span class="o">=</span><span class="n">objective_gradient</span><span class="p">,</span> <span class="n">package</span><span class="o">=</span><span class="n">package</span><span class="p">,</span>
+                      <span class="n">method</span><span class="o">=</span><span class="n">optimizer</span><span class="p">,</span> <span class="n">iterations</span><span class="o">=</span><span class="n">iterations</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="n">tolerance</span><span class="p">)</span>
+    <span class="n">final</span>  <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Data</span><span class="p">(</span><span class="n">design</span><span class="o">=</span><span class="p">{</span><span class="n">path</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">paths</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">x</span> <span class="o">*</span> <span class="n">scales</span><span class="p">)},</span> <span class="n">outputs</span><span class="o">=</span><span class="n">final</span><span class="o">.</span><span class="n">outputs</span><span class="p">,</span>
+                <span class="n">history</span><span class="o">=</span><span class="n">history</span><span class="p">,</span> <span class="n">optimizer</span><span class="o">=</span><span class="n">result</span><span class="p">)</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_to_rotor_interaction
+
+compute\_rotor\_to\_rotor\_interaction
+======================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Rotor.compute_rotor_to_rotor_interaction
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

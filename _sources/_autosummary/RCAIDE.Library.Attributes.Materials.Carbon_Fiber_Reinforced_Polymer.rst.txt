@@ -1,0 +1,25 @@
+RCAIDE.Library.Attributes.Materials.Carbon_Fiber_Reinforced_Polymer
+
+Carbon\_Fiber\_Reinforced\_Polymer
+==================================
+
+.. automodule:: RCAIDE.Library.Attributes.Materials.Carbon_Fiber_Reinforced_Polymer
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

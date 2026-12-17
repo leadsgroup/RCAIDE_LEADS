@@ -34,4 +34,5 @@ Fuel\_Tanks
    Fuel_Tank
    Integral_Tank
    Non_Integral_Tank
+   Pressurized_Tank
 

@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/size_wingbox_to_limit_loads';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/size_wingbox_to_limit_loads.html" />
+    <link rel="index" title="Index" href="../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/size_wingbox_to_limit_loads.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created: Dec 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Imports</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w">                                                                      </span><span class="kn">import</span> <span class="n">Data</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Components.Wings</span><span class="w">                                                            </span><span class="kn">import</span> <span class="n">Main_Wing</span><span class="p">,</span> <span class="n">Blended_Wing_Body</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution</span><span class="w">     </span><span class="kn">import</span> <span class="n">generate_vortex_distribution</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA</span><span class="w">                          </span><span class="kn">import</span> <span class="n">compute_margins_of_safety</span><span class="p">,</span> <span class="n">assemble_beam</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing</span><span class="w">              </span><span class="kn">import</span> <span class="n">discretize_wing</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic</span><span class="w"> </span><span class="kn">import</span> <span class="n">converge_aeroelastic</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses</span><span class="w">      </span><span class="kn">import</span> <span class="n">assign_component_masses</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass</span><span class="w">         </span><span class="kn">import</span> <span class="n">compute_wingbox_mass</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties</span><span class="w">   </span><span class="kn">import</span> <span class="n">wingbox_gauges</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model</span><span class="w">     </span><span class="kn">import</span> <span class="n">build_static_aeroelastic_model</span><span class="p">,</span> <span class="n">update_static_aeroelastic_model_structure</span><span class="p">,</span> <span class="n">solve_static_aeroelastic_model</span><span class="p">,</span> <span class="n">aerodynamic_conditions</span><span class="p">,</span> <span class="n">wing_lift_coefficient</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span>
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  size_wingbox_to_limit_loads</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<div class="viewcode-block" id="size_wingbox_to_limit_loads">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.size_wingbox_to_limit_loads">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">size_wingbox_to_limit_loads</span><span class="p">(</span><span class="n">analyses</span><span class="p">,</span> <span class="n">load_cases</span><span class="p">,</span> <span class="n">wing_tag</span><span class="o">=</span><span class="s1">'main_wing'</span><span class="p">,</span> <span class="n">angles_of_attack</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="o">-</span><span class="mf">12.0</span><span class="p">,</span> <span class="mf">20.0</span><span class="p">,</span> <span class="mi">9</span><span class="p">)</span><span class="o">*</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="o">/</span><span class="mi">180</span><span class="p">,</span>
+                                <span class="n">number_of_stations</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">0.005</span><span class="p">,</span> <span class="n">maximum_iterations</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">confirm_with_coupled_iteration</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                <span class="n">coupled_tolerance</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">coupled_maximum_iterations</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">wing_to_wing_box_mass_ratio</span><span class="o">=</span><span class="mf">1.74</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Sizes the skin, stringer and spar web thicknesses of a wing's box so that its smallest margin of safety over a</span>
+<span class="sd">    set of limit load cases is zero near each of its segment stations. The margins are those of</span>
+<span class="sd">    compute_margins_of_safety: material strength and buckling at ultimate load.</span>
+
+<span class="sd">    At each segment station three factors are found, starting from the thicknesses the wing has when the function</span>
+<span class="sd">    is called: one for the upper cover (the upper skin and the stringers smeared into it), one for the lower cover,</span>
+<span class="sd">    and one for the two spar webs. The thicknesses vary linearly between stations (see wingbox_gauges). Each cover</span>
+<span class="sd">    answers to its own tension, compression (buckling of the stiffened skin and compressive yield) and shear; the</span>
+<span class="sd">    webs answer to shear and to shear buckling. The stress near a station is taken on the elements closer to it</span>
+<span class="sd">    than to any other station. No skin or web is made thinner than minimum_gauge_thickness of the aerostructures</span>
+<span class="sd">    settings. The wing is left with the sized thicknesses on its segments.</span>
+
+<span class="sd">    A main wing is also given the mass of the sized wing box times wing_to_wing_box_mass_ratio, which adds what lies</span>
+<span class="sd">    outside the box (leading and trailing edges, control surfaces, high-lift devices, joints and fasteners). The mass</span>
+<span class="sd">    is marked as given (mass_properties.calculated_flag False), so the weight buildups and their correction factors</span>
+<span class="sd">    keep it instead of estimating the wing. The ratio is 1.74, the 1.7372 that Ardema et al. regressed from the wing</span>
+<span class="sd">    and wing box weights of transport aircraft.</span>
+
+<span class="sd">    In each case the angle of attack is the one at which the wing carries the whole lift of the case. The loads come</span>
+<span class="sd">    from the static aeroelastic model. Its aerodynamic part does not depend on the thicknesses and is built once;</span>
+<span class="sd">    its structural part is brought up to date for each trial (update_static_aeroelastic_model_structure). Once the sizing has</span>
+<span class="sd">    converged, every case is solved with the coupled iteration of the vortex lattice and the beam, which moves the</span>
+<span class="sd">    lattice, at the same wing lift. The ratio of the two is applied to the model's result for that case, and the</span>
+<span class="sd">    sizing is converged again, until the ratios no longer change.</span>
+
+<span class="sd">    A load case may deflect control surfaces, such as the flaps of compute_flap_load_cases. One static aeroelastic</span>
+<span class="sd">    model is built for each set of deflections, on the vehicle being sized with those deflections applied while it</span>
+<span class="sd">    is built, and the coupled iteration of such a case applies them while it runs. The vehicle's deflections are</span>
+<span class="sd">    given back as they were.</span>
+
+<span class="sd">    A thickness that must change is scaled by the ratio that brings the governing margin to zero if the loads do not</span>
+<span class="sd">    change: the stress in a cover falls as one over its thickness and that in the webs as one over theirs, the</span>
+<span class="sd">    buckling stress of a stiffened skin grows as its thickness, and that of a web as the square of its thickness.</span>
+<span class="sd">    Thickening one cover also moves the neutral axis and changes the stress in the other, which the trials resolve.</span>
+
+<span class="sd">    Assumptions:</span>
+<span class="sd">        The wing carries the whole lift: the tail load and the lift of the fuselage are neglected. The coupled</span>
+<span class="sd">        iteration holds one fuel mass for each fuel, so tanks that share a fuel must be given the same mass.</span>
+<span class="sd">        A station is sized when its required change of thickness is within the tolerance, so a margin of the sized</span>
+<span class="sd">        wing can be below zero by about that tolerance times the power of its failure mode (one for stress, two</span>
+<span class="sd">        for skin buckling, three for web buckling).</span>
+
+<span class="sd">    Source:</span>
+<span class="sd">        Ardema, M. D., Chambers, M. C., Patron, A. P., Hahn, A. S., Miura, H., and Moore, M. D., "Analytical Fuselage</span>
+<span class="sd">        and Wing Weight Estimation of Transport Aircraft," NASA TM-110392, 1996 (wing to wing box mass ratio)</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        analyses          : analyses of the vehicle, with vehicle, aerodynamics (vortex lattice) and aerostructures</span>
+<span class="sd">        load_cases        : list of Data with tag, load_factor, mach_number, dynamic_pressure [Pa], lift_coefficient (on</span>
+<span class="sd">                            the vehicle's reference area), fuel_masses, gravity, density and, optionally,</span>
+<span class="sd">                            control_surface_deflections and reference_area [m^2], the area lift_coefficient is on (see</span>
+<span class="sd">                            compute_maneuver_load_cases and compute_flap_load_cases). A case with reference_area has</span>
+<span class="sd">                            its lift coefficient moved onto the reference area of analyses.vehicle, so that the wing</span>
+<span class="sd">                            carries the same lift when geometry preprocessing has changed the area</span>
+<span class="sd">        wing_tag          : wing to size</span>
+<span class="sd">        angles_of_attack  : angles of attack of the static aeroelastic model's tables [rad]</span>
+<span class="sd">        number_of_stations: stations of the static aeroelastic model on each wing</span>
+<span class="sd">        tolerance         : a station is sized when its required change of thickness is below this fraction</span>
+<span class="sd">        maximum_iterations: trials of the thicknesses, over all passes</span>
+<span class="sd">        confirm_with_coupled_iteration : False sizes on the static aeroelastic model alone</span>
+<span class="sd">        coupled_tolerance, coupled_maximum_iterations : convergence of the coupled iteration (change in deflection over span)</span>
+<span class="sd">        wing_to_wing_box_mass_ratio : mass of the wing over that of its wing box, given to a main wing (not a blended</span>
+<span class="sd">                                  wing body); None leaves the wing's mass as it is</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with</span>
+<span class="sd">          converged             : True if every station is sized and the coupled iteration confirms it</span>
+<span class="sd">          station_span_fraction : spanwise position of each segment station, fraction of the semispan</span>
+<span class="sd">          upper_cover_gauge_factor, lower_cover_gauge_factor, web_gauge_factor : thickness at each station over the</span>
+<span class="sd">                                  thickness it had at the call</span>
+<span class="sd">          gauges                : Data of the sized thicknesses at each station (see wingbox_gauges) [m]</span>
+<span class="sd">          upper_cover, lower_cover, webs : Data for each group with, at each station, at_minimum_gauge, required_ratio</span>
+<span class="sd">                                  (required change of thickness of the returned wing: within the tolerance of one, or</span>
+<span class="sd">                                  below one at the minimum thickness), governing_case and governing_mode (the mode of</span>
+<span class="sd">                                  the static aeroelastic model)</span>
+<span class="sd">          mass                  : Data of compute_wingbox_mass for the sized wing box</span>
+<span class="sd">          wing_mass             : mass given to the wing, wing_to_wing_box_mass_ratio times the wing box mass [kg], or</span>
+<span class="sd">                                  None if the wing was not given a mass</span>
+<span class="sd">          cases                 : list of Data for each load case on the sized wing (see case_summary)</span>
+<span class="sd">          coupled               : list of Data for each case solved with the coupled iteration: tip deflection, tip twist,</span>
+<span class="sd">                                  largest normal stress, whether the iteration and its lift converged, and the required</span>
+<span class="sd">                                  ratios of each group at each station from the model and from the iteration</span>
+<span class="sd">          iterations            : number of passes over the load cases, trials of the thicknesses and confirmations</span>
+<span class="sd">          history               : required ratio of each group at each station in each pass (passes, 3, stations)</span>
+
+<span class="sd">        The thicknesses, the mass and the cases returned are those of one wing, the last one analyzed, whether or</span>
+<span class="sd">        not the sizing converged.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">load_cases</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'size_wingbox_to_limit_loads needs at least one load case'</span><span class="p">)</span>
+    <span class="n">vehicle</span>       <span class="o">=</span> <span class="n">analyses</span><span class="o">.</span><span class="n">vehicle</span>
+    <span class="n">wing</span>          <span class="o">=</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span>
+
+    <span class="c1"># geometry preprocessing sets the reference area from the planform</span>
+    <span class="n">load_cases</span>    <span class="o">=</span> <span class="p">[</span><span class="n">Data</span><span class="p">(</span><span class="n">case</span><span class="p">)</span> <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">load_cases</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">load_cases</span><span class="p">:</span>
+        <span class="k">if</span> <span class="s1">'reference_area'</span> <span class="ow">in</span> <span class="n">case</span><span class="p">:</span>
+            <span class="k">case</span><span class="o">.</span><span class="n">lift_coefficient</span> <span class="o">=</span> <span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span> <span class="o">*</span> <span class="n">case</span><span class="o">.</span><span class="n">reference_area</span> <span class="o">/</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">reference_area</span>
+            <span class="k">case</span><span class="o">.</span><span class="n">reference_area</span>   <span class="o">=</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">reference_area</span>
+    <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">vertical</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"wing '</span><span class="si">{</span><span class="n">wing_tag</span><span class="si">}</span><span class="s2">' is vertical and has no beam model"</span><span class="p">)</span>
+    <span class="n">settings</span>      <span class="o">=</span> <span class="n">analyses</span><span class="o">.</span><span class="n">aerostructures</span><span class="o">.</span><span class="n">settings</span>
+    <span class="n">segments</span>      <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
+    <span class="n">semi_span</span>     <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">spans</span><span class="o">.</span><span class="n">projected</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">wing</span><span class="o">.</span><span class="n">xz_plane_symmetric</span><span class="p">)</span>
+    <span class="n">stations</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">segment</span><span class="o">.</span><span class="n">percent_span_location</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">])</span>
+    <span class="n">base</span>          <span class="o">=</span> <span class="n">wingbox_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">stations</span> <span class="o">*</span> <span class="n">semi_span</span><span class="p">,</span> <span class="n">semi_span</span><span class="p">)</span>
+    <span class="n">groups</span>        <span class="o">=</span> <span class="p">(</span><span class="s1">'upper_cover'</span><span class="p">,</span> <span class="s1">'lower_cover'</span><span class="p">,</span> <span class="s1">'webs'</span><span class="p">)</span>
+    <span class="n">minimum</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">settings</span><span class="o">.</span><span class="n">minimum_gauge_thickness</span> <span class="o">/</span> <span class="n">base</span><span class="o">.</span><span class="n">top_skin</span><span class="p">,</span>
+                              <span class="n">settings</span><span class="o">.</span><span class="n">minimum_gauge_thickness</span> <span class="o">/</span> <span class="n">base</span><span class="o">.</span><span class="n">bottom_skin</span><span class="p">,</span>
+                              <span class="n">settings</span><span class="o">.</span><span class="n">minimum_gauge_thickness</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">front_web</span><span class="p">,</span> <span class="n">base</span><span class="o">.</span><span class="n">rear_web</span><span class="p">)])</span>
+    <span class="n">n_stations</span>    <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">segments</span><span class="p">)</span>
+    <span class="n">n_cases</span>       <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">load_cases</span><span class="p">)</span>
+    <span class="n">columns</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n_stations</span><span class="p">)</span>
+
+    <span class="c1"># the elements that answer to each station: those nearer to it than to any other</span>
+    <span class="n">node_data</span>     <span class="o">=</span> <span class="n">discretize_wing</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">discretization</span><span class="p">)</span>
+    <span class="n">nearest</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">Y_elems</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">/</span> <span class="n">semi_span</span> <span class="o">-</span> <span class="n">stations</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">without</span>       <span class="o">=</span> <span class="p">[</span><span class="n">segments</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="o">.</span><span class="n">tag</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_stations</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">nearest</span> <span class="o">==</span> <span class="n">k</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">without</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"segment stations </span><span class="si">{</span><span class="n">without</span><span class="si">}</span><span class="s2"> of wing '</span><span class="si">{</span><span class="n">wing_tag</span><span class="si">}</span><span class="s2">' have no beam element nearest to them: they are closer to "</span>
+                         <span class="s1">'another station than the length of an element. Use more elements or fewer stations.'</span><span class="p">)</span>
+
+    <span class="c1"># one static aeroelastic model for each set of control surface deflections among the cases</span>
+    <span class="n">deflection_sets</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">case_model</span>      <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">case</span> <span class="ow">in</span> <span class="n">load_cases</span><span class="p">:</span>
+        <span class="n">deflections</span> <span class="o">=</span> <span class="n">case</span><span class="o">.</span><span class="n">control_surface_deflections</span> <span class="k">if</span> <span class="s1">'control_surface_deflections'</span> <span class="ow">in</span> <span class="n">case</span> <span class="k">else</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">surface_tag</span> <span class="ow">in</span> <span class="n">deflections</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">surface_tag</span> <span class="ow">in</span> <span class="n">lifting_surface</span><span class="o">.</span><span class="n">control_surfaces</span> <span class="k">for</span> <span class="n">lifting_surface</span> <span class="ow">in</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span><span class="o">.</span><span class="n">values</span><span class="p">()):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"load case '</span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">' deflects a control surface '</span><span class="si">{</span><span class="n">surface_tag</span><span class="si">}</span><span class="s2">' that no wing of the vehicle has"</span><span class="p">)</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">deflections</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">deflection_sets</span><span class="p">:</span>
+            <span class="n">deflection_sets</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="n">case_model</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">deflection_sets</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+
+    <span class="c1"># one row for each group: upper cover, lower cover, webs</span>
+    <span class="n">factor</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="mi">3</span><span class="p">,</span> <span class="n">n_stations</span><span class="p">)),</span> <span class="n">minimum</span><span class="p">)</span>
+    <span class="n">correction</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">n_cases</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">n_stations</span><span class="p">))</span>
+    <span class="n">coupled</span>       <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">converged</span>     <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">history</span>       <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">set_station_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">factor</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">factor</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">factor</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+        <span class="n">models</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">deflection_sets</span><span class="p">):</span>
+            <span class="n">mach_numbers</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">([</span><span class="n">case</span><span class="o">.</span><span class="n">mach_number</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">case</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">load_cases</span><span class="p">)</span> <span class="k">if</span> <span class="n">case_model</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">==</span> <span class="n">m</span><span class="p">])</span>
+            <span class="n">previous</span>     <span class="o">=</span> <span class="n">set_control_surface_deflections</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">key</span><span class="p">))</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">models</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">build_static_aeroelastic_model</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">analyses</span><span class="o">.</span><span class="n">aerodynamics</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">settings</span><span class="p">,</span> <span class="n">mach_numbers</span><span class="p">,</span>
+                                                             <span class="n">angles_of_attack</span><span class="o">=</span><span class="n">angles_of_attack</span><span class="p">,</span> <span class="n">number_of_stations</span><span class="o">=</span><span class="n">number_of_stations</span><span class="p">))</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="n">restore_control_surface_deflections</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
+        <span class="n">w</span> <span class="o">=</span> <span class="n">models</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">wings</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span>
+
+        <span class="k">for</span> <span class="n">iteration</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">maximum_iterations</span><span class="p">):</span>
+            <span class="n">set_station_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">factor</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">factor</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">factor</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">models</span><span class="p">:</span>
+                <span class="n">update_static_aeroelastic_model_structure</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">vehicle</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+
+            <span class="c1"># each case on the static aeroelastic model of its deflections, at the angle of attack at which the wing</span>
+            <span class="c1"># carries its lift</span>
+            <span class="n">cases</span><span class="p">,</span> <span class="n">ratios</span><span class="p">,</span> <span class="n">modes</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[],</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">case</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">load_cases</span><span class="p">):</span>
+                <span class="n">solution</span> <span class="o">=</span> <span class="n">solve_case</span><span class="p">(</span><span class="n">models</span><span class="p">[</span><span class="n">case_model</span><span class="p">[</span><span class="n">c</span><span class="p">]],</span> <span class="n">case</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+                <span class="n">required</span> <span class="o">=</span> <span class="n">required_gauge_ratio</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">solution</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span><span class="o">.</span><span class="n">stresses</span><span class="p">,</span> <span class="n">solution</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span><span class="o">.</span><span class="n">margins</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">factor_of_safety</span><span class="p">)</span>
+                <span class="n">cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">solution</span><span class="p">)</span>
+                <span class="n">ratios</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">station_maximum</span><span class="p">(</span><span class="n">required</span><span class="p">,</span> <span class="n">nearest</span><span class="p">,</span> <span class="n">n_stations</span><span class="p">))</span>
+                <span class="n">modes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">station_modes</span><span class="p">(</span><span class="n">required</span><span class="p">,</span> <span class="n">nearest</span><span class="p">,</span> <span class="n">n_stations</span><span class="p">))</span>
+            <span class="n">ratios</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">ratios</span><span class="p">)</span>
+
+            <span class="c1"># the governing case of each station and group, with the correction of the coupled iteration</span>
+            <span class="n">corrected</span>      <span class="o">=</span> <span class="n">ratios</span> <span class="o">*</span> <span class="n">correction</span>
+            <span class="n">governing</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">corrected</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">station_ratio</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">corrected</span><span class="p">[</span><span class="n">governing</span><span class="p">[</span><span class="n">g</span><span class="p">],</span> <span class="n">g</span><span class="p">,</span> <span class="n">columns</span><span class="p">]</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">)])</span>
+            <span class="n">at_minimum</span>     <span class="o">=</span> <span class="n">factor</span> <span class="o">&lt;=</span> <span class="n">minimum</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="mf">1e-9</span><span class="p">)</span>
+            <span class="n">history</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">station_ratio</span><span class="p">)</span>
+            <span class="n">sized</span>          <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">station_ratio</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tolerance</span><span class="p">)</span> <span class="o">|</span> <span class="p">(</span><span class="n">at_minimum</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">station_ratio</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">tolerance</span><span class="p">))</span>
+
+            <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">sized</span><span class="p">):</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">confirm_with_coupled_iteration</span><span class="p">:</span>
+                    <span class="n">converged</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">break</span>
+                <span class="c1"># every case solved with the coupled iteration at the same wing lift: the sizing stands if the</span>
+                <span class="c1"># corrections it was converged with have not changed</span>
+                <span class="n">coupled</span> <span class="o">=</span> <span class="p">[]</span>
+                <span class="n">new</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones_like</span><span class="p">(</span><span class="n">correction</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">case</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">load_cases</span><span class="p">):</span>
+                    <span class="n">check</span>  <span class="o">=</span> <span class="n">solve_case_coupled</span><span class="p">(</span><span class="n">analyses</span><span class="p">,</span> <span class="n">case</span><span class="p">,</span> <span class="n">cases</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="n">wing_tag</span><span class="p">,</span> <span class="n">coupled_tolerance</span><span class="p">,</span> <span class="n">coupled_maximum_iterations</span><span class="p">)</span>
+                    <span class="n">check</span><span class="o">.</span><span class="n">model_required_ratio</span>   <span class="o">=</span> <span class="n">ratios</span><span class="p">[</span><span class="n">c</span><span class="p">]</span>
+                    <span class="n">check</span><span class="o">.</span><span class="n">coupled_required_ratio</span> <span class="o">=</span> <span class="n">station_maximum</span><span class="p">(</span><span class="n">check</span><span class="o">.</span><span class="n">required</span><span class="p">,</span> <span class="n">nearest</span><span class="p">,</span> <span class="n">n_stations</span><span class="p">)</span>
+                    <span class="n">new</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ratios</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">check</span><span class="o">.</span><span class="n">coupled_required_ratio</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ratios</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">ratios</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="mf">1.0</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)</span>
+                    <span class="n">coupled</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">check</span><span class="p">)</span>
+                <span class="n">unchanged</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">new</span> <span class="o">-</span> <span class="n">correction</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tolerance</span><span class="p">)</span>
+                <span class="n">correction</span> <span class="o">=</span> <span class="n">new</span>
+                <span class="k">if</span> <span class="n">unchanged</span><span class="p">:</span>
+                    <span class="n">converged</span> <span class="o">=</span> <span class="kc">True</span>
+                    <span class="k">break</span>
+            <span class="k">elif</span> <span class="n">iteration</span> <span class="o">&lt;</span> <span class="n">maximum_iterations</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="n">factor</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">factor</span> <span class="o">*</span> <span class="n">station_ratio</span><span class="p">,</span> <span class="n">minimum</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+        <span class="c1"># the wing is given back as it came</span>
+        <span class="n">set_station_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_stations</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_stations</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_stations</span><span class="p">))</span>
+        <span class="k">raise</span>
+
+    <span class="n">corrected</span>                    <span class="o">=</span> <span class="n">ratios</span> <span class="o">*</span> <span class="n">correction</span>
+    <span class="n">sizing</span>                       <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">converged</span>             <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">converged</span><span class="p">)</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">station_span_fraction</span> <span class="o">=</span> <span class="n">stations</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">upper_cover_gauge_factor</span> <span class="o">=</span> <span class="n">factor</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">lower_cover_gauge_factor</span> <span class="o">=</span> <span class="n">factor</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">web_gauge_factor</span>         <span class="o">=</span> <span class="n">factor</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">gauges</span>                <span class="o">=</span> <span class="n">wingbox_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">stations</span> <span class="o">*</span> <span class="n">semi_span</span><span class="p">,</span> <span class="n">semi_span</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">g</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">groups</span><span class="p">):</span>
+        <span class="n">sizing</span><span class="p">[</span><span class="n">group</span><span class="p">]</span>                  <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+        <span class="n">sizing</span><span class="p">[</span><span class="n">group</span><span class="p">]</span><span class="o">.</span><span class="n">at_minimum_gauge</span> <span class="o">=</span> <span class="n">at_minimum</span><span class="p">[</span><span class="n">g</span><span class="p">]</span>
+        <span class="n">sizing</span><span class="p">[</span><span class="n">group</span><span class="p">]</span><span class="o">.</span><span class="n">required_ratio</span>   <span class="o">=</span> <span class="n">station_ratio</span><span class="p">[</span><span class="n">g</span><span class="p">]</span>
+        <span class="n">sizing</span><span class="p">[</span><span class="n">group</span><span class="p">]</span><span class="o">.</span><span class="n">governing_case</span>   <span class="o">=</span> <span class="p">[</span><span class="n">load_cases</span><span class="p">[</span><span class="n">c</span><span class="p">]</span><span class="o">.</span><span class="n">tag</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">governing</span><span class="p">[</span><span class="n">g</span><span class="p">]]</span>
+        <span class="n">sizing</span><span class="p">[</span><span class="n">group</span><span class="p">]</span><span class="o">.</span><span class="n">governing_mode</span>   <span class="o">=</span> <span class="p">[</span><span class="n">modes</span><span class="p">[</span><span class="n">c</span><span class="p">][</span><span class="n">g</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">governing</span><span class="p">[</span><span class="n">g</span><span class="p">])]</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">mass</span>                  <span class="o">=</span> <span class="n">compute_wingbox_mass</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">node_data</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">beam</span><span class="p">)</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">wing_mass</span>             <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">wing_to_wing_box_mass_ratio</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">Main_Wing</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">Blended_Wing_Body</span><span class="p">):</span>
+        <span class="n">sizing</span><span class="o">.</span><span class="n">wing_mass</span>                     <span class="o">=</span> <span class="n">wing_to_wing_box_mass_ratio</span> <span class="o">*</span> <span class="n">sizing</span><span class="o">.</span><span class="n">mass</span><span class="o">.</span><span class="n">total</span>
+        <span class="n">wing</span><span class="o">.</span><span class="n">mass_properties</span><span class="o">.</span><span class="n">mass</span>            <span class="o">=</span> <span class="n">sizing</span><span class="o">.</span><span class="n">wing_mass</span>
+        <span class="n">wing</span><span class="o">.</span><span class="n">mass_properties</span><span class="o">.</span><span class="n">calculated_flag</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">cases</span>                 <span class="o">=</span> <span class="p">[</span><span class="n">case_summary</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="n">solution</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">,</span> <span class="n">corrected</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="n">correction</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="n">angles_of_attack</span><span class="p">)</span>
+                                    <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="n">solution</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">load_cases</span><span class="p">,</span> <span class="n">cases</span><span class="p">))]</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">coupled</span>               <span class="o">=</span> <span class="n">coupled</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">iterations</span>            <span class="o">=</span> <span class="n">iteration</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">sizing</span><span class="o">.</span><span class="n">history</span>               <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">history</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">sizing</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Helpers</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<div class="viewcode-block" id="set_station_gauges">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.set_station_gauges">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_station_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">upper_cover_factor</span><span class="p">,</span> <span class="n">lower_cover_factor</span><span class="p">,</span> <span class="n">web_factor</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Sets the thicknesses of each segment station of the wing: the upper cover, the lower cover and the webs to</span>
+<span class="sd">    their factor times the base thicknesses."""</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">segment</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">segments</span><span class="p">):</span>
+        <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">top_skin</span><span class="o">.</span><span class="n">thickness</span>                     <span class="o">=</span> <span class="n">upper_cover_factor</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">base</span><span class="o">.</span><span class="n">top_skin</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">top_skin</span><span class="o">.</span><span class="n">stringer_smeared_thickness</span>    <span class="o">=</span> <span class="n">upper_cover_factor</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">base</span><span class="o">.</span><span class="n">top_stringer</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">bottom_skin</span><span class="o">.</span><span class="n">thickness</span>                  <span class="o">=</span> <span class="n">lower_cover_factor</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">base</span><span class="o">.</span><span class="n">bottom_skin</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">bottom_skin</span><span class="o">.</span><span class="n">stringer_smeared_thickness</span> <span class="o">=</span> <span class="n">lower_cover_factor</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">base</span><span class="o">.</span><span class="n">bottom_stringer</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">web_thickness</span>               <span class="o">=</span> <span class="n">web_factor</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">base</span><span class="o">.</span><span class="n">front_web</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+        <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">web_thickness</span>                <span class="o">=</span> <span class="n">web_factor</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">*</span> <span class="n">base</span><span class="o">.</span><span class="n">rear_web</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="set_control_surface_deflections">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.set_control_surface_deflections">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">set_control_surface_deflections</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">deflections</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Sets the deflection [rad] of each control surface named in deflections, by tag, on every wing that has it,</span>
+<span class="sd">    and returns the deflections it replaced, by wing and control surface tag."""</span>
+    <span class="n">previous</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">lifting_surface</span> <span class="ow">in</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">for</span> <span class="n">surface_tag</span><span class="p">,</span> <span class="n">deflection</span> <span class="ow">in</span> <span class="n">deflections</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">surface_tag</span> <span class="ow">in</span> <span class="n">lifting_surface</span><span class="o">.</span><span class="n">control_surfaces</span><span class="p">:</span>
+                <span class="n">previous</span><span class="p">[(</span><span class="n">lifting_surface</span><span class="o">.</span><span class="n">tag</span><span class="p">,</span> <span class="n">surface_tag</span><span class="p">)]</span>          <span class="o">=</span> <span class="n">lifting_surface</span><span class="o">.</span><span class="n">control_surfaces</span><span class="p">[</span><span class="n">surface_tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span>
+                <span class="n">lifting_surface</span><span class="o">.</span><span class="n">control_surfaces</span><span class="p">[</span><span class="n">surface_tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span> <span class="o">=</span> <span class="n">deflection</span>
+    <span class="k">return</span> <span class="n">previous</span></div>
+
+
+
+<div class="viewcode-block" id="restore_control_surface_deflections">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.restore_control_surface_deflections">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">restore_control_surface_deflections</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">previous</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Gives back the deflections that set_control_surface_deflections replaced."""</span>
+    <span class="k">for</span> <span class="p">(</span><span class="n">wing_tag</span><span class="p">,</span> <span class="n">surface_tag</span><span class="p">),</span> <span class="n">deflection</span> <span class="ow">in</span> <span class="n">previous</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span><span class="o">.</span><span class="n">control_surfaces</span><span class="p">[</span><span class="n">surface_tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span> <span class="o">=</span> <span class="n">deflection</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="required_gauge_ratio">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.required_gauge_ratio">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">required_gauge_ratio</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">stresses</span><span class="p">,</span> <span class="n">margins</span><span class="p">,</span> <span class="n">factor_of_safety</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Ratio by which the thicknesses of the upper cover, of the lower cover and of the webs of each element must</span>
+<span class="sd">    change for the smallest margin of each to be zero under the same loads, and the failure mode that sets it.</span>
+
+<span class="sd">    The normal stress and the shear stress in a cover fall as one over its thickness, while the buckling stress of</span>
+<span class="sd">    a stiffened skin grows as that thickness. The shear in a web falls as one over the web thickness and its</span>
+<span class="sd">    buckling stress grows as the square of it.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with upper_cover_ratio, lower_cover_ratio, web_ratio (elements,) and upper_cover_mode,</span>
+<span class="sd">        lower_cover_mode, web_mode (lists of names)</span>
+<span class="sd">    """</span>
+    <span class="n">material</span> <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">material</span>
+    <span class="n">compressive_yield</span> <span class="o">=</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_compressive_strength</span>
+    <span class="k">if</span> <span class="n">compressive_yield</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">compressive_yield</span> <span class="o">=</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_tensile_strength</span>
+    <span class="n">buckling</span> <span class="o">=</span> <span class="n">margins</span><span class="o">.</span><span class="n">buckling</span>
+    <span class="n">j</span>        <span class="o">=</span> <span class="n">factor_of_safety</span>
+
+    <span class="n">cover_names</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'tension'</span><span class="p">,</span> <span class="s1">'compressive yield'</span><span class="p">,</span> <span class="s1">'skin buckling'</span><span class="p">,</span> <span class="s1">'skin shear'</span><span class="p">]</span>
+    <span class="n">required</span>    <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">cover</span><span class="p">,</span> <span class="n">tension</span><span class="p">,</span> <span class="n">compression</span><span class="p">,</span> <span class="n">buckling_stress</span><span class="p">,</span> <span class="n">shear</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="p">(</span><span class="s1">'upper_cover'</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_tension</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_compression</span><span class="p">,</span> <span class="n">buckling</span><span class="o">.</span><span class="n">upper_skin_buckling_stress</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_shear</span><span class="p">),</span>
+            <span class="p">(</span><span class="s1">'lower_cover'</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_tension</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_compression</span><span class="p">,</span> <span class="n">buckling</span><span class="o">.</span><span class="n">lower_skin_buckling_stress</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_shear</span><span class="p">)):</span>
+        <span class="n">ratios</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">j</span> <span class="o">*</span> <span class="n">tension</span> <span class="o">/</span> <span class="n">material</span><span class="o">.</span><span class="n">ultimate_tensile_strength</span><span class="p">,</span> <span class="n">tension</span> <span class="o">/</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_tensile_strength</span><span class="p">),</span>
+                           <span class="n">j</span> <span class="o">*</span> <span class="n">compression</span> <span class="o">/</span> <span class="n">compressive_yield</span><span class="p">,</span>
+                           <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">j</span> <span class="o">*</span> <span class="n">compression</span> <span class="o">/</span> <span class="n">buckling_stress</span><span class="p">),</span>
+                           <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">j</span> <span class="o">*</span> <span class="n">shear</span> <span class="o">/</span> <span class="n">material</span><span class="o">.</span><span class="n">ultimate_shear_strength</span><span class="p">,</span> <span class="n">shear</span> <span class="o">/</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_shear_strength</span><span class="p">)])</span>
+        <span class="n">required</span><span class="p">[</span><span class="n">cover</span> <span class="o">+</span> <span class="s1">'_ratio'</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">ratios</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">required</span><span class="p">[</span><span class="n">cover</span> <span class="o">+</span> <span class="s1">'_mode'</span><span class="p">]</span>  <span class="o">=</span> <span class="p">[</span><span class="n">cover_names</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">ratios</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)]</span>
+
+    <span class="n">web_names</span>  <span class="o">=</span> <span class="p">[</span><span class="s1">'web shear'</span><span class="p">,</span> <span class="s1">'web buckling'</span><span class="p">]</span>
+    <span class="n">web_shear</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">stresses</span><span class="o">.</span><span class="n">front_web_shear</span><span class="p">,</span> <span class="n">stresses</span><span class="o">.</span><span class="n">rear_web_shear</span><span class="p">)</span>
+    <span class="n">web_ratios</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">j</span> <span class="o">*</span> <span class="n">web_shear</span> <span class="o">/</span> <span class="n">material</span><span class="o">.</span><span class="n">ultimate_shear_strength</span><span class="p">,</span> <span class="n">web_shear</span> <span class="o">/</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_shear_strength</span><span class="p">),</span>
+                           <span class="n">np</span><span class="o">.</span><span class="n">cbrt</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">j</span> <span class="o">*</span> <span class="n">stresses</span><span class="o">.</span><span class="n">front_web_shear</span> <span class="o">/</span> <span class="n">buckling</span><span class="o">.</span><span class="n">front_web_buckling_stress</span><span class="p">,</span> <span class="n">j</span> <span class="o">*</span> <span class="n">stresses</span><span class="o">.</span><span class="n">rear_web_shear</span> <span class="o">/</span> <span class="n">buckling</span><span class="o">.</span><span class="n">rear_web_buckling_stress</span><span class="p">))])</span>
+    <span class="n">required</span><span class="o">.</span><span class="n">web_ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">web_ratios</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">required</span><span class="o">.</span><span class="n">web_mode</span>  <span class="o">=</span> <span class="p">[</span><span class="n">web_names</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">web_ratios</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="n">required</span></div>
+
+
+
+<div class="viewcode-block" id="station_maximum">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.station_maximum">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">station_maximum</span><span class="p">(</span><span class="n">required</span><span class="p">,</span> <span class="n">nearest</span><span class="p">,</span> <span class="n">number_of_stations</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Largest required ratio of the upper cover, the lower cover and the webs (one row each) over the elements</span>
+<span class="sd">    nearest to each station."""</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">ratio</span><span class="p">[</span><span class="n">nearest</span> <span class="o">==</span> <span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">number_of_stations</span><span class="p">)]</span>
+                     <span class="k">for</span> <span class="n">ratio</span> <span class="ow">in</span> <span class="p">(</span><span class="n">required</span><span class="o">.</span><span class="n">upper_cover_ratio</span><span class="p">,</span> <span class="n">required</span><span class="o">.</span><span class="n">lower_cover_ratio</span><span class="p">,</span> <span class="n">required</span><span class="o">.</span><span class="n">web_ratio</span><span class="p">)])</span></div>
+
+
+
+<div class="viewcode-block" id="station_modes">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.station_modes">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">station_modes</span><span class="p">(</span><span class="n">required</span><span class="p">,</span> <span class="n">nearest</span><span class="p">,</span> <span class="n">number_of_stations</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Failure mode of the element that needs the largest thickness near each station, for each group."""</span>
+    <span class="n">modes</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">ratio</span><span class="p">,</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">((</span><span class="n">required</span><span class="o">.</span><span class="n">upper_cover_ratio</span><span class="p">,</span> <span class="n">required</span><span class="o">.</span><span class="n">upper_cover_mode</span><span class="p">),</span> <span class="p">(</span><span class="n">required</span><span class="o">.</span><span class="n">lower_cover_ratio</span><span class="p">,</span> <span class="n">required</span><span class="o">.</span><span class="n">lower_cover_mode</span><span class="p">),</span>
+                        <span class="p">(</span><span class="n">required</span><span class="o">.</span><span class="n">web_ratio</span><span class="p">,</span> <span class="n">required</span><span class="o">.</span><span class="n">web_mode</span><span class="p">)):</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">number_of_stations</span><span class="p">):</span>
+            <span class="n">elements</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">nearest</span> <span class="o">==</span> <span class="n">k</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">row</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">mode</span><span class="p">[</span><span class="n">elements</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">ratio</span><span class="p">[</span><span class="n">elements</span><span class="p">])]])</span>
+        <span class="n">modes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">modes</span></div>
+
+
+
+<div class="viewcode-block" id="solve_case">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.solve_case">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_case</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">case</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">,</span> <span class="n">settings</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A load case on the static aeroelastic model, at the angle of attack at which the wing carries the case's lift."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="n">alpha</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">solve_static_aeroelastic_model</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">case</span><span class="o">.</span><span class="n">mach_number</span><span class="p">,</span> <span class="n">case</span><span class="o">.</span><span class="n">dynamic_pressure</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">load_factor</span><span class="o">=</span><span class="n">case</span><span class="o">.</span><span class="n">load_factor</span><span class="p">,</span> <span class="n">gravity</span><span class="o">=</span><span class="n">case</span><span class="o">.</span><span class="n">gravity</span><span class="p">,</span>
+                                              <span class="n">fuel_masses</span><span class="o">=</span><span class="n">case</span><span class="o">.</span><span class="n">fuel_masses</span><span class="p">,</span> <span class="n">factor_of_safety</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">factor_of_safety</span><span class="p">,</span>
+                                              <span class="n">panel_efficiency</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">stiffened_panel_efficiency</span><span class="p">,</span>
+                                              <span class="n">shear_buckling_coefficient</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">web_shear_buckling_coefficient</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">lift_error</span><span class="p">(</span><span class="n">alpha</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">solve</span><span class="p">(</span><span class="n">alpha</span><span class="p">)[</span><span class="n">wing_tag</span><span class="p">]</span><span class="o">.</span><span class="n">CLift</span> <span class="o">-</span> <span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span>
+
+    <span class="n">solution</span>         <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span>     <span class="o">=</span> <span class="o">-</span><span class="mf">40.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span><span class="p">,</span> <span class="mf">40.0</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">180</span>
+    <span class="k">if</span> <span class="n">lift_error</span><span class="p">(</span><span class="n">lower</span><span class="p">)</span> <span class="o">*</span> <span class="n">lift_error</span><span class="p">(</span><span class="n">upper</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"load case '</span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">': no angle of attack within 40 degrees carries its wing lift coefficient of </span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">solution</span><span class="o">.</span><span class="n">alpha</span>   <span class="o">=</span> <span class="n">brentq</span><span class="p">(</span><span class="n">lift_error</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">,</span> <span class="n">xtol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span>
+    <span class="n">solution</span><span class="o">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">alpha</span><span class="p">)</span>
+    <span class="n">solution</span><span class="o">.</span><span class="n">lift_curve_slope</span> <span class="o">=</span> <span class="p">(</span><span class="n">solve</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">alpha</span> <span class="o">+</span> <span class="mf">1e-3</span><span class="p">)[</span><span class="n">wing_tag</span><span class="p">]</span><span class="o">.</span><span class="n">CLift</span> <span class="o">-</span> <span class="n">solution</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span><span class="o">.</span><span class="n">CLift</span><span class="p">)</span> <span class="o">/</span> <span class="mf">1e-3</span>
+    <span class="k">return</span> <span class="n">solution</span></div>
+
+
+
+<div class="viewcode-block" id="solve_case_coupled">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.solve_case_coupled">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_case_coupled</span><span class="p">(</span><span class="n">analyses</span><span class="p">,</span> <span class="n">case</span><span class="p">,</span> <span class="n">solution</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">,</span> <span class="n">maximum_iterations</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A load case with the coupled iteration of the vortex lattice and the beam, at the angle of attack at which the</span>
+<span class="sd">    wing carries the case's lift, found by the secant method from the static aeroelastic model's angle of attack.</span>
+<span class="sd">    """</span>
+
+    <span class="n">vehicle</span>  <span class="o">=</span> <span class="n">analyses</span><span class="o">.</span><span class="n">vehicle</span>
+    <span class="n">wing</span>     <span class="o">=</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="n">analyses</span><span class="o">.</span><span class="n">aerostructures</span><span class="o">.</span><span class="n">settings</span>
+
+    <span class="c1"># the flight conditions hold one mass for each fuel</span>
+    <span class="n">fuel_of_each</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">lifting_surface</span> <span class="ow">in</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">lifting_surface</span><span class="o">.</span><span class="n">vertical</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">masses</span> <span class="o">=</span> <span class="n">assign_component_masses</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">lifting_surface</span><span class="p">,</span> <span class="n">discretize_wing</span><span class="p">(</span><span class="n">lifting_surface</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">discretization</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">fuel_tag</span><span class="p">,</span> <span class="n">tank_tag</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">entry</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">entry</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">masses</span><span class="o">.</span><span class="n">fuel_points</span><span class="p">]</span> <span class="o">+</span> <span class="p">[(</span><span class="n">entry</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">entry</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">masses</span><span class="o">.</span><span class="n">fuel_spread</span><span class="p">]:</span>
+            <span class="n">mass</span> <span class="o">=</span> <span class="n">case</span><span class="o">.</span><span class="n">fuel_masses</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">tank_tag</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fuel_of_each</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">fuel_tag</span><span class="p">,</span> <span class="n">mass</span><span class="p">)</span> <span class="o">-</span> <span class="n">mass</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-9</span> <span class="o">*</span> <span class="nb">max</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">mass</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"load case '</span><span class="si">{</span><span class="n">case</span><span class="o">.</span><span class="n">tag</span><span class="si">}</span><span class="s2">': the tanks that hold '</span><span class="si">{</span><span class="n">fuel_tag</span><span class="si">}</span><span class="s2">' are given different fuel masses, which the "</span>
+                                 <span class="s1">'coupled iteration cannot hold. Give them the same mass or size without the coupled iteration.'</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">solve</span><span class="p">(</span><span class="n">alpha</span><span class="p">):</span>
+        <span class="n">conditions</span>                                       <span class="o">=</span> <span class="n">aerodynamic_conditions</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">mach_number</span><span class="p">,</span> <span class="n">alpha</span><span class="p">)</span>
+        <span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">dynamic_pressure</span>           <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">case</span><span class="o">.</span><span class="n">dynamic_pressure</span><span class="p">]])</span>
+        <span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">density</span>                    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">case</span><span class="o">.</span><span class="n">density</span><span class="p">]])</span>
+        <span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">gravity</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">case</span><span class="o">.</span><span class="n">gravity</span><span class="p">]])</span>
+        <span class="n">conditions</span><span class="o">.</span><span class="n">aerostructures</span>                        <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+        <span class="n">conditions</span><span class="o">.</span><span class="n">control_surfaces</span>                      <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+        <span class="n">conditions</span><span class="o">.</span><span class="n">weights</span>                               <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">components</span><span class="o">=</span><span class="n">Data</span><span class="p">(</span><span class="n">mass</span><span class="o">=</span><span class="n">Data</span><span class="p">()))</span>
+        <span class="k">for</span> <span class="n">fuel_tag</span><span class="p">,</span> <span class="n">mass</span> <span class="ow">in</span> <span class="n">fuel_of_each</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+            <span class="n">conditions</span><span class="o">.</span><span class="n">weights</span><span class="o">.</span><span class="n">components</span><span class="o">.</span><span class="n">mass</span><span class="p">[</span><span class="n">fuel_tag</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="n">mass</span><span class="p">]])</span>
+        <span class="n">jig_VD</span> <span class="o">=</span> <span class="n">generate_vortex_distribution</span><span class="p">(</span><span class="n">conditions</span><span class="p">,</span> <span class="n">analyses</span><span class="o">.</span><span class="n">aerodynamics</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">vehicle</span><span class="p">)</span>
+        <span class="n">VLM_results</span><span class="p">,</span> <span class="n">structural</span><span class="p">,</span> <span class="n">history</span> <span class="o">=</span> <span class="n">converge_aeroelastic</span><span class="p">(</span><span class="n">conditions</span><span class="p">,</span> <span class="n">analyses</span><span class="o">.</span><span class="n">aerodynamics</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">vehicle</span><span class="p">,</span> <span class="n">analyses</span><span class="o">.</span><span class="n">aerostructures</span><span class="p">,</span> <span class="n">jig_VD</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">,</span> <span class="n">maximum_iterations</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">VLM_results</span><span class="p">,</span> <span class="n">structural</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">history</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">maximum_iterations</span>
+
+    <span class="c1"># secant on the angle of attack, starting from the model's angle and lift-curve slope. The load factor of the</span>
+    <span class="c1"># analysis and the control surface deflections are the case's while it is solved, and are put back whatever happens.</span>
+    <span class="n">load_factor_before</span>   <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">load_factor</span>
+    <span class="n">settings</span><span class="o">.</span><span class="n">load_factor</span> <span class="o">=</span> <span class="n">case</span><span class="o">.</span><span class="n">load_factor</span>
+    <span class="n">previous</span>             <span class="o">=</span> <span class="n">set_control_surface_deflections</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">case</span><span class="o">.</span><span class="n">control_surface_deflections</span> <span class="k">if</span> <span class="s1">'control_surface_deflections'</span> <span class="ow">in</span> <span class="n">case</span> <span class="k">else</span> <span class="p">{})</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">alpha_1</span>                 <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">alpha</span>
+        <span class="n">VLM_1</span><span class="p">,</span> <span class="n">structural</span><span class="p">,</span> <span class="n">done</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span><span class="n">alpha_1</span><span class="p">)</span>
+        <span class="n">lift_1</span>                  <span class="o">=</span> <span class="n">wing_lift_coefficient</span><span class="p">(</span><span class="n">VLM_1</span><span class="p">,</span> <span class="n">vehicle</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">)</span>
+        <span class="n">alpha_2</span>                 <span class="o">=</span> <span class="n">alpha_1</span> <span class="o">+</span> <span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span> <span class="o">-</span> <span class="n">lift_1</span><span class="p">)</span> <span class="o">/</span> <span class="n">solution</span><span class="o">.</span><span class="n">lift_curve_slope</span>
+        <span class="k">for</span> <span class="n">trial</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">):</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">lift_1</span> <span class="o">-</span> <span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span><span class="p">):</span>
+                <span class="k">break</span>
+            <span class="n">VLM_2</span><span class="p">,</span> <span class="n">structural</span><span class="p">,</span> <span class="n">done</span> <span class="o">=</span> <span class="n">solve</span><span class="p">(</span><span class="n">alpha_2</span><span class="p">)</span>
+            <span class="n">lift_2</span>                  <span class="o">=</span> <span class="n">wing_lift_coefficient</span><span class="p">(</span><span class="n">VLM_2</span><span class="p">,</span> <span class="n">vehicle</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">lift_2</span> <span class="o">==</span> <span class="n">lift_1</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">slope</span>                   <span class="o">=</span> <span class="p">(</span><span class="n">lift_2</span> <span class="o">-</span> <span class="n">lift_1</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">alpha_2</span> <span class="o">-</span> <span class="n">alpha_1</span><span class="p">)</span>
+            <span class="n">alpha_1</span><span class="p">,</span> <span class="n">lift_1</span>         <span class="o">=</span> <span class="n">alpha_2</span><span class="p">,</span> <span class="n">lift_2</span>
+            <span class="n">alpha_2</span>                 <span class="o">=</span> <span class="n">alpha_1</span> <span class="o">+</span> <span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span> <span class="o">-</span> <span class="n">lift_1</span><span class="p">)</span> <span class="o">/</span> <span class="n">slope</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">settings</span><span class="o">.</span><span class="n">load_factor</span> <span class="o">=</span> <span class="n">load_factor_before</span>
+        <span class="n">restore_control_surface_deflections</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">previous</span><span class="p">)</span>
+
+    <span class="c1"># stresses and margins of the iteration's solution, as for the model</span>
+    <span class="n">r</span>        <span class="o">=</span> <span class="n">structural</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span>
+    <span class="n">stresses</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">corner_stress</span>          <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">tension_stress</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_tension</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">][:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">2</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_tension</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">][:,</span> <span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_compression</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">][:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">2</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_compression</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">][:,</span> <span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">normal_stress</span>          <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">normal_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">front_web_shear</span>        <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">front_web_shear</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">rear_web_shear</span>         <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">rear_web_shear</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_shear</span>       <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">upper_skin_shear</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_shear</span>       <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">lower_skin_shear</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">skin_shear</span>             <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">upper_skin_shear</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">r</span><span class="o">.</span><span class="n">lower_skin_shear</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">shear_stress</span>           <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">shear_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">node_data</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">structural_node_data</span>
+    <span class="n">beam</span>      <span class="o">=</span> <span class="n">assemble_beam</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+    <span class="n">margins</span>   <span class="o">=</span> <span class="n">compute_margins_of_safety</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">stresses</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">factor_of_safety</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">stiffened_panel_efficiency</span><span class="p">,</span>
+                                          <span class="n">settings</span><span class="o">.</span><span class="n">web_shear_buckling_coefficient</span><span class="p">)</span>
+    <span class="n">required</span>  <span class="o">=</span> <span class="n">required_gauge_ratio</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">stresses</span><span class="p">,</span> <span class="n">margins</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">factor_of_safety</span><span class="p">)</span>
+
+    <span class="n">model_wing</span> <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span>
+    <span class="n">check</span>      <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">tag</span>                          <span class="o">=</span> <span class="n">case</span><span class="o">.</span><span class="n">tag</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">iteration_converged</span>          <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">done</span><span class="p">)</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">alpha</span>                        <span class="o">=</span> <span class="n">alpha_1</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">model_alpha</span>                  <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">alpha</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">lift_coefficient</span>             <span class="o">=</span> <span class="n">lift_1</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">lift_converged</span>               <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">lift_1</span> <span class="o">-</span> <span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-4</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">case</span><span class="o">.</span><span class="n">lift_coefficient</span><span class="p">))</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">coupled_tip_deflection</span>       <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">model_tip_deflection</span>         <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">model_wing</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">coupled_tip_twist</span>            <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">model_tip_twist</span>              <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">model_wing</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">coupled_largest_normal_stress</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">normal_stress</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">model_largest_normal_stress</span>  <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">model_wing</span><span class="o">.</span><span class="n">normal_stress</span><span class="p">))</span>
+    <span class="n">check</span><span class="o">.</span><span class="n">required</span>                     <span class="o">=</span> <span class="n">required</span>
+    <span class="k">return</span> <span class="n">check</span></div>
+
+
+
+<div class="viewcode-block" id="case_summary">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.size_wingbox_to_limit_loads.case_summary">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">case_summary</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="n">solution</span><span class="p">,</span> <span class="n">wing_tag</span><span class="p">,</span> <span class="n">corrected_ratio</span><span class="p">,</span> <span class="n">correction</span><span class="p">,</span> <span class="n">angles_of_attack</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    One solved load case on the wing as sized.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with</span>
+<span class="sd">          tag, alpha [rad], tip_deflection [m], tip_deflection_ratio (over the semispan), largest_normal_stress [Pa]</span>
+<span class="sd">          margin_of_safety, strength_margin, buckling_margin : smallest margins of the static aeroelastic model</span>
+<span class="sd">          required_thickness_ratio : largest required change of thickness over the wing with the correction of the</span>
+<span class="sd">                                     coupled iteration, which is what the sizing is judged on (one or less when sized)</span>
+<span class="sd">          largest_coupled_correction : largest ratio of the coupled iteration's required thickness to the model's</span>
+<span class="sd">          within_validated_range   : the model's tip deflection is within its validated range</span>
+<span class="sd">          alpha_within_table       : the angle of attack is within the angles of the model's tables</span>
+<span class="sd">    """</span>
+    <span class="n">wing</span>    <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">results</span><span class="p">[</span><span class="n">wing_tag</span><span class="p">]</span>
+    <span class="n">summary</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">tag</span>                    <span class="o">=</span> <span class="n">case</span><span class="o">.</span><span class="n">tag</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">alpha</span>                  <span class="o">=</span> <span class="n">solution</span><span class="o">.</span><span class="n">alpha</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">tip_deflection</span>         <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">tip_deflection_ratio</span>   <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">tip_deflection_ratio</span><span class="p">)</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">largest_normal_stress</span>  <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">normal_stress</span><span class="p">))</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">margin_of_safety</span>       <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">margin_of_safety</span><span class="p">))</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">strength_margin</span>        <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">strength_margin</span><span class="p">))</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">buckling_margin</span>        <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">buckling_margin</span><span class="p">))</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">required_thickness_ratio</span>   <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">corrected_ratio</span><span class="p">))</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">largest_coupled_correction</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">correction</span><span class="p">))</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">within_validated_range</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">results</span><span class="o">.</span><span class="n">within_validated_range</span><span class="p">)</span>
+    <span class="n">summary</span><span class="o">.</span><span class="n">alpha_within_table</span>     <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">angles_of_attack</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">solution</span><span class="o">.</span><span class="n">alpha</span> <span class="o">&lt;=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">angles_of_attack</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">summary</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

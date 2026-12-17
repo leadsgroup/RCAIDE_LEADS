@@ -1,0 +1,6 @@
+RCAIDE.Library.Attributes.Propellants.linear\_table\_interpolator.linear\_table\_set\_interpolator
+==================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Attributes.Propellants.linear_table_interpolator
+
+.. autofunction:: linear_table_set_interpolator

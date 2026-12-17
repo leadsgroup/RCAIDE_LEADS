@@ -30,6 +30,6 @@ Modulators
    :template: custom-module-template.rst
    :recursive:
 
-   Electronic_Speed_Controller
-   Fuel_Selector
+   Inverter
+   Modulator
 

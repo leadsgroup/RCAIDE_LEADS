@@ -31,5 +31,6 @@ LOPA
    :recursive:
 
    LOPA_functions
+   compute_exit_passenger_rating
    compute_layout_of_passenger_accommodations
 

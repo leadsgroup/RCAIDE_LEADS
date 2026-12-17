@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerostructures.Finite\_Element\_Analysis.assign\_component\_masses.assign\_component\_masses
+===================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses
+
+.. autofunction:: assign_component_masses

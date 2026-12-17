@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Aerodynamics.Common.Drag.compute_flap_profile_drag
+
+compute\_flap\_profile\_drag
+============================
+
+.. automodule:: RCAIDE.Library.Methods.Aerodynamics.Common.Drag.compute_flap_profile_drag
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

@@ -1,0 +1,32 @@
+RCAIDE.Library.Mission.Segments.Ground.Dormancy
+
+Dormancy
+========
+
+.. automodule:: RCAIDE.Library.Mission.Segments.Ground.Dormancy
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      initialize_conditions
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

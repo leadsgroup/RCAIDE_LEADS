@@ -1,0 +1,35 @@
+RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses
+
+assign\_component\_masses
+=========================
+
+.. automodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      assign_component_masses
+      integral_tank_element_fraction
+      on_this_half
+      wing_box_element_fraction
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

@@ -1,0 +1,34 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_actuator_disk_propeller_thrust
+
+compute\_actuator\_disk\_propeller\_thrust
+==========================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_actuator_disk_propeller_thrust
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      actuator_disk_propeller_thrust
+      compute_actuator_disk_propeller_thrust
+      propeller_polytropic_efficiency_from_design_point
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

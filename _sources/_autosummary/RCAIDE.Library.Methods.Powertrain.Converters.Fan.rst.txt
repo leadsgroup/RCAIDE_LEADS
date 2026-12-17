@@ -31,5 +31,6 @@ Fan
    :recursive:
 
    append_fan_conditions
+   compute_fan_angular_velocity
    compute_fan_performance
 

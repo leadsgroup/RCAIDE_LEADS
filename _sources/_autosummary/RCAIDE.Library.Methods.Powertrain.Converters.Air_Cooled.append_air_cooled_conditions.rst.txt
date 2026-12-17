@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Air_Cooled.append_air_cooled_conditions
+
+append\_air\_cooled\_conditions
+===============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Air_Cooled.append_air_cooled_conditions
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

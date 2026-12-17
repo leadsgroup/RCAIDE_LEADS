@@ -32,4 +32,5 @@ Chebyshev
 
    chebyshev_data
    linear_data
+   quadrature_weights
 

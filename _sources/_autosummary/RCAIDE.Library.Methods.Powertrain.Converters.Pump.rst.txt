@@ -32,5 +32,4 @@ Pump
 
    append_pump_conditions
    compute_pump_performance
-   design_pump
 

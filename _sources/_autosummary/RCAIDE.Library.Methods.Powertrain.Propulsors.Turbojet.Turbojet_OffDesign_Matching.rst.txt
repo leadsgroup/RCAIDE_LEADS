@@ -1,0 +1,38 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching
+
+Turbojet\_OffDesign\_Matching
+=============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      apply_turbojet_afterburner
+      pack_turbojet_design_constants
+      pack_turbojet_reference_point
+      solve_turbojet_offdesign
+      solve_turbojet_offdesign_kernel
+      solve_turbojet_offdesign_robust
+      turbojet_result_from_kernel_output
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

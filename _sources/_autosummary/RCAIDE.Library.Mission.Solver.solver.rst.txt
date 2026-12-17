@@ -1,0 +1,40 @@
+RCAIDE.Library.Mission.Solver.solver
+
+solver
+======
+
+.. automodule:: RCAIDE.Library.Mission.Solver.solver
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      converge
+      iterate_in_layout
+      iterate_root_finder
+      magnitude_scale
+      reflect_into_bounds
+      segment_energy_consumed
+      segment_optimization_problem
+      segment_soft_max_power
+      solver_slices
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

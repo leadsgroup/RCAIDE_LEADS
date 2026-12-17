@@ -1,0 +1,25 @@
+RCAIDE.Library.Components.Powertrain.Converters.Air_Cooled_Heat_Aquisition_System
+
+Air\_Cooled\_Heat\_Aquisition\_System
+=====================================
+
+.. automodule:: RCAIDE.Library.Components.Powertrain.Converters.Air_Cooled_Heat_Aquisition_System
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

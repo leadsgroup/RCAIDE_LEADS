@@ -16,6 +16,7 @@ LOPA\_functions
    .. autosummary::
       :toctree:
    
+      get_exit_stations
       get_seat_x_coords
       get_seat_y_coords
       update_seat_map_layout_using_cabin_taper

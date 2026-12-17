@@ -33,4 +33,5 @@ Geometry
    Airfoil
    LOPA
    Planform
+   Solids
 

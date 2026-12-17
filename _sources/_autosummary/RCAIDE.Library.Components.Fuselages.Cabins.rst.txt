@@ -32,5 +32,6 @@ Cabins
 
    Cabin
    Classes
+   Exits
    Side_Cabin
 

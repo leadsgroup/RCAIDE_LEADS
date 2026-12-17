@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses
+
+compute\_electrical\_bus\_distribution\_losses
+==============================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

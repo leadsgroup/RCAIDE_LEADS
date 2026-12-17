@@ -1,0 +1,32 @@
+RCAIDE.Library.Mission.Segments.Ground.Taxi
+
+Taxi
+====
+
+.. automodule:: RCAIDE.Library.Mission.Segments.Ground.Taxi
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      initialize_conditions
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

@@ -1,0 +1,48 @@
+RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis
+
+Finite\_Element\_Analysis
+=========================
+
+.. automodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   FEA
+   assign_component_masses
+   build_FEA_surrogate
+   compute_3d_transformation_matrix
+   compute_buckling_margins
+   compute_element_stiffness_arrays
+   compute_force_vector
+   compute_rib_layout
+   compute_wingbox_mass
+   compute_wingbox_properties
+   converge_aeroelastic
+   discretize_wing
+   evaluate_FEA
+   size_wingbox_to_limit_loads
+   static_aeroelastic_model
+

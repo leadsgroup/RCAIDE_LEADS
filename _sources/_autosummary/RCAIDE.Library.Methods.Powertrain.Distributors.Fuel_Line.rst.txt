@@ -31,4 +31,5 @@ Fuel\_Line
    :recursive:
 
    append_fuel_line_conditions
+   compute_fuel_line_distribution_losses
 

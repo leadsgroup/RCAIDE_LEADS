@@ -30,6 +30,7 @@ Airfoil
    :template: custom-module-template.rst
    :recursive:
 
+   apply_airfoil_thickness_multiplier
    compute_airfoil_properties
    compute_naca_4series
    convert_airfoil_to_meshgrid

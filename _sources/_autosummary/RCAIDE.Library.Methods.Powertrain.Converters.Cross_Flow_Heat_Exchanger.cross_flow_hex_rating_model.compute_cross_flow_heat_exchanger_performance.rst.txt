@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Cross\_Flow\_Heat\_Exchanger.cross\_flow\_hex\_rating\_model.compute\_cross\_flow\_heat\_exchanger\_performance
+============================================================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Converters.Cross_Flow_Heat_Exchanger.cross_flow_hex_rating_model
+
+.. autofunction:: compute_cross_flow_heat_exchanger_performance

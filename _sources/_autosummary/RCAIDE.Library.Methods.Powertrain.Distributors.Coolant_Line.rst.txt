@@ -1,0 +1,34 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Coolant_Line
+
+Coolant\_Line
+=============
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Coolant_Line
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   append_coolant_line_conditions
+

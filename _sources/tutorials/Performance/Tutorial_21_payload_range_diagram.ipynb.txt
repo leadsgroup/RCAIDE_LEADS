@@ -25,10 +25,10 @@
    "execution_count": 1,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:03.142605Z",
-     "iopub.status.busy": "2026-07-25T17:09:03.142463Z",
-     "iopub.status.idle": "2026-07-25T17:09:03.481655Z",
-     "shell.execute_reply": "2026-07-25T17:09:03.481114Z"
+     "iopub.execute_input": "2026-12-17T00:04:03.494528Z",
+     "iopub.status.busy": "2026-12-17T00:04:03.494407Z",
+     "iopub.status.idle": "2026-12-17T00:04:03.718677Z",
+     "shell.execute_reply": "2026-12-17T00:04:03.718168Z"
     }
    },
    "outputs": [],
@@ -68,10 +68,10 @@
    "execution_count": 2,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:03.483671Z",
-     "iopub.status.busy": "2026-07-25T17:09:03.483479Z",
-     "iopub.status.idle": "2026-07-25T17:09:04.760294Z",
-     "shell.execute_reply": "2026-07-25T17:09:04.759755Z"
+     "iopub.execute_input": "2026-12-17T00:04:03.720126Z",
+     "iopub.status.busy": "2026-12-17T00:04:03.719994Z",
+     "iopub.status.idle": "2026-12-17T00:04:04.709095Z",
+     "shell.execute_reply": "2026-12-17T00:04:04.708574Z"
     }
    },
    "outputs": [],
@@ -100,10 +100,10 @@
    "execution_count": 3,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:04.762640Z",
-     "iopub.status.busy": "2026-07-25T17:09:04.762361Z",
-     "iopub.status.idle": "2026-07-25T17:09:04.796928Z",
-     "shell.execute_reply": "2026-07-25T17:09:04.796427Z"
+     "iopub.execute_input": "2026-12-17T00:04:04.710921Z",
+     "iopub.status.busy": "2026-12-17T00:04:04.710722Z",
+     "iopub.status.idle": "2026-12-17T00:04:04.734101Z",
+     "shell.execute_reply": "2026-12-17T00:04:04.733669Z"
     }
    },
    "outputs": [],
@@ -312,8 +312,22 @@
     "    economy_class.number_of_seats_abrest              = 4\n",
     "    economy_class.number_of_rows                      = 26\n",
     "    economy_class.galley_lavatory_percent_x_locations = [0, 1]      \n",
-    "    economy_class.emergency_exit_percent_x_locations  = [0.5, 0.5]      \n",
-    "    economy_class.type_A_exit_percent_x_locations     = [0, 1]     \n",
+    "    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()\n",
+    "    cabin_exit.tag                = 'overwing_exit'\n",
+    "    cabin_exit.percent_x_location = 0.5\n",
+    "    economy_class.append_exit(cabin_exit)\n",
+    "    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_III()\n",
+    "    cabin_exit.tag                = 'overwing_exit_2'\n",
+    "    cabin_exit.percent_x_location = 0.5\n",
+    "    economy_class.append_exit(cabin_exit)\n",
+    "    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()\n",
+    "    cabin_exit.tag                = 'front_exit'\n",
+    "    cabin_exit.percent_x_location = 0\n",
+    "    economy_class.append_exit(cabin_exit)\n",
+    "    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()\n",
+    "    cabin_exit.tag                = 'rear_exit'\n",
+    "    cabin_exit.percent_x_location = 1\n",
+    "    economy_class.append_exit(cabin_exit)\n",
     "    cabin.append_cabin_class(economy_class)\n",
     "    fuselage.append_cabin(cabin) \n",
     "\n",
@@ -506,9 +520,10 @@
     "    #------------------------------------------------------------------------------------------------------------------------------------  \n",
     "    # Fuel Distrubition Line \n",
     "    #------------------------------------------------------------------------------------------------------------------------------------  \n",
-    "    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line() \n",
-    "    \n",
-    "    #------------------------------------------------------------------------------------------------------------------------------------  \n",
+    "    fuel_line                                   = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()\n",
+    "    fuel_line.working_fluid                     = RCAIDE.Library.Attributes.Propellants.Jet_A()\n",
+    "\n",
+    "    #------------------------------------------------------------------------------------------------------------------------------------\n",
     "    #  Fuel Tank & Fuel\n",
     "    #------------------------------------------------------------------------------------------------------------------------------------   \n",
     "    fuel_tank                                   = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank()\n",
@@ -519,7 +534,8 @@
     "    fuel.mass_properties.center_of_gravity      = [[13.0,0,-1.]]\n",
     "    fuel.internal_volume                        = fuel.mass_properties.mass/fuel.density  \n",
     "    fuel_tank.fuel                              = fuel\n",
-    "    fuel_line.fuel_tanks.append(fuel_tank) \n",
+    "    fuel_tank.assigned_distributors = [[fuel_line.tag]]\n",
+    "    net.sources.append(fuel_tank)\n",
     "    \n",
     "\n",
     "    #------------------------------------------------------------------------------------------------------------------------------------  \n",
@@ -611,7 +627,6 @@
     "    core_nozzle.tag                                = 'core nozzle'\n",
     "    core_nozzle.polytropic_efficiency              = 0.95\n",
     "    core_nozzle.pressure_ratio                     = 0.99  \n",
-    "    core_nozzle.diameter                           = 0.92    \n",
     "    turbofan.core_nozzle                           = core_nozzle\n",
     "          \n",
     "    # fan nozzle          \n",
@@ -619,13 +634,13 @@
     "    fan_nozzle.tag                              = 'fan nozzle'\n",
     "    fan_nozzle.polytropic_efficiency            = 0.95\n",
     "    fan_nozzle.pressure_ratio                   = 0.99 \n",
-    "    fan_nozzle.diameter                         = 1.659\n",
     "    turbofan.fan_nozzle                         = fan_nozzle \n",
     "    \n",
     "    # design turbofan\n",
     "    design_turbofan(turbofan)  \n",
     "    \n",
     "    # append propulsor to network\n",
+    "    turbofan.assigned_distributors = [[fuel_line.tag]]\n",
     "    net.propulsors.append(turbofan)\n",
     "\n",
     "\n",
@@ -640,15 +655,15 @@
     "    turbofan_2.nacelle.origin              = [[12.0,-4.38,-2.1]]   \n",
     "    \n",
     "    # append propulsor to network\n",
+    "    turbofan_2.assigned_distributors = [[fuel_line.tag]]\n",
     "    net.propulsors.append(turbofan_2)\n",
     "\n",
     "    #------------------------------------------------------------------------------------------------------------------------------------   \n",
     "    # Assign propulsors to fuel line    \n",
-    "    fuel_line.assigned_propulsors =  [[turbofan.tag, turbofan_2.tag]]\n",
     "\n",
     "    #------------------------------------------------------------------------------------------------------------------------------------   \n",
     "    # Append fuel line to fuel line to network      \n",
-    "    net.fuel_lines.append(fuel_line)        \n",
+    "    net.distributors.append(fuel_line)        \n",
     "    \n",
     "    # Append energy network to aircraft \n",
     "    vehicle.append_energy_network(net)     \n",
@@ -684,10 +699,10 @@
    "execution_count": 4,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:04.798932Z",
-     "iopub.status.busy": "2026-07-25T17:09:04.798797Z",
-     "iopub.status.idle": "2026-07-25T17:09:04.802957Z",
-     "shell.execute_reply": "2026-07-25T17:09:04.802363Z"
+     "iopub.execute_input": "2026-12-17T00:04:04.734993Z",
+     "iopub.status.busy": "2026-12-17T00:04:04.734891Z",
+     "iopub.status.idle": "2026-12-17T00:04:04.737750Z",
+     "shell.execute_reply": "2026-12-17T00:04:04.737318Z"
     }
    },
    "outputs": [],
@@ -743,10 +758,10 @@
    "execution_count": 5,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:04.804204Z",
-     "iopub.status.busy": "2026-07-25T17:09:04.804089Z",
-     "iopub.status.idle": "2026-07-25T17:09:04.808001Z",
-     "shell.execute_reply": "2026-07-25T17:09:04.807401Z"
+     "iopub.execute_input": "2026-12-17T00:04:04.738634Z",
+     "iopub.status.busy": "2026-12-17T00:04:04.738543Z",
+     "iopub.status.idle": "2026-12-17T00:04:04.741373Z",
+     "shell.execute_reply": "2026-12-17T00:04:04.740975Z"
     }
    },
    "outputs": [],
@@ -795,10 +810,10 @@
    "execution_count": 6,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:04.809330Z",
-     "iopub.status.busy": "2026-07-25T17:09:04.809225Z",
-     "iopub.status.idle": "2026-07-25T17:09:04.811688Z",
-     "shell.execute_reply": "2026-07-25T17:09:04.811138Z"
+     "iopub.execute_input": "2026-12-17T00:04:04.742329Z",
+     "iopub.status.busy": "2026-12-17T00:04:04.742226Z",
+     "iopub.status.idle": "2026-12-17T00:04:04.744113Z",
+     "shell.execute_reply": "2026-12-17T00:04:04.743738Z"
     }
    },
    "outputs": [],
@@ -817,10 +832,10 @@
    "execution_count": 7,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:04.812890Z",
-     "iopub.status.busy": "2026-07-25T17:09:04.812771Z",
-     "iopub.status.idle": "2026-07-25T17:09:04.858088Z",
-     "shell.execute_reply": "2026-07-25T17:09:04.857512Z"
+     "iopub.execute_input": "2026-12-17T00:04:04.744964Z",
+     "iopub.status.busy": "2026-12-17T00:04:04.744857Z",
+     "iopub.status.idle": "2026-12-17T00:04:05.197017Z",
+     "shell.execute_reply": "2026-12-17T00:04:05.195629Z"
     }
    },
    "outputs": [],
@@ -867,10 +882,10 @@
    "execution_count": 8,
    "metadata": {
     "execution": {
-     "iopub.execute_input": "2026-07-25T17:09:04.859751Z",
-     "iopub.status.busy": "2026-07-25T17:09:04.859618Z",
-     "iopub.status.idle": "2026-07-25T17:10:37.465325Z",
-     "shell.execute_reply": "2026-07-25T17:10:37.464899Z"
+     "iopub.execute_input": "2026-12-17T00:04:05.198479Z",
+     "iopub.status.busy": "2026-12-17T00:04:05.198371Z",
+     "iopub.status.idle": "2026-12-17T00:04:22.435077Z",
+     "shell.execute_reply": "2026-12-17T00:04:22.434612Z"
     }
    },
    "outputs": [
@@ -878,6 +893,27 @@
      "name": "stdout",
      "output_type": "stream",
      "text": [
+      "\n",
+      "  Energy Network Topology Analysis\n",
+      "  --------------------------------------------------\n",
+      "  Chemical propulsors:   ['starboard_propulsor', 'port_propulsor']\n",
+      "  Electrical propulsors: []\n",
+      "  Fuel tanks:            ['fuel_tank']\n",
+      "  Batteries:             []\n",
+      "  Fuel cells:            []\n",
+      "  Generators:            []\n",
+      "  Electrical motors:     []\n",
+      "  Has chemical path:     True\n",
+      "  Has electrical path:   False\n",
+      "  Distributor: fuel_line (chemical)\n",
+      "    Providers: ['fuel_tank']\n",
+      "    Consumers: ['starboard_propulsor', 'port_propulsor']\n",
+      "\n",
+      " \n",
+      "\n",
+      "  Segment 1: cruise\n",
+      "  Resolved phi = 0.0  (fuel/electric split)\n",
+      "  --------------------------------------------------\n",
       "\n",
       "Performing Weights Analysis\n",
       "--------------------------------------------------------\n",
@@ -890,22 +926,22 @@
       "Structural Components:\n",
       "Component                    Weight (kg)\n",
       "----------------------------------------\n",
-      "Wings                            3001.36\n",
+      "Wings                            3965.59\n",
       "Empennage                         791.44\n",
       "Fuselage                         5581.99\n",
       "Landing Gear                     2218.85\n",
-      "Nacelle                           569.00\n",
+      "Nacelle                           543.74\n",
       "Booms                               0.00\n",
       "Paint                               0.00\n",
       "----------------------------------------\n",
-      "Total                           12162.63\n",
+      "Total                           13101.61\n",
       "\n",
       "Propulsion Components:\n",
       "Component                    Weight (kg)\n",
       "----------------------------------------\n",
-      "Engines                          5309.56\n",
-      "Thrust Reversers                  992.89\n",
-      "Miscellaneous                     236.83\n",
+      "Engines                          4680.50\n",
+      "Thrust Reversers                  875.25\n",
+      "Miscellaneous                     234.24\n",
       "Fuel System                       232.25\n",
       "Fuel Tanks                          0.00\n",
       "Electrical Cabling                  0.00\n",
@@ -913,21 +949,21 @@
       "Battery                             0.00\n",
       "Motors                              0.00\n",
       "----------------------------------------\n",
-      "Total                            6771.53\n",
+      "Total                            6022.25\n",
       "\n",
       "Systems:\n",
       "Component                    Weight (kg)\n",
       "----------------------------------------\n",
-      "Control Systems                   606.67\n",
-      "Apu                               364.26\n",
+      "Control Systems                   609.97\n",
+      "Apu                                 0.00\n",
       "Electrical                        780.35\n",
       "Avionics                          520.15\n",
       "Hydraulics                        367.69\n",
-      "Furnishings                      4531.54\n",
+      "Furnishings                      4233.34\n",
       "Air Conditioner                   597.34\n",
       "Instruments                       183.72\n",
       "----------------------------------------\n",
-      "Total                            7951.73\n",
+      "Total                            7292.56\n",
       "\n",
       "Payload Breakdown:\n",
       "Component                    Weight (kg)\n",
@@ -941,25 +977,40 @@
       "Operational Items Breakdown:\n",
       "Component                    Weight (kg)\n",
       "----------------------------------------\n",
-      "Misc                              197.37\n",
+      "Misc                              185.48\n",
       "Flight Crew                       204.12\n",
       "Flight Attendants                 210.92\n",
       "Passenger Service                 697.68\n",
+      "Cargo Containers                    0.00\n",
       "----------------------------------------\n",
-      "Total                            1310.09\n",
+      "Total                            1298.20\n",
       "\n",
       "Overall Summary:\n",
       "Metric                       Weight (kg)\n",
       "----------------------------------------\n",
-      "Operating Empty Weight          28195.98\n",
+      "Operating Empty Weight          27714.62\n",
       "Payload Weight                  10614.06\n",
-      "Fuel Weight                        -0.00\n",
-      "Takeoff Weight                  38810.04\n",
-      "Zero Fuel Weight                38810.04\n",
+      "Fuel Weight                     13100.00   computed\n",
+      "Takeoff Weight                  51428.69   computed\n",
+      "Zero Fuel Weight                38328.69\n",
       "Max Takeoff Weight              51800.00\n",
+      "\n",
+      "Mass Limit Checks:\n",
+      "  All prescribed and computed masses are within MTOW and tank capacity\n",
       "\n",
       "===============================\n",
       "\n",
+      "Warning: values set on the vehicle that no class declares; they cannot be design variables:\n",
+      "  vehicle.landing_gears.nose_gear.units\n",
+      "  vehicle.wings.horizontal_stabilizer.dynamic_pressure_ratio\n",
+      "  vehicle.wings.horizontal_stabilizer.high_lift\n",
+      "  vehicle.wings.horizontal_stabilizer.symmetric\n",
+      "  vehicle.wings.main_wing.dynamic_pressure_ratio\n",
+      "  vehicle.wings.main_wing.high_lift\n",
+      "  vehicle.wings.main_wing.symmetric\n",
+      "  vehicle.wings.vertical_stabilizer.dynamic_pressure_ratio\n",
+      "  vehicle.wings.vertical_stabilizer.high_lift\n",
+      "  vehicle.wings.vertical_stabilizer.symmetric\n",
       "\n",
       " Creating aerodynamic surrogate ...\n"
      ]
@@ -996,7 +1047,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.39seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  7.84seg/s]"
      ]
     },
     {
@@ -1004,7 +1055,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.39seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  7.82seg/s]"
      ]
     },
     {
@@ -1048,7 +1099,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.46seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.06seg/s]"
      ]
     },
     {
@@ -1056,7 +1107,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.45seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.04seg/s]"
      ]
     },
     {
@@ -1100,7 +1151,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.47seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.11seg/s]"
      ]
     },
     {
@@ -1108,7 +1159,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.47seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.09seg/s]"
      ]
     },
     {
@@ -1152,7 +1203,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.40seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.07seg/s]"
      ]
     },
     {
@@ -1160,7 +1211,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.40seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.05seg/s]"
      ]
     },
     {
@@ -1204,7 +1255,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.50seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.08seg/s]"
      ]
     },
     {
@@ -1212,7 +1263,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.49seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  8.06seg/s]"
      ]
     },
     {
@@ -1256,7 +1307,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.47seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  7.73seg/s]"
      ]
     },
     {
@@ -1264,7 +1315,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.47seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  7.71seg/s]"
      ]
     },
     {
@@ -1308,7 +1359,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.39seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  3.07seg/s]"
      ]
     },
     {
@@ -1316,7 +1367,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.39seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  3.07seg/s]"
      ]
     },
     {
@@ -1360,7 +1411,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.41seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.92seg/s]"
      ]
     },
     {
@@ -1368,7 +1419,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.41seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.91seg/s]"
      ]
     },
     {
@@ -1412,7 +1463,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.46seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  3.35seg/s]"
      ]
     },
     {
@@ -1420,7 +1471,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.46seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  3.35seg/s]"
      ]
     },
     {
@@ -1464,7 +1515,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.48seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  3.35seg/s]"
      ]
     },
     {
@@ -1472,215 +1523,7 @@
      "output_type": "stream",
      "text": [
       "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.48seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      " |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stdout",
-     "output_type": "stream",
-     "text": [
-      "\n",
-      " Aerodynamic training data loaded. Delete the file and rerun to regenerate.\n",
-      "\n",
-      "          +----------------------------------------------------+\n",
-      "          |              MISSION SOLVER INITIATED              |\n",
-      "          +----------------------------------------------------+\n",
-      "          \n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.01seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  2.01seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      " |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stdout",
-     "output_type": "stream",
-     "text": [
-      "\n",
-      " Aerodynamic training data loaded. Delete the file and rerun to regenerate.\n",
-      "\n",
-      "          +----------------------------------------------------+\n",
-      "          |              MISSION SOLVER INITIATED              |\n",
-      "          +----------------------------------------------------+\n",
-      "          \n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  1.99seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  1.99seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      " |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stdout",
-     "output_type": "stream",
-     "text": [
-      "\n",
-      " Aerodynamic training data loaded. Delete the file and rerun to regenerate.\n",
-      "\n",
-      "          +----------------------------------------------------+\n",
-      "          |              MISSION SOLVER INITIATED              |\n",
-      "          +----------------------------------------------------+\n",
-      "          \n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  1.99seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  1.99seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      " |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m          \u001b[0m| 0/1 segs [00:00<?, ?seg/s]"
-     ]
-    },
-    {
-     "name": "stdout",
-     "output_type": "stream",
-     "text": [
-      "\n",
-      " Aerodynamic training data loaded. Delete the file and rerun to regenerate.\n",
-      "\n",
-      "          +----------------------------------------------------+\n",
-      "          |              MISSION SOLVER INITIATED              |\n",
-      "          +----------------------------------------------------+\n",
-      "          \n"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  1.98seg/s]"
-     ]
-    },
-    {
-     "name": "stderr",
-     "output_type": "stream",
-     "text": [
-      "\r",
-      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  1.98seg/s]"
+      "Solving cruise:  |\u001b[32m██████████\u001b[0m| 1/1 segs [00:00<00:00,  3.35seg/s]"
      ]
     },
     {
@@ -1712,7 +1555,7 @@
    "name": "python",
    "nbconvert_exporter": "python",
    "pygments_lexer": "ipython3",
-   "version": "3.11.15"
+   "version": "3.11.18"
   }
  },
  "nbformat": 4,

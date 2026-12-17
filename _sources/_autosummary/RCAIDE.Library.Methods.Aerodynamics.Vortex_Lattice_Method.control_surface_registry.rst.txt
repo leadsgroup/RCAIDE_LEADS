@@ -1,0 +1,32 @@
+RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry
+
+control\_surface\_registry
+==========================
+
+.. automodule:: RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      lookup
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

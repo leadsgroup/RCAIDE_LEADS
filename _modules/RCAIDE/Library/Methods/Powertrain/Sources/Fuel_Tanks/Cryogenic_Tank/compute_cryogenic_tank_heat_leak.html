@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Powertrain/Sources/Fuel_Tanks/Cryogenic_Tank/compute_cryogenic_tank_heat_leak';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Powertrain/Sources/Fuel_Tanks/Cryogenic_Tank/compute_cryogenic_tank_heat_leak.html" />
+    <link rel="index" title="Index" href="../../../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Powertrain/Sources/Fuel_Tanks/Cryogenic_Tank/compute_cryogenic_tank_heat_leak.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created: Jun 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORTS</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core.Physical_Constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">STEFAN_BOLTZMANN</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Common.find_root</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_root</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">numba</span><span class="w"> </span><span class="kn">import</span> <span class="n">njit</span>
+<span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>  <span class="c1"># pragma: no cover -- numba is optional: without it the kernels below run as plain Python</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">njit</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="nb">callable</span><span class="p">(</span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="k">return</span> <span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="k">lambda</span> <span class="n">function</span><span class="p">:</span> <span class="n">function</span>
+
+<span class="n">CYLINDER</span> <span class="o">=</span> <span class="mi">0</span>
+<span class="n">CUBOID</span>   <span class="o">=</span> <span class="mi">1</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Cryogenic Tank Environmental Heat Leak</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="compute_cryogenic_tank_heat_leak">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.compute_cryogenic_tank_heat_leak">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_cryogenic_tank_heat_leak</span><span class="p">(</span><span class="n">t_ins</span><span class="p">,</span> <span class="n">T_env</span><span class="p">,</span> <span class="n">T_cold</span><span class="p">,</span> <span class="n">k_mat</span><span class="p">,</span> <span class="n">k_ins_mat</span><span class="p">,</span> <span class="n">k_air</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">alpha_th</span><span class="p">,</span> <span class="n">Pr</span><span class="p">,</span> <span class="n">emissivity</span><span class="p">,</span> <span class="n">ro</span><span class="p">,</span> <span class="n">ri</span><span class="p">,</span> <span class="n">li</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Heat leak through a rounded-end cylindrical tank's structural wall + insulation,</span>
+<span class="sd">    from natural convection/radiation at the outer surface balanced against conduction</span>
+<span class="sd">    through the wall and insulation to the cryogen.</span>
+
+<span class="sd">    Shared by the design-time insulation-thickness solve</span>
+<span class="sd">    (``compute_cryogenic_cylindrical_tank_volume.py``, which searches over candidate</span>
+<span class="sd">    ``t_ins`` at a single fixed design point) and the runtime in-flight boil-off model</span>
+<span class="sd">    (``compute_cryogenic_tank_performance.py``, which evaluates this at the tank's</span>
+<span class="sd">    already-sized, fixed ``t_ins``/geometry but at the actual time-varying flight</span>
+<span class="sd">    ambient/cryogen temperatures).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    t_ins : float</span>
+<span class="sd">        Insulation thickness [m].</span>
+<span class="sd">    T_env : float</span>
+<span class="sd">        Ambient (hot-side) temperature [K].</span>
+<span class="sd">    T_cold : float</span>
+<span class="sd">        Cryogen (cold-side) temperature [K].</span>
+<span class="sd">    k_mat, k_ins_mat : float</span>
+<span class="sd">        Structural wall / insulation thermal conductivity [W/m-K].</span>
+<span class="sd">    k_air, nu, alpha_th, Pr : float</span>
+<span class="sd">        Ambient air thermal conductivity [W/m-K], kinematic viscosity [m^2/s],</span>
+<span class="sd">        thermal diffusivity [m^2/s], and Prandtl number.</span>
+<span class="sd">    emissivity : float</span>
+<span class="sd">        Insulation outer-surface emissivity [-].</span>
+<span class="sd">    ro, ri, li : float</span>
+<span class="sd">        Structural wall outer radius, inner radius, and inner cylindrical length [m].</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Te : float</span>
+<span class="sd">        Equilibrium insulation outer-surface temperature [K].</span>
+<span class="sd">    Q : float</span>
+<span class="sd">        Total heat leak into the tank [W].</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    * Convection correlations: Churchill &amp; Chu (1975) for the cylindrical section,</span>
+<span class="sd">      Churchill (1983) for the hemispherical end caps.</span>
+<span class="sd">    * Conduction uses concentric-cylinder and concentric-sphere resistance networks</span>
+<span class="sd">      through the structural wall and insulation layer.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">solve_heat_leak</span><span class="p">(</span><span class="n">CYLINDER</span><span class="p">,</span> <span class="p">(</span><span class="n">t_ins</span><span class="p">,</span> <span class="n">T_env</span><span class="p">,</span> <span class="n">T_cold</span><span class="p">,</span> <span class="n">k_mat</span><span class="p">,</span> <span class="n">k_ins_mat</span><span class="p">,</span> <span class="n">k_air</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">alpha_th</span><span class="p">,</span> <span class="n">Pr</span><span class="p">,</span> <span class="n">emissivity</span><span class="p">,</span> <span class="n">ro</span><span class="p">,</span> <span class="n">ri</span><span class="p">,</span> <span class="n">li</span><span class="p">))</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Heat balance at the insulation outer surface</span>
+<span class="c1">#</span>
+<span class="c1">#  At steady state the heat arriving at the outer surface (convection + radiation</span>
+<span class="c1">#  from the warm ambient) must equal the heat conducted inward through the wall</span>
+<span class="c1">#  and insulation layers to the cold cryogen:</span>
+<span class="c1">#</span>
+<span class="c1">#      Q_convection + Q_radiation - Q_conduction = 0</span>
+<span class="c1">#</span>
+<span class="c1">#  The root of this equation gives the equilibrium surface temperature Te.</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="heat_balance_residual_cylinder">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.heat_balance_residual_cylinder">[docs]</a>
+<span class="nd">@njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">heat_balance_residual_cylinder</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+    <span class="n">t_ins</span><span class="p">,</span> <span class="n">Ta</span><span class="p">,</span> <span class="n">Ti</span><span class="p">,</span> <span class="n">k_mat</span><span class="p">,</span> <span class="n">k_ins_mat</span><span class="p">,</span> <span class="n">k_air</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">alpha_th</span><span class="p">,</span> <span class="n">Pr</span><span class="p">,</span> <span class="n">emissivity</span><span class="p">,</span> <span class="n">ro</span><span class="p">,</span> <span class="n">ri</span><span class="p">,</span> <span class="n">li</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">12</span><span class="p">]</span>
+    <span class="n">g</span>     <span class="o">=</span> <span class="mf">9.81</span>
+    <span class="n">D_out</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">ro</span> <span class="o">+</span> <span class="n">t_ins</span><span class="p">)</span>                                          <span class="c1"># outer diameter including insulation</span>
+    <span class="n">Ra</span>    <span class="o">=</span> <span class="p">(</span><span class="n">g</span> <span class="o">/</span> <span class="n">Ta</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span> <span class="o">*</span> <span class="n">D_out</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="p">(</span><span class="n">alpha_th</span> <span class="o">*</span> <span class="n">nu</span><span class="p">)</span>         <span class="c1"># Rayleigh number</span>
+
+    <span class="c1"># ---- Cylindrical section ----</span>
+    <span class="n">Nu_cyl</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.60</span> <span class="o">+</span> <span class="mf">0.387</span> <span class="o">*</span> <span class="n">Ra</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">6</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">0.559</span> <span class="o">/</span> <span class="n">Pr</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">9</span> <span class="o">/</span> <span class="mi">16</span><span class="p">))</span><span class="o">**</span><span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">27</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span>
+    <span class="n">h_cyl</span>  <span class="o">=</span> <span class="n">Nu_cyl</span> <span class="o">*</span> <span class="n">k_air</span> <span class="o">/</span> <span class="n">D_out</span>
+    <span class="n">A_cyl</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">D_out</span> <span class="o">*</span> <span class="n">li</span>                                       <span class="c1"># lateral surface area</span>
+    <span class="n">Qv_cyl</span> <span class="o">=</span> <span class="n">h_cyl</span> <span class="o">*</span> <span class="n">A_cyl</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span>                                <span class="c1"># convective heat gain</span>
+    <span class="n">Qr_cyl</span> <span class="o">=</span> <span class="n">STEFAN_BOLTZMANN</span> <span class="o">*</span> <span class="n">emissivity</span> <span class="o">*</span> <span class="n">A_cyl</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span><span class="o">**</span><span class="mi">4</span> <span class="o">-</span> <span class="n">Te</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span>  <span class="c1"># radiative heat gain</span>
+    <span class="n">Qc_cyl</span> <span class="o">=</span> <span class="p">(</span><span class="n">Te</span> <span class="o">-</span> <span class="n">Ti</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">ro</span> <span class="o">/</span> <span class="n">ri</span><span class="p">)</span>         <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">li</span> <span class="o">*</span> <span class="n">k_mat</span><span class="p">)</span> <span class="o">+</span>       <span class="c1"># conduction: structural wall</span>
+                           <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">((</span><span class="n">ro</span> <span class="o">+</span> <span class="n">t_ins</span><span class="p">)</span> <span class="o">/</span> <span class="n">ro</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">li</span> <span class="o">*</span> <span class="n">k_ins_mat</span><span class="p">))</span>  <span class="c1"># conduction: insulation layer</span>
+
+    <span class="c1"># ---- Spherical end caps (two hemispheres = one sphere) ----</span>
+    <span class="n">Nu_sph</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">+</span> <span class="mf">0.589</span> <span class="o">*</span> <span class="n">Ra</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">0.469</span> <span class="o">/</span> <span class="n">Pr</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">9</span> <span class="o">/</span> <span class="mi">16</span><span class="p">))</span><span class="o">**</span><span class="p">(</span><span class="mi">4</span> <span class="o">/</span> <span class="mi">9</span><span class="p">)</span>
+    <span class="n">h_sph</span>  <span class="o">=</span> <span class="n">Nu_sph</span> <span class="o">*</span> <span class="n">k_air</span> <span class="o">/</span> <span class="n">D_out</span>
+    <span class="n">A_sph</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">D_out</span><span class="o">**</span><span class="mi">2</span>                                         <span class="c1"># surface area of full sphere</span>
+    <span class="n">Qv_sph</span> <span class="o">=</span> <span class="n">h_sph</span> <span class="o">*</span> <span class="n">A_sph</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span>
+    <span class="n">Qr_sph</span> <span class="o">=</span> <span class="n">STEFAN_BOLTZMANN</span> <span class="o">*</span> <span class="n">emissivity</span> <span class="o">*</span> <span class="n">A_sph</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span><span class="o">**</span><span class="mi">4</span> <span class="o">-</span> <span class="n">Te</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span>
+    <span class="n">Qc_sph</span> <span class="o">=</span> <span class="p">(</span><span class="n">Te</span> <span class="o">-</span> <span class="n">Ti</span><span class="p">)</span> <span class="o">/</span> <span class="p">((</span><span class="n">ro</span> <span class="o">-</span> <span class="n">ri</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">k_mat</span> <span class="o">*</span> <span class="n">ri</span> <span class="o">*</span> <span class="n">ro</span><span class="p">)</span> <span class="o">+</span>                <span class="c1"># conduction: structural wall</span>
+                           <span class="n">t_ins</span>     <span class="o">/</span> <span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">k_ins_mat</span> <span class="o">*</span> <span class="n">ro</span> <span class="o">*</span> <span class="p">(</span><span class="n">ro</span> <span class="o">+</span> <span class="n">t_ins</span><span class="p">)))</span>    <span class="c1"># conduction: insulation layer</span>
+
+    <span class="n">Qc</span> <span class="o">=</span> <span class="n">Qc_cyl</span> <span class="o">+</span> <span class="n">Qc_sph</span>
+    <span class="n">residual</span> <span class="o">=</span> <span class="p">(</span><span class="n">Qv_cyl</span> <span class="o">+</span> <span class="n">Qv_sph</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">Qr_cyl</span> <span class="o">+</span> <span class="n">Qr_sph</span><span class="p">)</span> <span class="o">-</span> <span class="n">Qc</span>
+
+    <span class="k">return</span> <span class="n">residual</span><span class="p">,</span> <span class="n">Qc</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Cryogenic Tank Environmental Heat Leak (Prismatic/Cuboid)</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="compute_cryogenic_tank_heat_leak_cuboid">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.compute_cryogenic_tank_heat_leak_cuboid">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_cryogenic_tank_heat_leak_cuboid</span><span class="p">(</span><span class="n">t_ins</span><span class="p">,</span> <span class="n">T_env</span><span class="p">,</span> <span class="n">T_cold</span><span class="p">,</span> <span class="n">k_mat</span><span class="p">,</span> <span class="n">k_ins_mat</span><span class="p">,</span> <span class="n">k_air</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">alpha_th</span><span class="p">,</span> <span class="n">Pr</span><span class="p">,</span> <span class="n">emissivity</span><span class="p">,</span> <span class="n">l_o</span><span class="p">,</span> <span class="n">w_o</span><span class="p">,</span> <span class="n">h_o</span><span class="p">,</span> <span class="n">th</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Heat leak through a prismatic (cuboid) tank's structural wall + insulation,</span>
+<span class="sd">    from natural convection/radiation at the six outer faces balanced against</span>
+<span class="sd">    planar conduction through the wall and insulation to the cryogen.</span>
+
+<span class="sd">    Companion to ``compute_cryogenic_tank_heat_leak`` (cylindrical case): same</span>
+<span class="sd">    equilibrium-outer-surface-temperature solution strategy, but with flat-plate</span>
+<span class="sd">    free-convection correlations per face orientation instead of the</span>
+<span class="sd">    cylinder/sphere correlations, and planar (not concentric-shell) conduction</span>
+<span class="sd">    resistance. ``heights.external`` is taken as the vertical (gravity-aligned)</span>
+<span class="sd">    dimension. Shared by the design-time insulation-thickness solve</span>
+<span class="sd">    (``compute_cryogenic_conformal_tank_volume.py``) and the runtime in-flight</span>
+<span class="sd">    boil-off model (``compute_cryogenic_tank_performance.py``), the same way</span>
+<span class="sd">    ``compute_cryogenic_tank_heat_leak`` is shared for the cylindrical case.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    t_ins : float</span>
+<span class="sd">        Insulation thickness [m].</span>
+<span class="sd">    T_env : float</span>
+<span class="sd">        Ambient (hot-side) temperature [K].</span>
+<span class="sd">    T_cold : float</span>
+<span class="sd">        Cryogen (cold-side) temperature [K].</span>
+<span class="sd">    k_mat, k_ins_mat : float</span>
+<span class="sd">        Structural wall / insulation thermal conductivity [W/m-K].</span>
+<span class="sd">    k_air, nu, alpha_th, Pr : float</span>
+<span class="sd">        Ambient air thermal conductivity [W/m-K], kinematic viscosity [m^2/s],</span>
+<span class="sd">        thermal diffusivity [m^2/s], and Prandtl number.</span>
+<span class="sd">    emissivity : float</span>
+<span class="sd">        Insulation outer-surface emissivity [-].</span>
+<span class="sd">    l_o, w_o, h_o : float</span>
+<span class="sd">        Structural wall outer length, width, height [m] (pre-insulation).</span>
+<span class="sd">    th : float</span>
+<span class="sd">        Structural wall thickness [m].</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Te : float</span>
+<span class="sd">        Equilibrium insulation outer-surface temperature [K].</span>
+<span class="sd">    Q : float</span>
+<span class="sd">        Total heat leak into the tank [W].</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    * Convection correlations (Incropera &amp; DeWitt / Bergman et al. free</span>
+<span class="sd">      convection): Churchill-Chu for the four vertical side faces (same</span>
+<span class="sd">      correlation already used for the cylindrical case's mid-section, applied</span>
+<span class="sd">      here with the tank height as the characteristic length); the horizontal</span>
+<span class="sd">      top/bottom faces use the up/down-facing cold-plate correlations, since a</span>
+<span class="sd">      cold surface facing up (stably stratified) transfers markedly less heat</span>
+<span class="sd">      than one facing down (buoyancy-favorable) at the same Rayleigh number.</span>
+<span class="sd">    * Conduction uses a single planar wall/insulation resistance network,</span>
+<span class="sd">      referenced to the structural (pre-insulation) outer surface area.</span>
+<span class="sd">    """</span>
+    <span class="k">return</span> <span class="n">solve_heat_leak</span><span class="p">(</span><span class="n">CUBOID</span><span class="p">,</span> <span class="p">(</span><span class="n">t_ins</span><span class="p">,</span> <span class="n">T_env</span><span class="p">,</span> <span class="n">T_cold</span><span class="p">,</span> <span class="n">k_mat</span><span class="p">,</span> <span class="n">k_ins_mat</span><span class="p">,</span> <span class="n">k_air</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">alpha_th</span><span class="p">,</span> <span class="n">Pr</span><span class="p">,</span> <span class="n">emissivity</span><span class="p">,</span> <span class="n">l_o</span><span class="p">,</span> <span class="n">w_o</span><span class="p">,</span> <span class="n">h_o</span><span class="p">,</span> <span class="n">th</span><span class="p">))</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Heat balance at the insulation outer surface (cuboid case)</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="heat_balance_residual_cuboid">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.heat_balance_residual_cuboid">[docs]</a>
+<span class="nd">@njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">heat_balance_residual_cuboid</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+    <span class="n">t_ins</span><span class="p">,</span> <span class="n">Ta</span><span class="p">,</span> <span class="n">Ti</span><span class="p">,</span> <span class="n">k_mat</span><span class="p">,</span> <span class="n">k_ins_mat</span><span class="p">,</span> <span class="n">k_air</span><span class="p">,</span> <span class="n">nu</span><span class="p">,</span> <span class="n">alpha_th</span><span class="p">,</span> <span class="n">Pr</span><span class="p">,</span> <span class="n">emissivity</span><span class="p">,</span> <span class="n">l_o</span><span class="p">,</span> <span class="n">w_o</span><span class="p">,</span> <span class="n">h_o</span><span class="p">,</span> <span class="n">th</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">12</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">13</span><span class="p">]</span>
+    <span class="n">g</span>    <span class="o">=</span> <span class="mf">9.81</span>
+    <span class="n">l_oo</span> <span class="o">=</span> <span class="n">l_o</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">t_ins</span>
+    <span class="n">w_oo</span> <span class="o">=</span> <span class="n">w_o</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">t_ins</span>
+    <span class="n">h_oo</span> <span class="o">=</span> <span class="n">h_o</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">t_ins</span>
+
+    <span class="c1"># ---- Vertical side faces (2 x l_oo*h_oo, 2 x w_oo*h_oo), Churchill-Chu ----</span>
+    <span class="n">Ra_v</span>    <span class="o">=</span> <span class="p">(</span><span class="n">g</span> <span class="o">/</span> <span class="n">Ta</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span> <span class="o">*</span> <span class="n">h_oo</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="p">(</span><span class="n">alpha_th</span> <span class="o">*</span> <span class="n">nu</span><span class="p">)</span>
+    <span class="n">Nu_v</span>    <span class="o">=</span> <span class="p">(</span><span class="mf">0.60</span> <span class="o">+</span> <span class="mf">0.387</span> <span class="o">*</span> <span class="n">Ra_v</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">6</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="mf">0.559</span> <span class="o">/</span> <span class="n">Pr</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">9</span> <span class="o">/</span> <span class="mi">16</span><span class="p">))</span><span class="o">**</span><span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">27</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span>
+    <span class="n">h_v</span>     <span class="o">=</span> <span class="n">Nu_v</span> <span class="o">*</span> <span class="n">k_air</span> <span class="o">/</span> <span class="n">h_oo</span>
+    <span class="n">A_side</span>  <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">l_oo</span> <span class="o">*</span> <span class="n">h_oo</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">w_oo</span> <span class="o">*</span> <span class="n">h_oo</span>
+    <span class="n">Qv_side</span> <span class="o">=</span> <span class="n">h_v</span> <span class="o">*</span> <span class="n">A_side</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span>
+    <span class="n">Qr_side</span> <span class="o">=</span> <span class="n">STEFAN_BOLTZMANN</span> <span class="o">*</span> <span class="n">emissivity</span> <span class="o">*</span> <span class="n">A_side</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span><span class="o">**</span><span class="mi">4</span> <span class="o">-</span> <span class="n">Te</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span>
+
+    <span class="c1"># ---- Horizontal top/bottom faces ----</span>
+    <span class="n">A_horiz</span> <span class="o">=</span> <span class="n">l_oo</span> <span class="o">*</span> <span class="n">w_oo</span>
+    <span class="n">L_c</span>     <span class="o">=</span> <span class="n">A_horiz</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">l_oo</span> <span class="o">+</span> <span class="n">w_oo</span><span class="p">))</span>                          <span class="c1"># A/P characteristic length</span>
+    <span class="n">Ra_h</span>    <span class="o">=</span> <span class="p">(</span><span class="n">g</span> <span class="o">/</span> <span class="n">Ta</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span> <span class="o">*</span> <span class="n">L_c</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="p">(</span><span class="n">alpha_th</span> <span class="o">*</span> <span class="n">nu</span><span class="p">)</span>
+
+    <span class="c1"># Bottom face: cold surface facing down (buoyancy-favorable, same</span>
+    <span class="c1"># correlation family as a hot plate facing up)</span>
+    <span class="n">Nu_bot</span>  <span class="o">=</span> <span class="mf">0.54</span> <span class="o">*</span> <span class="n">Ra_h</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span> <span class="k">if</span> <span class="n">Ra_h</span> <span class="o">&lt;=</span> <span class="mf">1e7</span> <span class="k">else</span> <span class="mf">0.15</span> <span class="o">*</span> <span class="n">Ra_h</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">h_bot</span>   <span class="o">=</span> <span class="n">Nu_bot</span> <span class="o">*</span> <span class="n">k_air</span> <span class="o">/</span> <span class="n">L_c</span>
+    <span class="n">Qv_bot</span>  <span class="o">=</span> <span class="n">h_bot</span> <span class="o">*</span> <span class="n">A_horiz</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span>
+    <span class="n">Qr_bot</span>  <span class="o">=</span> <span class="n">STEFAN_BOLTZMANN</span> <span class="o">*</span> <span class="n">emissivity</span> <span class="o">*</span> <span class="n">A_horiz</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span><span class="o">**</span><span class="mi">4</span> <span class="o">-</span> <span class="n">Te</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span>
+
+    <span class="c1"># Top face: cold surface facing up (stably stratified, same correlation</span>
+    <span class="c1"># family as a hot plate facing down)</span>
+    <span class="n">Nu_top</span>  <span class="o">=</span> <span class="mf">0.27</span> <span class="o">*</span> <span class="n">Ra_h</span><span class="o">**</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span>
+    <span class="n">h_top</span>   <span class="o">=</span> <span class="n">Nu_top</span> <span class="o">*</span> <span class="n">k_air</span> <span class="o">/</span> <span class="n">L_c</span>
+    <span class="n">Qv_top</span>  <span class="o">=</span> <span class="n">h_top</span> <span class="o">*</span> <span class="n">A_horiz</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span> <span class="o">-</span> <span class="n">Te</span><span class="p">)</span>
+    <span class="n">Qr_top</span>  <span class="o">=</span> <span class="n">STEFAN_BOLTZMANN</span> <span class="o">*</span> <span class="n">emissivity</span> <span class="o">*</span> <span class="n">A_horiz</span> <span class="o">*</span> <span class="p">(</span><span class="n">Ta</span><span class="o">**</span><span class="mi">4</span> <span class="o">-</span> <span class="n">Te</span><span class="o">**</span><span class="mi">4</span><span class="p">)</span>
+
+    <span class="c1"># ---- Conduction through wall + insulation (planar, area-referenced to</span>
+    <span class="c1">#      the structural outer surface) ----</span>
+    <span class="n">A_ref</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">l_o</span> <span class="o">*</span> <span class="n">w_o</span> <span class="o">+</span> <span class="n">l_o</span> <span class="o">*</span> <span class="n">h_o</span> <span class="o">+</span> <span class="n">w_o</span> <span class="o">*</span> <span class="n">h_o</span><span class="p">)</span>
+    <span class="n">Qc</span>    <span class="o">=</span> <span class="p">(</span><span class="n">Te</span> <span class="o">-</span> <span class="n">Ti</span><span class="p">)</span> <span class="o">*</span> <span class="n">A_ref</span> <span class="o">/</span> <span class="p">(</span><span class="n">th</span> <span class="o">/</span> <span class="n">k_mat</span> <span class="o">+</span> <span class="n">t_ins</span> <span class="o">/</span> <span class="n">k_ins_mat</span><span class="p">)</span>
+
+    <span class="n">residual</span> <span class="o">=</span> <span class="p">(</span><span class="n">Qv_side</span> <span class="o">+</span> <span class="n">Qv_bot</span> <span class="o">+</span> <span class="n">Qv_top</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">Qr_side</span> <span class="o">+</span> <span class="n">Qr_bot</span> <span class="o">+</span> <span class="n">Qr_top</span><span class="p">)</span> <span class="o">-</span> <span class="n">Qc</span>
+    <span class="k">return</span> <span class="n">residual</span><span class="p">,</span> <span class="n">Qc</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Shared solve: equilibrium outer-surface temperature (Te), then heat leak (Q) at Te</span>
+<span class="c1">#</span>
+<span class="c1">#  Common to the cylindrical and cuboid cases -- only the residual function and its</span>
+<span class="c1">#  geometry args differ between them.</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="heat_balance_residual">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.heat_balance_residual">[docs]</a>
+<span class="nd">@njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">heat_balance_residual</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">Te</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">geometry</span> <span class="o">==</span> <span class="n">CYLINDER</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">heat_balance_residual_cylinder</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">heat_balance_residual_cuboid</span><span class="p">(</span><span class="n">Te</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="brent_heat_leak">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.brent_heat_leak">[docs]</a>
+<span class="nd">@njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">brent_heat_leak</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">xa</span><span class="p">,</span> <span class="n">xb</span><span class="p">,</span> <span class="n">xtol</span><span class="p">,</span> <span class="n">rtol</span><span class="p">,</span> <span class="n">maxiter</span><span class="p">,</span> <span class="n">p</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Brent's method, ported line for line from scipy's brentq (scipy/optimize/Zeros/brentq.c), on the</span>
+<span class="sd">    heat-balance residual. Returns (root, status): 0 converged, 1 no sign change, 2 not converged."""</span>
+    <span class="n">xpre</span><span class="p">,</span> <span class="n">xcur</span> <span class="o">=</span> <span class="n">xa</span><span class="p">,</span> <span class="n">xb</span>
+    <span class="n">xblk</span><span class="p">,</span> <span class="n">fblk</span><span class="p">,</span> <span class="n">spre</span><span class="p">,</span> <span class="n">scur</span> <span class="o">=</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span>
+    <span class="n">fpre</span> <span class="o">=</span> <span class="n">heat_balance_residual</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">xpre</span><span class="p">,</span> <span class="n">p</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">fcur</span> <span class="o">=</span> <span class="n">heat_balance_residual</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">xcur</span><span class="p">,</span> <span class="n">p</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">fpre</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">xpre</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">fcur</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">xcur</span><span class="p">,</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">signbit</span><span class="p">(</span><span class="n">fpre</span><span class="p">)</span> <span class="o">==</span> <span class="n">np</span><span class="o">.</span><span class="n">signbit</span><span class="p">(</span><span class="n">fcur</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mf">0.</span><span class="p">,</span> <span class="mi">1</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">maxiter</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">fpre</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">fcur</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">signbit</span><span class="p">(</span><span class="n">fpre</span><span class="p">)</span> <span class="o">!=</span> <span class="n">np</span><span class="o">.</span><span class="n">signbit</span><span class="p">(</span><span class="n">fcur</span><span class="p">):</span>
+            <span class="n">xblk</span> <span class="o">=</span> <span class="n">xpre</span>
+            <span class="n">fblk</span> <span class="o">=</span> <span class="n">fpre</span>
+            <span class="n">spre</span> <span class="o">=</span> <span class="n">scur</span> <span class="o">=</span> <span class="n">xcur</span> <span class="o">-</span> <span class="n">xpre</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fblk</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fcur</span><span class="p">):</span>
+            <span class="n">xpre</span> <span class="o">=</span> <span class="n">xcur</span>
+            <span class="n">xcur</span> <span class="o">=</span> <span class="n">xblk</span>
+            <span class="n">xblk</span> <span class="o">=</span> <span class="n">xpre</span>
+            <span class="n">fpre</span> <span class="o">=</span> <span class="n">fcur</span>
+            <span class="n">fcur</span> <span class="o">=</span> <span class="n">fblk</span>
+            <span class="n">fblk</span> <span class="o">=</span> <span class="n">fpre</span>
+        <span class="n">delta</span> <span class="o">=</span> <span class="p">(</span><span class="n">xtol</span> <span class="o">+</span> <span class="n">rtol</span><span class="o">*</span><span class="nb">abs</span><span class="p">(</span><span class="n">xcur</span><span class="p">))</span><span class="o">/</span><span class="mi">2</span>
+        <span class="n">sbis</span>  <span class="o">=</span> <span class="p">(</span><span class="n">xblk</span> <span class="o">-</span> <span class="n">xcur</span><span class="p">)</span><span class="o">/</span><span class="mi">2</span>
+        <span class="k">if</span> <span class="n">fcur</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">abs</span><span class="p">(</span><span class="n">sbis</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">delta</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">xcur</span><span class="p">,</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">spre</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">delta</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fcur</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">abs</span><span class="p">(</span><span class="n">fpre</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">xpre</span> <span class="o">==</span> <span class="n">xblk</span><span class="p">:</span>
+                <span class="n">stry</span> <span class="o">=</span> <span class="o">-</span><span class="n">fcur</span><span class="o">*</span><span class="p">(</span><span class="n">xcur</span> <span class="o">-</span> <span class="n">xpre</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">fcur</span> <span class="o">-</span> <span class="n">fpre</span><span class="p">)</span>                       <span class="c1"># interpolate</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">dpre</span> <span class="o">=</span> <span class="p">(</span><span class="n">fpre</span> <span class="o">-</span> <span class="n">fcur</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">xpre</span> <span class="o">-</span> <span class="n">xcur</span><span class="p">)</span>                             <span class="c1"># extrapolate</span>
+                <span class="n">dblk</span> <span class="o">=</span> <span class="p">(</span><span class="n">fblk</span> <span class="o">-</span> <span class="n">fcur</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">xblk</span> <span class="o">-</span> <span class="n">xcur</span><span class="p">)</span>
+                <span class="n">stry</span> <span class="o">=</span> <span class="o">-</span><span class="n">fcur</span><span class="o">*</span><span class="p">(</span><span class="n">fblk</span><span class="o">*</span><span class="n">dblk</span> <span class="o">-</span> <span class="n">fpre</span><span class="o">*</span><span class="n">dpre</span><span class="p">)</span><span class="o">/</span><span class="p">(</span><span class="n">dblk</span><span class="o">*</span><span class="n">dpre</span><span class="o">*</span><span class="p">(</span><span class="n">fblk</span> <span class="o">-</span> <span class="n">fpre</span><span class="p">))</span>
+            <span class="k">if</span> <span class="mi">2</span><span class="o">*</span><span class="nb">abs</span><span class="p">(</span><span class="n">stry</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">min</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">spre</span><span class="p">),</span> <span class="mi">3</span><span class="o">*</span><span class="nb">abs</span><span class="p">(</span><span class="n">sbis</span><span class="p">)</span> <span class="o">-</span> <span class="n">delta</span><span class="p">):</span>
+                <span class="n">spre</span> <span class="o">=</span> <span class="n">scur</span>
+                <span class="n">scur</span> <span class="o">=</span> <span class="n">stry</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">spre</span> <span class="o">=</span> <span class="n">sbis</span>
+                <span class="n">scur</span> <span class="o">=</span> <span class="n">sbis</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">spre</span> <span class="o">=</span> <span class="n">sbis</span>
+            <span class="n">scur</span> <span class="o">=</span> <span class="n">sbis</span>
+        <span class="n">xpre</span> <span class="o">=</span> <span class="n">xcur</span>
+        <span class="n">fpre</span> <span class="o">=</span> <span class="n">fcur</span>
+        <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">scur</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">delta</span><span class="p">:</span>
+            <span class="n">xcur</span> <span class="o">+=</span> <span class="n">scur</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">xcur</span> <span class="o">+=</span> <span class="n">delta</span> <span class="k">if</span> <span class="n">sbis</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="o">-</span><span class="n">delta</span>
+        <span class="n">fcur</span> <span class="o">=</span> <span class="n">heat_balance_residual</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">xcur</span><span class="p">,</span> <span class="n">p</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">xcur</span><span class="p">,</span> <span class="mi">2</span></div>
+
+
+
+<div class="viewcode-block" id="solve_heat_leak">
+<a class="viewcode-back" href="../../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.html#RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.compute_cryogenic_tank_heat_leak.solve_heat_leak">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_heat_leak</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">args</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Equilibrium outer-surface temperature Te, then the heat leak Q at Te. args = (t_ins, T_env, T_cold,</span>
+<span class="sd">    material/air properties, geometry...) as in the public functions; scalars or 1-element arrays."""</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">args</span><span class="p">])</span>
+    <span class="n">T_env</span><span class="p">,</span> <span class="n">T_cold</span> <span class="o">=</span> <span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">T_env</span> <span class="o">-</span> <span class="n">T_cold</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-9</span><span class="p">:</span>
+        <span class="n">Te</span> <span class="o">=</span> <span class="n">T_cold</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="p">(</span><span class="n">T_cold</span><span class="p">,</span> <span class="n">T_env</span><span class="p">)</span> <span class="k">if</span> <span class="n">T_env</span> <span class="o">&gt;</span> <span class="n">T_cold</span> <span class="k">else</span> <span class="p">(</span><span class="n">T_env</span><span class="p">,</span> <span class="n">T_cold</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">lo</span><span class="p">)</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">hi</span><span class="p">)):</span>
+            <span class="n">find_root</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span>                                           <span class="c1"># raises the non-finite-bracket error</span>
+        <span class="n">Te</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">brent_heat_leak</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="mf">1e-9</span><span class="p">,</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">eps</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>                                                         <span class="c1"># no sign change: same fallback as find_root</span>
+            <span class="n">Te</span> <span class="o">=</span> <span class="n">find_root</span><span class="p">(</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">heat_balance_residual</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">p</span><span class="p">)[</span><span class="mi">0</span><span class="p">],</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"solve_heat_leak: Brent's method failed to converge after 100 iterations."</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">Q</span> <span class="o">=</span> <span class="n">heat_balance_residual</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">Te</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Te</span><span class="p">,</span> <span class="n">Q</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

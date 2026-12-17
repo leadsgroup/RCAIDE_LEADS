@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan\_OffDesign\_Matching.OffDesignMatchingError
+==========================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching
+
+.. autoexception:: OffDesignMatchingError

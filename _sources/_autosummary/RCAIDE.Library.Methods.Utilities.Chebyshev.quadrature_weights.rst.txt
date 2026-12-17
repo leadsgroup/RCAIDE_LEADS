@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Utilities.Chebyshev.quadrature_weights
+
+quadrature\_weights
+===================
+
+.. automodule:: RCAIDE.Library.Methods.Utilities.Chebyshev.quadrature_weights
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

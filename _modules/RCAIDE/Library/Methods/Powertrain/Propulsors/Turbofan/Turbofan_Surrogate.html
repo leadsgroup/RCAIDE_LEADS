@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Powertrain/Propulsors/Turbofan/Turbofan_Surrogate';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Powertrain/Propulsors/Turbofan/Turbofan_Surrogate.html" />
+    <link rel="index" title="Index" href="../../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Powertrain/Propulsors/Turbofan/Turbofan_Surrogate.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created:  Sep 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span><span class="p">,</span> <span class="n">Units</span> 
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">RBFInterpolator</span>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Turbofan_Surrogate</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># Engine_Rating_Codes.png -- string abbreviation -&gt; numeric RC used by the deck.</span>
+<span class="c1"># 0 ("not a rating" / part-power) has no abbreviation; it's the implicit fallback.</span>
+<span class="n">RATING_CODE_ABBREVIATIONS</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"MTO"</span><span class="p">:</span> <span class="mi">50</span><span class="p">,</span>   <span class="c1"># Max Takeoff       -- Takeoff, TakeoffOEI, MissedApproach</span>
+    <span class="s2">"MCO"</span><span class="p">:</span> <span class="mi">45</span><span class="p">,</span>   <span class="c1"># Max Continuous    -- OEI, OEIClimb</span>
+    <span class="s2">"MCL"</span><span class="p">:</span> <span class="mi">40</span><span class="p">,</span>   <span class="c1"># Max Climb         -- Climb</span>
+    <span class="s2">"MCR"</span><span class="p">:</span> <span class="mi">35</span><span class="p">,</span>   <span class="c1"># Max Cruise        -- Cruise, Hold, Loiter, PickUpDropOff, Refuel, Turn, Acceleration</span>
+    <span class="s2">"FID"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span>   <span class="c1"># Flight Idle       -- Descent, Landing, Taxi</span>
+<span class="p">}</span>
+
+
+<div class="viewcode-block" id="RatingCodeInterpolator">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.RatingCodeInterpolator">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">RatingCodeInterpolator</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Smooth interpolators (scipy RBFInterpolator, thin-plate-spline kernel)</span>
+<span class="sd">    for one rating code's data. Rated codes (RC&gt;0) are single-valued at fixed</span>
+<span class="sd">    (altitude, Mach[, ISA]) by definition (one fixed power setting), so they</span>
+<span class="sd">    interpolate over (altitude_ft, Mach[, ISA_k]) -&gt; (FN_norm, FF_norm)</span>
+<span class="sd">    directly, and the caller applies throttle as a post-hoc multiplier (same</span>
+<span class="sd">    convention compute_thrust.py uses for the analytical cycle model).</span>
+
+<span class="sd">    RC=0 (the general part-power map) is NOT single-valued at fixed</span>
+<span class="sd">    (altitude, Mach, ISA) -- see THROTTLE_AXIS note on Turbofan_Surrogate.</span>
+<span class="sd">    When use_throttle_axis is set, this instead interpolates over</span>
+<span class="sd">    (altitude_ft, Mach[, ISA_k], throttle_fraction) -&gt; (FN_norm, FF_norm), and</span>
+<span class="sd">    the caller's throttle is consumed as an interpolation coordinate, not a</span>
+<span class="sd">    post-hoc multiplier.</span>
+
+<span class="sd">    Uses RBFInterpolator rather than a Delaunay-triangulation-based linear</span>
+<span class="sd">    interpolator (the previous approach): scattered altitude/Mach/throttle</span>
+<span class="sd">    points from an algorithmically-generated deck aren't a clean simplex</span>
+<span class="sd">    mesh, and LinearNDInterpolator's triangulation went visibly singular/</span>
+<span class="sd">    noisy on exactly that kind of data (non-monotonic thrust vs. altitude and</span>
+<span class="sd">    failed mission-segment convergence, found running a full Boeing 737</span>
+<span class="sd">    mission through a generate_turbofan_deck-built surrogate). RBF</span>
+<span class="sd">    has no triangulation to go singular and is globally smooth by</span>
+<span class="sd">    construction. Coordinates are min-max scaled to [0, 1] per axis before</span>
+<span class="sd">    fitting -- altitude (ft, O(10^4)) and Mach/throttle (O(1)) would otherwise</span>
+<span class="sd">    make the interpolator's distance metric almost entirely altitude, since</span>
+<span class="sd">    RBFInterpolator's kernel is isotropic."""</span>
+
+    <span class="c1"># Above this many points, fit uses only each query's nearest RBF_NEIGHBORS training</span>
+    <span class="c1"># points (scipy's neighbors= option) instead of the full dense kernel matrix -- RBF's</span>
+    <span class="c1"># exact solve is O(n^3), impractical much beyond a few thousand points. Keep this high:</span>
+    <span class="c1"># a local neighbor subset can be locally coplanar even when the full dataset isn't (e.g.</span>
+    <span class="c1"># near a Mach=0 boundary where many points share that one value), which makes the</span>
+    <span class="c1"># thin-plate-spline's degree-1 polynomial term rank-deficient -- seen in practice on a</span>
+    <span class="c1"># 400-point deck at the previous threshold of 300.</span>
+    <span class="n">RBF_NEIGHBORS_THRESHOLD</span> <span class="o">=</span> <span class="mi">2000</span>
+    <span class="n">RBF_NEIGHBORS</span>           <span class="o">=</span> <span class="mi">100</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__defaults__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">has_isa_variation</span>  <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">use_throttle_axis</span>  <span class="o">=</span> <span class="kc">False</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rbf</span>       <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_col_min</span>   <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_col_range</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="RatingCodeInterpolator.scale">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.RatingCodeInterpolator.scale">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scale</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">points</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">points</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_col_min</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_col_range</span></div>
+
+
+<div class="viewcode-block" id="RatingCodeInterpolator.build">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.RatingCodeInterpolator.build">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">df_rc</span><span class="p">,</span> <span class="n">use_throttle_axis</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">has_isa_variation</span> <span class="o">=</span> <span class="n">df_rc</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">use_throttle_axis</span> <span class="o">=</span> <span class="n">use_throttle_axis</span>
+
+        <span class="n">cols</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_isa_variation</span><span class="p">:</span>
+            <span class="n">cols</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"ISA k"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">use_throttle_axis</span><span class="p">:</span>
+            <span class="n">cols</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"throttle_fraction"</span><span class="p">)</span>
+        <span class="n">points</span> <span class="o">=</span> <span class="n">df_rc</span><span class="p">[</span><span class="n">cols</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="n">col_max</span>          <span class="o">=</span> <span class="n">points</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_col_min</span>    <span class="o">=</span> <span class="n">points</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_col_range</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">col_max</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_col_min</span><span class="p">,</span> <span class="n">col_max</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">_col_min</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="n">scaled_points</span>    <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+
+        <span class="n">n_points</span>  <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">scaled_points</span><span class="p">)</span>
+        <span class="n">neighbors</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">RBF_NEIGHBORS</span><span class="p">,</span> <span class="n">n_points</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="k">if</span> <span class="n">n_points</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">RBF_NEIGHBORS_THRESHOLD</span> <span class="k">else</span> <span class="kc">None</span>
+
+        <span class="k">for</span> <span class="n">col</span><span class="p">,</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"FN_norm"</span><span class="p">,</span> <span class="s2">"FN"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"FF_norm"</span><span class="p">,</span> <span class="s2">"FF"</span><span class="p">)):</span>
+            <span class="n">values</span>          <span class="o">=</span> <span class="n">df_rc</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rbf</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">RBFInterpolator</span><span class="p">(</span><span class="n">scaled_points</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="n">kernel</span><span class="o">=</span><span class="s1">'thin_plate_spline'</span><span class="p">,</span>
+                                              <span class="n">neighbors</span><span class="o">=</span><span class="n">neighbors</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RatingCodeInterpolator.evaluate">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.RatingCodeInterpolator.evaluate">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">alt_ft</span><span class="p">,</span> <span class="n">mach</span><span class="p">,</span> <span class="n">isa_dev</span><span class="p">,</span> <span class="n">throttle_fraction</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""alt_ft, mach, isa_dev[, throttle_fraction]: 1-D arrays of equal</span>
+<span class="sd">        length. throttle_fraction is required iff use_throttle_axis is set.</span>
+<span class="sd">        Returns (FN_norm, FF_norm)."""</span>
+        <span class="n">point</span> <span class="o">=</span> <span class="p">[</span><span class="n">alt_ft</span><span class="p">,</span> <span class="n">mach</span><span class="p">]</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">has_isa_variation</span><span class="p">:</span>
+            <span class="n">point</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">isa_dev</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_throttle_axis</span><span class="p">:</span>
+            <span class="n">point</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">throttle_fraction</span><span class="p">)</span>
+        <span class="n">query_points</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scale</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span><span class="n">point</span><span class="p">))</span>
+
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rbf</span><span class="p">[</span><span class="s2">"FN"</span><span class="p">](</span><span class="n">query_points</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rbf</span><span class="p">[</span><span class="s2">"FF"</span><span class="p">](</span><span class="n">query_points</span><span class="p">)</span></div>
+</div>
+
+
+
+<div class="viewcode-block" id="Turbofan_Surrogate">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Turbofan_Surrogate</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Table-driven turbofan performance surrogate, built from an engine deck in</span>
+<span class="sd">    the format of Example_Engine_Deck_for_RCAIDE.xlsx. Assign an instance of</span>
+<span class="sd">    this class to turbofan.surrogate to have compute_turbofan_performance</span>
+<span class="sd">    dispatch to compute_turbofan_performance_surrogate instead of the</span>
+<span class="sd">    analytical cycle model.</span>
+
+<span class="sd">    Required deck schema (case-sensitive column names; one row per flight</span>
+<span class="sd">    condition/rating point -- order doesn't matter, but every column below</span>
+<span class="sd">    must be present). Two schemas are accepted -- English units (the</span>
+<span class="sd">    conventional GasTurb/OEM test-stand deck format):</span>
+
+<span class="sd">        ALT ft   XM    FN lbf    FF lb/h   ISA k   RC</span>
+<span class="sd">        0        0.0   26338.1   6176.1    0       50</span>
+<span class="sd">        0        0.2   20335.1   6268.6    0       50</span>
+<span class="sd">        5000     0.4   18500.0   5900.0    0       0</span>
+<span class="sd">        5000     0.6   15200.0   5100.0    0       0</span>
+<span class="sd">        ...</span>
+
+<span class="sd">    or SI units, column-for-column equivalent (SI_COLUMNS):</span>
+
+<span class="sd">        ALT m    XM    FN N       FF kg/s   ISA k   RC</span>
+<span class="sd">        0        0.0   117165.8   1.7156    0       50</span>
+<span class="sd">        ...</span>
+
+<span class="sd">    A deck must use one schema or the other, not a mix of the two -- which</span>
+<span class="sd">    schema is present is detected purely from column names (never from value</span>
+<span class="sd">    magnitude, which is ambiguous), converted internally to the English-unit</span>
+<span class="sd">    columns below, and then handled identically regardless of which was</span>
+<span class="sd">    supplied. See resolve_schema().</span>
+
+<span class="sd">    where, per Engine_Rating_Codes.png:</span>
+<span class="sd">        ALT ft   pressure altitude [ft]      (or ALT m, meters)</span>
+<span class="sd">        XM       flight Mach number</span>
+<span class="sd">        FN lbf   net thrust [lbf]            (or FN N, Newtons)     (at that ALT/XM/ISA/RC)</span>
+<span class="sd">        FF lb/h  fuel flow [lb/h]             (or FF kg/s)          (at that ALT/XM/ISA/RC)</span>
+<span class="sd">        ISA k    ISA temperature deviation [K]</span>
+<span class="sd">        RC       rating code: 50 MTO, 45 MCO, 40 MCL, 35 MCR, 20 FID, 0 = not</span>
+<span class="sd">                 a rating (general part-power map -- the RC=0 fallback query()</span>
+<span class="sd">                 uses when rating_code=None or an unrecognized abbreviation)</span>
+
+<span class="sd">    A deck must include at least one ALT=0, XM=0, ISA=0 row (the sea-level-</span>
+<span class="sd">    static reference used to normalize thrust and fuel flow -- see below);</span>
+<span class="sd">    build() raises with a specific, actionable message via validate_deck()</span>
+<span class="sd">    if the schema doesn't hold, rather than a bare pandas KeyError.</span>
+
+<span class="sd">    Thrust and fuel flow are normalized by that reference row (highest rating</span>
+<span class="sd">    code present at ALT=0/XM=0/ISA=0 -- typically MTO) before being stored, so</span>
+<span class="sd">    the same deck can later be "rubberized" to any target engine's actual SLS</span>
+<span class="sd">    thrust/fuel flow via query()'s target_SLS_thrust_N/target_SLS_fuel_flow_kg_s</span>
+<span class="sd">    arguments (default: the design_thrust of the turbofan this surrogate is</span>
+<span class="sd">    attached to).</span>
+
+<span class="sd">    Rating-code fallback: rating_code=None, or an abbreviation with no data in</span>
+<span class="sd">    this deck, falls back to RC=0 -- the dense, general part-power map.</span>
+
+<span class="sd">    RC=0 typically has only ISA=0 data (a single ISA level can't support 3-D</span>
+<span class="sd">    interpolation -- it's a degenerate flat sheet), so it's interpolated in</span>
+<span class="sd">    (altitude, Mach[, throttle]) and corrected for nonzero ISA deviation using</span>
+<span class="sd">    a sensitivity factor fit from whichever rated codes in the deck do have</span>
+<span class="sd">    multiple ISA levels. This is a deck-derived default, not independently</span>
+<span class="sd">    validated -- override isa_sensitivity_per_K explicitly if you have better</span>
+<span class="sd">    data.</span>
+
+<span class="sd">    THROTTLE AXIS (RC=0 only): unlike the rated codes (each a single fixed</span>
+<span class="sd">    power setting by definition -- single-valued at fixed altitude/Mach/ISA),</span>
+<span class="sd">    RC=0 is a full part-power sweep and is genuinely multi-valued at fixed</span>
+<span class="sd">    (altitude, Mach, ISA): e.g. the SAFAM deck has exactly 12 different FN</span>
+<span class="sd">    values at ALT=0/XM=0.2/ISA=0/RC=0, ranging 34,609 down to -88 lbf (a</span>
+<span class="sd">    windmilling/below-idle point). The deck has no explicit throttle/N1</span>
+<span class="sd">    column to disambiguate these, so one is constructed: within each</span>
+<span class="sd">    (altitude, Mach, ISA) group, rows are ranked by descending FN and mapped</span>
+<span class="sd">    to throttle_fraction = 1 - (rank-1)/(group_size-1), i.e. 1.0 at the</span>
+<span class="sd">    group's highest thrust and 0.0 at its lowest. RC=0 is then interpolated</span>
+<span class="sd">    over (altitude, Mach[, ISA], throttle_fraction) -&gt; (FN_norm, FF_norm), and</span>
+<span class="sd">    query()'s throttle argument is used directly as that 4th coordinate for</span>
+<span class="sd">    RC=0 -- NOT applied as a post-hoc multiplier the way it is for rated</span>
+<span class="sd">    codes. This is an approximation (throttle position is assumed</span>
+<span class="sd">    proportional to the sweep's thrust ranking, since the deck doesn't say</span>
+<span class="sd">    what the actual commanded variable was) but is well-defined and</span>
+<span class="sd">    order-independent (rank is computed from FN's value, not row position in</span>
+<span class="sd">    the file). See Example_Engine_Deck_for_RCAIDE.xlsx investigation notes in</span>
+<span class="sd">    RESEARCH/22_ATI/Engine_Validation/ for the data that motivated this.</span>
+
+<span class="sd">    A caller that already knows the real commanded variable for every RC=0</span>
+<span class="sd">    row -- e.g. a deck generated by sweeping a live off-design solver's own</span>
+<span class="sd">    Tt4-fraction, rather than an opaque real-world test-stand deck -- should</span>
+<span class="sd">    not have that real value discarded in favor of the rank-based guess: pass</span>
+<span class="sd">    it as an explicit "throttle_fraction" column (via `deck.throttle_fraction`</span>
+<span class="sd">    with `build(deck=...)`, or a "throttle_fraction" column on `dataframe=`).</span>
+<span class="sd">    When present with no missing values across every RC=0 row, build() uses</span>
+<span class="sd">    it as-is and skips the rank-based derivation entirely. This matters</span>
+<span class="sd">    downstream too: query()'s `throttle` argument for RC=0 is meaningful only</span>
+<span class="sd">    if it is expressed on the same scale the deck's own throttle_fraction</span>
+<span class="sd">    used to build the interpolator -- a caller that later queries with a real</span>
+<span class="sd">    physical throttle/Tt4-fraction must have built the deck with real</span>
+<span class="sd">    throttle_fraction values, not rank-based ones, or the two scales won't</span>
+<span class="sd">    agree (confirmed to otherwise produce non-monotonic, sign-flipping</span>
+<span class="sd">    thrust/fuel-flow -- see aircraft_engine_mission_test.py's `idle_fallback`</span>
+<span class="sd">    investigation in RESEARCH/22_ATI/Engine_Validation/).</span>
+
+<span class="sd">    Component-level station data (e.g. compressor exit temperature) doesn't</span>
+<span class="sd">    exist for a surrogate -- only thrust and fuel flow are produced. Anything</span>
+<span class="sd">    reading individual converter conditions (e.g. the aeroacoustics noise</span>
+<span class="sd">    model) is not supported when turbofan.surrogate is set.</span>
+<span class="sd">    """</span>
+
+    <span class="n">REQUIRED_COLUMNS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">,</span> <span class="s2">"FN lbf"</span><span class="p">,</span> <span class="s2">"FF lb/h"</span><span class="p">,</span> <span class="s2">"ISA k"</span><span class="p">,</span> <span class="s2">"RC"</span><span class="p">)</span>
+    <span class="n">SI_COLUMNS</span>       <span class="o">=</span> <span class="p">(</span><span class="s2">"ALT m"</span><span class="p">,</span>  <span class="s2">"XM"</span><span class="p">,</span> <span class="s2">"FN N"</span><span class="p">,</span>   <span class="s2">"FF kg/s"</span><span class="p">,</span> <span class="s2">"ISA k"</span><span class="p">,</span> <span class="s2">"RC"</span><span class="p">)</span>
+    <span class="n">MIN_POINTS_2D</span> <span class="o">=</span> <span class="mi">4</span>    <span class="c1"># LinearNDInterpolator needs enough points to triangulate</span>
+    <span class="n">MIN_POINTS_3D</span> <span class="o">=</span> <span class="mi">5</span>
+    <span class="n">MIN_POINTS_4D</span> <span class="o">=</span> <span class="mi">6</span>    <span class="c1"># RC=0 with ISA variation: (altitude, Mach, ISA, throttle)</span>
+
+    <span class="c1"># Plausibility bounds on the converted SI values (ALT_M_BOUNDS, |FN|_N max, FF_kg_s max)</span>
+    <span class="c1"># -- not real engineering limits, just generous enough to span anything from a small</span>
+    <span class="c1"># turboprop to the largest turbofan while still catching an off-by-Units.* mistake, e.g.</span>
+    <span class="c1"># a deck labeled "FN N" that actually holds lbf-magnitude numbers (~4.4x too small) or an</span>
+    <span class="c1"># "ALT m" column that actually holds ft-magnitude numbers (~3.3x too large).</span>
+    <span class="n">SI_ALTITUDE_BOUNDS_M</span>   <span class="o">=</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">25000.0</span><span class="p">)</span>
+    <span class="n">SI_MAX_ABS_THRUST_N</span>    <span class="o">=</span> <span class="mf">3.0e6</span>
+    <span class="n">SI_MAX_FUEL_FLOW_KG_S</span>  <span class="o">=</span> <span class="mf">50.0</span>
+
+<div class="viewcode-block" id="Turbofan_Surrogate.resolve_schema">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.resolve_schema">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolve_schema</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">df</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Detects whether df uses the English-unit schema (REQUIRED_COLUMNS)</span>
+<span class="sd">        or the SI schema (SI_COLUMNS), purely from column names (never from</span>
+<span class="sd">        value magnitude -- see class docstring), and returns a DataFrame in</span>
+<span class="sd">        the internal English-unit schema either way. Raises ValueError if df</span>
+<span class="sd">        matches neither schema, or ambiguously matches both (e.g. it has both</span>
+<span class="sd">        an "ALT ft" and an "ALT m" column)."""</span>
+        <span class="n">has_english</span> <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">c</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">REQUIRED_COLUMNS</span><span class="p">)</span>
+        <span class="n">has_si</span>      <span class="o">=</span> <span class="nb">all</span><span class="p">(</span><span class="n">c</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">SI_COLUMNS</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">has_english</span> <span class="ow">and</span> <span class="n">has_si</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"deck columns </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2"> match both the English-unit schema "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">REQUIRED_COLUMNS</span><span class="p">)</span><span class="si">}</span><span class="s2"> and the SI schema </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">SI_COLUMNS</span><span class="p">)</span><span class="si">}</span><span class="s2"> at "</span>
+                <span class="sa">f</span><span class="s2">"once -- a deck must use exactly one schema, not a mix of both"</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">has_english</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">df</span>
+
+        <span class="k">if</span> <span class="n">has_si</span><span class="p">:</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">]</span>  <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"ALT m"</span><span class="p">]</span>   <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">ft</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span>  <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"FN N"</span><span class="p">]</span>    <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">lbf</span>
+            <span class="n">out</span><span class="p">[</span><span class="s2">"FF lb/h"</span><span class="p">]</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"FF kg/s"</span><span class="p">]</span> <span class="o">/</span> <span class="p">(</span><span class="n">Units</span><span class="p">[</span><span class="s1">'lbm'</span><span class="p">]</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">hour</span><span class="p">)</span>
+            <span class="n">out</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"ALT m"</span><span class="p">,</span> <span class="s2">"FN N"</span><span class="p">,</span> <span class="s2">"FF kg/s"</span><span class="p">])</span>
+
+            <span class="n">alt_lo</span><span class="p">,</span> <span class="n">alt_hi</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">SI_ALTITUDE_BOUNDS_M</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">df</span><span class="p">[</span><span class="s2">"ALT m"</span><span class="p">]</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="n">alt_lo</span><span class="p">,</span> <span class="n">alt_hi</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+                <span class="n">bad</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="o">~</span><span class="n">df</span><span class="p">[</span><span class="s2">"ALT m"</span><span class="p">]</span><span class="o">.</span><span class="n">between</span><span class="p">(</span><span class="n">alt_lo</span><span class="p">,</span> <span class="n">alt_hi</span><span class="p">),</span> <span class="s2">"ALT m"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"SI-schema deck has 'ALT m' value(s) </span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2"> outside the plausible range "</span>
+                    <span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">alt_lo</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">alt_hi</span><span class="si">}</span><span class="s2">] m -- check this column really is meters, not feet"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"FN N"</span><span class="p">]</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span> <span class="o">&gt;</span> <span class="bp">cls</span><span class="o">.</span><span class="n">SI_MAX_ABS_THRUST_N</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">bad</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"FN N"</span><span class="p">]</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span> <span class="o">&gt;</span> <span class="bp">cls</span><span class="o">.</span><span class="n">SI_MAX_ABS_THRUST_N</span><span class="p">,</span> <span class="s2">"FN N"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"SI-schema deck has 'FN N' value(s) </span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2"> with |FN| exceeding the "</span>
+                    <span class="sa">f</span><span class="s2">"plausible </span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="n">SI_MAX_ABS_THRUST_N</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> N bound -- check this column "</span>
+                    <span class="sa">f</span><span class="s2">"really is Newtons, not lbf"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"FF kg/s"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">cls</span><span class="o">.</span><span class="n">SI_MAX_FUEL_FLOW_KG_S</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">bad</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"FF kg/s"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="bp">cls</span><span class="o">.</span><span class="n">SI_MAX_FUEL_FLOW_KG_S</span><span class="p">,</span> <span class="s2">"FF kg/s"</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"SI-schema deck has 'FF kg/s' value(s) </span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2"> exceeding the plausible "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="n">SI_MAX_FUEL_FLOW_KG_S</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> kg/s bound -- check this column really "</span>
+                    <span class="sa">f</span><span class="s2">"is kg/s, not lb/h"</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">out</span>
+
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"deck columns </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2"> match neither accepted schema -- English units "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">REQUIRED_COLUMNS</span><span class="p">)</span><span class="si">}</span><span class="s2"> or SI units </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">SI_COLUMNS</span><span class="p">)</span><span class="si">}</span><span class="s2"> (case-sensitive; "</span>
+            <span class="sa">f</span><span class="s2">"a deck must have every column of exactly one of these two sets)"</span><span class="p">)</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__defaults__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">tag</span>                           <span class="o">=</span> <span class="s1">'turbofan_surrogate'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">deck_path</span>                      <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sheet_name</span>                     <span class="o">=</span> <span class="s1">'Thrust_Table_Data'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">isa_sensitivity_per_K</span>         <span class="o">=</span> <span class="kc">None</span>    <span class="c1"># d(FN_norm)/d(ISA dev, K); auto-fit from the deck if None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rc_models</span>                     <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_thrust_N</span>        <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_fuel_flow_kg_s</span>  <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="Turbofan_Surrogate.validate_deck">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.validate_deck">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">validate_deck</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">df</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Checks df against the schema documented on this class and raises</span>
+<span class="sd">        ValueError with a specific, actionable message on the first problem</span>
+<span class="sd">        found, rather than letting a downstream pandas/scipy call fail with a</span>
+<span class="sd">        confusing KeyError or Qhull error. Called automatically by build();</span>
+<span class="sd">        safe to call standalone to check a deck before using it. Accepts</span>
+<span class="sd">        either REQUIRED_COLUMNS (English units) or SI_COLUMNS (SI units) --</span>
+<span class="sd">        see resolve_schema()."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">df</span><span class="p">,</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"expected a pandas DataFrame, got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">df</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">resolve_schema</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+
+        <span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">REQUIRED_COLUMNS</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"deck is missing required column(s) </span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">. "</span>
+                <span class="sa">f</span><span class="s2">"Required columns (case-sensitive): </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="bp">cls</span><span class="o">.</span><span class="n">REQUIRED_COLUMNS</span><span class="p">)</span><span class="si">}</span><span class="s2">. "</span>
+                <span class="sa">f</span><span class="s2">"Found: </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">df</span><span class="o">.</span><span class="n">columns</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">col</span> <span class="ow">in</span> <span class="bp">cls</span><span class="o">.</span><span class="n">REQUIRED_COLUMNS</span><span class="p">:</span>
+            <span class="n">non_numeric</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">integer</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">)))</span>
+            <span class="k">if</span> <span class="n">non_numeric</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">bad_rows</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">non_numeric</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"column '</span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">' has non-numeric value(s) at row(s) </span><span class="si">{</span><span class="n">bad_rows</span><span class="si">}</span><span class="s2"> "</span>
+                    <span class="sa">f</span><span class="s2">"(e.g. </span><span class="si">{</span><span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">bad_rows</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">col</span><span class="p">]</span><span class="si">!r}</span><span class="s2">) -- every column must be numeric"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                <span class="n">bad_rows</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="n">col</span><span class="p">]</span><span class="o">.</span><span class="n">isna</span><span class="p">()]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"column '</span><span class="si">{</span><span class="n">col</span><span class="si">}</span><span class="s2">' has missing (NaN) value(s) at row(s) </span><span class="si">{</span><span class="n">bad_rows</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="c1"># RC=0 is expected to have repeated (ALT ft, XM, ISA k) combinations -- that's the</span>
+        <span class="c1"># part-power sweep the throttle axis is built from (see THROTTLE_AXIS in the class</span>
+        <span class="c1"># docstring). Rated codes (RC&gt;0) are single-valued by definition, so duplicates there</span>
+        <span class="c1"># are a real data problem.</span>
+        <span class="n">rated</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"RC"</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="n">duplicates</span> <span class="o">=</span> <span class="n">rated</span><span class="o">.</span><span class="n">duplicated</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">,</span> <span class="s2">"ISA k"</span><span class="p">,</span> <span class="s2">"RC"</span><span class="p">],</span> <span class="n">keep</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">duplicates</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="n">dup_rows</span> <span class="o">=</span> <span class="n">rated</span><span class="o">.</span><span class="n">index</span><span class="p">[</span><span class="n">duplicates</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"deck has duplicate (ALT ft, XM, ISA k, RC) combinations at row(s) </span><span class="si">{</span><span class="n">dup_rows</span><span class="si">}</span><span class="s2"> "</span>
+                <span class="sa">f</span><span class="s2">"for a rated code (RC != 0) -- each rated flight-condition combination must "</span>
+                <span class="sa">f</span><span class="s2">"appear at most once (RC=0 is the exception; see THROTTLE_AXIS docstring)"</span><span class="p">)</span>
+
+        <span class="n">ref</span> <span class="o">=</span> <span class="n">df</span><span class="p">[(</span><span class="n">df</span><span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"XM"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)]</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"deck has no sea-level-static reference row (ALT ft=0, XM=0, ISA k=0) -- "</span>
+                <span class="s2">"this row is required to normalize thrust and fuel flow (see class docstring)"</span><span class="p">)</span>
+
+        <span class="k">for</span> <span class="n">rc</span><span class="p">,</span> <span class="n">df_rc</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"RC"</span><span class="p">):</span>
+            <span class="n">has_isa_variation</span> <span class="o">=</span> <span class="n">df_rc</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">rc</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">min_points</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">MIN_POINTS_4D</span> <span class="k">if</span> <span class="n">has_isa_variation</span> <span class="k">else</span> <span class="bp">cls</span><span class="o">.</span><span class="n">MIN_POINTS_3D</span>
+                <span class="n">dims</span> <span class="o">=</span> <span class="s2">"(altitude, Mach, ISA, throttle)"</span> <span class="k">if</span> <span class="n">has_isa_variation</span> <span class="k">else</span> <span class="s2">"(altitude, Mach, throttle)"</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">min_points</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">MIN_POINTS_3D</span> <span class="k">if</span> <span class="n">has_isa_variation</span> <span class="k">else</span> <span class="bp">cls</span><span class="o">.</span><span class="n">MIN_POINTS_2D</span>
+                <span class="n">dims</span> <span class="o">=</span> <span class="s2">"(altitude, Mach, ISA)"</span> <span class="k">if</span> <span class="n">has_isa_variation</span> <span class="k">else</span> <span class="s2">"(altitude, Mach)"</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">df_rc</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">min_points</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"RC=</span><span class="si">{</span><span class="n">rc</span><span class="si">}</span><span class="s2"> has only </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">df_rc</span><span class="p">)</span><span class="si">}</span><span class="s2"> row(s), too few to interpolate over </span><span class="si">{</span><span class="n">dims</span><span class="si">}</span><span class="s2"> "</span>
+                    <span class="sa">f</span><span class="s2">"(need at least </span><span class="si">{</span><span class="n">min_points</span><span class="si">}</span><span class="s2">). Add more points for this rating code, or "</span>
+                    <span class="sa">f</span><span class="s2">"remove it from the deck so queries fall back to another rating code."</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">rc</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">sweep_sizes</span> <span class="o">=</span> <span class="n">df_rc</span><span class="o">.</span><span class="n">groupby</span><span class="p">([</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">,</span> <span class="s2">"ISA k"</span><span class="p">])</span><span class="o">.</span><span class="n">size</span><span class="p">()</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">sweep_sizes</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+                    <span class="n">bad</span> <span class="o">=</span> <span class="n">sweep_sizes</span><span class="p">[</span><span class="n">sweep_sizes</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">tolist</span><span class="p">()[:</span><span class="mi">5</span><span class="p">]</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"RC=0 has only a single row (no throttle sweep) at (ALT ft, XM, ISA k) "</span>
+                        <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bad</span><span class="si">}</span><span class="s2"> -- every RC=0 flight condition needs at least 2 rows at different "</span>
+                        <span class="sa">f</span><span class="s2">"power settings to build the throttle axis"</span><span class="p">)</span></div>
+
+
+    <span class="c1"># Tolerance for treating duplicate (ALT ft, XM, ISA k) rows within one rated code as</span>
+    <span class="c1"># regeneration/precision noise (auto-averaged) vs. a genuine data inconsistency (raised).</span>
+    <span class="c1"># The SAFAM deck's RC=20 (Flight Idle) has 16 such rows differing by 0.01-0.1% -- this</span>
+    <span class="c1"># tolerance is set an order of magnitude above that.</span>
+    <span class="n">RATED_DUPLICATE_NOISE_TOLERANCE</span> <span class="o">=</span> <span class="mf">0.01</span>   <span class="c1"># 1% relative</span>
+
+<div class="viewcode-block" id="Turbofan_Surrogate.resolve_near_duplicate_rated_rows">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.resolve_near_duplicate_rated_rows">[docs]</a>
+    <span class="nd">@classmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolve_near_duplicate_rated_rows</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">df</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Averages duplicate (ALT ft, XM, ISA k, RC) rows for rated codes</span>
+<span class="sd">        (RC&gt;0) when they agree within RATED_DUPLICATE_NOISE_TOLERANCE (a data</span>
+<span class="sd">        quirk, not a real distinct engine state -- see class docstring),</span>
+<span class="sd">        printing what was collapsed. Raises if any duplicate group disagrees</span>
+<span class="sd">        by more than that -- that's a real inconsistency, not noise, and</span>
+<span class="sd">        shouldn't be silently averaged away. Leaves RC=0 untouched entirely:</span>
+<span class="sd">        its repeated (ALT ft, XM, ISA k) rows are the throttle sweep, not</span>
+<span class="sd">        duplicates (see THROTTLE_AXIS in the class docstring)."""</span>
+        <span class="n">rated</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"RC"</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">]</span>
+        <span class="n">group_keys</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">,</span> <span class="s2">"ISA k"</span><span class="p">,</span> <span class="s2">"RC"</span><span class="p">]</span>
+        <span class="n">dup_mask</span> <span class="o">=</span> <span class="n">rated</span><span class="o">.</span><span class="n">duplicated</span><span class="p">(</span><span class="n">subset</span><span class="o">=</span><span class="n">group_keys</span><span class="p">,</span> <span class="n">keep</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">dup_mask</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="k">return</span> <span class="n">df</span>
+
+        <span class="n">resolved_groups</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="n">n_collapsed</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">rated</span><span class="p">[</span><span class="n">dup_mask</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">group_keys</span><span class="p">):</span>
+            <span class="n">spread</span> <span class="o">=</span> <span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">-</span> <span class="n">group</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">())</span> <span class="o">/</span> <span class="nb">abs</span><span class="p">(</span><span class="n">group</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+            <span class="k">if</span> <span class="nb">abs</span><span class="p">(</span><span class="n">spread</span><span class="p">)</span> <span class="o">&gt;</span> <span class="bp">cls</span><span class="o">.</span><span class="n">RATED_DUPLICATE_NOISE_TOLERANCE</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"rated code RC=</span><span class="si">{</span><span class="n">key</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> has duplicate rows at (ALT ft, XM, ISA k)="</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">key</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span><span class="si">}</span><span class="s2"> whose FN lbf values disagree by </span><span class="si">{</span><span class="n">spread</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">% "</span>
+                    <span class="sa">f</span><span class="s2">"(more than the </span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="n">RATED_DUPLICATE_NOISE_TOLERANCE</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% noise "</span>
+                    <span class="sa">f</span><span class="s2">"tolerance) -- this looks like a real data inconsistency, not "</span>
+                    <span class="sa">f</span><span class="s2">"regeneration noise, and needs to be resolved in the source deck: "</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">group</span><span class="p">[[</span><span class="s1">'FN lbf'</span><span class="p">,</span><span class="w"> </span><span class="s1">'FF lb/h'</span><span class="p">]]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(</span><span class="s1">'records'</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">averaged</span> <span class="o">=</span> <span class="n">group</span><span class="o">.</span><span class="n">iloc</span><span class="p">[[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+            <span class="n">averaged</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span>  <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+            <span class="n">averaged</span><span class="p">[</span><span class="s2">"FF lb/h"</span><span class="p">]</span> <span class="o">=</span> <span class="n">group</span><span class="p">[</span><span class="s2">"FF lb/h"</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+            <span class="n">resolved_groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">averaged</span><span class="p">)</span>
+            <span class="n">n_collapsed</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Turbofan_Surrogate: averaged </span><span class="si">{</span><span class="n">n_collapsed</span><span class="si">}</span><span class="s2"> near-duplicate rated-code rows "</span>
+              <span class="sa">f</span><span class="s2">"(within </span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="n">RATED_DUPLICATE_NOISE_TOLERANCE</span><span class="o">*</span><span class="mi">100</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% noise tolerance) into "</span>
+              <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">resolved_groups</span><span class="p">)</span><span class="si">}</span><span class="s2"> row(s) -- see RATED_DUPLICATE_NOISE_TOLERANCE docstring."</span><span class="p">)</span>
+
+        <span class="n">unresolved</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">rated</span><span class="p">[</span><span class="n">dup_mask</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">unresolved</span><span class="p">]</span> <span class="o">+</span> <span class="n">resolved_groups</span><span class="p">,</span> <span class="n">ignore_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="Turbofan_Surrogate.deck_to_dataframe">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.deck_to_dataframe">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">deck_to_dataframe</span><span class="p">(</span><span class="n">deck</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Converts a generate_turbofan_deck() result (or any Data/</span>
+<span class="sd">        object with the same fields: altitude_m, mach_number, thrust_N,</span>
+<span class="sd">        fuel_mass_flow_rate, isa_deviation_k, rating_code, each a 1-D array)</span>
+<span class="sd">        into the pandas.DataFrame schema this class requires (REQUIRED_COLUMNS</span>
+<span class="sd">        -- see the class docstring). Used by build()'s deck= argument; exposed</span>
+<span class="sd">        standalone for callers that just want the DataFrame (e.g. to inspect</span>
+<span class="sd">        or export it without building a surrogate).</span>
+
+<span class="sd">        If `deck` also carries a `throttle_fraction` field (1-D array, same</span>
+<span class="sd">        length as the others), it is passed through as a "throttle_fraction"</span>
+<span class="sd">        column -- see THROTTLE AXIS in the class docstring for when a caller</span>
+<span class="sd">        should supply this (a deck built from known commanded values, not an</span>
+<span class="sd">        opaque real-world deck)."""</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+            <span class="s2">"ALT ft"</span><span class="p">:</span>  <span class="n">deck</span><span class="o">.</span><span class="n">altitude_m</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">ft</span><span class="p">,</span>
+            <span class="s2">"XM"</span><span class="p">:</span>      <span class="n">deck</span><span class="o">.</span><span class="n">mach_number</span><span class="p">,</span>
+            <span class="s2">"FN lbf"</span><span class="p">:</span>  <span class="n">deck</span><span class="o">.</span><span class="n">thrust_N</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">lbf</span><span class="p">,</span>
+            <span class="s2">"FF lb/h"</span><span class="p">:</span> <span class="n">deck</span><span class="o">.</span><span class="n">fuel_mass_flow_rate</span> <span class="o">/</span> <span class="p">(</span><span class="n">Units</span><span class="p">[</span><span class="s1">'lbm'</span><span class="p">]</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">hour</span><span class="p">),</span>
+            <span class="s2">"ISA k"</span><span class="p">:</span>   <span class="n">deck</span><span class="o">.</span><span class="n">isa_deviation_k</span><span class="p">,</span>
+            <span class="s2">"RC"</span><span class="p">:</span>      <span class="n">deck</span><span class="o">.</span><span class="n">rating_code</span><span class="p">,</span>
+        <span class="p">})</span>
+        <span class="n">throttle_fraction</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">deck</span><span class="p">,</span> <span class="s1">'throttle_fraction'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">throttle_fraction</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span><span class="p">[</span><span class="s2">"throttle_fraction"</span><span class="p">]</span> <span class="o">=</span> <span class="n">throttle_fraction</span>
+        <span class="k">return</span> <span class="n">df</span></div>
+
+
+<div class="viewcode-block" id="Turbofan_Surrogate.build">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.build">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">deck_path</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sheet_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">dataframe</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">deck</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">save_path</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Loads (or accepts, via dataframe= or deck=) and normalizes the deck,</span>
+<span class="sd">        and fits per-rating-code interpolators. Must be called once before</span>
+<span class="sd">        query(). Returns self, so it can be chained:</span>
+<span class="sd">            turbofan.surrogate = Turbofan_Surrogate().build(deck_path)</span>
+<span class="sd">        Pass an in-memory DataFrame directly (matching REQUIRED_COLUMNS or</span>
+<span class="sd">        SI_COLUMNS -- see resolve_schema()) via dataframe=, or a</span>
+<span class="sd">        generate_turbofan_deck() result via deck= (converted internally by</span>
+<span class="sd">        deck_to_dataframe()), instead of deck_path= when the deck isn't</span>
+<span class="sd">        coming from a file. save_path=, if given, writes the resolved deck</span>
+<span class="sd">        (post schema resolution and near-duplicate-row averaging -- i.e. the</span>
+<span class="sd">        REQUIRED_COLUMNS schema regardless of which schema was supplied,</span>
+<span class="sd">        reusable as a deck_path= later) to that path via</span>
+<span class="sd">        pandas.DataFrame.to_excel()."""</span>
+        <span class="k">if</span> <span class="n">deck</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">dataframe</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">deck_to_dataframe</span><span class="p">(</span><span class="n">deck</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">dataframe</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="n">dataframe</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">deck_path</span>  <span class="o">=</span> <span class="n">deck_path</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">deck_path</span>
+            <span class="n">sheet_name</span> <span class="o">=</span> <span class="n">sheet_name</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheet_name</span>
+            <span class="k">if</span> <span class="n">deck_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"build() needs one of deck_path (or self.deck_path), dataframe=, or deck="</span><span class="p">)</span>
+            <span class="n">df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_excel</span><span class="p">(</span><span class="n">deck_path</span><span class="p">,</span> <span class="n">sheet_name</span><span class="o">=</span><span class="n">sheet_name</span><span class="p">)</span>
+
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_schema</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+        <span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolve_near_duplicate_rated_rows</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">validate_deck</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">save_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">df</span><span class="o">.</span><span class="n">to_excel</span><span class="p">(</span><span class="n">save_path</span><span class="p">,</span> <span class="n">sheet_name</span><span class="o">=</span><span class="n">sheet_name</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">sheet_name</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+        <span class="n">ref</span> <span class="o">=</span> <span class="n">df</span><span class="p">[(</span><span class="n">df</span><span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"XM"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">)]</span>
+        <span class="n">ref_row</span> <span class="o">=</span> <span class="n">ref</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">ref</span><span class="p">[</span><span class="s2">"RC"</span><span class="p">]</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()]</span>   <span class="c1"># highest-rated code available at that point (typically MTO)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_thrust_N</span>       <span class="o">=</span> <span class="n">ref_row</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span> <span class="o">*</span> <span class="n">Units</span><span class="o">.</span><span class="n">lbf</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_fuel_flow_kg_s</span> <span class="o">=</span> <span class="n">ref_row</span><span class="p">[</span><span class="s2">"FF lb/h"</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">Units</span><span class="p">[</span><span class="s1">'lbm'</span><span class="p">]</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">hour</span><span class="p">)</span>
+
+        <span class="n">df</span> <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"FN_norm"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"FN lbf"</span><span class="p">]</span> <span class="o">*</span> <span class="n">Units</span><span class="o">.</span><span class="n">lbf</span><span class="p">)</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_thrust_N</span>
+        <span class="n">df</span><span class="p">[</span><span class="s2">"FF_norm"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">df</span><span class="p">[</span><span class="s2">"FF lb/h"</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">Units</span><span class="p">[</span><span class="s1">'lbm'</span><span class="p">]</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">hour</span><span class="p">))</span> <span class="o">/</span> <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_fuel_flow_kg_s</span>
+
+        <span class="c1"># RC=0 throttle axis -- see THROTTLE_AXIS in the class docstring. A caller that</span>
+        <span class="c1"># supplied a real "throttle_fraction" column with no gaps across every RC=0 row</span>
+        <span class="c1"># (e.g. a deck built from known Tt4-fraction values) keeps it as-is; otherwise</span>
+        <span class="c1"># rank (not row position) within each (altitude, Mach, ISA) group, descending</span>
+        <span class="c1"># FN, is mapped to 1.0 (highest thrust in the group) .. 0.0 (lowest) as before.</span>
+        <span class="n">is_rc0</span> <span class="o">=</span> <span class="n">df</span><span class="p">[</span><span class="s2">"RC"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span>
+        <span class="k">if</span> <span class="n">is_rc0</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
+            <span class="n">has_real_throttle_fraction</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"throttle_fraction"</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">columns</span>
+                                           <span class="ow">and</span> <span class="ow">not</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">is_rc0</span><span class="p">,</span> <span class="s2">"throttle_fraction"</span><span class="p">]</span><span class="o">.</span><span class="n">isna</span><span class="p">()</span><span class="o">.</span><span class="n">any</span><span class="p">())</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">has_real_throttle_fraction</span><span class="p">:</span>
+                <span class="n">group_keys</span>   <span class="o">=</span> <span class="p">[</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">,</span> <span class="s2">"ISA k"</span><span class="p">]</span>
+                <span class="n">rank</span>          <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">is_rc0</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">group_keys</span><span class="p">)[</span><span class="s2">"FN lbf"</span><span class="p">]</span><span class="o">.</span><span class="n">rank</span><span class="p">(</span><span class="n">method</span><span class="o">=</span><span class="s2">"first"</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+                <span class="n">group_size</span>    <span class="o">=</span> <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">is_rc0</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">group_keys</span><span class="p">)[</span><span class="s2">"FN lbf"</span><span class="p">]</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="s2">"size"</span><span class="p">)</span>
+                <span class="n">df</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">is_rc0</span><span class="p">,</span> <span class="s2">"throttle_fraction"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="p">(</span><span class="n">rank</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">group_size</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">_rc_models</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">rc</span><span class="p">,</span> <span class="n">df_rc</span> <span class="ow">in</span> <span class="n">df</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"RC"</span><span class="p">):</span>
+            <span class="n">model</span> <span class="o">=</span> <span class="n">RatingCodeInterpolator</span><span class="p">()</span>
+            <span class="n">model</span><span class="o">.</span><span class="n">build</span><span class="p">(</span><span class="n">df_rc</span><span class="p">,</span> <span class="n">use_throttle_axis</span><span class="o">=</span><span class="p">(</span><span class="n">rc</span> <span class="o">==</span> <span class="mi">0</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_rc_models</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">rc</span><span class="p">)]</span> <span class="o">=</span> <span class="n">model</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">isa_sensitivity_per_K</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">isa_sensitivity_per_K</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fit_isa_sensitivity</span><span class="p">(</span><span class="n">df</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="bp">self</span></div>
+
+
+<div class="viewcode-block" id="Turbofan_Surrogate.fit_isa_sensitivity">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.fit_isa_sensitivity">[docs]</a>
+    <span class="nd">@staticmethod</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit_isa_sensitivity</span><span class="p">(</span><span class="n">df</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Average d(FN_norm)/d(ISA dev) across rated codes (RC&gt;0) that have at</span>
+<span class="sd">        least two ISA levels, matched on (altitude, Mach)."""</span>
+        <span class="n">slopes</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">rc</span><span class="p">,</span> <span class="n">df_rc</span> <span class="ow">in</span> <span class="n">df</span><span class="p">[</span><span class="n">df</span><span class="p">[</span><span class="s2">"RC"</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="s2">"RC"</span><span class="p">):</span>
+            <span class="n">isa_levels</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">df_rc</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span><span class="o">.</span><span class="n">unique</span><span class="p">())</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">isa_levels</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="k">continue</span>
+            <span class="n">base</span> <span class="o">=</span> <span class="n">df_rc</span><span class="p">[</span><span class="n">df_rc</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span> <span class="o">==</span> <span class="n">isa_levels</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">])[</span><span class="s2">"FN_norm"</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">isa</span> <span class="ow">in</span> <span class="n">isa_levels</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span>
+                <span class="n">other</span>  <span class="o">=</span> <span class="n">df_rc</span><span class="p">[</span><span class="n">df_rc</span><span class="p">[</span><span class="s2">"ISA k"</span><span class="p">]</span> <span class="o">==</span> <span class="n">isa</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">([</span><span class="s2">"ALT ft"</span><span class="p">,</span> <span class="s2">"XM"</span><span class="p">])[</span><span class="s2">"FN_norm"</span><span class="p">]</span>
+                <span class="n">common</span> <span class="o">=</span> <span class="n">base</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">common</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="n">ratio</span> <span class="o">=</span> <span class="p">(</span><span class="n">other</span><span class="p">[</span><span class="n">common</span><span class="p">]</span> <span class="o">/</span> <span class="n">base</span><span class="p">[</span><span class="n">common</span><span class="p">])</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+                <span class="n">slopes</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ratio</span> <span class="o">-</span> <span class="mf">1.0</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">isa</span> <span class="o">-</span> <span class="n">isa_levels</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">slopes</span><span class="p">))</span> <span class="k">if</span> <span class="n">slopes</span> <span class="k">else</span> <span class="mf">0.0</span></div>
+
+
+<div class="viewcode-block" id="Turbofan_Surrogate.query">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate.Turbofan_Surrogate.query">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">altitude_m</span><span class="p">,</span> <span class="n">mach</span><span class="p">,</span> <span class="n">isa_dev</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">rating_code</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">throttle</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span>
+              <span class="n">target_SLS_thrust_N</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">target_SLS_fuel_flow_kg_s</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Vectorized: altitude_m, mach may be scalars or 1-D arrays of equal</span>
+<span class="sd">        length; isa_dev and throttle may additionally be scalars even when the</span>
+<span class="sd">        others are arrays. rating_code: str or None, one of</span>
+<span class="sd">        RATING_CODE_ABBREVIATIONS (None, or an abbreviation not in this deck,</span>
+<span class="sd">        falls back to RC=0).</span>
+
+<span class="sd">        throttle in [0, 1] is used two different ways depending on rc, per</span>
+<span class="sd">        THROTTLE_AXIS in the class docstring:</span>
+<span class="sd">          * rated codes (RC&gt;0, single-valued at fixed altitude/Mach/ISA):</span>
+<span class="sd">            applied as a post-hoc multiplier on the rating's 100%-power value</span>
+<span class="sd">            (same convention as compute_thrust.py's analytical cycle model).</span>
+<span class="sd">          * RC=0 (the multi-valued part-power fallback): consumed directly as</span>
+<span class="sd">            the 4th interpolation coordinate (throttle_fraction), since the</span>
+<span class="sd">            deck itself has no single "100% RC=0" value to scale.</span>
+
+<span class="sd">        Returns (thrust_N, fuel_flow_kg_s), arrays the same length as mach.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rc_models</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">"Turbofan_Surrogate.build() must be called before query()"</span><span class="p">)</span>
+
+        <span class="n">rc</span> <span class="o">=</span> <span class="n">RATING_CODE_ABBREVIATIONS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">rating_code</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">rc</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rc_models</span><span class="p">:</span>
+            <span class="n">rc</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="n">altitude_m</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">altitude_m</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="n">mach</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">mach</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="n">isa_dev</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">isa_dev</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="n">throttle</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">throttle</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">isa_dev</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">mach</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">isa_dev</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">mach</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">isa_dev</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">throttle</span><span class="o">.</span><span class="n">size</span> <span class="o">==</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">mach</span><span class="o">.</span><span class="n">size</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">throttle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="n">mach</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">throttle</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+        <span class="n">alt_ft</span> <span class="o">=</span> <span class="n">altitude_m</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">ft</span>
+        <span class="n">model</span>  <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rc_models</span><span class="p">[</span><span class="n">rc</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">model</span><span class="o">.</span><span class="n">use_throttle_axis</span><span class="p">:</span>
+            <span class="n">FN_norm</span><span class="p">,</span> <span class="n">FF_norm</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">alt_ft</span><span class="p">,</span> <span class="n">mach</span><span class="p">,</span> <span class="n">isa_dev</span><span class="p">,</span> <span class="n">throttle_fraction</span><span class="o">=</span><span class="n">throttle</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">FN_norm</span><span class="p">,</span> <span class="n">FF_norm</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">evaluate</span><span class="p">(</span><span class="n">alt_ft</span><span class="p">,</span> <span class="n">mach</span><span class="p">,</span> <span class="n">isa_dev</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">model</span><span class="o">.</span><span class="n">has_isa_variation</span><span class="p">:</span>
+            <span class="n">FN_norm</span> <span class="o">=</span> <span class="n">FN_norm</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">isa_sensitivity_per_K</span> <span class="o">*</span> <span class="n">isa_dev</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">model</span><span class="o">.</span><span class="n">use_throttle_axis</span><span class="p">:</span>
+            <span class="n">FN_norm</span> <span class="o">=</span> <span class="n">FN_norm</span> <span class="o">*</span> <span class="n">throttle</span>
+            <span class="n">FF_norm</span> <span class="o">=</span> <span class="n">FF_norm</span> <span class="o">*</span> <span class="n">throttle</span>
+
+        <span class="n">FN_ref</span> <span class="o">=</span> <span class="n">target_SLS_thrust_N</span> <span class="k">if</span> <span class="n">target_SLS_thrust_N</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_thrust_N</span>
+        <span class="n">FF_ref</span> <span class="o">=</span> <span class="n">target_SLS_fuel_flow_kg_s</span> <span class="k">if</span> <span class="n">target_SLS_fuel_flow_kg_s</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_SLS_reference_fuel_flow_kg_s</span>
+
+        <span class="c1"># thrust may legitimately be negative (windmilling/idle drag -- see RC=20 Flight</span>
+        <span class="c1"># Idle data), but fuel flow can't be: floors an occasional RBF interpolation</span>
+        <span class="c1"># overshoot near a sparse region, not a real physical value from the training data</span>
+        <span class="k">return</span> <span class="n">FN_norm</span> <span class="o">*</span> <span class="n">FN_ref</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">FF_norm</span> <span class="o">*</span> <span class="n">FF_ref</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span></div>
+</div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

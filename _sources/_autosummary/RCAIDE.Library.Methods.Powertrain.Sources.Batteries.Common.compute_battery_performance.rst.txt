@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Common.compute_battery_performance
+
+compute\_battery\_performance
+=============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Common.compute_battery_performance
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

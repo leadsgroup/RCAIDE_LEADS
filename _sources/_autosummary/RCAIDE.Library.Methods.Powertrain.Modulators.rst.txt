@@ -30,5 +30,5 @@ Modulators
    :template: custom-module-template.rst
    :recursive:
 
-   Electronic_Speed_Controller
+   Inverter
 

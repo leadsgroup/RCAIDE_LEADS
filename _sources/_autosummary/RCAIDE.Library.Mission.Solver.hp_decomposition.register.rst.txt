@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.hp\_decomposition.register
+========================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.hp_decomposition
+
+.. autofunction:: register

@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute\_actuator\_disk\_propeller\_thrust.compute\_actuator\_disk\_propeller\_thrust
+============================================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_actuator_disk_propeller_thrust
+
+.. autofunction:: compute_actuator_disk_propeller_thrust

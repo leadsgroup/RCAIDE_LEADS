@@ -1,0 +1,25 @@
+RCAIDE.Framework.Optimization.Common.minimize
+
+minimize
+========
+
+.. automodule:: RCAIDE.Framework.Optimization.Common.minimize
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

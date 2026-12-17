@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.converge
+=============================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: converge

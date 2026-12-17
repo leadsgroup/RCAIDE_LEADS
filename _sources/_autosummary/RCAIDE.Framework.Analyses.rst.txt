@@ -32,6 +32,7 @@ Analyses
 
    Aeroacoustics
    Aerodynamics
+   Aerostructures
    Analysis
    Atmospheric
    Common

@@ -31,7 +31,7 @@ Design
    :recursive:
 
    blade_geometry_setup
+   evaluate_rotor_design
    optimization_setup
-   procedure_setup
    set_optimized_parameters
 

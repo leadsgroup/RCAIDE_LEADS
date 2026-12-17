@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_operational_items
+
+assign\_operational\_items
+==========================
+
+.. automodule:: RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.assign_operational_items
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

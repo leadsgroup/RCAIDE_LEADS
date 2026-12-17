@@ -1,0 +1,32 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Common.append_battery_unknown_and_residual
+
+append\_battery\_unknown\_and\_residual
+=======================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Common.append_battery_unknown_and_residual
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      append_battery_unknown_and_residual
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

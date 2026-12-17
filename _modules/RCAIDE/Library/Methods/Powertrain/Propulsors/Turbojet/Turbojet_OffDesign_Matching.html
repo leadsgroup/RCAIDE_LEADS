@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Powertrain/Propulsors/Turbojet/Turbojet_OffDesign_Matching';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Powertrain/Propulsors/Turbojet/Turbojet_OffDesign_Matching.html" />
+    <link rel="index" title="Index" href="../../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Powertrain/Propulsors/Turbojet/Turbojet_OffDesign_Matching.py</span>
+<span class="c1">#</span>
+<span class="c1">#</span>
+<span class="c1"># Created:  Sep 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># RCAIDE imports</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">compressor_pressure_ratio</span><span class="p">,</span> <span class="n">OffDesignMatchingError</span><span class="p">,</span> <span class="n">njit</span><span class="p">,</span> <span class="n">constant_efficiency_pressure_ratio_kernel</span><span class="p">)</span>
+
+<span class="c1"># Python package imports</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  compiled matching kernel</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># The same equations as solve_turbojet_offdesign, on plain floats so they compile with numba (see the turbofan</span>
+<span class="c1"># kernel in Turbofan_OffDesign_Matching). design_constants and reference_point are packed in the orders below.</span>
+<span class="n">TURBOJET_DESIGN_CONSTANT_FIELDS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'gamma_c'</span><span class="p">,</span> <span class="s1">'gamma_t'</span><span class="p">,</span> <span class="s1">'cpc'</span><span class="p">,</span> <span class="s1">'cpt'</span><span class="p">,</span> <span class="s1">'pi_dmax'</span><span class="p">,</span> <span class="s1">'fuel_heating_value'</span><span class="p">,</span> <span class="s1">'eta_b'</span><span class="p">,</span> <span class="s1">'pi_b'</span><span class="p">,</span>
+                                   <span class="s1">'pi_tH'</span><span class="p">,</span> <span class="s1">'tau_tH'</span><span class="p">,</span> <span class="s1">'pi_n'</span><span class="p">,</span> <span class="s1">'eta_cH'</span><span class="p">,</span> <span class="s1">'eta_c'</span><span class="p">,</span> <span class="s1">'eta_tL'</span><span class="p">,</span> <span class="s1">'shaft_work_specific_design'</span><span class="p">]</span>
+<span class="n">TURBOJET_REFERENCE_POINT_FIELDS</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'M0'</span><span class="p">,</span> <span class="s1">'T0'</span><span class="p">,</span> <span class="s1">'P0'</span><span class="p">,</span> <span class="s1">'Tt4'</span><span class="p">,</span> <span class="s1">'tau_c'</span><span class="p">,</span> <span class="s1">'tau_tL'</span><span class="p">,</span> <span class="s1">'pi_tL'</span><span class="p">,</span> <span class="s1">'tau_cH'</span><span class="p">,</span> <span class="s1">'pi_cH'</span><span class="p">,</span> <span class="s1">'pi_c'</span><span class="p">,</span> <span class="s1">'m0'</span><span class="p">]</span>
+<span class="n">TURBOJET_KERNEL_OUTPUT_FIELDS</span>   <span class="o">=</span> <span class="p">[</span><span class="s1">'tau_r'</span><span class="p">,</span> <span class="s1">'pi_r'</span><span class="p">,</span> <span class="s1">'pi_d'</span><span class="p">,</span> <span class="s1">'tau_lambda'</span><span class="p">,</span> <span class="s1">'tau_cH'</span><span class="p">,</span> <span class="s1">'pi_cH'</span><span class="p">,</span> <span class="s1">'tau_c'</span><span class="p">,</span> <span class="s1">'pi_c'</span><span class="p">,</span> <span class="s1">'tau_tL'</span><span class="p">,</span>
+                                   <span class="s1">'pi_tL'</span><span class="p">,</span> <span class="s1">'M9'</span><span class="p">,</span> <span class="s1">'stagnation_to_ambient_core_nozzle_pressure_ratio'</span><span class="p">,</span> <span class="s1">'mass_flow_rate'</span><span class="p">,</span>
+                                   <span class="s1">'fuel_to_air_ratio'</span><span class="p">,</span> <span class="s1">'thrust'</span><span class="p">,</span> <span class="s1">'fuel_mass_flow_rate'</span><span class="p">,</span> <span class="s1">'specific_fuel_consumption'</span><span class="p">,</span>
+                                   <span class="s1">'iterations'</span><span class="p">,</span> <span class="s1">'converged'</span><span class="p">,</span> <span class="s1">'convergence_delta'</span><span class="p">,</span> <span class="s1">'core_nozzle_exit_velocity'</span><span class="p">,</span>
+                                   <span class="s1">'core_nozzle_exit_static_temperature'</span><span class="p">,</span> <span class="s1">'core_nozzle_exit_static_pressure'</span><span class="p">,</span>
+                                   <span class="s1">'core_nozzle_exit_stagnation_temperature'</span><span class="p">,</span> <span class="s1">'core_nozzle_exit_stagnation_pressure'</span><span class="p">,</span>
+                                   <span class="s1">'eta_cH_used'</span><span class="p">,</span> <span class="s1">'eta_c_used'</span><span class="p">,</span> <span class="s1">'collapsed'</span><span class="p">]</span>
+
+<div class="viewcode-block" id="pack_turbojet_design_constants">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.pack_turbojet_design_constants.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.pack_turbojet_design_constants">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pack_turbojet_design_constants</span><span class="p">(</span><span class="n">design_constants</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Design constants as a float array in TURBOJET_DESIGN_CONSTANT_FIELDS order (for the compiled kernel)."""</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">float</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">design_constants</span><span class="p">,</span> <span class="n">field</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">TURBOJET_DESIGN_CONSTANT_FIELDS</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="pack_turbojet_reference_point">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.pack_turbojet_reference_point.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.pack_turbojet_reference_point">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">pack_turbojet_reference_point</span><span class="p">(</span><span class="n">reference_point</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Reference point as a float array in TURBOJET_REFERENCE_POINT_FIELDS order (for the compiled kernel)."""</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="nb">float</span><span class="p">(</span><span class="n">reference_point</span><span class="p">[</span><span class="n">field</span><span class="p">])</span> <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">TURBOJET_REFERENCE_POINT_FIELDS</span><span class="p">])</span></div>
+
+
+<div class="viewcode-block" id="solve_turbojet_offdesign_kernel">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.solve_turbojet_offdesign_kernel.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.solve_turbojet_offdesign_kernel">[docs]</a>
+<span class="nd">@njit</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_turbojet_offdesign_kernel</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">M0</span><span class="p">,</span> <span class="n">T0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">Tt4</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">,</span> <span class="n">relaxation_factor</span><span class="p">,</span>
+                                    <span class="n">guess_tau_c</span><span class="p">,</span> <span class="n">guess_tau_tL</span><span class="p">,</span> <span class="n">guess_pi_tL</span><span class="p">,</span> <span class="n">shaft_power_offtake</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Compiled solve_turbojet_offdesign: design and reference are the packed design constants and reference</span>
+<span class="sd">    point, and the result is a float array in TURBOJET_KERNEL_OUTPUT_FIELDS order. A NaN guess starts from</span>
+<span class="sd">    the reference point, and a NaN shaft_power_offtake uses the design-point offtake.</span>
+<span class="sd">    """</span>
+    <span class="n">gamma_c</span><span class="p">,</span> <span class="n">gamma_t</span><span class="p">,</span> <span class="n">cpc</span><span class="p">,</span> <span class="n">cpt</span><span class="p">,</span> <span class="n">pi_dmax</span><span class="p">,</span> <span class="n">fuel_heating_value</span><span class="p">,</span> <span class="n">eta_b</span><span class="p">,</span> <span class="n">pi_b</span> <span class="o">=</span> <span class="n">design</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">7</span><span class="p">]</span>
+    <span class="n">pi_tH</span><span class="p">,</span> <span class="n">tau_tH</span><span class="p">,</span> <span class="n">pi_n</span><span class="p">,</span> <span class="n">eta_cH</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">eta_tL</span><span class="p">,</span> <span class="n">shaft_work_specific_design</span> <span class="o">=</span> <span class="n">design</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">12</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">13</span><span class="p">],</span> <span class="n">design</span><span class="p">[</span><span class="mi">14</span><span class="p">]</span>
+    <span class="n">M0R</span><span class="p">,</span> <span class="n">T0R</span><span class="p">,</span> <span class="n">P0R</span><span class="p">,</span> <span class="n">Tt4R</span><span class="p">,</span> <span class="n">tau_cR</span><span class="p">,</span> <span class="n">tau_tLR</span><span class="p">,</span> <span class="n">pi_tLR</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span>
+    <span class="n">tau_cHR</span><span class="p">,</span> <span class="n">pi_cHR</span><span class="p">,</span> <span class="n">pi_cR</span><span class="p">,</span> <span class="n">m0R</span> <span class="o">=</span> <span class="n">reference</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">9</span><span class="p">],</span> <span class="n">reference</span><span class="p">[</span><span class="mi">10</span><span class="p">]</span>
+
+    <span class="n">Rc</span> <span class="o">=</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_c</span> <span class="o">*</span> <span class="n">cpc</span>
+    <span class="n">Rt</span> <span class="o">=</span> <span class="p">(</span><span class="n">gamma_t</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_t</span> <span class="o">*</span> <span class="n">cpt</span>
+    <span class="n">a0</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">gamma_c</span> <span class="o">*</span> <span class="n">Rc</span> <span class="o">*</span> <span class="n">T0</span><span class="p">)</span>
+    <span class="n">V0</span> <span class="o">=</span> <span class="n">a0</span> <span class="o">*</span> <span class="n">M0</span>
+    <span class="n">tau_r</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">M0</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">pi_r</span> <span class="o">=</span> <span class="n">tau_r</span> <span class="o">**</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">eta_r</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">M0</span> <span class="o">&lt;=</span> <span class="mi">1</span> <span class="k">else</span> <span class="mi">1</span> <span class="o">-</span> <span class="mf">0.075</span> <span class="o">*</span> <span class="p">(</span><span class="n">M0</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mf">1.35</span>
+    <span class="n">pi_d</span> <span class="o">=</span> <span class="n">pi_dmax</span> <span class="o">*</span> <span class="n">eta_r</span>
+    <span class="n">tau_lambda</span> <span class="o">=</span> <span class="n">cpt</span> <span class="o">*</span> <span class="n">Tt4</span> <span class="o">/</span> <span class="p">(</span><span class="n">cpc</span> <span class="o">*</span> <span class="n">T0</span><span class="p">)</span>
+    <span class="n">tau_rR</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">M0R</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="n">pi_rR</span> <span class="o">=</span> <span class="n">tau_rR</span> <span class="o">**</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">eta_rR</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">M0R</span> <span class="o">&lt;=</span> <span class="mi">1</span> <span class="k">else</span> <span class="mi">1</span> <span class="o">-</span> <span class="mf">0.075</span> <span class="o">*</span> <span class="p">(</span><span class="n">M0R</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">**</span> <span class="mf">1.35</span>
+    <span class="n">pi_dR</span> <span class="o">=</span> <span class="n">pi_dmax</span> <span class="o">*</span> <span class="n">eta_rR</span>
+    <span class="n">tau_lambdaR</span> <span class="o">=</span> <span class="n">cpt</span> <span class="o">*</span> <span class="n">Tt4R</span> <span class="o">/</span> <span class="p">(</span><span class="n">cpc</span> <span class="o">*</span> <span class="n">T0R</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">guess_tau_c</span><span class="p">):</span>
+        <span class="n">tau_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span> <span class="o">=</span> <span class="n">tau_cR</span><span class="p">,</span> <span class="n">tau_tLR</span><span class="p">,</span> <span class="n">pi_tLR</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">tau_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span> <span class="o">=</span> <span class="n">guess_tau_c</span><span class="p">,</span> <span class="n">guess_tau_tL</span><span class="p">,</span> <span class="n">guess_pi_tL</span>
+
+    <span class="n">P_offtake</span> <span class="o">=</span> <span class="n">shaft_work_specific_design</span> <span class="o">*</span> <span class="n">m0R</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isnan</span><span class="p">(</span><span class="n">shaft_power_offtake</span><span class="p">)</span> <span class="k">else</span> <span class="n">shaft_power_offtake</span>
+    <span class="n">phiR</span> <span class="o">=</span> <span class="n">shaft_work_specific_design</span> <span class="o">/</span> <span class="p">(</span><span class="n">cpt</span> <span class="o">*</span> <span class="n">Tt4R</span><span class="p">)</span>
+    <span class="n">mass_flow_rate_estimate</span> <span class="o">=</span> <span class="n">m0R</span>
+    <span class="n">converged</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">collapsed</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="n">tau_cH</span> <span class="o">=</span> <span class="n">tau_cHR</span>
+    <span class="n">pi_cH</span> <span class="o">=</span> <span class="n">pi_cHR</span>
+    <span class="n">pi_c</span> <span class="o">=</span> <span class="n">pi_cR</span>
+    <span class="n">Pt9_P0</span> <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">tau_tL_prev</span> <span class="o">=</span> <span class="n">tau_tL</span>
+    <span class="n">iteration</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iterations</span><span class="p">):</span>
+        <span class="n">iteration</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="n">tau_tL_prev</span> <span class="o">=</span> <span class="n">tau_tL</span>
+        <span class="n">tau_c_prev</span> <span class="o">=</span> <span class="n">tau_c</span>
+        <span class="n">X</span>  <span class="o">=</span> <span class="n">tau_lambda</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau_r</span> <span class="o">*</span> <span class="n">tau_c</span><span class="p">)</span>
+        <span class="n">XR</span> <span class="o">=</span> <span class="n">tau_lambdaR</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau_rR</span> <span class="o">*</span> <span class="n">tau_cR</span><span class="p">)</span>
+        <span class="n">shaft_work_specific</span> <span class="o">=</span> <span class="n">P_offtake</span> <span class="o">/</span> <span class="n">mass_flow_rate_estimate</span>
+        <span class="n">phi</span> <span class="o">=</span> <span class="n">shaft_work_specific</span> <span class="o">/</span> <span class="p">(</span><span class="n">cpt</span> <span class="o">*</span> <span class="n">Tt4</span><span class="p">)</span>
+        <span class="n">tau_cH</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">X</span> <span class="o">/</span> <span class="n">XR</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">tau_cHR</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">X</span> <span class="o">*</span> <span class="p">(</span><span class="n">phiR</span> <span class="o">-</span> <span class="n">phi</span><span class="p">)</span>
+        <span class="n">pi_cH</span> <span class="o">=</span> <span class="n">constant_efficiency_pressure_ratio_kernel</span><span class="p">(</span><span class="n">tau_cH</span><span class="p">,</span> <span class="n">eta_cH</span><span class="p">,</span> <span class="n">gamma_c</span><span class="p">)</span>
+        <span class="n">pi_c</span> <span class="o">=</span> <span class="n">constant_efficiency_pressure_ratio_kernel</span><span class="p">(</span><span class="n">tau_c</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">gamma_c</span><span class="p">)</span>
+        <span class="n">Pt9_P0</span> <span class="o">=</span> <span class="n">pi_r</span> <span class="o">*</span> <span class="n">pi_d</span> <span class="o">*</span> <span class="n">pi_c</span> <span class="o">*</span> <span class="n">pi_cH</span> <span class="o">*</span> <span class="n">pi_b</span> <span class="o">*</span> <span class="n">pi_tH</span> <span class="o">*</span> <span class="n">pi_tL</span> <span class="o">*</span> <span class="n">pi_n</span>
+        <span class="k">if</span> <span class="n">Pt9_P0</span> <span class="o">&lt;</span> <span class="mf">1.0</span><span class="p">:</span>
+            <span class="n">collapsed</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">break</span>
+        <span class="n">M9</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Pt9_P0</span> <span class="o">**</span> <span class="p">((</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_c</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">mass_flow_rate_estimate</span> <span class="o">=</span> <span class="n">m0R</span> <span class="o">*</span> <span class="p">(</span><span class="n">P0</span> <span class="o">*</span> <span class="n">pi_r</span> <span class="o">*</span> <span class="n">pi_d</span> <span class="o">*</span> <span class="n">pi_c</span> <span class="o">*</span> <span class="n">pi_cH</span><span class="p">)</span> <span class="o">/</span> \
+            <span class="p">(</span><span class="n">P0R</span> <span class="o">*</span> <span class="n">pi_rR</span> <span class="o">*</span> <span class="n">pi_dR</span> <span class="o">*</span> <span class="n">pi_cR</span> <span class="o">*</span> <span class="n">pi_cHR</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">Tt4R</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">Tt4</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">))</span>
+        <span class="n">pi_tL_computed</span> <span class="o">=</span> <span class="n">pi_tLR</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">tau_tL</span> <span class="o">/</span> <span class="n">tau_tLR</span><span class="p">)</span>
+        <span class="n">pi_tL</span> <span class="o">=</span> <span class="n">pi_tL</span> <span class="o">+</span> <span class="n">relaxation_factor</span> <span class="o">*</span> <span class="p">(</span><span class="n">pi_tL_computed</span> <span class="o">-</span> <span class="n">pi_tL</span><span class="p">)</span>
+        <span class="n">tau_tL</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">eta_tL</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">pi_tL</span> <span class="o">**</span> <span class="p">((</span><span class="n">gamma_t</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_t</span><span class="p">))</span>
+        <span class="n">tau_c_computed</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">((</span><span class="mi">1</span> <span class="o">-</span> <span class="n">tau_tL</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">tau_tLR</span><span class="p">))</span> <span class="o">*</span> <span class="p">((</span><span class="n">tau_lambda</span> <span class="o">/</span> <span class="n">tau_r</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau_lambdaR</span> <span class="o">/</span> <span class="n">tau_rR</span><span class="p">))</span> <span class="o">*</span> \
+            <span class="p">(</span><span class="n">tau_cR</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">tau_c</span> <span class="o">=</span> <span class="n">tau_c</span> <span class="o">+</span> <span class="n">relaxation_factor</span> <span class="o">*</span> <span class="p">(</span><span class="n">tau_c_computed</span> <span class="o">-</span> <span class="n">tau_c</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">tau_tL</span> <span class="o">-</span> <span class="n">tau_tL_prev</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tolerance</span> <span class="ow">and</span> <span class="nb">abs</span><span class="p">(</span><span class="n">tau_c</span> <span class="o">-</span> <span class="n">tau_c_prev</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">tolerance</span><span class="p">:</span>
+            <span class="n">converged</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="k">break</span>
+
+    <span class="n">out</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">28</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">tau_r</span><span class="p">,</span> <span class="n">pi_r</span><span class="p">,</span> <span class="n">pi_d</span><span class="p">,</span> <span class="n">tau_lambda</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span> <span class="o">=</span> <span class="n">tau_cH</span><span class="p">,</span> <span class="n">pi_cH</span><span class="p">,</span> <span class="n">tau_c</span><span class="p">,</span> <span class="n">pi_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">25</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">26</span><span class="p">]</span> <span class="o">=</span> <span class="n">eta_cH</span><span class="p">,</span> <span class="n">eta_c</span>
+    <span class="k">if</span> <span class="n">collapsed</span><span class="p">:</span>
+        <span class="n">out</span><span class="p">[</span><span class="mi">11</span><span class="p">]</span> <span class="o">=</span> <span class="n">Pt9_P0</span>
+        <span class="n">out</span><span class="p">[</span><span class="mi">17</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">18</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">19</span><span class="p">]</span> <span class="o">=</span> <span class="n">iteration</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span>
+        <span class="n">out</span><span class="p">[</span><span class="mi">27</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="k">return</span> <span class="n">out</span>
+
+    <span class="n">X</span>  <span class="o">=</span> <span class="n">tau_lambda</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau_r</span> <span class="o">*</span> <span class="n">tau_c</span><span class="p">)</span>
+    <span class="n">XR</span> <span class="o">=</span> <span class="n">tau_lambdaR</span> <span class="o">/</span> <span class="p">(</span><span class="n">tau_rR</span> <span class="o">*</span> <span class="n">tau_cR</span><span class="p">)</span>
+    <span class="n">shaft_work_specific</span> <span class="o">=</span> <span class="n">P_offtake</span> <span class="o">/</span> <span class="n">mass_flow_rate_estimate</span>
+    <span class="n">phi</span> <span class="o">=</span> <span class="n">shaft_work_specific</span> <span class="o">/</span> <span class="p">(</span><span class="n">cpt</span> <span class="o">*</span> <span class="n">Tt4</span><span class="p">)</span>
+    <span class="n">tau_cH</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">X</span> <span class="o">/</span> <span class="n">XR</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">tau_cHR</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">X</span> <span class="o">*</span> <span class="p">(</span><span class="n">phiR</span> <span class="o">-</span> <span class="n">phi</span><span class="p">)</span>
+    <span class="n">pi_cH</span> <span class="o">=</span> <span class="n">constant_efficiency_pressure_ratio_kernel</span><span class="p">(</span><span class="n">tau_cH</span><span class="p">,</span> <span class="n">eta_cH</span><span class="p">,</span> <span class="n">gamma_c</span><span class="p">)</span>
+    <span class="n">pi_c</span> <span class="o">=</span> <span class="n">constant_efficiency_pressure_ratio_kernel</span><span class="p">(</span><span class="n">tau_c</span><span class="p">,</span> <span class="n">eta_c</span><span class="p">,</span> <span class="n">gamma_c</span><span class="p">)</span>
+    <span class="n">Pt9_P0</span> <span class="o">=</span> <span class="n">pi_r</span> <span class="o">*</span> <span class="n">pi_d</span> <span class="o">*</span> <span class="n">pi_c</span> <span class="o">*</span> <span class="n">pi_cH</span> <span class="o">*</span> <span class="n">pi_b</span> <span class="o">*</span> <span class="n">pi_tH</span> <span class="o">*</span> <span class="n">pi_tL</span> <span class="o">*</span> <span class="n">pi_n</span>
+    <span class="n">M9</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Pt9_P0</span> <span class="o">**</span> <span class="p">((</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_c</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">mass_flow_rate</span> <span class="o">=</span> <span class="n">m0R</span> <span class="o">*</span> <span class="p">(</span><span class="n">P0</span> <span class="o">*</span> <span class="n">pi_r</span> <span class="o">*</span> <span class="n">pi_d</span> <span class="o">*</span> <span class="n">pi_c</span> <span class="o">*</span> <span class="n">pi_cH</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">P0R</span> <span class="o">*</span> <span class="n">pi_rR</span> <span class="o">*</span> <span class="n">pi_dR</span> <span class="o">*</span> <span class="n">pi_cR</span> <span class="o">*</span> <span class="n">pi_cHR</span><span class="p">)</span> <span class="o">*</span> \
+        <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">Tt4R</span> <span class="o">/</span> <span class="nb">max</span><span class="p">(</span><span class="n">Tt4</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">))</span>
+    <span class="n">tau_x</span> <span class="o">=</span> <span class="n">tau_r</span> <span class="o">*</span> <span class="n">tau_c</span> <span class="o">*</span> <span class="n">tau_cH</span>
+    <span class="n">fuel_to_air_ratio</span> <span class="o">=</span> <span class="p">(</span><span class="n">tau_lambda</span> <span class="o">-</span> <span class="n">tau_x</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">fuel_heating_value</span> <span class="o">*</span> <span class="n">eta_b</span> <span class="o">/</span> <span class="p">(</span><span class="n">cpc</span> <span class="o">*</span> <span class="n">T0</span><span class="p">)</span> <span class="o">-</span> <span class="n">tau_lambda</span><span class="p">)</span>
+    <span class="n">Tt9</span> <span class="o">=</span> <span class="n">Tt4</span> <span class="o">*</span> <span class="n">tau_tH</span> <span class="o">*</span> <span class="n">tau_tL</span>
+    <span class="n">P9</span> <span class="o">=</span> <span class="n">P0</span>
+    <span class="n">T9</span> <span class="o">=</span> <span class="n">Tt9</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">M9</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">a9</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">gamma_c</span> <span class="o">*</span> <span class="n">Rc</span> <span class="o">*</span> <span class="n">T9</span><span class="p">)</span>
+    <span class="n">V9</span> <span class="o">=</span> <span class="n">M9</span> <span class="o">*</span> <span class="n">a9</span>
+    <span class="n">thrust</span> <span class="o">=</span> <span class="n">mass_flow_rate</span> <span class="o">*</span> <span class="p">((</span><span class="mi">1</span> <span class="o">+</span> <span class="n">fuel_to_air_ratio</span><span class="p">)</span> <span class="o">*</span> <span class="n">V9</span> <span class="o">-</span> <span class="n">V0</span><span class="p">)</span>
+    <span class="n">fuel_mass_flow_rate</span> <span class="o">=</span> <span class="n">fuel_to_air_ratio</span> <span class="o">*</span> <span class="n">mass_flow_rate</span>
+    <span class="n">specific_fuel_consumption</span> <span class="o">=</span> <span class="n">fuel_mass_flow_rate</span> <span class="o">/</span> <span class="n">thrust</span> <span class="k">if</span> <span class="n">thrust</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+    <span class="n">Pt9</span> <span class="o">=</span> <span class="n">Pt9_P0</span> <span class="o">*</span> <span class="n">P0</span>
+
+    <span class="n">out</span><span class="p">[</span><span class="mi">4</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">5</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">7</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span> <span class="o">=</span> <span class="n">tau_cH</span><span class="p">,</span> <span class="n">pi_cH</span><span class="p">,</span> <span class="n">tau_c</span><span class="p">,</span> <span class="n">pi_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">11</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">12</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">13</span><span class="p">]</span> <span class="o">=</span> <span class="n">M9</span><span class="p">,</span> <span class="n">Pt9_P0</span><span class="p">,</span> <span class="n">mass_flow_rate</span><span class="p">,</span> <span class="n">fuel_to_air_ratio</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">14</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">15</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span> <span class="o">=</span> <span class="n">thrust</span><span class="p">,</span> <span class="n">fuel_mass_flow_rate</span><span class="p">,</span> <span class="n">specific_fuel_consumption</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">17</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">18</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">19</span><span class="p">]</span> <span class="o">=</span> <span class="n">iteration</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="mf">1.0</span> <span class="k">if</span> <span class="n">converged</span> <span class="k">else</span> <span class="mf">0.0</span><span class="p">,</span> <span class="nb">abs</span><span class="p">(</span><span class="n">tau_tL</span> <span class="o">-</span> <span class="n">tau_tL_prev</span><span class="p">)</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">20</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">21</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">22</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">23</span><span class="p">],</span> <span class="n">out</span><span class="p">[</span><span class="mi">24</span><span class="p">]</span> <span class="o">=</span> <span class="n">V9</span><span class="p">,</span> <span class="n">T9</span><span class="p">,</span> <span class="n">P9</span><span class="p">,</span> <span class="n">Tt9</span><span class="p">,</span> <span class="n">Pt9</span>
+    <span class="n">out</span><span class="p">[</span><span class="mi">27</span><span class="p">]</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">return</span> <span class="n">out</span></div>
+
+
+<div class="viewcode-block" id="turbojet_result_from_kernel_output">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.turbojet_result_from_kernel_output.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.turbojet_result_from_kernel_output">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">turbojet_result_from_kernel_output</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Data result (the solve_turbojet_offdesign schema) from a solve_turbojet_offdesign_kernel output array."""</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">index</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">TURBOJET_KERNEL_OUTPUT_FIELDS</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+        <span class="n">result</span><span class="p">[</span><span class="n">field</span><span class="p">]</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">output</span><span class="p">[</span><span class="n">index</span><span class="p">])</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">iterations</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">output</span><span class="p">[</span><span class="mi">17</span><span class="p">])</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">converged</span>  <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">output</span><span class="p">[</span><span class="mi">18</span><span class="p">]</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">output</span><span class="p">[</span><span class="mi">27</span><span class="p">]</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">message</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"core nozzle collapsed (Pt9/P0=</span><span class="si">{</span><span class="n">output</span><span class="p">[</span><span class="mi">11</span><span class="p">]</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> &lt; 1) at iteration </span><span class="si">{</span><span class="n">result</span><span class="o">.</span><span class="n">iterations</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">result</span><span class="o">.</span><span class="n">message</span> <span class="o">=</span> <span class="s1">''</span> <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">converged</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"did not converge in </span><span class="si">{</span><span class="n">max_iterations</span><span class="si">}</span><span class="s2"> iterations (last delta=</span><span class="si">{</span><span class="n">output</span><span class="p">[</span><span class="mi">19</span><span class="p">]</span><span class="si">:</span><span class="s2">.2e</span><span class="si">}</span><span class="s2">)"</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  solve_turbojet_offdesign</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="solve_turbojet_offdesign">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.solve_turbojet_offdesign.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.solve_turbojet_offdesign">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_turbojet_offdesign</span><span class="p">(</span><span class="n">design_constants</span><span class="p">,</span> <span class="n">reference_point</span><span class="p">,</span> <span class="n">mach_number</span><span class="p">,</span> <span class="n">static_temperature</span><span class="p">,</span> <span class="n">static_pressure</span><span class="p">,</span>
+                              <span class="n">combustor_exit_temperature</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">relaxation_factor</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span>
+                              <span class="n">initial_guess</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shaft_power_offtake</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Off-design component-matching solve for RCAIDE's `Turbojet` (two spools,</span>
+<span class="sd">    LP+HP compressor, no bypass) with a fully-expanded convergent-divergent</span>
+<span class="sd">    core nozzle: iterates both spools to a converged operating point at a</span>
+<span class="sd">    given flight condition and throttle, entirely from the engine's design-</span>
+<span class="sd">    point reference state -- no compressor/turbine performance maps needed.</span>
+
+<span class="sd">    A dedicated solver, not a bypass=0 reuse of `Turbofan_OffDesign_Matching.</span>
+<span class="sd">    solve_turbofan_offdesign`: a turbojet's core nozzle is convergent-</span>
+<span class="sd">    *divergent* (`Supersonic_Nozzle`, fully expanded downstream of an</span>
+<span class="sd">    always-choked throat), materially different from a turbofan's plain</span>
+<span class="sd">    convergent `Expansion_Nozzle` -- confirmed against Cantwell Ref. [2]</span>
+<span class="sd">    Sec. 4.2 and Mattingly Ref. [1] Table 8.4 before implementing. Reference-</span>
+<span class="sd">    point reproduction is ~4-6% across the tested pressure-ratio range. Full</span>
+<span class="sd">    derivation history (including two `Supersonic_Nozzle` bugs found along</span>
+<span class="sd">    the way) in `RESEARCH/22_ATI/Engine_Validation/ENGINE_MODEL_NOTES.md`</span>
+<span class="sd">    Sec. 14.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    design_constants : Data</span>
+<span class="sd">        Fixed engine constants (design pressure ratios, efficiencies, gas</span>
+<span class="sd">        properties), from `design_turbojet_offdesign_matching` -- see the</span>
+<span class="sd">        schema comment above this function for the full field list.</span>
+<span class="sd">    reference_point : Data</span>
+<span class="sd">        The engine's design-point flight condition and converged cycle state,</span>
+<span class="sd">        from `design_turbojet_offdesign_matching`. Every off-design quantity</span>
+<span class="sd">        below is computed as a ratio relative to this point -- see the schema</span>
+<span class="sd">        comment above this function for the full field list.</span>
+<span class="sd">    mach_number : float</span>
+<span class="sd">        Freestream Mach number of the off-design flight condition.</span>
+<span class="sd">    static_temperature : float</span>
+<span class="sd">        Freestream static temperature [K] of the off-design flight condition.</span>
+<span class="sd">    static_pressure : float</span>
+<span class="sd">        Freestream static pressure [Pa] of the off-design flight condition.</span>
+<span class="sd">    combustor_exit_temperature : float</span>
+<span class="sd">        Combustor exit (turbine inlet) stagnation temperature [K] -- the</span>
+<span class="sd">        throttle setting.</span>
+<span class="sd">    tolerance : float, optional</span>
+<span class="sd">        Convergence tolerance on successive iterates of tau_c and tau_tL.</span>
+<span class="sd">    max_iterations : int, optional</span>
+<span class="sd">    relaxation_factor : float, optional</span>
+<span class="sd">        Under-relaxes the two independently-iterated unknowns (tau_c, pi_tL --</span>
+<span class="sd">        tau_tL is a slave of pi_tL each pass) as new = old +</span>
+<span class="sd">        relaxation_factor*(computed - old); 1.0 recovers the raw functional</span>
+<span class="sd">        iteration. Same rationale as the turbofan solver's own</span>
+<span class="sd">        `relaxation_factor` (see its docstring) -- limit-cycling, not wrong</span>
+<span class="sd">        equations.</span>
+<span class="sd">    initial_guess : tuple of float, optional</span>
+<span class="sd">        (tau_c, tau_tL, pi_tL) starting guess, used instead of the reference</span>
+<span class="sd">        point's own values -- for `solve_turbojet_offdesign_robust`'s</span>
+<span class="sd">        continuation stepping. Same rationale as the turbofan solver's own</span>
+<span class="sd">        `initial_guess` (see its docstring).</span>
+<span class="sd">    shaft_power_offtake : float, optional</span>
+<span class="sd">        Net shaft power taken from the gas-generator spool [W] (positive for a generator, negative for a</span>
+<span class="sd">        motor); None uses the design-point offtake.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Data</span>
+<span class="sd">        Never raises -- check `.converged` instead (see Notes). On success:</span>
+<span class="sd">        tau_c, pi_c, tau_cH, pi_cH, tau_tL, pi_tL, M9 (core nozzle exit Mach</span>
+<span class="sd">        number, may exceed 1 -- fully expanded), mass_flow_rate [kg/s],</span>
+<span class="sd">        fuel_to_air_ratio, thrust [N], fuel_mass_flow_rate [kg/s],</span>
+<span class="sd">        specific_fuel_consumption [kg/(N.s)], core_nozzle_exit_velocity,</span>
+<span class="sd">        converged=True, convergence_delta, iterations, eta_c_used,</span>
+<span class="sd">        eta_cH_used, message=''. On failure: converged=False,</span>
+<span class="sd">        convergence_delta=inf, message explains why; spool-state fields</span>
+<span class="sd">        reached before failure are real, everything downstream of the</span>
+<span class="sd">        nozzle exit state is NaN.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    No compressor/turbine performance maps needed: efficiencies are held at</span>
+<span class="sd">    their design values, and the operating point comes from scaling</span>
+<span class="sd">    reference pressure/temperature ratios with choked-flow and power-balance</span>
+<span class="sd">    relations -- same approach as the turbofan solver, minus bypass/fan-</span>
+<span class="sd">    nozzle machinery this architecture doesn't have.</span>
+
+<span class="sd">    The LP-turbine/LP-compressor pressure-ratio match has no mass-flow-</span>
+<span class="sd">    parameter ratio at the nozzle exit at all (unlike the turbofan solver):</span>
+<span class="sd">    a convergent-divergent nozzle's throat is choked essentially always</span>
+<span class="sd">    (Cantwell Ref. [2] Sec. 4.4, Mattingly Ref. [1] Sec. 8.3), so that ratio</span>
+<span class="sd">    is exactly 1 at any operating point and drops out, leaving only the</span>
+<span class="sd">    `sqrt(tau_tL/ref.tau_tL)` scaling below.</span>
+
+<span class="sd">    Because the nozzle is fully expanded (P9=P0 always), the thrust equation</span>
+<span class="sd">    carries no pressure term: `thrust = mass_flow_rate*((1+f)*V9 - V0)` is</span>
+<span class="sd">    exact, unlike the turbofan solver's core/fan terms.</span>
+
+<span class="sd">    References</span>
+<span class="sd">    ----------</span>
+<span class="sd">    [1] Mattingly, J. D., "Elements of Gas Turbine Propulsion", 2nd ed., AIAA</span>
+<span class="sd">        Education Series, 2005, Sec. 8.3 ("Turbojet Engine").</span>
+<span class="sd">    [2] Cantwell, B., "AA283 Course Notes", Stanford University, Ch. 4 ("The</span>
+<span class="sd">        Turbojet Cycle"), Secs. 4.2, 4.4.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.solve_turbojet_offdesign_robust</span>
+<span class="sd">    RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.design_turbojet_offdesign_matching</span>
+<span class="sd">    RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching</span>
+<span class="sd">    """</span>
+    <span class="n">guess</span>  <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">)</span> <span class="k">if</span> <span class="n">initial_guess</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">initial_guess</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="n">solve_turbojet_offdesign_kernel</span><span class="p">(</span><span class="n">pack_turbojet_design_constants</span><span class="p">(</span><span class="n">design_constants</span><span class="p">),</span>
+                                             <span class="n">pack_turbojet_reference_point</span><span class="p">(</span><span class="n">reference_point</span><span class="p">),</span>
+                                             <span class="nb">float</span><span class="p">(</span><span class="n">mach_number</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">static_temperature</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">static_pressure</span><span class="p">),</span>
+                                             <span class="nb">float</span><span class="p">(</span><span class="n">combustor_exit_temperature</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">tolerance</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">max_iterations</span><span class="p">),</span>
+                                             <span class="nb">float</span><span class="p">(</span><span class="n">relaxation_factor</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">guess</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">guess</span><span class="p">[</span><span class="mi">1</span><span class="p">]),</span> <span class="nb">float</span><span class="p">(</span><span class="n">guess</span><span class="p">[</span><span class="mi">2</span><span class="p">]),</span>
+                                             <span class="n">np</span><span class="o">.</span><span class="n">nan</span> <span class="k">if</span> <span class="n">shaft_power_offtake</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">shaft_power_offtake</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">turbojet_result_from_kernel_output</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">)</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  solve_turbojet_offdesign_robust</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="solve_turbojet_offdesign_robust">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.solve_turbojet_offdesign_robust.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.solve_turbojet_offdesign_robust">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_turbojet_offdesign_robust</span><span class="p">(</span><span class="n">design_constants</span><span class="p">,</span> <span class="n">reference_point</span><span class="p">,</span> <span class="n">mach_number</span><span class="p">,</span> <span class="n">static_temperature</span><span class="p">,</span>
+                                     <span class="n">static_pressure</span><span class="p">,</span> <span class="n">combustor_exit_temperature</span><span class="p">,</span> <span class="n">tolerance</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">max_iterations</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span>
+                                     <span class="n">relaxation_factor</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">max_continuation_steps</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">allow_unconverged_fallback</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                                     <span class="n">packed_design_constants</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">packed_reference_point</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">shaft_power_offtake</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Robust wrapper around `solve_turbojet_offdesign`: tries a direct solve</span>
+<span class="sd">    first, falls back to *continuation* if that fails (stepping from the</span>
+<span class="sd">    reference condition to the target in increasing increments, chaining</span>
+<span class="sd">    each step's converged state as the next step's guess). Same rationale</span>
+<span class="sd">    and behavior as `Turbofan_OffDesign_Matching.solve_turbofan_offdesign_robust`</span>
+<span class="sd">    (see its docstring) -- no compressor-map fallback tier here (no map</span>
+<span class="sd">    support built for the turbojet solver).</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    packed_design_constants, packed_reference_point : numpy.ndarray, optional</span>
+<span class="sd">        pack_turbojet_design_constants(design_constants) and pack_turbojet_reference_point(reference_point),</span>
+<span class="sd">        when the caller solves many points of the same engine and has already packed them.</span>
+<span class="sd">    shaft_power_offtake : float, optional</span>
+<span class="sd">        Passed to `solve_turbojet_offdesign`; continuation steps it from the design-point offtake along</span>
+<span class="sd">        with the flight condition and combustor exit temperature.</span>
+<span class="sd">    allow_unconverged_fallback : bool, optional</span>
+<span class="sd">        If every tier fails, raises `OffDesignMatchingError` by default. If</span>
+<span class="sd">        `True`, returns the best (smallest convergence delta) partial result</span>
+<span class="sd">        seen, with `converged=False`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    Data</span>
+<span class="sd">        Same fields as `solve_turbojet_offdesign`.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    OffDesignMatchingError</span>
+<span class="sd">        If every tier fails and `allow_unconverged_fallback` is False.</span>
+<span class="sd">        Also raised, without solving, when the combustor exit temperature is not above the inlet</span>
+<span class="sd">        stagnation temperature.</span>
+<span class="sd">    """</span>
+    <span class="c1"># a combustor exit temperature at or below the inlet stagnation temperature (e.g. zero throttle) has no</span>
+    <span class="c1"># matched operating point; fail cleanly so callers route the point to their idle_fallback</span>
+    <span class="n">inlet_stagnation_temperature</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">static_temperature</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">design_constants</span><span class="o">.</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="n">mach_number</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">float</span><span class="p">(</span><span class="n">combustor_exit_temperature</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">inlet_stagnation_temperature</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">OffDesignMatchingError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"turbojet off-design matching: combustor exit temperature </span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">combustor_exit_temperature</span><span class="p">)</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> K is not above "</span>
+            <span class="sa">f</span><span class="s2">"the inlet stagnation temperature </span><span class="si">{</span><span class="n">inlet_stagnation_temperature</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> K (throttle too low for a matched operating point)"</span><span class="p">)</span>
+    <span class="c1"># direct solve and continuation run in the compiled kernel; only the returned point becomes a Data result</span>
+    <span class="n">design</span>    <span class="o">=</span> <span class="n">pack_turbojet_design_constants</span><span class="p">(</span><span class="n">design_constants</span><span class="p">)</span> <span class="k">if</span> <span class="n">packed_design_constants</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">packed_design_constants</span>
+    <span class="n">reference</span> <span class="o">=</span> <span class="n">pack_turbojet_reference_point</span><span class="p">(</span><span class="n">reference_point</span><span class="p">)</span>  <span class="k">if</span> <span class="n">packed_reference_point</span>  <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">packed_reference_point</span>
+    <span class="n">M0</span><span class="p">,</span> <span class="n">T0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">Tt4</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">mach_number</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">static_temperature</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">static_pressure</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">combustor_exit_temperature</span><span class="p">)</span>
+    <span class="n">offtake_design</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">design_constants</span><span class="p">,</span> <span class="s1">'shaft_work_specific_design'</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="o">*</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">m0</span>
+    <span class="n">offtake</span>        <span class="o">=</span> <span class="n">offtake_design</span> <span class="k">if</span> <span class="n">shaft_power_offtake</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">float</span><span class="p">(</span><span class="n">shaft_power_offtake</span><span class="p">)</span>
+    <span class="n">output</span> <span class="o">=</span> <span class="n">solve_turbojet_offdesign_kernel</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">M0</span><span class="p">,</span> <span class="n">T0</span><span class="p">,</span> <span class="n">P0</span><span class="p">,</span> <span class="n">Tt4</span><span class="p">,</span> <span class="n">tolerance</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">,</span>
+                                             <span class="n">relaxation_factor</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span><span class="p">,</span> <span class="n">offtake</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">output</span><span class="p">[</span><span class="mi">18</span><span class="p">]</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">turbojet_result_from_kernel_output</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">)</span>
+    <span class="n">best_partial</span> <span class="o">=</span> <span class="n">output</span> <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">output</span><span class="p">[</span><span class="mi">19</span><span class="p">])</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">n_steps</span> <span class="o">=</span> <span class="mi">2</span>
+    <span class="k">while</span> <span class="n">n_steps</span> <span class="o">&lt;=</span> <span class="n">max_continuation_steps</span><span class="p">:</span>
+        <span class="n">tau_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span> <span class="o">=</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">tau_c</span><span class="p">,</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">tau_tL</span><span class="p">,</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">pi_tL</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_steps</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">frac</span>   <span class="o">=</span> <span class="n">k</span> <span class="o">/</span> <span class="n">n_steps</span>
+            <span class="n">output</span> <span class="o">=</span> <span class="n">solve_turbojet_offdesign_kernel</span><span class="p">(</span><span class="n">design</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span>
+                                                     <span class="n">reference_point</span><span class="o">.</span><span class="n">M0</span> <span class="o">+</span> <span class="n">frac</span> <span class="o">*</span> <span class="p">(</span><span class="n">M0</span> <span class="o">-</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">M0</span><span class="p">),</span>
+                                                     <span class="n">reference_point</span><span class="o">.</span><span class="n">T0</span> <span class="o">+</span> <span class="n">frac</span> <span class="o">*</span> <span class="p">(</span><span class="n">T0</span> <span class="o">-</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">T0</span><span class="p">),</span>
+                                                     <span class="n">reference_point</span><span class="o">.</span><span class="n">P0</span> <span class="o">+</span> <span class="n">frac</span> <span class="o">*</span> <span class="p">(</span><span class="n">P0</span> <span class="o">-</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">P0</span><span class="p">),</span>
+                                                     <span class="n">reference_point</span><span class="o">.</span><span class="n">Tt4</span> <span class="o">+</span> <span class="n">frac</span> <span class="o">*</span> <span class="p">(</span><span class="n">Tt4</span> <span class="o">-</span> <span class="n">reference_point</span><span class="o">.</span><span class="n">Tt4</span><span class="p">),</span>
+                                                     <span class="n">tolerance</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">,</span> <span class="n">relaxation_factor</span><span class="p">,</span> <span class="n">tau_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span><span class="p">,</span>
+                                                     <span class="n">offtake_design</span> <span class="o">+</span> <span class="n">frac</span> <span class="o">*</span> <span class="p">(</span><span class="n">offtake</span> <span class="o">-</span> <span class="n">offtake_design</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">output</span><span class="p">[</span><span class="mi">18</span><span class="p">]</span> <span class="o">!=</span> <span class="mf">1.0</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">tau_c</span><span class="p">,</span> <span class="n">tau_tL</span><span class="p">,</span> <span class="n">pi_tL</span> <span class="o">=</span> <span class="n">output</span><span class="p">[</span><span class="mi">6</span><span class="p">],</span> <span class="n">output</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span> <span class="n">output</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">output</span><span class="p">[</span><span class="mi">18</span><span class="p">]</span> <span class="o">==</span> <span class="mf">1.0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">turbojet_result_from_kernel_output</span><span class="p">(</span><span class="n">output</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">output</span><span class="p">[</span><span class="mi">19</span><span class="p">])</span> <span class="ow">and</span> <span class="p">(</span><span class="n">best_partial</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">output</span><span class="p">[</span><span class="mi">19</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">best_partial</span><span class="p">[</span><span class="mi">19</span><span class="p">]):</span>
+            <span class="n">best_partial</span> <span class="o">=</span> <span class="n">output</span>
+        <span class="n">n_steps</span> <span class="o">*=</span> <span class="mi">2</span>
+    <span class="k">if</span> <span class="n">allow_unconverged_fallback</span> <span class="ow">and</span> <span class="n">best_partial</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">turbojet_result_from_kernel_output</span><span class="p">(</span><span class="n">best_partial</span><span class="p">,</span> <span class="n">max_iterations</span><span class="p">)</span>
+    <span class="k">raise</span> <span class="n">OffDesignMatchingError</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"turbojet off-design matching failed even with </span><span class="si">{</span><span class="n">max_continuation_steps</span><span class="si">}</span><span class="s2">-step continuation "</span>
+        <span class="sa">f</span><span class="s2">"from the reference point (target M0=</span><span class="si">{</span><span class="n">mach_number</span><span class="si">}</span><span class="s2">, T0=</span><span class="si">{</span><span class="n">static_temperature</span><span class="si">}</span><span class="s2">, "</span>
+        <span class="sa">f</span><span class="s2">"P0=</span><span class="si">{</span><span class="n">static_pressure</span><span class="si">}</span><span class="s2">, Tt4=</span><span class="si">{</span><span class="n">combustor_exit_temperature</span><span class="si">}</span><span class="s2">)"</span>
+    <span class="p">)</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  apply_turbojet_afterburner</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="apply_turbojet_afterburner">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.apply_turbojet_afterburner.html#RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching.apply_turbojet_afterburner">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_turbojet_afterburner</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">design_constants</span><span class="p">,</span> <span class="n">afterburner</span><span class="p">,</span> <span class="n">working_fluid</span><span class="p">,</span> <span class="n">static_temperature</span><span class="p">,</span> <span class="n">static_pressure</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Adds afterburner (reheat) operation to a converged dry off-design turbojet solution.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    result : Data</span>
+<span class="sd">        Converged solve_turbojet_offdesign / solve_turbojet_offdesign_robust result (dry).</span>
+<span class="sd">    design_constants : Data</span>
+<span class="sd">        The engine's design constants (see design_turbojet_offdesign_matching).</span>
+<span class="sd">    afterburner : RCAIDE.Library.Components.Powertrain.Converters.Combustor</span>
+<span class="sd">        Afterburner with turbine_inlet_temperature (afterburner exit stagnation temperature Tt7 [K]),</span>
+<span class="sd">        pressure_ratio, efficiency and fuel_data.specific_energy.</span>
+<span class="sd">    working_fluid : RCAIDE.Library.Attributes.Gases</span>
+<span class="sd">        Gas model used for the afterburner gas properties at Tt7.</span>
+<span class="sd">    static_temperature, static_pressure : float</span>
+<span class="sd">        Freestream static temperature [K] and pressure [Pa].</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    result : Data</span>
+<span class="sd">        The same result with the nozzle exit state, thrust, fuel flow and fuel-to-air ratio for</span>
+<span class="sd">        afterburner operation (unchanged if Tt7 does not exceed the turbine exit temperature).</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    With the afterburner lit, the variable-area exhaust nozzle is scheduled so that the turbine exit</span>
+<span class="sd">    conditions are unchanged, so the dry gas-generator solution (pi_tL, tau_tL, mass flow, main</span>
+<span class="sd">    burner fuel-to-air ratio) is retained and only the afterburner and nozzle are added,</span>
+<span class="sd">    Ref. [1] Sec. 8-4, Eqs. (8-39) and (8-45r)-(8-45z). The exhaust is fully expanded (P9 = P0), as</span>
+<span class="sd">    in the dry solution. Afterburner gas properties are those of the working fluid at Tt7.</span>
+
+<span class="sd">    References</span>
+<span class="sd">    ----------</span>
+<span class="sd">    [1] Mattingly, J. D., "Elements of Gas Turbine Propulsion", McGraw-Hill, 1996, Sec. 8-4.</span>
+<span class="sd">    """</span>
+    <span class="n">Tt7</span> <span class="o">=</span> <span class="n">afterburner</span><span class="o">.</span><span class="n">turbine_inlet_temperature</span>
+    <span class="n">T0</span><span class="p">,</span> <span class="n">P0</span> <span class="o">=</span> <span class="n">static_temperature</span><span class="p">,</span> <span class="n">static_pressure</span>
+    <span class="n">Tt5</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">tau_lambda</span> <span class="o">*</span> <span class="n">design_constants</span><span class="o">.</span><span class="n">tau_tH</span> <span class="o">*</span> <span class="n">result</span><span class="o">.</span><span class="n">tau_tL</span> <span class="o">*</span> <span class="n">design_constants</span><span class="o">.</span><span class="n">cpc</span> <span class="o">*</span> <span class="n">T0</span> <span class="o">/</span> <span class="n">design_constants</span><span class="o">.</span><span class="n">cpt</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">Tt7</span> <span class="o">&gt;</span> <span class="n">Tt5</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">isfinite</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">thrust</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">result</span>
+
+    <span class="n">dc</span>         <span class="o">=</span> <span class="n">design_constants</span>
+    <span class="n">gamma_c</span>    <span class="o">=</span> <span class="n">dc</span><span class="o">.</span><span class="n">gamma_c</span>
+    <span class="n">Rc</span>         <span class="o">=</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_c</span> <span class="o">*</span> <span class="n">dc</span><span class="o">.</span><span class="n">cpc</span>
+    <span class="n">V0</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">gamma_c</span> <span class="o">*</span> <span class="n">Rc</span> <span class="o">*</span> <span class="n">T0</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma_c</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">tau_r</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">cp_AB</span>      <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">working_fluid</span><span class="o">.</span><span class="n">compute_cp</span><span class="p">(</span><span class="n">Tt7</span><span class="p">,</span> <span class="n">P0</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">gamma_AB</span>   <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">working_fluid</span><span class="o">.</span><span class="n">compute_gamma</span><span class="p">(</span><span class="n">Tt7</span><span class="p">,</span> <span class="n">P0</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="n">R_AB</span>       <span class="o">=</span> <span class="p">(</span><span class="n">gamma_AB</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_AB</span> <span class="o">*</span> <span class="n">cp_AB</span>                                                   <span class="c1"># (8-45r)</span>
+    <span class="n">tau_lambda_AB</span> <span class="o">=</span> <span class="n">cp_AB</span> <span class="o">*</span> <span class="n">Tt7</span> <span class="o">/</span> <span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">cpc</span> <span class="o">*</span> <span class="n">T0</span><span class="p">)</span>                                                      <span class="c1"># (8-45s)</span>
+    <span class="n">f_AB</span> <span class="o">=</span> <span class="p">(</span><span class="n">tau_lambda_AB</span> <span class="o">-</span> <span class="n">result</span><span class="o">.</span><span class="n">tau_lambda</span> <span class="o">*</span> <span class="n">dc</span><span class="o">.</span><span class="n">tau_tH</span> <span class="o">*</span> <span class="n">result</span><span class="o">.</span><span class="n">tau_tL</span><span class="p">)</span> <span class="o">/</span> \
+           <span class="p">(</span><span class="n">afterburner</span><span class="o">.</span><span class="n">fuel_data</span><span class="o">.</span><span class="n">specific_energy</span> <span class="o">*</span> <span class="n">afterburner</span><span class="o">.</span><span class="n">efficiency</span> <span class="o">/</span> <span class="p">(</span><span class="n">dc</span><span class="o">.</span><span class="n">cpc</span> <span class="o">*</span> <span class="n">T0</span><span class="p">)</span> <span class="o">-</span> <span class="n">tau_lambda_AB</span><span class="p">)</span>  <span class="c1"># (8-45t)</span>
+    <span class="n">Pt9_P9</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">stagnation_to_ambient_core_nozzle_pressure_ratio</span> <span class="o">*</span> <span class="n">afterburner</span><span class="o">.</span><span class="n">pressure_ratio</span>    <span class="c1"># (8-45u), P9 = P0</span>
+    <span class="n">M9</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">2</span> <span class="o">/</span> <span class="p">(</span><span class="n">gamma_AB</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">Pt9_P9</span> <span class="o">**</span> <span class="p">((</span><span class="n">gamma_AB</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_AB</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>              <span class="c1"># (8-45v)</span>
+    <span class="n">T9</span>     <span class="o">=</span> <span class="n">Tt7</span> <span class="o">/</span> <span class="p">(</span><span class="n">Pt9_P9</span> <span class="o">**</span> <span class="p">((</span><span class="n">gamma_AB</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma_AB</span><span class="p">))</span>                                          <span class="c1"># (8-45w)</span>
+    <span class="n">V9</span>     <span class="o">=</span> <span class="n">M9</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">gamma_AB</span> <span class="o">*</span> <span class="n">R_AB</span> <span class="o">*</span> <span class="n">T9</span><span class="p">)</span>                                                      <span class="c1"># (8-45x)</span>
+    <span class="n">f_0</span>    <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">fuel_to_air_ratio</span> <span class="o">+</span> <span class="n">f_AB</span>                                                         <span class="c1"># (8-45y)</span>
+    <span class="n">thrust</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">mass_flow_rate</span> <span class="o">*</span> <span class="p">((</span><span class="mi">1</span> <span class="o">+</span> <span class="n">f_0</span><span class="p">)</span> <span class="o">*</span> <span class="n">V9</span> <span class="o">-</span> <span class="n">V0</span><span class="p">)</span>                                           <span class="c1"># (8-45z), P9 = P0</span>
+
+    <span class="n">result</span><span class="o">.</span><span class="n">stagnation_to_ambient_core_nozzle_pressure_ratio</span> <span class="o">=</span> <span class="n">Pt9_P9</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">M9</span>                                    <span class="o">=</span> <span class="n">M9</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">fuel_to_air_ratio</span>                     <span class="o">=</span> <span class="n">f_0</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">thrust</span>                                <span class="o">=</span> <span class="n">thrust</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">fuel_mass_flow_rate</span>                   <span class="o">=</span> <span class="n">f_0</span> <span class="o">*</span> <span class="n">result</span><span class="o">.</span><span class="n">mass_flow_rate</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">specific_fuel_consumption</span>             <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">fuel_mass_flow_rate</span> <span class="o">/</span> <span class="n">thrust</span> <span class="k">if</span> <span class="n">thrust</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">core_nozzle_exit_velocity</span>             <span class="o">=</span> <span class="n">V9</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">core_nozzle_exit_static_temperature</span>   <span class="o">=</span> <span class="n">T9</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">core_nozzle_exit_static_pressure</span>      <span class="o">=</span> <span class="n">P0</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">core_nozzle_exit_stagnation_temperature</span> <span class="o">=</span> <span class="n">Tt7</span>
+    <span class="n">result</span><span class="o">.</span><span class="n">core_nozzle_exit_stagnation_pressure</span>  <span class="o">=</span> <span class="n">Pt9_P9</span> <span class="o">*</span> <span class="n">P0</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

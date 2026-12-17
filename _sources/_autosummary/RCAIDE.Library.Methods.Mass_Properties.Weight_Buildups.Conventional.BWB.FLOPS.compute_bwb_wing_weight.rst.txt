@@ -16,13 +16,7 @@ compute\_bwb\_wing\_weight
    .. autosummary::
       :toctree:
    
-      calculate_load
       compute_wing_weight
-      determine_fuselage_chord
-      find_sweep
-      generate_int_stations
-      generate_wing_stations
-      get_spanwise_engine
       wing_weight_constants_FLOPS
    
    

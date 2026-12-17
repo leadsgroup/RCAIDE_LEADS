@@ -30,6 +30,7 @@ Compressor
    :template: custom-module-template.rst
    :recursive:
 
+   Generic_Compressor_Map
    append_compressor_conditions
    compute_compressor_performance
 

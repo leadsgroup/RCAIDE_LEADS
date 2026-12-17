@@ -1,0 +1,32 @@
+RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.slat_noise_model
+
+slat\_noise\_model
+==================
+
+.. automodule:: RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.slat_noise_model
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      slat_noise
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

@@ -30,9 +30,15 @@ Turboprop
    :template: custom-module-template.rst
    :recursive:
 
+   Turboprop_OffDesign_Matching
    append_turboprop_conditions
+   build_turboprop_offdesign_matching
+   compute_actuator_disk_propeller_thrust
    compute_thrust
    compute_turboprop_performance
    design_turboprop
+   design_turboprop_offdesign_matching
+   generate_turboprop_deck
    size_core
+   size_turboprop_to_rated_takeoff_power
 

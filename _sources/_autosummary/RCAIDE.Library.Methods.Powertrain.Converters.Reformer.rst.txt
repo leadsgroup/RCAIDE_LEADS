@@ -30,5 +30,6 @@ Reformer
    :template: custom-module-template.rst
    :recursive:
 
+   append_reformer_conditions
    compute_reformer_performance
 

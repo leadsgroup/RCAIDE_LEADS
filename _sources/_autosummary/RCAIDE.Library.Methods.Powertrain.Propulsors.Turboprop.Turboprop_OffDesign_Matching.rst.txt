@@ -1,0 +1,39 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching
+
+Turboprop\_OffDesign\_Matching
+==============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      free_turbine_mass_flow_residual
+      pack_turboprop_design_constants
+      pack_turboprop_reference_point
+      solve_free_turbine_pressure_ratio
+      solve_turboprop_offdesign
+      solve_turboprop_offdesign_kernel
+      solve_turboprop_offdesign_robust
+      turboprop_result_from_kernel_output
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

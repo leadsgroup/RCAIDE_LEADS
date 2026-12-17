@@ -1,0 +1,52 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching
+
+Turbofan\_OffDesign\_Matching
+=============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      area_from_mass_flow_rate
+      area_from_mass_flow_rate_kernel
+      compressor_pressure_ratio
+      constant_efficiency_pressure_ratio_kernel
+      mass_flow_parameter_kernel
+      mfp
+      nozzle_state
+      nozzle_state_kernel
+      pack_design_constants
+      pack_reference_point
+      result_from_kernel_output
+      solve_turbofan_offdesign
+      solve_turbofan_offdesign_kernel
+      solve_turbofan_offdesign_robust
+   
+   
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Exceptions
+
+   .. autosummary::
+      :toctree:
+   
+      OffDesignMatchingError
+   
+   
+
+
+

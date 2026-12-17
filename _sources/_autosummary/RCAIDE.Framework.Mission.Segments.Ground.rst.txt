@@ -32,8 +32,11 @@ Ground
 
    Battery_Discharge
    Battery_Recharge
+   Dormancy
    Ground
    Landing
+   Refuel
    Takeoff
+   Taxi
    Test_Stand
 

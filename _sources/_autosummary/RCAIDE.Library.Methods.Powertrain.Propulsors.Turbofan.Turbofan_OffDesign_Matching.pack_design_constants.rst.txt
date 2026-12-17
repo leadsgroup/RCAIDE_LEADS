@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan\_OffDesign\_Matching.pack\_design\_constants
+===========================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching
+
+.. autofunction:: pack_design_constants

@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerodynamics.Vortex\_Lattice\_Method.evaluate\_VLM.assign\_moment\_derivatives
+=====================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.evaluate_VLM
+
+.. autofunction:: assign_moment_derivatives

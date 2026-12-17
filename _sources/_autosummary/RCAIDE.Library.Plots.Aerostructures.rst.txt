@@ -1,0 +1,36 @@
+RCAIDE.Library.Plots.Aerostructures
+
+Aerostructures
+==============
+
+.. automodule:: RCAIDE.Library.Plots.Aerostructures
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   plot_aerostructural_deflection
+   plot_aerostructural_properties
+   plot_aerostructural_stress
+

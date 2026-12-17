@@ -30,9 +30,14 @@ Turbojet
    :template: custom-module-template.rst
    :recursive:
 
+   Turbojet_OffDesign_Matching
    append_turbojet_conditions
+   build_turbojet_offdesign_matching
    compute_thurst
    compute_turbojet_performance
    design_turbojet
+   design_turbojet_offdesign_matching
+   generate_turbojet_deck
    size_core
+   size_turbojet_to_rated_takeoff_thrust
 

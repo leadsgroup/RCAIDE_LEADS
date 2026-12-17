@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Powertrain/Converters/Compressor/Generic_Compressor_Map';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Powertrain/Converters/Compressor/Generic_Compressor_Map.html" />
+    <link rel="index" title="Index" href="../../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Powertrain/Converters/Compressor/Generic_Compressor_Map.py</span>
+<span class="c1">#</span>
+<span class="c1">#</span>
+<span class="c1"># Created:  Sep 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># RCAIDE imports</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span>
+
+<span class="c1"># Python package imports</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  interp_with_linear_extrapolation</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="interp_with_linear_extrapolation">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.html#RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.interp_with_linear_extrapolation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">interp_with_linear_extrapolation</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">xp</span><span class="p">,</span> <span class="n">fp</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Like `numpy.interp`, but linearly extrapolates past the ends of the table</span>
+<span class="sd">    using the slope of the nearest segment, instead of clamping to the</span>
+<span class="sd">    boundary value. Needed for `Generic_Compressor_Map`: clamping would turn</span>
+<span class="sd">    the table's own tabulated range (60-110% corrected speed) into a hard</span>
+<span class="sd">    wall, exactly the kind of artificial limit this map exists to remove.</span>
+<span class="sd">    Linear extrapolation is a genuine approximation (the real droop is</span>
+<span class="sd">    unlikely to stay linear far below 60%), not a precise prediction -- but it</span>
+<span class="sd">    is a strictly better approximation than assuming the map goes flat at its</span>
+<span class="sd">    lowest tabulated point, which is what clamping would otherwise imply.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    x : float or numpy.ndarray</span>
+<span class="sd">        Query point(s).</span>
+<span class="sd">    xp : numpy.ndarray</span>
+<span class="sd">        Table x-values, strictly increasing.</span>
+<span class="sd">    fp : numpy.ndarray</span>
+<span class="sd">        Table y-values, same length as `xp`.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        Interpolated (or linearly extrapolated) values at `x`.</span>
+<span class="sd">    """</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">))</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">xp</span><span class="p">,</span> <span class="n">fp</span><span class="p">)</span>
+
+    <span class="n">below</span> <span class="o">=</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="n">xp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">below</span><span class="p">):</span>
+        <span class="n">slope</span> <span class="o">=</span> <span class="p">(</span><span class="n">fp</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">fp</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">xp</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">xp</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">below</span><span class="p">,</span> <span class="n">fp</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">slope</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">xp</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="n">result</span><span class="p">)</span>
+
+    <span class="n">above</span> <span class="o">=</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="n">xp</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">above</span><span class="p">):</span>
+        <span class="n">slope</span> <span class="o">=</span> <span class="p">(</span><span class="n">fp</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">fp</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="n">xp</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">xp</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">above</span><span class="p">,</span> <span class="n">fp</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">slope</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">xp</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]),</span> <span class="n">result</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># Generic_Compressor_Map</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="Generic_Compressor_Map">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.html#RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.Generic_Compressor_Map">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Generic_Compressor_Map</span><span class="p">(</span><span class="n">Data</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Generic, non-engine-specific compressor performance characteristic, scaled</span>
+<span class="sd">    to a compressor's own design point. Provides pressure ratio and adiabatic</span>
+<span class="sd">    efficiency as a function of corrected shaft speed, closing the off-design</span>
+<span class="sd">    matching equations with the physics a constant-efficiency assumption is</span>
+<span class="sd">    missing: a real compressor's efficiency droops away from its design</span>
+<span class="sd">    corrected speed, most sharply below about 60% of design.</span>
+
+<span class="sd">    This model is deliberately not a full two-dimensional compressor map</span>
+<span class="sd">    (pressure ratio and efficiency as functions of *both* corrected mass flow</span>
+<span class="sd">    and corrected speed, with a surge line). It captures only the WELL-MATCHED</span>
+<span class="sd">    OPERATING LINE of a generic compressor -- i.e. how pressure ratio,</span>
+<span class="sd">    corrected mass flow, and efficiency move together as speed changes for a</span>
+<span class="sd">    correctly matched engine. That is sufficient to replace a constant</span>
+<span class="sd">    adiabatic efficiency in a throttle/altitude/Mach off-design sweep (which</span>
+<span class="sd">    moves the operating point along the operating line), but not for</span>
+<span class="sd">    surge-margin or inlet-distortion analysis, which need the full map.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Data source: read by eye from Mattingly, Heiser, and Pratt, "Aircraft</span>
+<span class="sd">    Engine Design", 2nd ed., Fig. 5.5 ("Typical compressor map") -- a generic,</span>
+<span class="sd">    representative compressor map presented in the text, not measurement data</span>
+<span class="sd">    from any specific real engine (SAFAM or otherwise). The tabulated values</span>
+<span class="sd">    below are an approximate hand-reading of that published figure's plotted</span>
+<span class="sd">    operating line and efficiency contours, not an automated digitization, and</span>
+<span class="sd">    should be understood as capturing the qualitative droop behavior a</span>
+<span class="sd">    constant-efficiency model misses, not as a precisely accurate prediction</span>
+<span class="sd">    for any particular real compressor. Fig. 5.7/5.8 of the same reference</span>
+<span class="sd">    show turbine efficiency staying comparatively flat over a wide corrected-</span>
+<span class="sd">    speed range, and the text explicitly endorses a constant adiabatic</span>
+<span class="sd">    turbine efficiency for preliminary design -- so no equivalent turbine map</span>
+<span class="sd">    is provided here; the existing constant-efficiency turbine treatment</span>
+<span class="sd">    already matches that guidance.</span>
+
+<span class="sd">    **Major Assumptions**</span>
+<span class="sd">        * The compressor operates on its own well-matched operating line (no</span>
+<span class="sd">          independent throttle/backpressure degree of freedom away from that</span>
+<span class="sd">          line).</span>
+<span class="sd">        * Design point corresponds to 100% corrected speed, 100% corrected</span>
+<span class="sd">          mass flow, 100% design pressure ratio, peak efficiency.</span>
+<span class="sd">        * Values are linearly interpolated (and, outside the tabulated range,</span>
+<span class="sd">          linearly extrapolated) between the table rows below.</span>
+
+<span class="sd">    References</span>
+<span class="sd">    ----------</span>
+<span class="sd">    [1] Mattingly, J. D., Heiser, W. H., and Pratt, D. T., "Aircraft Engine</span>
+<span class="sd">        Design", 2nd ed., AIAA Education Series, 2002, Fig. 5.5, p. 165, and</span>
+<span class="sd">        Sec. 5.3.5 ("Component Matching"), pp. 168-169 (efficiency "remains</span>
+<span class="sd">        essentially constant... in the 70-100% engine speed range", with "a</span>
+<span class="sd">        significant reduction... when engine speed... drops below 60% of</span>
+<span class="sd">        design").</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    RCAIDE.Library.Methods.Powertrain.Converters.Compressor.compute_compressor_performance</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__defaults__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""This sets the default values for the generic map data.</span>
+
+<span class="sd">        Assumptions:</span>
+<span class="sd">            None</span>
+
+<span class="sd">        Source:</span>
+<span class="sd">            Mattingly, Heiser, and Pratt, "Aircraft Engine Design", 2nd ed., Fig. 5.5.</span>
+<span class="sd">        """</span>
+        <span class="c1"># Hand-read from Fig. 5.5's plotted operating line and efficiency contours,</span>
+        <span class="c1"># in percent of the compressor's own design-point values.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_speed</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">60.0</span><span class="p">,</span> <span class="mf">65.0</span><span class="p">,</span> <span class="mf">70.0</span><span class="p">,</span> <span class="mf">75.0</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">,</span> <span class="mf">85.0</span><span class="p">,</span> <span class="mf">90.0</span><span class="p">,</span> <span class="mf">95.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">,</span> <span class="mf">105.0</span><span class="p">,</span> <span class="mf">110.0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_mass_flow</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">40.0</span><span class="p">,</span> <span class="mf">48.0</span><span class="p">,</span> <span class="mf">55.0</span><span class="p">,</span> <span class="mf">61.0</span><span class="p">,</span> <span class="mf">68.0</span><span class="p">,</span> <span class="mf">75.0</span><span class="p">,</span> <span class="mf">83.0</span><span class="p">,</span> <span class="mf">91.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">,</span> <span class="mf">105.0</span><span class="p">,</span> <span class="mf">109.0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">percent_design_pressure_ratio</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">22.0</span><span class="p">,</span> <span class="mf">28.0</span><span class="p">,</span> <span class="mf">35.0</span><span class="p">,</span> <span class="mf">43.0</span><span class="p">,</span> <span class="mf">52.0</span><span class="p">,</span> <span class="mf">63.0</span><span class="p">,</span> <span class="mf">75.0</span><span class="p">,</span> <span class="mf">87.0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">,</span> <span class="mf">115.0</span><span class="p">,</span> <span class="mf">130.0</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">adiabatic_efficiency</span>            <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.700</span><span class="p">,</span> <span class="mf">0.745</span><span class="p">,</span> <span class="mf">0.780</span><span class="p">,</span> <span class="mf">0.805</span><span class="p">,</span> <span class="mf">0.825</span><span class="p">,</span> <span class="mf">0.840</span><span class="p">,</span> <span class="mf">0.855</span><span class="p">,</span> <span class="mf">0.865</span><span class="p">,</span> <span class="mf">0.870</span><span class="p">,</span> <span class="mf">0.855</span><span class="p">,</span> <span class="mf">0.825</span><span class="p">])</span>
+
+<div class="viewcode-block" id="Generic_Compressor_Map.scale_to_design_point">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.html#RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.Generic_Compressor_Map.scale_to_design_point">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">scale_to_design_point</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">design_pressure_ratio</span><span class="p">,</span> <span class="n">design_adiabatic_efficiency</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Returns a copy of this generic map with pressure ratio (and, if given,</span>
+<span class="sd">        efficiency) rescaled so its 100%-corrected-speed row matches a specific</span>
+<span class="sd">        compressor's actual design point.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        design_pressure_ratio : float</span>
+<span class="sd">            The compressor's actual design-point pressure ratio. The generic</span>
+<span class="sd">            map's percent-of-design pressure ratio column is scaled by this</span>
+<span class="sd">            value so `query` returns absolute pressure ratio directly.</span>
+<span class="sd">        design_adiabatic_efficiency : float, optional</span>
+<span class="sd">            The compressor's actual design-point adiabatic efficiency. If</span>
+<span class="sd">            given, the generic map's efficiency row is rescaled multiplicatively</span>
+<span class="sd">            so it peaks at this value at 100% corrected speed, rather than the</span>
+<span class="sd">            generic map's own peak of 0.87 -- the *shape* of the droop is kept</span>
+<span class="sd">            generic, but its absolute level is anchored to what's actually</span>
+<span class="sd">            known about this compressor.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Generic_Compressor_Map</span>
+<span class="sd">            A new map instance scaled to the given design point.</span>
+<span class="sd">        """</span>
+        <span class="n">scaled</span> <span class="o">=</span> <span class="n">Generic_Compressor_Map</span><span class="p">()</span>
+        <span class="n">scaled</span><span class="o">.</span><span class="n">percent_corrected_speed</span>       <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_speed</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">scaled</span><span class="o">.</span><span class="n">percent_corrected_mass_flow</span>   <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_mass_flow</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">scaled</span><span class="o">.</span><span class="n">percent_design_pressure_ratio</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_design_pressure_ratio</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">scaled</span><span class="o">.</span><span class="n">adiabatic_efficiency</span>          <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">adiabatic_efficiency</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">scaled</span><span class="o">.</span><span class="n">design_pressure_ratio</span>         <span class="o">=</span> <span class="n">design_pressure_ratio</span>
+
+        <span class="k">if</span> <span class="n">design_adiabatic_efficiency</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">peak_generic_efficiency</span>   <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">adiabatic_efficiency</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
+            <span class="n">scaled</span><span class="o">.</span><span class="n">adiabatic_efficiency</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">adiabatic_efficiency</span> <span class="o">*</span> <span class="p">(</span><span class="n">design_adiabatic_efficiency</span> <span class="o">/</span> <span class="n">peak_generic_efficiency</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">scaled</span></div>
+
+
+<div class="viewcode-block" id="Generic_Compressor_Map.query">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.html#RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.Generic_Compressor_Map.query">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">query</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">percent_corrected_speed</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Interpolates pressure ratio, corrected mass flow, and adiabatic</span>
+<span class="sd">        efficiency at a given percent of design corrected speed.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        percent_corrected_speed : float or numpy.ndarray</span>
+<span class="sd">            Corrected shaft speed as a percentage of the design-point corrected</span>
+<span class="sd">            speed.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        pressure_ratio : float or numpy.ndarray</span>
+<span class="sd">            Pressure ratio at the queried speed. Absolute if `scale_to_design_point`</span>
+<span class="sd">            has set `design_pressure_ratio`; otherwise a percentage of design.</span>
+<span class="sd">        percent_corrected_mass_flow : float or numpy.ndarray</span>
+<span class="sd">            Corrected mass flow, as a percentage of the design-point corrected</span>
+<span class="sd">            mass flow.</span>
+<span class="sd">        adiabatic_efficiency : float or numpy.ndarray</span>
+<span class="sd">            Adiabatic efficiency at the queried speed.</span>
+<span class="sd">        """</span>
+        <span class="n">percent_corrected_speed</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">percent_corrected_speed</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+
+        <span class="c1"># Pressure ratio is extrapolated in LOG space, not linearly: pressure ratio's</span>
+        <span class="c1"># rapid, accelerating rise with speed means a linear extrapolation of the</span>
+        <span class="c1"># lowest-tabulated-segment slope overshoots badly outside the table --</span>
+        <span class="c1"># verified directly (goes negative below ~40% corrected speed for this map,</span>
+        <span class="c1"># see validate_generic_compressor_map.py). Log-space extrapolation stays</span>
+        <span class="c1"># positive by construction and decays smoothly toward zero instead.</span>
+        <span class="n">log_percent_pressure_ratio</span> <span class="o">=</span> <span class="n">interp_with_linear_extrapolation</span><span class="p">(</span>
+            <span class="n">percent_corrected_speed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_speed</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">percent_design_pressure_ratio</span><span class="p">))</span>
+        <span class="n">percent_pressure_ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_percent_pressure_ratio</span><span class="p">)</span>
+
+        <span class="n">percent_mass_flow</span> <span class="o">=</span> <span class="n">interp_with_linear_extrapolation</span><span class="p">(</span><span class="n">percent_corrected_speed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_speed</span><span class="p">,</span>
+                                                               <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_mass_flow</span><span class="p">)</span>
+        <span class="n">percent_mass_flow</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">percent_mass_flow</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+
+        <span class="c1"># Efficiency is floored, not just extrapolated: a real (or even a windmilling)</span>
+        <span class="c1"># compressor stage doesn't have zero or negative efficiency, so a floor here</span>
+        <span class="c1"># is a physical bound, not an arbitrary clip. Bounds the linear extrapolation</span>
+        <span class="c1"># used far outside the tabulated 60-110% corrected-speed range.</span>
+        <span class="n">minimum_adiabatic_efficiency</span> <span class="o">=</span> <span class="mf">0.30</span>
+        <span class="n">efficiency</span> <span class="o">=</span> <span class="n">interp_with_linear_extrapolation</span><span class="p">(</span><span class="n">percent_corrected_speed</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">percent_corrected_speed</span><span class="p">,</span>
+                                                        <span class="bp">self</span><span class="o">.</span><span class="n">adiabatic_efficiency</span><span class="p">)</span>
+        <span class="n">efficiency</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">efficiency</span><span class="p">,</span> <span class="n">minimum_adiabatic_efficiency</span><span class="p">)</span>
+
+        <span class="n">design_pressure_ratio</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'design_pressure_ratio'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">design_pressure_ratio</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">pressure_ratio</span> <span class="o">=</span> <span class="n">percent_pressure_ratio</span> <span class="o">/</span> <span class="mf">100.0</span> <span class="o">*</span> <span class="n">design_pressure_ratio</span>
+            <span class="c1"># A compressor cannot have a pressure ratio below 1 -- that would mean it</span>
+            <span class="c1"># expands rather than compresses the flow. Log-space extrapolation keeps</span>
+            <span class="c1"># pressure ratio positive but does not by itself keep it above 1 far below</span>
+            <span class="c1"># the tabulated range; this is an additional physical bound, not tuning.</span>
+            <span class="n">pressure_ratio</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">pressure_ratio</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">pressure_ratio</span> <span class="o">=</span> <span class="n">percent_pressure_ratio</span>
+
+        <span class="k">return</span> <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">percent_mass_flow</span><span class="p">,</span> <span class="n">efficiency</span></div>
+
+
+<div class="viewcode-block" id="Generic_Compressor_Map.query_by_temperature_ratio">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.html#RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map.Generic_Compressor_Map.query_by_temperature_ratio">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">query_by_temperature_ratio</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">temperature_ratio_target</span><span class="p">,</span> <span class="n">ratio_of_specific_heats</span><span class="p">,</span>
+                                    <span class="n">speed_bracket_percent</span><span class="o">=</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">150.0</span><span class="p">)):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Inverse lookup: given a target adiabatic temperature ratio (i.e. the</span>
+<span class="sd">        value a compressor power balance says the stage must produce), finds</span>
+<span class="sd">        the corrected speed, pressure ratio, and efficiency on this map that</span>
+<span class="sd">        together produce it.</span>
+
+<span class="sd">        This is how the off-design matching solver uses the map: the existing</span>
+<span class="sd">        (map-free) power-balance equations already determine what temperature</span>
+<span class="sd">        ratio a compressor stage must deliver -- that part of the physics</span>
+<span class="sd">        doesn't change. What changes is how the corresponding pressure ratio</span>
+<span class="sd">        is obtained: instead of assuming a single constant efficiency at every</span>
+<span class="sd">        operating point, find the corrected speed on this map whose OWN</span>
+<span class="sd">        temperature ratio (computed from ITS pressure ratio and efficiency at</span>
+<span class="sd">        that speed) matches the target, and read off that speed's pressure</span>
+<span class="sd">        ratio and efficiency instead.</span>
+
+<span class="sd">        Implemented as a bounded root-find (`scipy.optimize.brentq`) directly</span>
+<span class="sd">        against `query()`, not a separately-built inverse table -- an earlier</span>
+<span class="sd">        version built its own (temperature_ratio -&gt; speed) table and</span>
+<span class="sd">        extrapolated that independently, which does not round-trip exactly</span>
+<span class="sd">        with `query()`'s own (log-space, floored) extrapolation outside the</span>
+<span class="sd">        tabulated range: the two extrapolations diverge exactly where this</span>
+<span class="sd">        function matters most (deep off-design). Solving against `query()`</span>
+<span class="sd">        directly guarantees self-consistency by construction: whatever speed</span>
+<span class="sd">        is returned, `query()` at that speed reproduces the target temperature</span>
+<span class="sd">        ratio to the root-finder's tolerance, in the tabulated range and the</span>
+<span class="sd">        extrapolated range alike.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        temperature_ratio_target : float</span>
+<span class="sd">            The adiabatic temperature ratio (Tt_out/Tt_in) the compressor</span>
+<span class="sd">            power balance requires.</span>
+<span class="sd">        ratio_of_specific_heats : float</span>
+<span class="sd">            Ratio of specific heats (gamma) of the working fluid.</span>
+<span class="sd">        speed_bracket_percent : tuple of float, optional</span>
+<span class="sd">            (low, high) bound on corrected speed searched, as a percentage of</span>
+<span class="sd">            design. Widen this if a legitimately valid target temperature</span>
+<span class="sd">            ratio falls outside the default bracket.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        percent_corrected_speed : float</span>
+<span class="sd">            Corrected speed, as a percentage of design, at which this map's</span>
+<span class="sd">            own temperature ratio matches the target.</span>
+<span class="sd">        pressure_ratio : float</span>
+<span class="sd">            This map's pressure ratio at that corrected speed.</span>
+<span class="sd">        adiabatic_efficiency : float</span>
+<span class="sd">            This map's adiabatic efficiency at that corrected speed.</span>
+<span class="sd">        """</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span>
+
+        <span class="n">gamma</span> <span class="o">=</span> <span class="n">ratio_of_specific_heats</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">temperature_ratio_residual</span><span class="p">(</span><span class="n">percent_speed</span><span class="p">):</span>
+            <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">mass_flow</span><span class="p">,</span> <span class="n">efficiency</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">percent_speed</span><span class="p">)</span>
+            <span class="n">temperature_ratio</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="p">(</span><span class="n">pressure_ratio</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">**</span> <span class="p">((</span><span class="n">gamma</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">gamma</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">efficiency</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">temperature_ratio</span> <span class="o">-</span> <span class="n">temperature_ratio_target</span>
+
+        <span class="n">speed_low</span><span class="p">,</span> <span class="n">speed_high</span> <span class="o">=</span> <span class="n">speed_bracket_percent</span>
+        <span class="n">residual_low</span>  <span class="o">=</span> <span class="n">temperature_ratio_residual</span><span class="p">(</span><span class="n">speed_low</span><span class="p">)</span>
+        <span class="n">residual_high</span> <span class="o">=</span> <span class="n">temperature_ratio_residual</span><span class="p">(</span><span class="n">speed_high</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">residual_low</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">residual_high</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"Generic_Compressor_Map: target temperature ratio </span><span class="si">{</span><span class="n">temperature_ratio_target</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> is "</span>
+                <span class="sa">f</span><span class="s2">"outside what </span><span class="si">{</span><span class="n">speed_low</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">speed_high</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">% corrected speed can produce on this map "</span>
+                <span class="sa">f</span><span class="s2">"(range </span><span class="si">{</span><span class="n">residual_low</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">temperature_ratio_target</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2"> to </span><span class="si">{</span><span class="n">residual_high</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">temperature_ratio_target</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">)"</span>
+            <span class="p">)</span>
+
+        <span class="n">percent_corrected_speed</span> <span class="o">=</span> <span class="n">brentq</span><span class="p">(</span><span class="n">temperature_ratio_residual</span><span class="p">,</span> <span class="n">speed_low</span><span class="p">,</span> <span class="n">speed_high</span><span class="p">,</span> <span class="n">xtol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">)</span>
+        <span class="n">pressure_ratio</span><span class="p">,</span> <span class="n">mass_flow</span><span class="p">,</span> <span class="n">efficiency</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">percent_corrected_speed</span><span class="p">)</span>
+
+        <span class="k">return</span> <span class="n">percent_corrected_speed</span><span class="p">,</span> <span class="n">pressure_ratio</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">efficiency</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span></div>
+</div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

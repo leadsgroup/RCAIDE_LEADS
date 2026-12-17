@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Common.append\_battery\_unknown\_and\_residual.append\_battery\_unknown\_and\_residual
+==========================================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Common.append_battery_unknown_and_residual
+
+.. autofunction:: append_battery_unknown_and_residual

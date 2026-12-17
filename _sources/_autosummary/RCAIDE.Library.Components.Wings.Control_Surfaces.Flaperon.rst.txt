@@ -1,0 +1,25 @@
+RCAIDE.Library.Components.Wings.Control_Surfaces.Flaperon
+
+Flaperon
+========
+
+.. automodule:: RCAIDE.Library.Components.Wings.Control_Surfaces.Flaperon
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

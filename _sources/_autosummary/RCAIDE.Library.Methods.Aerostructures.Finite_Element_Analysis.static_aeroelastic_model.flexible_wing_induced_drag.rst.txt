@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerostructures.Finite\_Element\_Analysis.static\_aeroelastic\_model.flexible\_wing\_induced\_drag
+========================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model
+
+.. autofunction:: flexible_wing_induced_drag

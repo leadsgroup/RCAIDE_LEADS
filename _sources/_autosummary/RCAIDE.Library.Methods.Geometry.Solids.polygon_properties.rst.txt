@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Geometry.Solids.polygon_properties
+
+polygon\_properties
+===================
+
+.. automodule:: RCAIDE.Library.Methods.Geometry.Solids.polygon_properties
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

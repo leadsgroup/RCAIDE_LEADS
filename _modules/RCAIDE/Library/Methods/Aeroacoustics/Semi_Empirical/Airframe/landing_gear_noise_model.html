@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Aeroacoustics/Semi_Empirical/Airframe/landing_gear_noise_model';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Aeroacoustics/Semi_Empirical/Airframe/landing_gear_noise_model.html" />
+    <link rel="index" title="Index" href="../../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Aeroacoustics/Semi_Empirical/Airframe/landing_gear_noise_model.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created:  Jun 2026, M. Clarke, P. Siripun</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># RCAIDE imports</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Units</span><span class="p">,</span> <span class="n">Data</span>
+
+<span class="c1"># Python package imports</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Landing Gear Noise Model</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="compute_landing_gear_noise">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.compute_landing_gear_noise.html#RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.compute_landing_gear_noise">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_landing_gear_noise</span><span class="p">(</span><span class="n">R_val</span><span class="p">,</span> <span class="n">theta_raw</span><span class="p">,</span> <span class="n">landing_gear</span><span class="p">,</span> <span class="n">vehicle</span><span class="p">,</span> <span class="n">cpt</span><span class="p">,</span> <span class="n">frequency</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">aeroacoustics_analysis</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">        This calculates the Landing gear overall sound pressure level.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        R_val : array_like</span>
+<span class="sd">            Distance from aircraft to each receptor [m]</span>
+<span class="sd">        theta_raw : array_like</span>
+<span class="sd">            Emission angle to each receptor [rad] (pi/2 is overhead)</span>
+<span class="sd">        landing_gear : RCAIDE.Library.Components.Landing_Gear.Landing_Gear</span>
+<span class="sd">            Provides tire_diameter, strut_length, tire_width, wheels, strut_diameter, and</span>
+<span class="sd">            (for Main_Landing_Gear) units</span>
+<span class="sd">        vehicle : RCAIDE.Vehicle</span>
+<span class="sd">            Provides vehicle.mass_properties.max_takeoff</span>
+<span class="sd">        cpt : int or array_like</span>
+<span class="sd">            Control point index (or one index per receptor, matching R_val/theta_raw when</span>
+<span class="sd">            batching multiple control points in one call) into segment.state.conditions</span>
+<span class="sd">        aeroacoustics_analysis : RCAIDE.Framework.Analyses.Aeroacoustics.Semi_Empirical</span>
+<span class="sd">            Provides the empirical Low/Mid/High band correlation coefficients via</span>
+<span class="sd">            aeroacoustics_analysis.settings.landing_gear_noise_parameters</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    SPL : array_like of Low, Mid and High Frequency Spectrum</span>
+<span class="sd">        Sound Pressure Level of the landing gear [dB].</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The function uses correlation-based methods to compute the noise levels from the landing gear.</span>
+<span class="sd">    Inputs/outputs are vectorized across receptors (R_val, theta_raw) and frequency to support</span>
+<span class="sd">    evaluating multiple ground receptors in one call. Identical gear units (e.g. two main gear</span>
+<span class="sd">    legs sharing one Main_Landing_Gear component) are summed incoherently.</span>
+
+<span class="sd">    **Definitions**</span>
+
+<span class="sd">    'SPL'</span>
+<span class="sd">        Sound Pressure Level, a measure of the sound intensity.</span>
+
+<span class="sd">    References</span>
+<span class="sd">    ----------</span>
+<span class="sd">    Guo, Yueping. "A Semi-Empirical Model for Aircraft Landing Gear Noise Prediction." AIAA 2006-2627.</span>
+<span class="sd">    Guo, Yueping. "Empirical Prediction of Aircraft Landing Gear Noise." NASA/CR-2005-213780.</span>
+<span class="sd">    """</span>
+
+    <span class="n">noise_params</span> <span class="o">=</span> <span class="n">aeroacoustics_analysis</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">landing_gear_noise_parameters</span>
+    <span class="n">freq</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">frequency</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+
+    <span class="c1"># --- geometry (Guo AIAA 2006-2627) ---</span>
+    <span class="n">Nw</span>         <span class="o">=</span> <span class="n">landing_gear</span><span class="o">.</span><span class="n">wheels</span>
+    <span class="n">w_ft</span>       <span class="o">=</span> <span class="n">landing_gear</span><span class="o">.</span><span class="n">tire_width</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">inches</span> <span class="o">/</span> <span class="mi">12</span>
+    <span class="n">d_ft</span>       <span class="o">=</span> <span class="n">landing_gear</span><span class="o">.</span><span class="n">tire_diameter</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">inches</span> <span class="o">/</span> <span class="mi">12</span>
+    <span class="n">L_strut_in</span> <span class="o">=</span> <span class="n">landing_gear</span><span class="o">.</span><span class="n">strut_length</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">inches</span>
+    <span class="n">L_strut_ft</span> <span class="o">=</span> <span class="n">L_strut_in</span> <span class="o">/</span> <span class="mi">12</span>
+    <span class="n">D_strut_ft</span> <span class="o">=</span> <span class="n">landing_gear</span><span class="o">.</span><span class="n">strut_diameter</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">inches</span> <span class="o">/</span> <span class="mi">12</span>
+    <span class="n">W_ac</span>       <span class="o">=</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">mass_properties</span><span class="o">.</span><span class="n">max_takeoff</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">pounds</span>
+
+    <span class="n">S_L</span><span class="p">,</span> <span class="n">l0_L</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">Nw</span> <span class="o">*</span> <span class="n">w_ft</span> <span class="o">*</span> <span class="n">d_ft</span><span class="p">,</span> <span class="n">d_ft</span>
+    <span class="n">S_M</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">D_strut_ft</span> <span class="o">*</span> <span class="n">L_strut_ft</span>
+    <span class="n">l0_M</span>      <span class="o">=</span> <span class="p">(</span><span class="n">S_M</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">L_strut_ft</span><span class="p">))</span> <span class="k">if</span> <span class="n">L_strut_ft</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mf">1.0</span>
+
+    <span class="n">N_ref</span><span class="p">,</span> <span class="n">W_ref</span><span class="p">,</span> <span class="n">L_ref</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">,</span> <span class="mf">150000.0</span><span class="p">,</span> <span class="mf">300.0</span>
+    <span class="n">complexity</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">+</span> <span class="mf">0.028</span> <span class="o">*</span> <span class="p">((</span><span class="n">Nw</span> <span class="o">/</span> <span class="n">N_ref</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">L_strut_in</span> <span class="o">/</span> <span class="n">L_ref</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">W_ac</span> <span class="o">/</span> <span class="n">W_ref</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">l0_H</span> <span class="o">=</span> <span class="mf">0.15</span> <span class="o">*</span> <span class="n">l0_M</span>
+    <span class="n">S_H</span>  <span class="o">=</span> <span class="n">complexity</span> <span class="o">*</span> <span class="p">(</span><span class="n">l0_H</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>   <span class="c1"># track angle assumed zero, so the wheel-track term is 1</span>
+
+    <span class="c1"># --- flight condition ---</span>
+    <span class="c1"># cpt may be a scalar or an array of per-receptor control-point indices; indexing with</span>
+    <span class="c1"># np.atleast_1d(cpt) (rather than [cpt, 0]) keeps the trailing column dimension so these</span>
+    <span class="c1"># broadcast correctly against the (n_receptor, 1) R_val/theta_raw arrays either way.</span>
+    <span class="n">cpt_idx</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">cpt</span><span class="p">)</span>
+    <span class="n">M</span>         <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">mach_number</span><span class="p">[</span><span class="n">cpt_idx</span><span class="p">]</span>
+    <span class="n">M_local</span>   <span class="o">=</span> <span class="mf">0.75</span> <span class="o">*</span> <span class="n">M</span>   <span class="c1"># Local Mach number at the gear (Eq. 58)</span>
+    <span class="n">c0</span>        <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">speed_of_sound</span><span class="p">[</span><span class="n">cpt_idx</span><span class="p">]</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">foot_per_second</span>
+    <span class="n">rho0</span>      <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">density</span><span class="p">[</span><span class="n">cpt_idx</span><span class="p">]</span> <span class="o">/</span> <span class="n">Units</span><span class="p">[</span><span class="s2">"slugs/ft^3"</span><span class="p">]</span>
+    <span class="n">theta_deg</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">theta_raw</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">R_ft</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">R_val</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">Units</span><span class="o">.</span><span class="n">feet</span>
+    <span class="n">U</span>         <span class="o">=</span> <span class="n">M_local</span> <span class="o">*</span> <span class="n">c0</span>
+
+    <span class="n">amb_term</span> <span class="o">=</span> <span class="p">(</span><span class="n">rho0</span> <span class="o">*</span> <span class="n">c0</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+    <span class="c1"># Common factor of Eq. 5.2: installation directivity (Eq. 7.2) and convective amplification, with the</span>
+    <span class="c1"># source moving at the flight Mach number. Atmospheric absorption is applied once in evaluate_aeroacoustics.</span>
+    <span class="n">installation</span> <span class="o">=</span> <span class="mf">1.2</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mf">0.9</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+    <span class="n">convective</span>   <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">M</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">)))</span><span class="o">**</span><span class="mi">4</span>
+    <span class="n">P_base</span>       <span class="o">=</span> <span class="p">(</span><span class="n">amb_term</span> <span class="o">*</span> <span class="n">M_local</span><span class="o">**</span><span class="mi">6</span> <span class="o">*</span> <span class="n">installation</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">R_ft</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">convective</span><span class="p">)</span>
+
+    <span class="n">St_L</span>  <span class="o">=</span> <span class="n">freq</span> <span class="o">*</span> <span class="n">l0_L</span> <span class="o">/</span> <span class="n">U</span>
+    <span class="n">val_L</span> <span class="o">=</span> <span class="n">P_base</span> <span class="o">*</span> <span class="n">noise_params</span><span class="o">.</span><span class="n">Low</span><span class="o">.</span><span class="n">beta</span> <span class="o">*</span> <span class="n">S_L</span> <span class="o">*</span> <span class="n">directivity_component</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">,</span> <span class="s1">'Low'</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">)</span> <span class="o">*</span> <span class="n">normalized_spectrum</span><span class="p">(</span><span class="n">St_L</span><span class="p">,</span> <span class="s1">'Low'</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">)</span>
+
+    <span class="n">St_M</span>  <span class="o">=</span> <span class="n">freq</span> <span class="o">*</span> <span class="n">l0_M</span> <span class="o">/</span> <span class="n">U</span>
+    <span class="n">val_M</span> <span class="o">=</span> <span class="n">P_base</span> <span class="o">*</span> <span class="n">noise_params</span><span class="o">.</span><span class="n">Mid</span><span class="o">.</span><span class="n">beta</span> <span class="o">*</span> <span class="n">S_M</span> <span class="o">*</span> <span class="n">directivity_component</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">,</span> <span class="s1">'Mid'</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">)</span> <span class="o">*</span> <span class="n">normalized_spectrum</span><span class="p">(</span><span class="n">St_M</span><span class="p">,</span> <span class="s1">'Mid'</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">)</span>
+
+    <span class="n">St_H</span>  <span class="o">=</span> <span class="n">freq</span> <span class="o">*</span> <span class="n">l0_H</span> <span class="o">/</span> <span class="n">U</span>
+    <span class="n">val_H</span> <span class="o">=</span> <span class="n">P_base</span> <span class="o">*</span> <span class="n">noise_params</span><span class="o">.</span><span class="n">High</span><span class="o">.</span><span class="n">beta</span> <span class="o">*</span> <span class="n">S_H</span> <span class="o">*</span> <span class="n">directivity_component</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">,</span> <span class="s1">'High'</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">)</span> <span class="o">*</span> <span class="n">normalized_spectrum</span><span class="p">(</span><span class="n">St_H</span><span class="p">,</span> <span class="s1">'High'</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">)</span>
+
+    <span class="n">units</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">landing_gear</span><span class="p">,</span> <span class="s1">'units'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">units</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># Incoherent summation of identical gear units (e.g. left/right main gear legs):</span>
+        <span class="c1"># scaling mean-square pressure by `units` is equivalent to a +10*log10(units) dB adjustment</span>
+        <span class="n">val_L</span><span class="p">,</span> <span class="n">val_M</span><span class="p">,</span> <span class="n">val_H</span> <span class="o">=</span> <span class="n">val_L</span> <span class="o">*</span> <span class="n">units</span><span class="p">,</span> <span class="n">val_M</span> <span class="o">*</span> <span class="n">units</span><span class="p">,</span> <span class="n">val_H</span> <span class="o">*</span> <span class="n">units</span>
+
+    <span class="c1"># Eq. 5.2 gives a narrow band spectrum. The 1/3 octave band level integrates it over the band width 0.231 f (Guo Fig. 3)</span>
+    <span class="n">band_width</span> <span class="o">=</span> <span class="mf">0.231</span> <span class="o">*</span> <span class="n">freq</span>
+    <span class="n">val_L</span><span class="p">,</span> <span class="n">val_M</span><span class="p">,</span> <span class="n">val_H</span> <span class="o">=</span> <span class="n">val_L</span> <span class="o">*</span> <span class="n">band_width</span><span class="p">,</span> <span class="n">val_M</span> <span class="o">*</span> <span class="n">band_width</span><span class="p">,</span> <span class="n">val_H</span> <span class="o">*</span> <span class="n">band_width</span>
+
+    <span class="n">val_total</span> <span class="o">=</span> <span class="n">val_L</span> <span class="o">+</span> <span class="n">val_M</span> <span class="o">+</span> <span class="n">val_H</span>
+
+    <span class="k">return</span> <span class="n">Data</span><span class="p">(</span><span class="n">Freq</span><span class="o">=</span><span class="n">freq</span><span class="o">.</span><span class="n">flatten</span><span class="p">(),</span> <span class="n">Total</span><span class="o">=</span><span class="n">to_db</span><span class="p">(</span><span class="n">val_total</span><span class="p">),</span> <span class="n">Low</span><span class="o">=</span><span class="n">to_db</span><span class="p">(</span><span class="n">val_L</span><span class="p">),</span> <span class="n">Mid</span><span class="o">=</span><span class="n">to_db</span><span class="p">(</span><span class="n">val_M</span><span class="p">),</span> <span class="n">High</span><span class="o">=</span><span class="n">to_db</span><span class="p">(</span><span class="n">val_H</span><span class="p">))</span></div>
+
+
+
+<span class="c1"># Reference pressure defining the dB SPL scale (20 micropascal), not a tunable model parameter</span>
+<span class="n">P_REF_VAL</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span><span class="o">*</span><span class="mi">10</span><span class="o">**-</span><span class="mi">5</span><span class="p">)</span><span class="o">/</span><span class="n">Units</span><span class="o">.</span><span class="n">psf</span>  <span class="c1"># [psf]</span>
+
+<div class="viewcode-block" id="normalized_spectrum">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.normalized_spectrum.html#RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.normalized_spectrum">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalized_spectrum</span><span class="p">(</span><span class="n">St</span><span class="p">,</span> <span class="n">comp_type</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Calculates F(St) using Eq. 43."""</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">noise_params</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">comp_type</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">A</span> <span class="o">*</span> <span class="p">(</span><span class="n">St</span><span class="o">**</span><span class="n">p</span><span class="o">.</span><span class="n">sigma</span><span class="p">))</span> <span class="o">/</span> <span class="p">((</span><span class="n">p</span><span class="o">.</span><span class="n">B</span> <span class="o">+</span> <span class="n">St</span><span class="o">**</span><span class="n">p</span><span class="o">.</span><span class="n">mu</span><span class="p">)</span><span class="o">**</span><span class="n">p</span><span class="o">.</span><span class="n">q</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="directivity_component">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.directivity_component.html#RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.directivity_component">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">directivity_component</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">,</span> <span class="n">comp_type</span><span class="p">,</span> <span class="n">noise_params</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Calculates D(theta) using Eq. 51."""</span>
+    <span class="n">h</span> <span class="o">=</span> <span class="n">noise_params</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">comp_type</span><span class="p">)]</span><span class="o">.</span><span class="n">h</span>
+    <span class="k">return</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">h</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="n">theta_deg</span><span class="p">))</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span></div>
+
+
+<div class="viewcode-block" id="to_db">
+<a class="viewcode-back" href="../../../../../../../_autosummary/RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.to_db.html#RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model.to_db">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">to_db</span><span class="p">(</span><span class="n">p2</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Converts mean squared acoustic pressure to Sound Pressure Level (dB)."""</span>
+    <span class="k">return</span> <span class="mi">10</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">p2</span><span class="p">,</span> <span class="mf">1e-20</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">P_REF_VAL</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

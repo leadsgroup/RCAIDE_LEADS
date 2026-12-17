@@ -31,10 +31,13 @@ Performance
    :recursive:
 
    aircraft_aerodynamic_analysis
+   aircraft_aerostructural_analysis
    compute_load_and_trim_diagram
    compute_noise_certification_metrics
    compute_payload_range_diagram
+   estimate_balanced_field_length
    estimate_landing_field_length
+   estimate_rate_of_climb
    estimate_stall_speed
    estimate_take_off_field_length
    estimate_take_off_weight_given_TOFL

@@ -1,0 +1,36 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.evaluate_rotor_design
+
+evaluate\_rotor\_design
+=======================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Design.evaluate_rotor_design
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      rotor_condition_performance
+      rotor_design_outputs
+      rotor_design_results
+      update_blade_geometry
+      updated_blade_geometry
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

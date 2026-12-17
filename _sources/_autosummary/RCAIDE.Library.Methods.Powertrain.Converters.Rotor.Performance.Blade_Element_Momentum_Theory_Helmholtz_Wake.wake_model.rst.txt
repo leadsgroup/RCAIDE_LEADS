@@ -16,11 +16,10 @@ wake\_model
    .. autosummary::
       :toctree:
    
-      compute_dR_dpsi
-      evaluate_slipstream
+      bisection
       evaluate_wake
-      evaluate_wake_velocities
-      iteration
+      residual
+      stationwise_newton
       va_vt
       wake_convergence
    

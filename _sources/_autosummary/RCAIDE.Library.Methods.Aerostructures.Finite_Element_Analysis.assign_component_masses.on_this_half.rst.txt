@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerostructures.Finite\_Element\_Analysis.assign\_component\_masses.on\_this\_half
+========================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses
+
+.. autofunction:: on_this_half

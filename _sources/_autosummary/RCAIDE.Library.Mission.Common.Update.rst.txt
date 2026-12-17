@@ -31,13 +31,16 @@ Update
    :recursive:
 
    acceleration
+   aero_propulsion_coupling
    aeroacoustics
    aerodynamics
+   aerostructures
    altitude
    angular_acceleration
    atmosphere
    curvilinear_inertial_horizontal_position
    differentials_time
+   dynamic_stability
    emissions
    energy
    forces
@@ -47,6 +50,7 @@ Update
    kinematics
    linear_inertial_horizontal_position
    moments
+   network
    orientations
    planet_position
    stability

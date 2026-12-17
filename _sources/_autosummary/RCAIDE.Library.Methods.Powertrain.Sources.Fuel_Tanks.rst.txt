@@ -30,10 +30,15 @@ Fuel\_Tanks
    :template: custom-module-template.rst
    :recursive:
 
+   Common
    Cryogenic_Tank
    Integral_Tank
    Non_Integral_Tank
+   Pressurized_Tank
    append_fuel_tank_conditions
    compute_fuel_mass
-   compute_fuel_tank_properties
+   compute_fuel_tank_capacity
+   compute_fuel_tank_performance
+   distribute_fuel_across_tanks
+   set_vehicle_fuel_mass
 

@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop\_OffDesign\_Matching.free\_turbine\_mass\_flow\_residual
+=========================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching
+
+.. autofunction:: free_turbine_mass_flow_residual

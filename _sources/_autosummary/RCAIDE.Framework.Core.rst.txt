@@ -36,6 +36,7 @@ Core
    Data
    DataOrdered
    Diffed_Data
+   Physical_Constants
    Units
    Utilities
    redirect

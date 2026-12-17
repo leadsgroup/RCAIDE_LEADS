@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Cross_Flow_Heat_Exchanger.size_cross_flow_heat_exchanger
+
+size\_cross\_flow\_heat\_exchanger
+==================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Cross_Flow_Heat_Exchanger.size_cross_flow_heat_exchanger
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

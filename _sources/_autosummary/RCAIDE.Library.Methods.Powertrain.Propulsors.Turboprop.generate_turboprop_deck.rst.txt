@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.generate_turboprop_deck
+
+generate\_turboprop\_deck
+=========================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.generate_turboprop_deck
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

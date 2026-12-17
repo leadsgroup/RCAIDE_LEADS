@@ -40,7 +40,6 @@ Components
    Mass_Properties
    Nacelles
    Powertrain
-   Thermal_Management
    Volume_Properties
    Wings
 

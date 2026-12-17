@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet\_OffDesign\_Matching.solve\_turbojet\_offdesign\_kernel
+======================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching
+
+.. autofunction:: solve_turbojet_offdesign_kernel

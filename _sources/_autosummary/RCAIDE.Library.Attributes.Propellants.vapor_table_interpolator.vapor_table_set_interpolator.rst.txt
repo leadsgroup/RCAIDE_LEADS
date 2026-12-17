@@ -1,0 +1,6 @@
+RCAIDE.Library.Attributes.Propellants.vapor\_table\_interpolator.vapor\_table\_set\_interpolator
+================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Attributes.Propellants.vapor_table_interpolator
+
+.. autofunction:: vapor_table_set_interpolator

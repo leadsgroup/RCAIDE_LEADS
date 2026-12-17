@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.size_turbojet_to_rated_takeoff_thrust
+
+size\_turbojet\_to\_rated\_takeoff\_thrust
+==========================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.size_turbojet_to_rated_takeoff_thrust
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

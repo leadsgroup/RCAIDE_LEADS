@@ -1,0 +1,37 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Common
+
+Common
+======
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Common
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   append_propulsor_conditions
+   compute_gas_generator_shaft_power_offtake
+   compute_matching_floor
+   extend_thrust_below_floor
+

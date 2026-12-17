@@ -1,0 +1,32 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.size_electrical_cable
+
+size\_electrical\_cable
+=======================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.size_electrical_cable
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      size_electrical_cable
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

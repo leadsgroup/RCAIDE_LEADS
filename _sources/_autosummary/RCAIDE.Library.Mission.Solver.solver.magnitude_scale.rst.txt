@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.magnitude\_scale
+=====================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: magnitude_scale

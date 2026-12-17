@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.segment\_energy\_consumed
+==============================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: segment_energy_consumed

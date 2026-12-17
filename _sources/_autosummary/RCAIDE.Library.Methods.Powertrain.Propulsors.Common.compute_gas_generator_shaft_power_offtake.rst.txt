@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Common.compute_gas_generator_shaft_power_offtake
+
+compute\_gas\_generator\_shaft\_power\_offtake
+==============================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Common.compute_gas_generator_shaft_power_offtake
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

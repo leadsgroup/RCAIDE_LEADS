@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/compute_wingbox_properties';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/compute_wingbox_properties.html" />
+    <link rel="index" title="Index" href="../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/compute_wingbox_properties.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created: Mar 2026, M. Clarke, S. Sharma</span>
+<span class="c1"># Modified: Nov 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Imports</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">RCAIDE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w"> </span><span class="kn">import</span> <span class="n">Data</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Geometry.Airfoil</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_airfoil_geometry</span><span class="p">,</span> <span class="n">compute_naca_4series</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Wingbox Assembly Function</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<div class="viewcode-block" id="compute_wingbox_properties">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.compute_wingbox_properties">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_wingbox_properties</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">discretized_params</span><span class="p">,</span> <span class="n">spar_cutouts</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Section properties of the wingbox at every element. The box lies inside the wing: its skins follow the upper</span>
+<span class="sd">    and lower surfaces of the section between the spars, and its webs are as deep as the section is at each spar.</span>
+
+<span class="sd">    The section is the one normal to the beam axis. The wing gives the streamwise section, and on an axis swept by</span>
+<span class="sd">    an angle Lambda the normal section is narrower by cos(Lambda), with the same heights and thicknesses.</span>
+
+<span class="sd">    With spar_cutouts True, each hole in wing.structural.spar_cutouts reduces the section properties of the</span>
+<span class="sd">    elements it crosses, without adding nodes (see apply_spar_cutouts).</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with, for each element,</span>
+<span class="sd">          A, Ixx, Izz, J   : area [m^2], vertical and chordwise bending inertia and torsion constant [m^4]</span>
+<span class="sd">          w_box            : width between the spars, normal to the beam axis [m]</span>
+<span class="sd">          fiber_distance   : largest vertical distance from the centroid to a skin [m]</span>
+<span class="sd">          fiber_distance_chordwise : largest chordwise distance from the centroid to a spar [m]</span>
+<span class="sd">          upper_skin, lower_skin : distance, from the centroid to the farthest point of the skin, and</span>
+<span class="sd">                                   length, between the spars [m]</span>
+<span class="sd">          front_spar, rear_spar  : distance, chordwise from the centroid to the spar, and web_height, depth of the web [m]</span>
+<span class="sd">          gauges           : thicknesses of the section (see wingbox_gauges) [m]</span>
+<span class="sd">          enclosed_area    : area enclosed by the skins and the webs [m^2]</span>
+<span class="sd">          thinnest_wall    : thinnest of the two skins and the two spar webs [m]</span>
+<span class="sd">    """</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span> <span class="o">=</span> <span class="n">wingbox_shape</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">Y_elems</span><span class="p">,</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">chord_elems</span><span class="p">,</span>
+                                        <span class="n">discretized_params</span><span class="o">.</span><span class="n">spar_f_elems</span><span class="p">,</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">spar_r_elems</span><span class="p">,</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">total_span</span><span class="p">)</span>
+    <span class="n">gauges</span>        <span class="o">=</span> <span class="n">wingbox_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">Y_elems</span><span class="p">,</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">total_span</span><span class="p">)</span>
+
+    <span class="n">x</span>             <span class="o">=</span> <span class="n">x</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">discretized_params</span><span class="o">.</span><span class="n">sweep_mid_elems</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">section</span>       <span class="o">=</span> <span class="n">section_properties</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span><span class="p">,</span> <span class="n">gauges</span><span class="o">=</span><span class="n">gauges</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">w_box</span> <span class="o">=</span> <span class="n">x</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">spar_cutouts</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">spar_cutouts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">apply_spar_cutouts</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">discretized_params</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">gauges</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">section</span></div>
+
+
+
+<div class="viewcode-block" id="wingbox_gauges">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.wingbox_gauges">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">wingbox_gauges</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">semi_span</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Skin, smeared stringer and spar web thicknesses of the wingbox at spanwise stations y [m].</span>
+
+<span class="sd">    Each wing segment gives the thicknesses at its station. A thickness a segment leaves as None is that of the</span>
+<span class="sd">    wing. Between segments the thicknesses vary linearly along the span, as the chord does, so they are continuous</span>
+<span class="sd">    across a segment.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with top_skin, bottom_skin, top_stringer, bottom_stringer, front_web and rear_web [m], each of shape (len(y),)</span>
+<span class="sd">    """</span>
+    <span class="n">structure</span> <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span>
+    <span class="c1"># gauge name, part of the wingbox, and its field on the wing and on each segment</span>
+    <span class="n">fields</span>    <span class="o">=</span> <span class="p">[(</span><span class="s1">'top_skin'</span><span class="p">,</span>        <span class="s1">'top_skin'</span><span class="p">,</span>    <span class="s1">'thickness'</span><span class="p">),</span>
+                 <span class="p">(</span><span class="s1">'bottom_skin'</span><span class="p">,</span>     <span class="s1">'bottom_skin'</span><span class="p">,</span> <span class="s1">'thickness'</span><span class="p">),</span>
+                 <span class="p">(</span><span class="s1">'top_stringer'</span><span class="p">,</span>    <span class="s1">'top_skin'</span><span class="p">,</span>    <span class="s1">'stringer_smeared_thickness'</span><span class="p">),</span>
+                 <span class="p">(</span><span class="s1">'bottom_stringer'</span><span class="p">,</span> <span class="s1">'bottom_skin'</span><span class="p">,</span> <span class="s1">'stringer_smeared_thickness'</span><span class="p">),</span>
+                 <span class="p">(</span><span class="s1">'front_web'</span><span class="p">,</span>       <span class="s1">'front_spar'</span><span class="p">,</span>  <span class="s1">'web_thickness'</span><span class="p">),</span>
+                 <span class="p">(</span><span class="s1">'rear_web'</span><span class="p">,</span>        <span class="s1">'rear_spar'</span><span class="p">,</span>   <span class="s1">'web_thickness'</span><span class="p">)]</span>
+    <span class="n">segments</span>  <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
+    <span class="n">stations</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">segment</span><span class="o">.</span><span class="n">percent_span_location</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">])</span> <span class="o">*</span> <span class="n">semi_span</span>
+    <span class="n">y</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">y</span><span class="p">))</span>
+
+    <span class="n">gauges</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">part</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">fields</span><span class="p">:</span>
+        <span class="n">wing_value</span>  <span class="o">=</span> <span class="n">structure</span><span class="p">[</span><span class="n">part</span><span class="p">][</span><span class="n">field</span><span class="p">]</span>
+        <span class="n">at_stations</span> <span class="o">=</span> <span class="p">[</span><span class="n">wing_value</span> <span class="k">if</span> <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="p">[</span><span class="n">part</span><span class="p">][</span><span class="n">field</span><span class="p">]</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="p">[</span><span class="n">part</span><span class="p">][</span><span class="n">field</span><span class="p">]</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">]</span>
+        <span class="n">gauges</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">stations</span><span class="p">,</span> <span class="n">at_stations</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">gauges</span></div>
+
+
+
+<div class="viewcode-block" id="wingbox_shape">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.wingbox_shape">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">wingbox_shape</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">chord</span><span class="p">,</span> <span class="n">front_spar</span><span class="p">,</span> <span class="n">rear_spar</span><span class="p">,</span> <span class="n">semi_span</span><span class="p">,</span> <span class="n">box_points</span><span class="o">=</span><span class="mi">21</span><span class="p">,</span> <span class="n">airfoil_points</span><span class="o">=</span><span class="mi">201</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Upper and lower surface of the wing between the spars at spanwise stations y [m], where the chord and the</span>
+<span class="sd">    spar positions (fractions of chord) are given.</span>
+
+<span class="sd">    Each wing segment gives the surface at its station: its airfoil if it has one, and otherwise the NACA</span>
+<span class="sd">    four-digit symmetric section of its thickness-to-chord ratio, the same rule as the geometry plots. The</span>
+<span class="sd">    surface heights, as fractions of chord, are interpolated linearly along the span between segments.</span>
+
+<span class="sd">    box_points is the number of points along each skin between the spars, and airfoil_points the number of</span>
+<span class="sd">    points on each surface of the airfoil they are read from.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        x       : chordwise position of box_points points from the front to the rear spar, from the leading edge [m]</span>
+<span class="sd">        z_upper : height of the upper surface at those points, from the chord line [m]</span>
+<span class="sd">        z_lower : height of the lower surface [m]</span>
+<span class="sd">        each of shape (len(y), box_points)</span>
+<span class="sd">    """</span>
+    <span class="n">fraction</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">box_points</span><span class="p">)</span>
+    <span class="n">segments</span>      <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
+    <span class="n">stations</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">segment</span><span class="o">.</span><span class="n">percent_span_location</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">segments</span><span class="p">])</span> <span class="o">*</span> <span class="n">semi_span</span>
+    <span class="n">upper_station</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">segments</span><span class="p">),</span> <span class="n">box_points</span><span class="p">))</span>
+    <span class="n">lower_station</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">segments</span><span class="p">),</span> <span class="n">box_points</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">segment</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">segments</span><span class="p">):</span>
+        <span class="n">front</span><span class="p">,</span> <span class="n">rear</span>      <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">percent_chord_location</span><span class="p">,</span> <span class="n">segment</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">percent_chord_location</span>
+        <span class="n">x_over_c</span>         <span class="o">=</span> <span class="n">front</span> <span class="o">+</span> <span class="n">fraction</span> <span class="o">*</span> <span class="p">(</span><span class="n">rear</span> <span class="o">-</span> <span class="n">front</span><span class="p">)</span>
+        <span class="n">upper_station</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">lower_station</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">segment_surfaces</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">x_over_c</span><span class="p">,</span> <span class="n">airfoil_points</span><span class="p">)</span>
+
+    <span class="n">y</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">y</span><span class="p">))</span>
+    <span class="n">upper</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">stations</span><span class="p">,</span> <span class="n">upper_station</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">box_points</span><span class="p">)])</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">lower</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">stations</span><span class="p">,</span> <span class="n">lower_station</span><span class="p">[:,</span> <span class="n">j</span><span class="p">])</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">box_points</span><span class="p">)])</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">chord</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">chord</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">x</span>        <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">front_spar</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">fraction</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">*</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">rear_spar</span><span class="p">)</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">front_spar</span><span class="p">))[:,</span> <span class="kc">None</span><span class="p">])</span> <span class="o">*</span> <span class="n">chord</span>
+    <span class="k">return</span> <span class="n">x</span><span class="p">,</span> <span class="n">upper</span> <span class="o">*</span> <span class="n">chord</span><span class="p">,</span> <span class="n">lower</span> <span class="o">*</span> <span class="n">chord</span></div>
+
+
+
+<div class="viewcode-block" id="segment_surfaces">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.segment_surfaces">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">segment_surfaces</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">x_over_c</span><span class="p">,</span> <span class="n">airfoil_points</span><span class="o">=</span><span class="mi">201</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Heights of the upper and lower surface of a segment's section at chord fractions x_over_c, as fractions of chord."""</span>
+    <span class="n">airfoil</span> <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">airfoil</span>
+    <span class="k">if</span> <span class="n">airfoil</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="c1"># NACA four-digit thickness distribution, which is linear in the thickness-to-chord ratio</span>
+        <span class="n">t_c</span>      <span class="o">=</span> <span class="n">segment</span><span class="o">.</span><span class="n">thickness_to_chord</span> <span class="k">if</span> <span class="n">segment</span><span class="o">.</span><span class="n">thickness_to_chord</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="n">wing</span><span class="o">.</span><span class="n">thickness_to_chord</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">compute_naca_4series</span><span class="p">(</span><span class="s1">'0010'</span><span class="p">,</span> <span class="n">airfoil_points</span><span class="p">)</span>
+        <span class="n">scale</span>    <span class="o">=</span> <span class="n">t_c</span> <span class="o">/</span> <span class="mf">0.10</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">airfoil</span><span class="p">,</span> <span class="n">RCAIDE</span><span class="o">.</span><span class="n">Library</span><span class="o">.</span><span class="n">Components</span><span class="o">.</span><span class="n">Airfoils</span><span class="o">.</span><span class="n">NACA_4_Series_Airfoil</span><span class="p">):</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">compute_naca_4series</span><span class="p">(</span><span class="n">airfoil</span><span class="o">.</span><span class="n">NACA_4_Series_code</span><span class="p">,</span> <span class="n">airfoil_points</span><span class="p">,</span> <span class="n">thickness_multiplier</span><span class="o">=</span><span class="n">airfoil</span><span class="o">.</span><span class="n">thickness_multiplier</span><span class="p">)</span>
+        <span class="n">scale</span>    <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">geometry</span> <span class="o">=</span> <span class="n">import_airfoil_geometry</span><span class="p">(</span><span class="n">airfoil</span><span class="o">.</span><span class="n">coordinate_file</span><span class="p">,</span> <span class="n">airfoil_points</span><span class="p">,</span> <span class="n">thickness_multiplier</span><span class="o">=</span><span class="n">airfoil</span><span class="o">.</span><span class="n">thickness_multiplier</span><span class="p">)</span>
+        <span class="n">scale</span>    <span class="o">=</span> <span class="mf">1.0</span>
+    <span class="n">x_u</span><span class="p">,</span> <span class="n">z_u</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">geometry</span><span class="o">.</span><span class="n">x_upper_surface</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">geometry</span><span class="o">.</span><span class="n">y_upper_surface</span><span class="p">)</span>
+    <span class="n">x_l</span><span class="p">,</span> <span class="n">z_l</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">geometry</span><span class="o">.</span><span class="n">x_lower_surface</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">geometry</span><span class="o">.</span><span class="n">y_lower_surface</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">scale</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x_over_c</span><span class="p">,</span> <span class="n">x_u</span><span class="p">,</span> <span class="n">z_u</span><span class="p">),</span> <span class="n">scale</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x_over_c</span><span class="p">,</span> <span class="n">x_l</span><span class="p">,</span> <span class="n">z_l</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="section_properties">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.section_properties">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">section_properties</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span><span class="p">,</span> <span class="n">cut_front</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">cut_rear</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">eta_front</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">eta_rear</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">gauges</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Area, vertical and chordwise bending inertia, and torsion constant of a wingbox section whose skins are the</span>
+<span class="sd">    polylines (x, z_upper) and (x, z_lower) and whose webs join their ends. The last axis of x, z_upper and</span>
+<span class="sd">    z_lower runs from the front to the rear spar; a rectangle is x = [0, w], z_upper = [h/2, h/2],</span>
+<span class="sd">    z_lower = [-h/2, -h/2].</span>
+
+<span class="sd">    Both inertias are taken about the centroid of the section. The stringers are smeared into the skin</span>
+<span class="sd">    thickness for the area and the bending inertias. The skin thickness is laid on the surface, not inside it.</span>
+
+<span class="sd">    cut_front/cut_rear are the heights of a centred hole in each spar web, which remove web material from</span>
+<span class="sd">    the area and inertias. eta_front/eta_rear scale each web's thickness in the torsion constant (Kuhn's</span>
+<span class="sd">    effective thickness, see kuhn_shear_stiffness_factor). They broadcast against the leading axes.</span>
+
+<span class="sd">    gauges holds the thicknesses of the section (see wingbox_gauges), which broadcast against the leading axes.</span>
+<span class="sd">    Without it the section takes the thicknesses of the wing.</span>
+<span class="sd">    """</span>
+    <span class="n">structure</span>   <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span>
+    <span class="k">if</span> <span class="n">gauges</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">gauges</span>  <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">top_skin</span><span class="o">=</span><span class="n">structure</span><span class="o">.</span><span class="n">top_skin</span><span class="o">.</span><span class="n">thickness</span><span class="p">,</span> <span class="n">bottom_skin</span><span class="o">=</span><span class="n">structure</span><span class="o">.</span><span class="n">bottom_skin</span><span class="o">.</span><span class="n">thickness</span><span class="p">,</span>
+                       <span class="n">top_stringer</span><span class="o">=</span><span class="n">structure</span><span class="o">.</span><span class="n">top_skin</span><span class="o">.</span><span class="n">stringer_smeared_thickness</span><span class="p">,</span> <span class="n">bottom_stringer</span><span class="o">=</span><span class="n">structure</span><span class="o">.</span><span class="n">bottom_skin</span><span class="o">.</span><span class="n">stringer_smeared_thickness</span><span class="p">,</span>
+                       <span class="n">front_web</span><span class="o">=</span><span class="n">structure</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">web_thickness</span><span class="p">,</span> <span class="n">rear_web</span><span class="o">=</span><span class="n">structure</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">web_thickness</span><span class="p">)</span>
+    <span class="n">t_top</span><span class="p">,</span> <span class="n">t_bot</span><span class="p">,</span> <span class="n">t_front</span><span class="p">,</span> <span class="n">t_rear</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">top_skin</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">bottom_skin</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">front_web</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">rear_web</span><span class="p">)</span>
+    <span class="n">skin_t_top</span>  <span class="o">=</span> <span class="n">t_top</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">top_stringer</span><span class="p">)</span>
+    <span class="n">skin_t_bot</span>  <span class="o">=</span> <span class="n">t_bot</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">bottom_stringer</span><span class="p">)</span>
+
+    <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">z_upper</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">z_lower</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">h_front</span>     <span class="o">=</span> <span class="n">z_upper</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>  <span class="o">-</span> <span class="n">z_lower</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">h_rear</span>      <span class="o">=</span> <span class="n">z_upper</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">z_lower</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">z_front</span>     <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_upper</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>  <span class="o">+</span> <span class="n">z_lower</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+    <span class="n">z_rear</span>      <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_upper</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">z_lower</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">x_front</span>     <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">x_rear</span>      <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># 1. Spars: area, vertical inertia about their own mid-height, lateral inertia about their own thickness</span>
+    <span class="n">A_fs</span><span class="p">,</span> <span class="n">I_fs_xx</span><span class="p">,</span> <span class="n">I_fs_yy</span> <span class="o">=</span> <span class="n">get_spar_properties</span><span class="p">(</span><span class="n">structure</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">h_front</span><span class="p">,</span> <span class="n">t_front</span><span class="p">,</span>
+                                                 <span class="n">structure</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">cap_width</span><span class="p">,</span> <span class="n">structure</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">cap_thickness</span><span class="p">,</span> <span class="n">cut_front</span><span class="p">)</span>
+    <span class="n">A_rs</span><span class="p">,</span> <span class="n">I_rs_xx</span><span class="p">,</span> <span class="n">I_rs_yy</span> <span class="o">=</span> <span class="n">get_spar_properties</span><span class="p">(</span><span class="n">structure</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">h_rear</span><span class="p">,</span> <span class="n">t_rear</span><span class="p">,</span>
+                                                 <span class="n">structure</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">cap_width</span><span class="p">,</span> <span class="n">structure</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">cap_thickness</span><span class="p">,</span> <span class="n">cut_rear</span><span class="p">)</span>
+
+    <span class="c1"># 2. Skins, as straight strips between the points of each surface, with their moments about x = 0 and z = 0</span>
+    <span class="n">top</span>     <span class="o">=</span> <span class="n">skin_strips</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">skin_t_top</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="n">bottom</span>  <span class="o">=</span> <span class="n">skin_strips</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">z_lower</span><span class="p">,</span> <span class="n">skin_t_bot</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="n">A_skins</span> <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">area</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">area</span>
+
+    <span class="c1"># 3. Area and centroid</span>
+    <span class="n">A_total</span> <span class="o">=</span> <span class="n">A_fs</span> <span class="o">+</span> <span class="n">A_rs</span> <span class="o">+</span> <span class="n">A_skins</span>
+    <span class="n">z_c</span>     <span class="o">=</span> <span class="p">(</span><span class="n">A_fs</span> <span class="o">*</span> <span class="n">z_front</span> <span class="o">+</span> <span class="n">A_rs</span> <span class="o">*</span> <span class="n">z_rear</span> <span class="o">+</span> <span class="n">top</span><span class="o">.</span><span class="n">first_moment_z</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">first_moment_z</span><span class="p">)</span> <span class="o">/</span> <span class="n">A_total</span>
+    <span class="n">x_c</span>     <span class="o">=</span> <span class="p">(</span><span class="n">A_fs</span> <span class="o">*</span> <span class="n">x_front</span> <span class="o">+</span> <span class="n">A_rs</span> <span class="o">*</span> <span class="n">x_rear</span> <span class="o">+</span> <span class="n">top</span><span class="o">.</span><span class="n">first_moment_x</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">first_moment_x</span><span class="p">)</span> <span class="o">/</span> <span class="n">A_total</span>
+
+    <span class="c1"># 4. Vertical stiffness (Ixx) about the centroid -&gt; resists lift (skins moved from z = 0 by the parallel axis theorem)</span>
+    <span class="n">I_skins</span>   <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">second_moment_z</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">second_moment_z</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">z_c</span> <span class="o">*</span> <span class="p">(</span><span class="n">top</span><span class="o">.</span><span class="n">first_moment_z</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">first_moment_z</span><span class="p">)</span> <span class="o">+</span> <span class="n">z_c</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">A_skins</span>
+    <span class="n">Ixx_total</span> <span class="o">=</span> <span class="n">I_fs_xx</span> <span class="o">+</span> <span class="n">A_fs</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_front</span> <span class="o">-</span> <span class="n">z_c</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">I_rs_xx</span> <span class="o">+</span> <span class="n">A_rs</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_rear</span> <span class="o">-</span> <span class="n">z_c</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">I_skins</span>
+
+    <span class="c1"># 5. Chordwise stiffness (Izz) about the centroid -&gt; resists drag: the skins, and each spar's lateral bending</span>
+    <span class="c1">#    about its own thickness plus its area at its distance from the centroid</span>
+    <span class="n">I_skins</span>   <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">second_moment_x</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">second_moment_x</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">x_c</span> <span class="o">*</span> <span class="p">(</span><span class="n">top</span><span class="o">.</span><span class="n">first_moment_x</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">first_moment_x</span><span class="p">)</span> <span class="o">+</span> <span class="n">x_c</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">A_skins</span>
+    <span class="n">Izz_total</span> <span class="o">=</span> <span class="n">I_fs_yy</span> <span class="o">+</span> <span class="n">A_fs</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_front</span> <span class="o">-</span> <span class="n">x_c</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">I_rs_yy</span> <span class="o">+</span> <span class="n">A_rs</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_rear</span> <span class="o">-</span> <span class="n">x_c</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">I_skins</span>
+
+    <span class="c1"># 6. Torsion (J) - Bredt-Batho closed cell</span>
+    <span class="c1"># The shear flow is carried by the skins and the spar webs. The stringers carry direct stress only, so their</span>
+    <span class="c1"># smeared thickness is left out here, while it is counted in the area and the bending inertias above.</span>
+    <span class="n">Am</span>            <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="mf">0.5</span> <span class="o">*</span> <span class="p">((</span><span class="n">z_upper</span> <span class="o">-</span> <span class="n">z_lower</span><span class="p">)[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="p">(</span><span class="n">z_upper</span> <span class="o">-</span> <span class="n">z_lower</span><span class="p">)[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">),</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">integral_ds_t</span> <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">length</span> <span class="o">/</span> <span class="n">t_top</span> <span class="o">+</span> <span class="n">bottom</span><span class="o">.</span><span class="n">length</span> <span class="o">/</span> <span class="n">t_bot</span> <span class="o">+</span> <span class="n">h_front</span> <span class="o">/</span> <span class="p">(</span><span class="n">eta_front</span> <span class="o">*</span> <span class="n">t_front</span><span class="p">)</span> <span class="o">+</span> <span class="n">h_rear</span> <span class="o">/</span> <span class="p">(</span><span class="n">eta_rear</span> <span class="o">*</span> <span class="n">t_rear</span><span class="p">)</span>
+    <span class="n">J_total</span>       <span class="o">=</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">Am</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="n">integral_ds_t</span>
+
+    <span class="n">section</span>                          <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">A</span>                        <span class="o">=</span> <span class="n">A_total</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">Ixx</span>                      <span class="o">=</span> <span class="n">Ixx_total</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">Izz</span>                      <span class="o">=</span> <span class="n">Izz_total</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">J</span>                        <span class="o">=</span> <span class="n">J_total</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span>               <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span><span class="o">.</span><span class="n">distance</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">z_upper</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">z_c</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span><span class="o">.</span><span class="n">length</span>        <span class="o">=</span> <span class="n">top</span><span class="o">.</span><span class="n">length</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span>               <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span><span class="o">.</span><span class="n">distance</span>      <span class="o">=</span> <span class="n">z_c</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">z_lower</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span><span class="o">.</span><span class="n">length</span>        <span class="o">=</span> <span class="n">bottom</span><span class="o">.</span><span class="n">length</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">front_spar</span>               <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">distance</span>      <span class="o">=</span> <span class="n">x_c</span> <span class="o">-</span> <span class="n">x_front</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">web_height</span>    <span class="o">=</span> <span class="n">h_front</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span>                <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">distance</span>       <span class="o">=</span> <span class="n">x_rear</span> <span class="o">-</span> <span class="n">x_c</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">web_height</span>     <span class="o">=</span> <span class="n">h_rear</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">fiber_distance</span>           <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span> <span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span><span class="o">.</span><span class="n">distance</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">fiber_distance_chordwise</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span> <span class="n">section</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">distance</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">gauges</span>                   <span class="o">=</span> <span class="n">Data</span><span class="p">(</span><span class="n">top_skin</span><span class="o">=</span><span class="n">t_top</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span><span class="p">,</span> <span class="n">bottom_skin</span><span class="o">=</span><span class="n">t_bot</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span><span class="p">,</span>
+                                       <span class="n">top_stringer</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">top_stringer</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span><span class="p">,</span> <span class="n">bottom_stringer</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">gauges</span><span class="o">.</span><span class="n">bottom_stringer</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span><span class="p">,</span>
+                                       <span class="n">front_web</span><span class="o">=</span><span class="n">t_front</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span><span class="p">,</span> <span class="n">rear_web</span><span class="o">=</span><span class="n">t_rear</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">enclosed_area</span>  <span class="o">=</span> <span class="n">Am</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">thinnest_wall</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">t_top</span><span class="p">,</span> <span class="n">t_bot</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">t_front</span><span class="p">,</span> <span class="n">t_rear</span><span class="p">))</span> <span class="o">+</span> <span class="mf">0.0</span> <span class="o">*</span> <span class="n">Am</span>
+    <span class="k">return</span> <span class="n">section</span></div>
+
+
+
+<div class="viewcode-block" id="skin_strips">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.skin_strips">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">skin_strips</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">thickness</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A skin of the given thickness along the polyline (x, z), whose points run along the last axis. Each strip</span>
+<span class="sd">    between two points is straight, and its moments are exact.</span>
+
+<span class="sd">    Returns a Data with the area, the length, and the first and second moments of area about x = 0 and z = 0.</span>
+<span class="sd">    """</span>
+    <span class="n">x_1</span><span class="p">,</span> <span class="n">x_2</span> <span class="o">=</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span>
+    <span class="n">z_1</span><span class="p">,</span> <span class="n">z_2</span> <span class="o">=</span> <span class="n">z</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">z</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="mi">1</span><span class="p">:]</span>
+    <span class="n">ds</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">x_2</span> <span class="o">-</span> <span class="n">x_1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">z_2</span> <span class="o">-</span> <span class="n">z_1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+    <span class="n">dA</span>       <span class="o">=</span> <span class="n">thickness</span> <span class="o">*</span> <span class="n">ds</span>
+    <span class="c1"># strip thickness about its own midline, for the part of the strip that lies along x</span>
+    <span class="n">local</span>    <span class="o">=</span> <span class="n">thickness</span><span class="o">**</span><span class="mi">3</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_2</span> <span class="o">-</span> <span class="n">x_1</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">)</span> <span class="o">/</span> <span class="mi">12</span>
+
+    <span class="n">strips</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">strips</span><span class="o">.</span><span class="n">area</span>            <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dA</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">strips</span><span class="o">.</span><span class="n">length</span>          <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">strips</span><span class="o">.</span><span class="n">first_moment_z</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dA</span> <span class="o">*</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_1</span> <span class="o">+</span> <span class="n">z_2</span><span class="p">),</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">strips</span><span class="o">.</span><span class="n">first_moment_x</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dA</span> <span class="o">*</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_1</span> <span class="o">+</span> <span class="n">x_2</span><span class="p">),</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">strips</span><span class="o">.</span><span class="n">second_moment_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dA</span> <span class="o">*</span> <span class="p">(</span><span class="n">z_1</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">z_1</span> <span class="o">*</span> <span class="n">z_2</span> <span class="o">+</span> <span class="n">z_2</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3</span> <span class="o">+</span> <span class="n">local</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">strips</span><span class="o">.</span><span class="n">second_moment_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dA</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_1</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">x_1</span> <span class="o">*</span> <span class="n">x_2</span> <span class="o">+</span> <span class="n">x_2</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">strips</span></div>
+
+
+
+<div class="viewcode-block" id="apply_spar_cutouts">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.apply_spar_cutouts">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">apply_spar_cutouts</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">discretized_params</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span><span class="p">,</span> <span class="n">section</span><span class="p">,</span> <span class="n">gauges</span><span class="p">,</span> <span class="n">cutout_samples</span><span class="o">=</span><span class="mi">32</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Section properties of the elements crossed by circular spar web holes, on the existing nodes. x, z_upper</span>
+<span class="sd">    and z_lower are the box shape of each element (see wingbox_shape), gauges its thicknesses (see wingbox_gauges),</span>
+<span class="sd">    and section is updated in place.</span>
+
+<span class="sd">    Each cutout is a Data with spar ('front' or 'rear'), percent_span_location (hole centre, fraction of the</span>
+<span class="sd">    semi-span), diameter [m] and bay_length [m], the rib bay that contains the hole (Kuhn's hole spacing b).</span>
+<span class="sd">    The hole is centred on the web depth. Its projected spanwise extent equals its diameter, as for a hole</span>
+<span class="sd">    cut by a chordwise cylinder.</span>
+
+<span class="sd">    Each crossed element is sampled at cutout_samples points along its span. Inside the hole, the web keeps only the material above</span>
+<span class="sd">    and below it, which reduces the area and inertias. Over the bay, the web thickness in the torsion</span>
+<span class="sd">    constant is scaled by Kuhn's factor. The element takes the mean area (mass) and the harmonic mean of</span>
+<span class="sd">    each inertia and the torsion constant, since flexibilities add in series along the element; this is</span>
+<span class="sd">    exact when the element's internal moment or torque is uniform.</span>
+<span class="sd">    """</span>
+    <span class="n">semi_span</span> <span class="o">=</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">total_span</span>
+    <span class="n">Y_nodes</span>   <span class="o">=</span> <span class="n">discretized_params</span><span class="o">.</span><span class="n">Y_nodes</span>
+    <span class="n">Y_left</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">Y_nodes</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">Y_nodes</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+    <span class="n">Y_right</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">Y_nodes</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">Y_nodes</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+    <span class="n">n_elem</span>    <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">Y_left</span><span class="p">)</span>
+    <span class="n">web_depth</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'front'</span><span class="p">:</span> <span class="n">z_upper</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">z_lower</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="s1">'rear'</span><span class="p">:</span> <span class="n">z_upper</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">z_lower</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]}</span>
+
+    <span class="c1"># spanwise sample stations in each element, midpoint rule</span>
+    <span class="n">fractions</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">cutout_samples</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">/</span> <span class="n">cutout_samples</span>
+    <span class="n">Y_samples</span> <span class="o">=</span> <span class="n">Y_left</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">fractions</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">*</span> <span class="p">(</span><span class="n">Y_right</span> <span class="o">-</span> <span class="n">Y_left</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span>
+
+    <span class="n">cut</span>   <span class="o">=</span> <span class="p">{</span><span class="s1">'front'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_elem</span><span class="p">,</span> <span class="n">cutout_samples</span><span class="p">)),</span> <span class="s1">'rear'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_elem</span><span class="p">,</span> <span class="n">cutout_samples</span><span class="p">))}</span>
+    <span class="n">eta</span>   <span class="o">=</span> <span class="p">{</span><span class="s1">'front'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">n_elem</span><span class="p">,</span> <span class="n">cutout_samples</span><span class="p">)),</span>  <span class="s1">'rear'</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">((</span><span class="n">n_elem</span><span class="p">,</span> <span class="n">cutout_samples</span><span class="p">))}</span>
+    <span class="k">for</span> <span class="n">cutout</span> <span class="ow">in</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">spar_cutouts</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">cutout</span><span class="o">.</span><span class="n">spar</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">cut</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Spar cutout spar must be 'front' or 'rear', not '</span><span class="si">{</span><span class="n">cutout</span><span class="o">.</span><span class="n">spar</span><span class="si">}</span><span class="s2">'"</span><span class="p">)</span>
+        <span class="n">y_c</span> <span class="o">=</span> <span class="n">cutout</span><span class="o">.</span><span class="n">percent_span_location</span> <span class="o">*</span> <span class="n">semi_span</span>
+        <span class="n">R</span>   <span class="o">=</span> <span class="n">cutout</span><span class="o">.</span><span class="n">diameter</span> <span class="o">/</span> <span class="mi">2</span>
+
+        <span class="c1"># web depth at the hole centre, from the element containing it</span>
+        <span class="n">e_c</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">Y_right</span><span class="p">,</span> <span class="n">y_c</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="n">n_elem</span> <span class="o">-</span> <span class="mi">1</span><span class="p">))</span>
+        <span class="n">h_c</span> <span class="o">=</span> <span class="n">web_depth</span><span class="p">[</span><span class="n">cutout</span><span class="o">.</span><span class="n">spar</span><span class="p">][</span><span class="n">e_c</span><span class="p">]</span>
+        <span class="n">eta_c</span> <span class="o">=</span> <span class="n">kuhn_shear_stiffness_factor</span><span class="p">(</span><span class="n">cutout</span><span class="o">.</span><span class="n">diameter</span><span class="p">,</span> <span class="n">cutout</span><span class="o">.</span><span class="n">bay_length</span><span class="p">,</span> <span class="n">h_c</span><span class="p">)</span>
+
+        <span class="c1"># hole height across the span: the chord of the circle at each station</span>
+        <span class="n">s</span>       <span class="o">=</span> <span class="p">(</span><span class="n">Y_samples</span> <span class="o">-</span> <span class="n">y_c</span><span class="p">)</span> <span class="o">/</span> <span class="n">R</span>
+        <span class="n">in_hole</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1.0</span>
+        <span class="n">cut</span><span class="p">[</span><span class="n">cutout</span><span class="o">.</span><span class="n">spar</span><span class="p">][</span><span class="n">in_hole</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">cut</span><span class="p">[</span><span class="n">cutout</span><span class="o">.</span><span class="n">spar</span><span class="p">][</span><span class="n">in_hole</span><span class="p">],</span> <span class="n">cutout</span><span class="o">.</span><span class="n">diameter</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">s</span><span class="p">[</span><span class="n">in_hole</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+
+        <span class="n">in_bay</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">Y_samples</span> <span class="o">-</span> <span class="n">y_c</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">cutout</span><span class="o">.</span><span class="n">bay_length</span> <span class="o">/</span> <span class="mi">2</span>
+        <span class="n">eta</span><span class="p">[</span><span class="n">cutout</span><span class="o">.</span><span class="n">spar</span><span class="p">][</span><span class="n">in_bay</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">eta</span><span class="p">[</span><span class="n">cutout</span><span class="o">.</span><span class="n">spar</span><span class="p">][</span><span class="n">in_bay</span><span class="p">],</span> <span class="n">eta_c</span><span class="p">)</span>
+
+    <span class="n">affected</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">cut</span><span class="p">[</span><span class="s1">'front'</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">cut</span><span class="p">[</span><span class="s1">'rear'</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">|</span> \
+               <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">eta</span><span class="p">[</span><span class="s1">'front'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">eta</span><span class="p">[</span><span class="s1">'rear'</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">affected</span><span class="p">):</span>
+        <span class="k">return</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">cut</span><span class="p">[</span><span class="s1">'front'</span><span class="p">][</span><span class="n">affected</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">web_depth</span><span class="p">[</span><span class="s1">'front'</span><span class="p">][</span><span class="n">affected</span><span class="p">,</span> <span class="kc">None</span><span class="p">])</span> <span class="ow">or</span> <span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">(</span><span class="n">cut</span><span class="p">[</span><span class="s1">'rear'</span><span class="p">][</span><span class="n">affected</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">web_depth</span><span class="p">[</span><span class="s1">'rear'</span><span class="p">][</span><span class="n">affected</span><span class="p">,</span> <span class="kc">None</span><span class="p">]):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A spar cutout reaches the full web depth; a severed spar needs a reinforcement model"</span><span class="p">)</span>
+
+    <span class="c1"># the box shape of each affected element at every sample along it</span>
+    <span class="n">affected_gauges</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">gauges</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+        <span class="n">affected_gauges</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">gauges</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">affected</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">sampled</span> <span class="o">=</span> <span class="n">section_properties</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">x</span><span class="p">[</span><span class="n">affected</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:],</span> <span class="n">z_upper</span><span class="p">[</span><span class="n">affected</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:],</span> <span class="n">z_lower</span><span class="p">[</span><span class="n">affected</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="p">:],</span>
+                                 <span class="n">cut</span><span class="p">[</span><span class="s1">'front'</span><span class="p">][</span><span class="n">affected</span><span class="p">],</span> <span class="n">cut</span><span class="p">[</span><span class="s1">'rear'</span><span class="p">][</span><span class="n">affected</span><span class="p">],</span> <span class="n">eta</span><span class="p">[</span><span class="s1">'front'</span><span class="p">][</span><span class="n">affected</span><span class="p">],</span> <span class="n">eta</span><span class="p">[</span><span class="s1">'rear'</span><span class="p">][</span><span class="n">affected</span><span class="p">],</span> <span class="n">gauges</span><span class="o">=</span><span class="n">affected_gauges</span><span class="p">)</span>
+
+    <span class="n">section</span><span class="o">.</span><span class="n">A</span><span class="p">[</span><span class="n">affected</span><span class="p">]</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">sampled</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">Ixx</span><span class="p">[</span><span class="n">affected</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">sampled</span><span class="o">.</span><span class="n">Ixx</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">Izz</span><span class="p">[</span><span class="n">affected</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">sampled</span><span class="o">.</span><span class="n">Izz</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">section</span><span class="o">.</span><span class="n">J</span><span class="p">[</span><span class="n">affected</span><span class="p">]</span>   <span class="o">=</span> <span class="mf">1.0</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="mf">1.0</span> <span class="o">/</span> <span class="n">sampled</span><span class="o">.</span><span class="n">J</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="k">return</span></div>
+
+
+
+<div class="viewcode-block" id="kuhn_shear_stiffness_factor">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.kuhn_shear_stiffness_factor">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">kuhn_shear_stiffness_factor</span><span class="p">(</span><span class="n">D</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">h</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Initial shear stiffness factor of a web with round holes, eta_0 = (1 - D/b) [1 - (D/h)^3].</span>
+
+<span class="sd">    Source:</span>
+<span class="sd">        Kuhn, P., "The Strength and Stiffness of Shear Webs with Round Lightening Holes Having 45 Degree</span>
+<span class="sd">        Flanges," NACA WR L-323, 1942, Eq. (1). D is the clear hole diameter, b the hole spacing and h the</span>
+<span class="sd">        web depth; the web's thickness is replaced by eta_0 times its actual thickness. Kuhn's specimens had</span>
+<span class="sd">        flanged holes and 0.45 &lt;= D/h &lt;= 0.75, 0.43 &lt;= D/b &lt;= 0.64 (Table 1).</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">D</span> <span class="o">&gt;=</span> <span class="n">b</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Spar cutout diameter </span><span class="si">{</span><span class="n">D</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m must be smaller than its bay length </span><span class="si">{</span><span class="n">b</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> m"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">D</span> <span class="o">&gt;=</span> <span class="n">h</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A spar cutout reaches the full web depth; a severed spar needs a reinforcement model"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mf">0.45</span> <span class="o">&lt;=</span> <span class="n">D</span> <span class="o">/</span> <span class="n">h</span> <span class="o">&lt;=</span> <span class="mf">0.75</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="p">(</span><span class="mf">0.43</span> <span class="o">&lt;=</span> <span class="n">D</span> <span class="o">/</span> <span class="n">b</span> <span class="o">&lt;=</span> <span class="mf">0.64</span><span class="p">):</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Spar cutout D/h = </span><span class="si">{</span><span class="n">D</span><span class="o">/</span><span class="n">h</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">, D/b = </span><span class="si">{</span><span class="n">D</span><span class="o">/</span><span class="n">b</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> is outside Kuhn's tested range "</span>
+                      <span class="sa">f</span><span class="s2">"D/h 0.45 to 0.75, D/b 0.43 to 0.64"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">D</span> <span class="o">/</span> <span class="n">b</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="p">(</span><span class="n">D</span> <span class="o">/</span> <span class="n">h</span><span class="p">)</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_spar_properties">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties.get_spar_properties">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_spar_properties</span><span class="p">(</span><span class="n">spar_type</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">t_web</span><span class="p">,</span> <span class="n">w_cap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">t_cap</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">cut_height</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Calculates Area, Vertical Inertia (Ixx), and Lateral Inertia (Iyy)</span>
+<span class="sd">    for a spar component. cut_height is a centred hole in the web, which keeps</span>
+<span class="sd">    only the web material above and below it.</span>
+
+<span class="sd">    Returns: A, I_xx (Vertical), I_yy (Lateral/Chordwise)</span>
+<span class="sd">    """</span>
+    <span class="n">h_web</span> <span class="o">=</span> <span class="n">h</span> <span class="o">-</span> <span class="n">cut_height</span>   <span class="c1"># web material left at this section</span>
+    <span class="k">if</span> <span class="n">spar_type</span> <span class="o">==</span> <span class="s1">'Rectangular'</span><span class="p">:</span>
+        <span class="c1"># Simple web</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">h_web</span> <span class="o">*</span> <span class="n">t_web</span>
+        <span class="n">I_xx</span> <span class="o">=</span> <span class="n">t_web</span> <span class="o">*</span> <span class="p">(</span><span class="n">h</span><span class="o">**</span><span class="mi">3</span> <span class="o">-</span> <span class="n">cut_height</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">12</span>  <span class="c1"># Vertical bending</span>
+        <span class="n">I_yy</span> <span class="o">=</span> <span class="n">h_web</span> <span class="o">*</span> <span class="n">t_web</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span>  <span class="c1"># Lateral bending (very weak)</span>
+
+    <span class="k">elif</span> <span class="n">spar_type</span> <span class="o">==</span> <span class="s1">'I_Beam'</span><span class="p">:</span>
+        <span class="c1"># Web + 2 Caps (Symmetric)</span>
+        <span class="n">A_web</span> <span class="o">=</span> <span class="n">h_web</span> <span class="o">*</span> <span class="n">t_web</span>
+        <span class="n">A_cap</span> <span class="o">=</span> <span class="n">w_cap</span> <span class="o">*</span> <span class="n">t_cap</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">A_web</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">A_cap</span>
+
+        <span class="c1"># Vertical (Ixx): Web centroid + Caps parallel axis</span>
+        <span class="n">I_xx_web</span> <span class="o">=</span> <span class="n">t_web</span> <span class="o">*</span> <span class="p">(</span><span class="n">h</span><span class="o">**</span><span class="mi">3</span> <span class="o">-</span> <span class="n">cut_height</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">12</span>
+        <span class="n">I_xx_caps</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">((</span><span class="n">w_cap</span> <span class="o">*</span> <span class="n">t_cap</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span><span class="p">)</span> <span class="o">+</span> <span class="n">A_cap</span> <span class="o">*</span> <span class="p">(</span><span class="n">h</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">I_xx</span> <span class="o">=</span> <span class="n">I_xx_web</span> <span class="o">+</span> <span class="n">I_xx_caps</span>
+
+        <span class="c1"># Lateral (Iyy): Caps centroid + Web centroid (Symmetric)</span>
+        <span class="n">I_yy_web</span> <span class="o">=</span> <span class="n">h_web</span> <span class="o">*</span> <span class="n">t_web</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span>
+        <span class="n">I_yy_caps</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">t_cap</span> <span class="o">*</span> <span class="n">w_cap</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span><span class="p">)</span> <span class="c1"># Caps bending about their own center</span>
+        <span class="n">I_yy</span> <span class="o">=</span> <span class="n">I_yy_web</span> <span class="o">+</span> <span class="n">I_yy_caps</span>
+
+    <span class="k">elif</span> <span class="n">spar_type</span> <span class="o">==</span> <span class="s1">'C_Channel'</span><span class="p">:</span>
+        <span class="c1"># Web + 2 Caps (Asymmetric Laterally)</span>
+        <span class="n">A_web</span> <span class="o">=</span> <span class="n">h_web</span> <span class="o">*</span> <span class="n">t_web</span>
+        <span class="n">A_cap</span> <span class="o">=</span> <span class="n">w_cap</span> <span class="o">*</span> <span class="n">t_cap</span>
+        <span class="n">A</span> <span class="o">=</span> <span class="n">A_web</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">A_cap</span>
+
+        <span class="c1"># Vertical (Ixx): Symmetric vertically, so same as I-Beam</span>
+        <span class="n">I_xx_web</span> <span class="o">=</span> <span class="n">t_web</span> <span class="o">*</span> <span class="p">(</span><span class="n">h</span><span class="o">**</span><span class="mi">3</span> <span class="o">-</span> <span class="n">cut_height</span><span class="o">**</span><span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="mi">12</span>
+        <span class="n">I_xx_caps</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">((</span><span class="n">w_cap</span> <span class="o">*</span> <span class="n">t_cap</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span><span class="p">)</span> <span class="o">+</span> <span class="n">A_cap</span> <span class="o">*</span> <span class="p">(</span><span class="n">h</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+        <span class="n">I_xx</span> <span class="o">=</span> <span class="n">I_xx_web</span> <span class="o">+</span> <span class="n">I_xx_caps</span>
+
+        <span class="c1"># Lateral (Iyy): Asymmetric! Need Centroid Calculation.</span>
+        <span class="c1"># Reference datum: Back of the web (x = 0)</span>
+        <span class="c1"># Centroid of Web is at x = t_web / 2</span>
+        <span class="c1"># Centroid of Caps is at x = w_cap / 2</span>
+
+        <span class="n">moment_area</span> <span class="o">=</span> <span class="p">(</span><span class="n">A_web</span> <span class="o">*</span> <span class="p">(</span><span class="n">t_web</span><span class="o">/</span><span class="mi">2</span><span class="p">))</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">A_cap</span> <span class="o">*</span> <span class="p">(</span><span class="n">w_cap</span><span class="o">/</span><span class="mi">2</span><span class="p">))</span>
+        <span class="n">x_centroid</span> <span class="o">=</span> <span class="n">moment_area</span> <span class="o">/</span> <span class="n">A</span>
+
+        <span class="c1"># Parallel Axis Theorem for Iyy</span>
+        <span class="c1"># Web Term</span>
+        <span class="n">I_yy_web_local</span> <span class="o">=</span> <span class="n">h_web</span> <span class="o">*</span> <span class="n">t_web</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span>
+        <span class="n">I_yy_web</span> <span class="o">=</span> <span class="n">I_yy_web_local</span> <span class="o">+</span> <span class="n">A_web</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_centroid</span> <span class="o">-</span> <span class="n">t_web</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+
+        <span class="c1"># Caps Term (x2)</span>
+        <span class="n">I_yy_cap_local</span> <span class="o">=</span> <span class="n">t_cap</span> <span class="o">*</span> <span class="n">w_cap</span><span class="o">**</span><span class="mi">3</span> <span class="o">/</span> <span class="mi">12</span>
+        <span class="n">I_yy_caps</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">I_yy_cap_local</span> <span class="o">+</span> <span class="n">A_cap</span> <span class="o">*</span> <span class="p">(</span><span class="n">x_centroid</span> <span class="o">-</span> <span class="n">w_cap</span><span class="o">/</span><span class="mi">2</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+
+        <span class="n">I_yy</span> <span class="o">=</span> <span class="n">I_yy_web</span> <span class="o">+</span> <span class="n">I_yy_caps</span>
+
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"spar type '</span><span class="si">{</span><span class="n">spar_type</span><span class="si">}</span><span class="s2">' is not one of 'Rectangular', 'I_Beam' or 'C_Channel'"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">A</span><span class="p">,</span> <span class="n">I_xx</span><span class="p">,</span> <span class="n">I_yy</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

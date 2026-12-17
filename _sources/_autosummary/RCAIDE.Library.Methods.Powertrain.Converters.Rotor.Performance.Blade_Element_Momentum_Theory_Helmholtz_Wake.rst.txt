@@ -33,5 +33,6 @@ Blade\_Element\_Momentum\_Theory\_Helmholtz\_Wake
    BEMT_Helmholtz_performance
    compute_wake_contraction_matrix
    compute_wake_induced_velocity
+   compute_wing_induced_rotor_velocity
    wake_model
 

@@ -16,11 +16,16 @@ evaluate\_VLM
    .. autosummary::
       :toctree:
    
+      add_flexible_wing_slopes
+      apply_drag_corrections
+      assign_moment_derivatives
       compute_coefficients
       compute_stability_derivative
       create_conditions
       evaluate_no_surrogate
       evaluate_surrogate
+      lattice_solution
+      reduced_order_flexible_wing
    
    
 

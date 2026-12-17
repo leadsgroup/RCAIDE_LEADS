@@ -33,5 +33,4 @@ Weight\_Buildups
    Conventional
    Cryogenic
    Electric
-   Hybrid
 

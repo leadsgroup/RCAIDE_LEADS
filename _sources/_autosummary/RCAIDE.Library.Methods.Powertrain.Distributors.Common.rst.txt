@@ -1,0 +1,37 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Common
+
+Common
+======
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Common
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   append_component_power_to_distributors
+   append_distributor_power_fraction_conditions
+   check_distributor_power_fractions
+   compute_distributor_power_fraction
+

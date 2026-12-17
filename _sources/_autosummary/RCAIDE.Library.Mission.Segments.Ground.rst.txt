@@ -31,7 +31,10 @@ Ground
    :recursive:
 
    Battery_Charge_Discharge
+   Dormancy
    Landing
+   Refuel
    Takeoff
+   Taxi
    Test_Stand
 

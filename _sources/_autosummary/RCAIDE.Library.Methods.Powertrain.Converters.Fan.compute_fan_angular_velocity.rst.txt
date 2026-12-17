@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Fan.compute_fan_angular_velocity
+
+compute\_fan\_angular\_velocity
+===============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Fan.compute_fan_angular_velocity
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

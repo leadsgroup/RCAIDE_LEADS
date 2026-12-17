@@ -31,4 +31,5 @@ Common
    :recursive:
 
    compute_operating_items_weight
+   compute_supersonic_wing_weight
 

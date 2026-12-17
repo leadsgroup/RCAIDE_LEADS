@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Common.design_fuel_cell
+
+design\_fuel\_cell
+==================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Common.design_fuel_cell
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

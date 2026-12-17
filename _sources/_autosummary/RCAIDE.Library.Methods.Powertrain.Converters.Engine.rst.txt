@@ -31,6 +31,7 @@ Engine
    :recursive:
 
    append_engine_conditions
+   compute_power_available
    compute_power_from_throttle
    compute_throttle_from_power
 

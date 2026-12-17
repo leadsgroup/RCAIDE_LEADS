@@ -1,0 +1,33 @@
+RCAIDE.Library.Attributes.Propellants.linear_table_interpolator
+
+linear\_table\_interpolator
+===========================
+
+.. automodule:: RCAIDE.Library.Attributes.Propellants.linear_table_interpolator
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      linear_table_interpolator
+      linear_table_set_interpolator
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

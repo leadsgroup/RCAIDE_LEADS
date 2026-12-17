@@ -30,5 +30,5 @@ Common
    :template: custom-module-template.rst
    :recursive:
 
-   compute_stack_properties
+   design_fuel_cell
 

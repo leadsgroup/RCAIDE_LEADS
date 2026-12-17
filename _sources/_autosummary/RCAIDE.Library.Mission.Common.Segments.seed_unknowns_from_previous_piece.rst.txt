@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Common.Segments.seed\_unknowns\_from\_previous\_piece
+============================================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Common.Segments
+
+.. autofunction:: seed_unknowns_from_previous_piece

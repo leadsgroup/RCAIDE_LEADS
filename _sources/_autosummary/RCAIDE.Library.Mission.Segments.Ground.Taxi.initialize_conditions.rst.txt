@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Segments.Ground.Taxi.initialize\_conditions
+==================================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Segments.Ground.Taxi
+
+.. autofunction:: initialize_conditions

@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.segment\_optimization\_problem
+===================================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: segment_optimization_problem

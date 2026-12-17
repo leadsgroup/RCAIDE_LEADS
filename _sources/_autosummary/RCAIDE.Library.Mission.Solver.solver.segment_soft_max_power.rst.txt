@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.segment\_soft\_max\_power
+==============================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: segment_soft_max_power

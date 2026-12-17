@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop\_OffDesign\_Matching.pack\_turboprop\_design\_constants
+========================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.Turboprop_OffDesign_Matching
+
+.. autofunction:: pack_turboprop_design_constants

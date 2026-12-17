@@ -30,6 +30,12 @@ Cryogenic\_Tank
    :template: custom-module-template.rst
    :recursive:
 
+   append_cryogenic_tank_conditions
+   append_cryogenic_tank_unknown_and_residual
    compute_cryogenic_conformal_tank_volume
    compute_cryogenic_cylindrical_tank_volume
+   compute_cryogenic_tank_heat_leak
+   compute_cryogenic_tank_heater_design_power
+   compute_cryogenic_tank_performance
+   cryogenic_tank_rates_kernel
 

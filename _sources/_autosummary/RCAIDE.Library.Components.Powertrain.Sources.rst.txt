@@ -30,6 +30,8 @@ Sources
    :template: custom-module-template.rst
    :recursive:
 
-   Battery_Modules
+   Batteries
    Fuel_Tanks
+   Reservoirs
+   Source
 

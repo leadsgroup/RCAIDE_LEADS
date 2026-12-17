@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Plots/Aerostructures/plot_aerostructural_deflection';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Plots/Aerostructures/plot_aerostructural_deflection.html" />
+    <link rel="index" title="Index" href="../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../_static/language_data.js"></script>
+    <script src="../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Plots/Aerostructures/plot_aerostructural_deflection.py</span>
+<span class="c1">#</span>
+<span class="c1"># Created:  May 2026, M. Clarke</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties</span><span class="w"> </span><span class="kn">import</span> <span class="n">wingbox_shape</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout</span><span class="w">         </span><span class="kn">import</span> <span class="n">compute_rib_layout</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w">   </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pyvista</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pv</span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  plot_aerostructural_deflection</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<div class="viewcode-block" id="plot_aerostructural_deflection">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.html#RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.plot_aerostructural_deflection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_aerostructural_deflection</span><span class="p">(</span><span class="n">vehicle</span><span class="p">,</span> <span class="n">structural_results</span><span class="p">,</span> <span class="n">cpt</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="n">scale</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Renders the deformed wingbox of every wing with a beam model, colored by vertical deflection,</span>
+<span class="sd">    over the undeformed wingbox.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    vehicle : Vehicle</span>
+<span class="sd">        RCAIDE vehicle whose wings were analyzed</span>
+<span class="sd">    structural_results : Data</span>
+<span class="sd">        Results of the aerostructures analysis, keyed by wing tag, with deflection, rotation and node data</span>
+<span class="sd">    cpt : int, optional</span>
+<span class="sd">        Control point to plot (default: 0)</span>
+<span class="sd">    scale : float, optional</span>
+<span class="sd">        Factor applied to the deflections and rotations for display (default: 1.0)</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Wings without structural results, such as vertical wings, are not drawn. Symmetric wings are mirrored</span>
+<span class="sd">    about their origin.</span>
+<span class="sd">    """</span>
+    <span class="n">pv</span><span class="o">.</span><span class="n">global_theme</span><span class="o">.</span><span class="n">font</span><span class="o">.</span><span class="n">family</span>     <span class="o">=</span> <span class="s1">'times'</span>
+    <span class="n">pv</span><span class="o">.</span><span class="n">global_theme</span><span class="o">.</span><span class="n">font</span><span class="o">.</span><span class="n">label_size</span> <span class="o">=</span> <span class="mi">14</span>
+    <span class="n">pv</span><span class="o">.</span><span class="n">global_theme</span><span class="o">.</span><span class="n">font</span><span class="o">.</span><span class="n">title_size</span> <span class="o">=</span> <span class="mi">16</span>
+
+    <span class="n">plot</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">Plotter</span><span class="p">()</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">set_background</span><span class="p">(</span><span class="s1">'white'</span><span class="p">)</span>
+
+    <span class="c1"># Set dynamic limits for the color bar</span>
+    <span class="n">min_def</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="n">max_def</span> <span class="o">=</span> <span class="mf">0.0</span>
+
+    <span class="n">cmap</span> <span class="o">=</span> <span class="s1">'turbo'</span>
+
+    <span class="n">sbar_args</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">'title'</span><span class="p">:</span> <span class="s2">"Vertical Deflection (m)"</span><span class="p">,</span>
+        <span class="s1">'n_labels'</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
+        <span class="s1">'interactive'</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s1">'label_font_size'</span><span class="p">:</span> <span class="mi">14</span><span class="p">,</span>
+        <span class="s1">'title_font_size'</span><span class="p">:</span> <span class="mi">16</span>
+    <span class="p">}</span> 
+    
+    <span class="c1"># wings without structural results (vertical wings) are not drawn</span>
+    <span class="n">wings</span> <span class="o">=</span> <span class="p">[</span><span class="n">wing</span> <span class="k">for</span> <span class="n">wing</span> <span class="ow">in</span> <span class="n">vehicle</span><span class="o">.</span><span class="n">wings</span> <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">tag</span> <span class="ow">in</span> <span class="n">structural_results</span><span class="p">]</span>
+    <span class="k">for</span> <span class="n">wing</span> <span class="ow">in</span> <span class="n">wings</span><span class="p">:</span>  
+        <span class="n">max_def</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">max_def</span><span class="p">,</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">cpt</span><span class="p">,:,</span><span class="mi">2</span><span class="p">]))</span>
+
+    <span class="k">for</span> <span class="n">wing</span> <span class="ow">in</span> <span class="n">wings</span><span class="p">:</span>
+        <span class="n">plot_wing_deflection</span><span class="p">(</span><span class="n">plot</span><span class="p">,</span><span class="n">cmap</span><span class="p">,</span><span class="n">min_def</span><span class="p">,</span><span class="n">max_def</span><span class="p">,</span><span class="n">structural_results</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span><span class="n">scale</span><span class="p">,</span><span class="n">sbar_args</span><span class="p">)</span>
+    
+    <span class="c1"># Cartesian reference grid</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">show_grid</span><span class="p">(</span>
+        <span class="n">xlabel</span><span class="o">=</span><span class="s1">'X (m)'</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">'Y (m)'</span><span class="p">,</span> <span class="n">zlabel</span><span class="o">=</span><span class="s1">'Z (m)'</span><span class="p">,</span>
+        <span class="n">ticks</span><span class="o">=</span><span class="s1">'outside'</span><span class="p">,</span>
+        <span class="n">font_size</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span>
+        <span class="n">color</span><span class="o">=</span><span class="s1">'black'</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">plot</span><span class="o">.</span><span class="n">view_isometric</span><span class="p">()</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">show_axes</span><span class="p">()</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">show</span><span class="p">()</span></div>
+
+
+<div class="viewcode-block" id="plot_wing_deflection">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.html#RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.plot_wing_deflection">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_wing_deflection</span><span class="p">(</span><span class="n">plot</span><span class="p">,</span><span class="n">cmap</span><span class="p">,</span><span class="n">min_def</span><span class="p">,</span><span class="n">max_def</span><span class="p">,</span><span class="n">structural_results</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span><span class="n">scale</span><span class="p">,</span><span class="n">sbar_args</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Adds the deformed skins, spars, ribs and loads of one wing, and its undeformed outline, to the plotter."""</span>
+
+    <span class="c1"># 1. Build Geometry</span>
+    <span class="n">st</span><span class="p">,</span> <span class="n">sb</span><span class="p">,</span> <span class="n">sf</span><span class="p">,</span> <span class="n">sr</span><span class="p">,</span> <span class="n">caps</span><span class="p">,</span> <span class="n">ribs</span><span class="p">,</span> <span class="n">arrows</span> <span class="o">=</span> <span class="n">build_components</span><span class="p">(</span><span class="n">structural_results</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">undeformed</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+    <span class="n">st0</span><span class="p">,</span> <span class="n">sb0</span><span class="p">,</span> <span class="n">sf0</span><span class="p">,</span> <span class="n">sr0</span><span class="p">,</span> <span class="n">caps0</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span>    <span class="o">=</span> <span class="n">build_components</span><span class="p">(</span><span class="n">structural_results</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span> <span class="n">scale</span><span class="p">,</span> <span class="n">undeformed</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">ghost_mesh</span> <span class="o">=</span> <span class="n">st0</span><span class="o">.</span><span class="n">merge</span><span class="p">([</span><span class="n">sb0</span><span class="p">,</span> <span class="n">sf0</span><span class="p">,</span> <span class="n">sr0</span><span class="p">,</span> <span class="n">caps0</span><span class="p">])</span>
+
+    <span class="c1"># Mirror geometry about the wing's Y-origin plane for symmetric wings.</span>
+    <span class="c1"># discretize_wing only solves the exposed semi-span; this reflects it to</span>
+    <span class="c1"># produce the full wing including the correct root offset on both sides.</span>
+    <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">xz_plane_symmetric</span><span class="p">:</span>
+        <span class="n">ref_pt</span> <span class="o">=</span> <span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">2</span><span class="p">])</span>
+        <span class="n">nrm</span>    <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">st</span>         <span class="o">=</span> <span class="n">st</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>        <span class="n">st</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span>        <span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="n">sb</span>         <span class="o">=</span> <span class="n">sb</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>        <span class="n">sb</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span>        <span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="n">sf</span>         <span class="o">=</span> <span class="n">sf</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>        <span class="n">sf</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span>        <span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="n">sr</span>         <span class="o">=</span> <span class="n">sr</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>        <span class="n">sr</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span>        <span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="n">ghost_mesh</span> <span class="o">=</span> <span class="n">ghost_mesh</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">ghost_mesh</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span><span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="n">ribs</span>       <span class="o">=</span> <span class="n">ribs</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>      <span class="n">ribs</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span>      <span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="n">arrows</span>     <span class="o">=</span> <span class="n">arrows</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span>    <span class="n">arrows</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span>    <span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">caps</span><span class="o">.</span><span class="n">n_points</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">caps</span> <span class="o">=</span> <span class="n">caps</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">caps</span><span class="o">.</span><span class="n">reflect</span><span class="p">(</span><span class="n">nrm</span><span class="p">,</span> <span class="n">point</span><span class="o">=</span><span class="n">ref_pt</span><span class="p">))</span>
+
+    <span class="c1"># 2. Add Meshes</span>
+    <span class="c1"># Ghost</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">ghost_mesh</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'grey'</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">style</span><span class="o">=</span><span class="s1">'wireframe'</span><span class="p">)</span>
+
+    <span class="c1"># Skins</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">st</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span> <span class="n">clim</span><span class="o">=</span><span class="p">[</span><span class="n">min_def</span><span class="p">,</span> <span class="n">max_def</span><span class="p">],</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">show_scalar_bar</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">scalar_bar_args</span><span class="o">=</span><span class="n">sbar_args</span><span class="p">)</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">sb</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="n">cmap</span><span class="p">,</span> <span class="n">clim</span><span class="o">=</span><span class="p">[</span><span class="n">min_def</span><span class="p">,</span> <span class="n">max_def</span><span class="p">],</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.6</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">show_scalar_bar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+    <span class="c1"># Spar Webs</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">sf</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#444444"</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">sr</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'#444444'</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.8</span><span class="p">)</span>
+
+    <span class="c1"># Spar Caps</span>
+    <span class="k">if</span> <span class="n">caps</span><span class="o">.</span><span class="n">n_points</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">caps</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'black'</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+
+    <span class="c1"># Ribs</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">ribs</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'orange'</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">show_edges</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">line_width</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+
+    <span class="c1"># Load Vectors (Arrows)</span>
+    <span class="n">plot</span><span class="o">.</span><span class="n">add_mesh</span><span class="p">(</span><span class="n">arrows</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">'cyan'</span><span class="p">,</span> <span class="n">opacity</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">'Applied Lift'</span><span class="p">)</span>
+
+
+    <span class="k">return</span></div>
+
+    
+    
+<div class="viewcode-block" id="build_components">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.html#RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.build_components">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_components</span><span class="p">(</span><span class="n">structural_results</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">undeformed</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Builds the meshes of the skins, spar webs, end caps, ribs and load arrows of one wing."""</span>
+    <span class="n">res</span>     <span class="o">=</span> <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span> 
+    <span class="n">corners</span> <span class="o">=</span> <span class="n">get_cross_section_corners</span><span class="p">(</span><span class="n">res</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span><span class="n">scale</span><span class="p">,</span> <span class="n">undeformed</span><span class="p">)</span>
+    <span class="n">n</span>       <span class="o">=</span> <span class="n">corners</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_strip</span><span class="p">(</span><span class="n">pts1</span><span class="p">,</span> <span class="n">pts2</span><span class="p">):</span>
+        <span class="n">grid</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">StructuredGrid</span><span class="p">()</span>
+        <span class="n">grid</span><span class="o">.</span><span class="n">points</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">vstack</span><span class="p">((</span><span class="n">pts1</span><span class="p">,</span> <span class="n">pts2</span><span class="p">))</span>
+        <span class="n">grid</span><span class="o">.</span><span class="n">dimensions</span> <span class="o">=</span> <span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">undeformed</span><span class="p">:</span> 
+            <span class="c1"># Map deflection value to the points (not absolute Z)</span>
+            <span class="n">deflection_array</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">res</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">2</span><span class="p">],</span> <span class="n">res</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">2</span><span class="p">]])</span>
+            <span class="n">grid</span><span class="o">.</span><span class="n">point_data</span><span class="p">[</span><span class="s2">"Deflection"</span><span class="p">]</span> <span class="o">=</span> <span class="n">deflection_array</span>
+        <span class="k">return</span> <span class="n">grid</span>
+
+    <span class="c1"># 1. Main Surfaces</span>
+    <span class="n">skin_top</span>   <span class="o">=</span> <span class="n">make_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">corners</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">skin_bot</span>   <span class="o">=</span> <span class="n">make_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">corners</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="n">spar_f_web</span> <span class="o">=</span> <span class="n">make_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">corners</span><span class="p">[</span><span class="mi">3</span><span class="p">])</span> 
+    <span class="n">spar_r_web</span> <span class="o">=</span> <span class="n">make_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">corners</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> 
+    
+    <span class="c1"># 2. Dynamic Spar Caps</span>
+    <span class="n">caps_list</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">mesh_caps</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">()</span> <span class="c1"># Initialize an empty mesh for caps</span>
+    
+    <span class="k">def</span><span class="w"> </span><span class="nf">make_cap_strip</span><span class="p">(</span><span class="n">line_pts</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">offset_type</span><span class="o">=</span><span class="s1">'center'</span><span class="p">):</span>
+        <span class="n">pts_L</span><span class="p">,</span> <span class="n">pts_R</span> <span class="o">=</span> <span class="n">line_pts</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">line_pts</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">offset_type</span> <span class="o">==</span> <span class="s1">'center'</span><span class="p">:</span> 
+            <span class="n">pts_L</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-=</span> <span class="n">width</span><span class="o">/</span><span class="mi">2</span><span class="p">;</span> <span class="n">pts_R</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">width</span><span class="o">/</span><span class="mi">2</span>
+        <span class="k">elif</span> <span class="n">offset_type</span> <span class="o">==</span> <span class="s1">'inward_front'</span><span class="p">:</span> 
+            <span class="n">pts_R</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+=</span> <span class="n">width</span>
+        <span class="k">elif</span> <span class="n">offset_type</span> <span class="o">==</span> <span class="s1">'inward_rear'</span><span class="p">:</span>  
+            <span class="n">pts_L</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-=</span> <span class="n">width</span>
+        <span class="k">return</span> <span class="n">make_strip</span><span class="p">(</span><span class="n">pts_L</span><span class="p">,</span> <span class="n">pts_R</span><span class="p">)</span>  
+    
+
+    <span class="n">f_type</span><span class="p">,</span> <span class="n">f_w</span> <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">cap_width</span> 
+    <span class="k">if</span> <span class="n">f_type</span> <span class="o">==</span> <span class="s1">'I_Beam'</span><span class="p">:</span>
+        <span class="n">caps_list</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">f_w</span><span class="p">,</span> <span class="s1">'center'</span><span class="p">),</span> <span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">f_w</span><span class="p">,</span> <span class="s1">'center'</span><span class="p">)])</span>
+    <span class="k">elif</span> <span class="n">f_type</span> <span class="o">==</span> <span class="s1">'C_Channel'</span><span class="p">:</span>
+        <span class="n">caps_list</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">f_w</span><span class="p">,</span> <span class="s1">'inward_front'</span><span class="p">),</span> <span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">f_w</span><span class="p">,</span> <span class="s1">'inward_front'</span><span class="p">)])</span>
+
+    <span class="n">r_type</span><span class="p">,</span> <span class="n">r_w</span> <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">type</span> <span class="p">,</span><span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">cap_width</span>
+    <span class="k">if</span> <span class="n">r_type</span> <span class="o">==</span> <span class="s1">'I_Beam'</span><span class="p">:</span>
+        <span class="n">caps_list</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">r_w</span><span class="p">,</span> <span class="s1">'center'</span><span class="p">),</span> <span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">r_w</span><span class="p">,</span> <span class="s1">'center'</span><span class="p">)])</span>
+    <span class="k">elif</span> <span class="n">r_type</span> <span class="o">==</span> <span class="s1">'C_Channel'</span><span class="p">:</span>
+        <span class="n">caps_list</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">r_w</span><span class="p">,</span> <span class="s1">'inward_rear'</span><span class="p">),</span> <span class="n">make_cap_strip</span><span class="p">(</span><span class="n">corners</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">r_w</span><span class="p">,</span> <span class="s1">'inward_rear'</span><span class="p">)])</span>
+
+    <span class="c1"># Merge only if we actually generated caps</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">caps_list</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">mesh_caps</span> <span class="o">=</span> <span class="n">caps_list</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">caps_list</span><span class="p">[</span><span class="mi">1</span><span class="p">:]:</span> 
+            <span class="n">mesh_caps</span> <span class="o">=</span> <span class="n">mesh_caps</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+
+    <span class="c1"># 3. Ribs</span>
+    <span class="n">ribs</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">undeformed</span><span class="p">:</span>
+        <span class="n">rib_locs</span> <span class="o">=</span> <span class="n">compute_rib_layout</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="p">)</span><span class="o">.</span><span class="n">positions</span>
+        <span class="n">nodes</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">))</span>
+        <span class="k">for</span> <span class="n">y_r</span> <span class="ow">in</span> <span class="n">rib_locs</span><span class="p">:</span>
+            <span class="n">rib_pts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span> 
+                <span class="n">rib_pts</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_r</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">corners</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">])</span>
+                <span class="n">rib_pts</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_r</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">corners</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">])</span>
+                <span class="n">rib_pts</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_r</span><span class="p">,</span> <span class="n">nodes</span><span class="p">,</span> <span class="n">corners</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">2</span><span class="p">])</span>
+            <span class="n">face</span> <span class="o">=</span> <span class="p">[</span><span class="mi">4</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span>
+            <span class="n">poly</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">(</span><span class="n">rib_pts</span><span class="p">,</span> <span class="p">[</span><span class="n">face</span><span class="p">])</span>
+            <span class="n">ribs</span> <span class="o">=</span> <span class="n">ribs</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">poly</span><span class="p">)</span>
+            
+    <span class="c1"># 4. Load Vectors (Quarter Chord)</span>
+    <span class="n">arrows_mesh</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">undeformed</span><span class="p">:</span>
+        <span class="n">num_arrows</span> <span class="o">=</span> <span class="mi">100</span>    <span class="c1"># Change this to add/remove arrows</span>
+        <span class="n">spar_path_len</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">arrow_y_locs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">spar_path_len</span><span class="p">,</span> <span class="n">num_arrows</span><span class="p">)</span>
+        
+        <span class="n">qc_pts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_arrows</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+        <span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_arrows</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+        
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">y_a</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">arrow_y_locs</span><span class="p">):</span>
+            <span class="c1"># Interpolate the physics at this arrow location</span>
+            <span class="n">c_a</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">chord_nodes</span> <span class="p">)</span>
+            <span class="n">tw_g_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">twist_nodes</span><span class="p">)</span>
+            <span class="n">tw_e_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">])</span>
+            <span class="n">x0_a</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">X_nodes</span><span class="p">)</span>
+            <span class="n">y0_a</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">Y_nodes</span><span class="p">)</span>
+            <span class="n">z0_a</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">Z_nodes</span><span class="p">)</span>
+            <span class="n">t_c_a</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">t_c_nodes</span> <span class="p">)</span> 
+            <span class="n">def_a</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">2</span><span class="p">])</span>
+            <span class="n">load_a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">load</span><span class="p">[</span><span class="n">cpt</span><span class="p">,:,</span> <span class="mi">2</span><span class="p">])</span>
+            
+            <span class="c1"># Interpolate spar locations to find the local box center</span>
+            <span class="n">sf_a</span>             <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">spar_f_nodes</span><span class="p">)</span>
+            <span class="n">sr_a</span>             <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">y_a</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span>  <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span><span class="o">.</span><span class="n">spar_r_nodes</span><span class="p">)</span>
+            <span class="n">box_center_a</span>     <span class="o">=</span> <span class="p">(</span><span class="n">sf_a</span> <span class="o">+</span> <span class="n">sr_a</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+            <span class="n">load_center_frac</span> <span class="o">=</span> <span class="n">box_center_a</span> <span class="c1"># Change to 0.25 For Quarter Chord</span>
+            <span class="n">offset_frac</span>      <span class="o">=</span> <span class="n">load_center_frac</span> <span class="o">-</span> <span class="n">box_center_a</span>
+            
+            <span class="c1"># Calculate local coordinates</span>
+            <span class="n">local_x_qc</span> <span class="o">=</span> <span class="n">c_a</span> <span class="o">*</span> <span class="n">offset_frac</span>
+            <span class="n">local_z_qc</span> <span class="o">=</span> <span class="p">(</span><span class="n">c_a</span> <span class="o">*</span> <span class="n">t_c_a</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>  
+            
+            
+            <span class="c1"># Apply rotation</span>
+            <span class="n">theta</span> <span class="o">=</span> <span class="n">tw_g_a</span> <span class="o">+</span> <span class="p">(</span><span class="n">tw_e_a</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span>
+            <span class="n">co</span><span class="p">,</span> <span class="n">si</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>
+            <span class="n">rot_x</span> <span class="o">=</span> <span class="n">local_x_qc</span> <span class="o">*</span> <span class="n">co</span> <span class="o">+</span> <span class="n">local_z_qc</span> <span class="o">*</span> <span class="n">si</span>
+            <span class="n">rot_z</span> <span class="o">=</span> <span class="o">-</span><span class="n">local_x_qc</span> <span class="o">*</span> <span class="n">si</span> <span class="o">+</span> <span class="n">local_z_qc</span> <span class="o">*</span> <span class="n">co</span>
+            
+            <span class="c1"># Map to Global 3D space</span>
+            <span class="n">qc_pts</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">x0_a</span> <span class="o">+</span> <span class="n">rot_x</span> <span class="o">+</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">qc_pts</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">y0_a</span> <span class="o">+</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">qc_pts</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">z0_a</span> <span class="o">+</span> <span class="n">rot_z</span> <span class="o">+</span> <span class="p">(</span><span class="n">def_a</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span> <span class="o">+</span>  <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span>
+            
+            <span class="c1"># Vector magnitude based on load</span>
+            <span class="n">vectors</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">load_a</span>
+            
+        <span class="n">point_cloud</span> <span class="o">=</span> <span class="n">pv</span><span class="o">.</span><span class="n">PolyData</span><span class="p">(</span><span class="n">qc_pts</span><span class="p">)</span>
+        <span class="n">point_cloud</span><span class="p">[</span><span class="s1">'forces'</span><span class="p">]</span> <span class="o">=</span> <span class="n">vectors</span>
+        <span class="n">arrows_mesh</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="o">.</span><span class="n">glyph</span><span class="p">(</span><span class="n">orient</span><span class="o">=</span><span class="s1">'forces'</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="s1">'forces'</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="mf">0.00002</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">skin_top</span><span class="p">,</span> <span class="n">skin_bot</span><span class="p">,</span> <span class="n">spar_f_web</span><span class="p">,</span> <span class="n">spar_r_web</span><span class="p">,</span> <span class="n">mesh_caps</span><span class="p">,</span> <span class="n">ribs</span><span class="p">,</span> <span class="n">arrows_mesh</span></div>
+
+
+    
+<div class="viewcode-block" id="get_cross_section_corners">
+<a class="viewcode-back" href="../../../../../_autosummary/RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.html#RCAIDE.Library.Plots.Aerostructures.plot_aerostructural_deflection.get_cross_section_corners">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_cross_section_corners</span><span class="p">(</span><span class="n">res</span><span class="p">,</span><span class="n">wing</span><span class="p">,</span><span class="n">cpt</span><span class="p">,</span> <span class="n">scale</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">undeformed</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Four corners of the wing box at each node: the upper and lower surface of the section at the two spars."""</span>
+    <span class="n">node_data</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">structural_node_data</span>
+    <span class="n">c</span>      <span class="o">=</span> <span class="n">node_data</span><span class="o">.</span><span class="n">chord_nodes</span>
+    <span class="n">X0</span>     <span class="o">=</span> <span class="n">node_data</span><span class="o">.</span><span class="n">X_nodes</span> <span class="o">+</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+    <span class="n">Y0</span>     <span class="o">=</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Y_nodes</span> <span class="o">+</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">Z0</span>     <span class="o">=</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Z_nodes</span> <span class="o">+</span> <span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">Tw_geo</span> <span class="o">=</span> <span class="n">node_data</span><span class="o">.</span><span class="n">twist_nodes</span>
+
+    <span class="c1"># box shape at the nodes, measured from the middle of the box along the chord</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">z_upper</span><span class="p">,</span> <span class="n">z_lower</span> <span class="o">=</span> <span class="n">wingbox_shape</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Y_nodes</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">spar_f_nodes</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">spar_r_nodes</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">total_span</span><span class="p">)</span>
+    <span class="n">x_mid</span>  <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">x</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+    <span class="k">if</span> <span class="n">undeformed</span><span class="p">:</span>
+        <span class="n">W</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">cpt</span><span class="p">,:,</span><span class="mi">2</span><span class="p">])</span>
+        <span class="n">Tw_elas</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">W</span>         <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">2</span><span class="p">]</span>
+        <span class="n">Tw_elas</span>   <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="n">cpt</span><span class="p">,</span> <span class="p">:,</span> <span class="mi">1</span><span class="p">]</span>
+
+    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+    <span class="n">corners</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">4</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="n">local_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_mid</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_mid</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_mid</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">x_mid</span><span class="p">[</span><span class="n">i</span><span class="p">]])</span>
+        <span class="n">local_z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">z_upper</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">z_upper</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">z_lower</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">z_lower</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]])</span>
+
+        <span class="n">theta</span> <span class="o">=</span> <span class="n">Tw_geo</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">Tw_elas</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span>
+        <span class="n">co</span><span class="p">,</span> <span class="n">si</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">theta</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">theta</span><span class="p">)</span>
+
+        <span class="n">rot_x</span> <span class="o">=</span> <span class="n">local_x</span> <span class="o">*</span> <span class="n">co</span> <span class="o">+</span> <span class="n">local_z</span> <span class="o">*</span> <span class="n">si</span>
+        <span class="n">rot_z</span> <span class="o">=</span> <span class="o">-</span><span class="n">local_x</span> <span class="o">*</span> <span class="n">si</span> <span class="o">+</span> <span class="n">local_z</span> <span class="o">*</span> <span class="n">co</span>
+
+        <span class="n">corners</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="n">X0</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">rot_x</span>
+        <span class="n">corners</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">Y0</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">corners</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="n">Z0</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">rot_z</span> <span class="o">+</span> <span class="p">(</span><span class="n">W</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">scale</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">corners</span></div>
+
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

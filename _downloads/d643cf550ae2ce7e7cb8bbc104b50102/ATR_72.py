@@ -423,8 +423,14 @@ def vehicle_setup():
     economy_class.number_of_seats_abrest              = 4
     economy_class.number_of_rows                      = 18
     economy_class.galley_lavatory_percent_x_locations = [0, 9]  
-    economy_class.emergency_exit_percent_x_locations  = []      
-    economy_class.type_A_exit_percent_x_locations     = [0.01,1] 
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'front_exit'
+    cabin_exit.percent_x_location = 0.01
+    economy_class.append_exit(cabin_exit)
+    cabin_exit                    = RCAIDE.Library.Components.Fuselages.Cabins.Exits.Type_A()
+    cabin_exit.tag                = 'rear_exit'
+    cabin_exit.percent_x_location = 1
+    economy_class.append_exit(cabin_exit)
     economy_class.number_of_seats                     = economy_class.number_of_rows  * economy_class.number_of_seats_abrest 
     cabin.append_cabin_class(economy_class)
     fuselage.append_cabin(cabin)
@@ -565,9 +571,10 @@ def vehicle_setup():
     #------------------------------------------------------------------------------------------------------------------------- 
     # Fuel Distribution Line 
     #------------------------------------------------------------------------------------------------------------------------- 
-    fuel_line                                       = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()  
- 
-    #------------------------------------------------------------------------------------------------------------------------------------  
+    fuel_line                                       = RCAIDE.Library.Components.Powertrain.Distributors.Fuel_Line()
+    fuel_line.working_fluid                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
+
+    #------------------------------------------------------------------------------------------------------------------------------------
     # Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------    
     starboard_propulsor                              = RCAIDE.Library.Components.Powertrain.Propulsors.Turboprop()        
@@ -575,21 +582,20 @@ def vehicle_setup():
     starboard_propulsor.origin                       = [[ 9.559106394 ,4.219315295, 1.616135105]]
     starboard_propulsor.working_fluid                = RCAIDE.Library.Attributes.Gases.Air()               
     starboard_propulsor.gearbox.efficiency           = 0.99                                             
-    starboard_propulsor.design_thrust                = 15000.0 * Units.N 
-    starboard_propulsor.design_altitude              = 25000*Units.ft                                
-    starboard_propulsor.design_freestream_velocity   = 270 * Units.kts  
+    starboard_propulsor.rated_takeoff_power          = 2051 * Units.kW # PW127M maximum take-off power, EASA TCDS IM.E.041
+    starboard_propulsor.design_altitude              = 25000*Units.ft
+    starboard_propulsor.design_freestream_velocity   = 270 * Units.kts
 
     #Propeller Design              
     propeller                                        = RCAIDE.Library.Components.Powertrain.Converters.Propeller()   
     propeller.tag                                    = 'starboard_propulsor_propeller' 
     propeller.origin                                 = [[9.1,4.219315295, 1.616135105 ]]
     propeller.active                                 = True          
-    propeller.tip_radius                             = 2.8/2
+    propeller.tip_radius                             = 3.93/2 # Hamilton Standard 568F, ATR 72-600 factsheet
     propeller.hub_radius                             = 0.1 
-    propeller.number_of_blades                       = 3   
+    propeller.number_of_blades                       = 6   
     propeller.design_efficiency                      = 0.83      
-    propeller.design_angular_velocity                = 3000.0 * Units.rpm        
-    propeller.design_thrust                          = starboard_propulsor.design_thrust              
+    propeller.design_angular_velocity                = 1200.0 * Units.rpm # 100% NP; PW127M maximum output shaft speed 1212 rpm, EASA TCDS IM.E.041
     propeller.design_altitude                        = starboard_propulsor.design_altitude                                        
     propeller.design_freestream_velocity             = starboard_propulsor.design_freestream_velocity                                                               
     starboard_propulsor.propeller                    = propeller     
@@ -631,6 +637,7 @@ def vehicle_setup():
     low_pressure_turbine                             = RCAIDE.Library.Components.Powertrain.Converters.Turbine()   
     low_pressure_turbine.tag                         ='lpt'
     low_pressure_turbine.mechanical_efficiency       = 0.99                      
+    low_pressure_turbine.pressure_ratio              = 0.24552  # targets ~90% propeller / 10% core thrust split
     starboard_propulsor.low_pressure_turbine         = low_pressure_turbine
     
     # core nozzle    
@@ -723,8 +730,9 @@ def vehicle_setup():
     nacelle.append_segment(nac_segment) 
 
     starboard_propulsor.nacelle =  nacelle
-    
-    net.propulsors.append(starboard_propulsor)    
+
+    starboard_propulsor.assigned_distributors = [[fuel_line.tag]]
+    net.propulsors.append(starboard_propulsor)
 
     #------------------------------------------------------------------------------------------------------------------------------------  
     # Propulsor: Port Propulsor
@@ -745,20 +753,18 @@ def vehicle_setup():
     #-------------------------------------------------------------------------------------------------------------------------  
     inboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
     inboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
-    inboard_tank.segments_bounding_tank       = ['root','inboard']   
-    fuel_line.fuel_tanks.append(inboard_tank)
-    
-    outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)  
-    outboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
-    outboard_tank.segments_bounding_tank       = ['inboard', 'tip']  
-    fuel_line.fuel_tanks.append(outboard_tank)    
+    inboard_tank.segments_bounding_tank       = ['root','inboard']
+    inboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(inboard_tank)
 
-    #------------------------------------------------------------------------------------------------------------------------------------   
-    # Assign propulsors to fuel line    
-    fuel_line.assigned_propulsors =  [[starboard_propulsor.tag, port_propulsor.tag]]
-    
-    # Append fuel line to Network      
-    net.fuel_lines.append(fuel_line)   
+    outboard_tank                              = RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank(vehicle.wings.main_wing)
+    outboard_tank.fuel                         = RCAIDE.Library.Attributes.Propellants.Jet_A()
+    outboard_tank.segments_bounding_tank       = ['inboard', 'tip']
+    outboard_tank.assigned_distributors        = [[fuel_line.tag]]
+    net.sources.append(outboard_tank)
+
+    # Append fuel line to Network
+    net.distributors.append(fuel_line)
 
     # Append energy network to aircraft 
     vehicle.append_energy_network(net)     
@@ -884,7 +890,7 @@ def mission_setup(analyses):
     # unpack Segments module
     Segments = RCAIDE.Framework.Mission.Segments  
     base_segment = Segments.Segment() 
-    base_segment.state.numerics.solver.type                      = "root_finder"
+    base_segment.state.numerics.mission_solver.type                      = "root_finder"
       
     # ------------------------------------------------------------------
     #   Takeoff

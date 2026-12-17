@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Engine.compute_power_available
+
+compute\_power\_available
+=========================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Engine.compute_power_available
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

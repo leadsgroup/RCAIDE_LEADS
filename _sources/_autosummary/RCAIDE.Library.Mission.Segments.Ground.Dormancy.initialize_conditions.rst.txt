@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Segments.Ground.Dormancy.initialize\_conditions
+======================================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Segments.Ground.Dormancy
+
+.. autofunction:: initialize_conditions

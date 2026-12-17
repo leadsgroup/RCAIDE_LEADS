@@ -1,0 +1,35 @@
+RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model
+
+landing\_gear\_noise\_model
+===========================
+
+.. automodule:: RCAIDE.Library.Methods.Aeroacoustics.Semi_Empirical.Airframe.landing_gear_noise_model
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      compute_landing_gear_noise
+      directivity_component
+      normalized_spectrum
+      to_db
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

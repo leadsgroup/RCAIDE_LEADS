@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.solver\_slices
+===================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: solver_slices

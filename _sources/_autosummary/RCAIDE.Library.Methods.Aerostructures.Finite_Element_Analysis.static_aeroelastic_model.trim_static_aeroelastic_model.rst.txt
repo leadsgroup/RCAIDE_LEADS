@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerostructures.Finite\_Element\_Analysis.static\_aeroelastic\_model.trim\_static\_aeroelastic\_model
+===========================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model
+
+.. autofunction:: trim_static_aeroelastic_model

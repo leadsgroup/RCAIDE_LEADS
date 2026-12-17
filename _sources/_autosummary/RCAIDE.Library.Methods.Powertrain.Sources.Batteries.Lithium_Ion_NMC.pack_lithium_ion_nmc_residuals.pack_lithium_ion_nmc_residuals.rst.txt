@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Lithium\_Ion\_NMC.pack\_lithium\_ion\_nmc\_residuals.pack\_lithium\_ion\_nmc\_residuals
+===========================================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Lithium_Ion_NMC.pack_lithium_ion_nmc_residuals
+
+.. autofunction:: pack_lithium_ion_nmc_residuals

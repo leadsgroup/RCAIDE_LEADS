@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Components/Powertrain/Converters/Cross_Flow_Heat_Exchanger';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Components/Powertrain/Converters/Cross_Flow_Heat_Exchanger.html" />
+    <link rel="index" title="Index" href="../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Components/Thermal_Management/Heat_Exchangers/Cross_flow_Heat_Exchanger.py</span>
+<span class="c1"># </span>
+<span class="c1"># Created:  Apr 2024, S. Shekar </span>
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  IMPORT</span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1"># RCAIDE Imports</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">RCAIDE</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w">                                                                </span><span class="kn">import</span> <span class="n">Data</span><span class="p">,</span> <span class="n">Units</span> 
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Components</span><span class="w">                                                            </span><span class="kn">import</span> <span class="n">Component</span>  
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Attributes.Coolants.Glycol_Water</span><span class="w">                                      </span><span class="kn">import</span> <span class="n">Glycol_Water</span>  
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Powertrain.Converters.Cross_Flow_Heat_Exchanger</span><span class="w">  </span><span class="kn">import</span>  <span class="n">compute_cross_flow_heat_exchanger_performance</span><span class="p">,</span> <span class="n">append_cross_flow_heat_exchanger_conditions</span><span class="p">,</span> <span class="n">append_cross_flow_hex_segment_conditions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Plots.Thermal_Management.plot_cross_flow_heat_exchanger_conditions</span><span class="w">    </span><span class="kn">import</span> <span class="n">plot_cross_flow_heat_exchanger_conditions</span> 
+
+
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------</span>
+<span class="c1">#  Cross Flow Heat Exchanger </span>
+<span class="c1"># ----------------------------------------------------------------------------------------------------------------------  </span>
+<div class="viewcode-block" id="Cross_Flow_Heat_Exchanger">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.html#RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.Cross_Flow_Heat_Exchanger">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">Cross_Flow_Heat_Exchanger</span><span class="p">(</span><span class="n">Component</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A class representing a cross-flow heat exchanger with strip fins for thermal </span>
+<span class="sd">    management systems.</span>
+
+<span class="sd">    Attributes</span>
+<span class="sd">    ----------</span>
+<span class="sd">    tag : str</span>
+<span class="sd">        Unique identifier for the heat exchanger, defaults to 'cross_flow_heat_exchanger'</span>
+<span class="sd">        </span>
+<span class="sd">    coolant : Glycol_Water</span>
+<span class="sd">        Coolant properties for calculations, defaults to Glycol_Water()</span>
+<span class="sd">        </span>
+<span class="sd">    air : Air</span>
+<span class="sd">        Air properties for calculations, defaults to Air()</span>
+<span class="sd">        </span>
+<span class="sd">    design_heat_removed : float</span>
+<span class="sd">        Design heat removal capacity, defaults to 0.0</span>
+
+<span class="sd">    inlet_temperature_of_cold_fluid, coolant_temperature_of_hot_fluid : float</span>
+<span class="sd">        Air and coolant inlet temperatures the exchanger is designed for [K], defaults to None</span>
+
+<span class="sd">    design_air_inlet_pressure, design_coolant_inlet_pressure : float</span>
+<span class="sd">        Inlet pressures at the design point [Pa], set by design_cross_flow_heat_exchanger, defaults to None</span>
+
+<span class="sd">    design_air_mass_flow_rate, design_coolant_mass_flow_rate : float</span>
+<span class="sd">        Mass flow rates at the design point [kg/s], set by design_cross_flow_heat_exchanger, defaults to None</span>
+
+<span class="sd">    design_air_frontal_area, design_air_pressure_diff : float</span>
+<span class="sd">        Air-side frontal area [m^2] and pressure drop [Pa] of the design, defaults to None</span>
+<span class="sd">        </span>
+<span class="sd">    minimum_air_speed : float</span>
+<span class="sd">        Minimum air velocity through exchanger, defaults to 105 knots</span>
+<span class="sd">        </span>
+<span class="sd">    heat_exchanger_efficiency : float</span>
+<span class="sd">        Overall heat transfer effectiveness, defaults to 0.8381</span>
+<span class="sd">        </span>
+<span class="sd">    density : float</span>
+<span class="sd">        Material density in kg/m^3, defaults to 8440</span>
+<span class="sd">        </span>
+<span class="sd">    thermal_conductivity : float</span>
+<span class="sd">        Material thermal conductivity in W/m.K, defaults to 121</span>
+<span class="sd">        </span>
+<span class="sd">    specific_heat_capacity : float</span>
+<span class="sd">        Material specific heat in J/kg.K, defaults to 871</span>
+<span class="sd">        </span>
+<span class="sd">    stack_length : float</span>
+<span class="sd">        Length of heat exchanger core, defaults to 1</span>
+<span class="sd">        </span>
+<span class="sd">    stack_width : float</span>
+<span class="sd">        Width of heat exchanger core, defaults to 1</span>
+<span class="sd">        </span>
+<span class="sd">    stack_height : float</span>
+<span class="sd">        Height of heat exchanger core, defaults to 1</span>
+<span class="sd">        </span>
+<span class="sd">    t_w : float</span>
+<span class="sd">        Plate thickness in meters, defaults to 5e-4</span>
+<span class="sd">        </span>
+<span class="sd">    t_f : float</span>
+<span class="sd">        Fin thickness in meters, defaults to 1e-4</span>
+<span class="sd">        </span>
+<span class="sd">    fin_spacing_cold : float</span>
+<span class="sd">        Cold side fin spacing in meters, defaults to 2.54e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_spacing_hot : float</span>
+<span class="sd">        Hot side fin spacing in meters, defaults to 2.54e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_metal_thickness_hot : float</span>
+<span class="sd">        Hot side fin metal thickness in meters, defaults to 0.102e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_metal_thickness_cold : float</span>
+<span class="sd">        Cold side fin metal thickness in meters, defaults to 0.102e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_exposed_strip_edge_hot : float</span>
+<span class="sd">        Hot side exposed strip edge in meters, defaults to 3.175e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_exposed_strip_edge_cold : float</span>
+<span class="sd">        Cold side exposed strip edge in meters, defaults to 3.175e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_area_density_hot : float</span>
+<span class="sd">        Hot side fin area density in m^2/m^3, defaults to 2254</span>
+<span class="sd">        </span>
+<span class="sd">    fin_area_density_cold : float</span>
+<span class="sd">        Cold side fin area density in m^2/m^3, defaults to 2254</span>
+<span class="sd">        </span>
+<span class="sd">    finned_area_to_total_area_hot : float</span>
+<span class="sd">        Hot side fin area ratio, defaults to 0.785</span>
+<span class="sd">        </span>
+<span class="sd">    finned_area_to_total_area_cold : float</span>
+<span class="sd">        Cold side fin area ratio, defaults to 0.785</span>
+<span class="sd">        </span>
+<span class="sd">    coolant_hydraulic_diameter : float</span>
+<span class="sd">        Coolant passage hydraulic diameter in meters, defaults to 1.54e-3</span>
+<span class="sd">        </span>
+<span class="sd">    air_hydraulic_diameter : float</span>
+<span class="sd">        Air passage hydraulic diameter in meters, defaults to 1.54e-3</span>
+<span class="sd">        </span>
+<span class="sd">    fin_conductivity : float</span>
+<span class="sd">        Fin thermal conductivity in W/m.K, defaults to 121</span>
+<span class="sd">        </span>
+<span class="sd">    wall_conductivity : float</span>
+<span class="sd">        Wall thermal conductivity in W/m.K, defaults to 121</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The cross-flow heat exchanger uses strip fins and is based on the 1/8-19.86 </span>
+<span class="sd">    surface designation. The design includes:</span>
+<span class="sd">    </span>
+<span class="sd">    * Liquid coolant passages with strip fins</span>
+<span class="sd">    * Air passages with strip fins</span>
+<span class="sd">    * Counter-flow arrangement for maximum effectiveness</span>
+
+<span class="sd">    **Assumptions**</span>
+<span class="sd">    </span>
+<span class="sd">    * Coolant is 50-50 Glycol Water mixture</span>
+<span class="sd">    * Constant entrance and exit loss coefficients</span>
+<span class="sd">    * Surface designation of 1/8-19.86 with strip fins</span>
+
+<span class="sd">    **Definitions**</span>
+
+<span class="sd">    'Strip Fin'</span>
+<span class="sd">        Interrupted fin design that enhances heat transfer while reducing pressure drop</span>
+<span class="sd">        </span>
+<span class="sd">    'Hydraulic Diameter'</span>
+<span class="sd">        Characteristic dimension for internal flow calculations</span>
+
+<span class="sd">    References</span>
+<span class="sd">    ----------</span>
+<span class="sd">    [1] Kays, W.M. and London, A.L. (1998) Compact Heat Exchangers. 3rd Edition, </span>
+<span class="sd">        McGraw-Hill, New York.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    RCAIDE.Library.Components.Thermal_Management.Heat_Exchangers.Cryogenic_Heat_Exchanger</span>
+<span class="sd">        Alternative heat exchanger for cryogenic applications</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">__defaults__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Sets default values for the cross-flow heat exchanger attributes.</span>
+<span class="sd">        """</span>         
+        <span class="bp">self</span><span class="o">.</span><span class="n">tag</span>                                                    <span class="o">=</span> <span class="s1">'cross_flow_heat_exchanger'</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coolant</span>                                                <span class="o">=</span> <span class="n">Glycol_Water</span><span class="p">()</span> 
+        <span class="bp">self</span><span class="o">.</span><span class="n">air</span>                                                    <span class="o">=</span> <span class="n">RCAIDE</span><span class="o">.</span><span class="n">Library</span><span class="o">.</span><span class="n">Attributes</span><span class="o">.</span><span class="n">Gases</span><span class="o">.</span><span class="n">Air</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_heat_removed</span>                                    <span class="o">=</span> <span class="mf">0.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">minimum_air_speed</span>                                      <span class="o">=</span> <span class="mi">105</span> <span class="o">*</span> <span class="n">Units</span><span class="o">.</span><span class="n">knots</span> 
+        
+        <span class="c1"># heat exchanger: thermophysical properties                        </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">heat_exchanger_efficiency</span>                              <span class="o">=</span> <span class="mf">0.8381</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">density</span>                                                <span class="o">=</span> <span class="mi">8440</span>   <span class="c1"># kg/m^3</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">thermal_conductivity</span>                                   <span class="o">=</span> <span class="mi">121</span>    <span class="c1"># W/m.K</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">specific_heat_capacity</span>                                 <span class="o">=</span> <span class="mi">871</span>    <span class="c1"># J/kg.K </span>
+
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">stack_length</span>                                           <span class="o">=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stack_width</span>                                            <span class="o">=</span> <span class="mi">1</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">stack_height</span>                                           <span class="o">=</span> <span class="mi">1</span>
+                         
+        <span class="bp">self</span><span class="o">.</span><span class="n">inlet_temperature_of_cold_fluid</span>                        <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coolant_temperature_of_hot_fluid</span>                       <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_air_inlet_pressure</span>                              <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_coolant_inlet_pressure</span>                          <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_air_mass_flow_rate</span>                              <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_coolant_mass_flow_rate</span>                          <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_air_frontal_area</span>                                <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">design_air_pressure_diff</span>                               <span class="o">=</span> <span class="kc">None</span>
+
+        <span class="c1"># heat exchanger: geometric properties      </span>
+        <span class="c1"># Plate thickness                       </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">t_w</span>                                                    <span class="o">=</span> <span class="mf">5e-4</span>   <span class="c1"># m</span>
+
+        <span class="c1"># Fin Thickness</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">t_f</span>                                                    <span class="o">=</span> <span class="mf">1e-4</span>   <span class="c1"># m</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_spacing_cold</span>                                       <span class="o">=</span> <span class="mf">2.54e-3</span> <span class="c1">#m</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_spacing_hot</span>                                        <span class="o">=</span> <span class="mf">2.54e-3</span> <span class="c1">#m</span>
+
+        <span class="c1"># Fin metal thickness</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_metal_thickness_hot</span>                                <span class="o">=</span> <span class="mf">0.102e-3</span> <span class="c1">#m</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_metal_thickness_cold</span>                               <span class="o">=</span> <span class="mf">0.102e-3</span> <span class="c1">#m</span>
+
+        <span class="c1"># Strip edge exposed </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_exposed_strip_edge_hot</span>                             <span class="o">=</span> <span class="mf">3.175e-3</span> <span class="c1">#m</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_exposed_strip_edge_cold</span>                            <span class="o">=</span> <span class="mf">3.175e-3</span> <span class="c1">#m</span>
+
+        <span class="c1"># Finned area density </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_area_density_hot</span>                                   <span class="o">=</span> <span class="mi">2254</span> <span class="c1"># m^2/m^3 </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_area_density_cold</span>                                  <span class="o">=</span> <span class="mi">2254</span> <span class="c1"># m^2/m^3 </span>
+
+        <span class="c1"># Ratio of finned area to total area </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">finned_area_to_total_area_hot</span>                          <span class="o">=</span> <span class="mf">0.785</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">finned_area_to_total_area_cold</span>                         <span class="o">=</span> <span class="mf">0.785</span>
+
+        <span class="c1"># Hydraullic Diameter</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coolant_hydraulic_diameter</span>                             <span class="o">=</span> <span class="mf">1.54e-3</span>  <span class="c1">#m</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">air_hydraulic_diameter</span>                                 <span class="o">=</span> <span class="mf">1.54e-3</span>  <span class="c1">#m</span>
+
+        <span class="c1"># Fin and wall Conductivity </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fin_conductivity</span>                                        <span class="o">=</span> <span class="mi">121</span>    <span class="c1"># W/m.K</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">wall_conductivity</span>                                       <span class="o">=</span> <span class="mi">121</span>    <span class="c1"># W/m.K        </span>
+
+        <span class="c1"># Fan</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fan</span>                                                    <span class="o">=</span> <span class="n">Data</span><span class="p">()</span> <span class="c1"># Replace with RCAIDE Fan </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fan</span><span class="o">.</span><span class="n">efficiency</span>                                         <span class="o">=</span> <span class="mf">0.7</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fan</span><span class="o">.</span><span class="n">active</span>                                             <span class="o">=</span> <span class="kc">True</span> 
+        
+        <span class="c1"># Pump </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pump</span>                                                   <span class="o">=</span> <span class="n">Data</span><span class="p">()</span> <span class="c1"># Replace with RCAIDE Fan </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pump</span><span class="o">.</span><span class="n">efficiency</span>                                        <span class="o">=</span> <span class="mf">0.7</span> 
+
+        <span class="c1"># Operating Conditions </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">percent_operation</span>                                      <span class="o">=</span> <span class="mf">1.0</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">atmospheric_air_inlet_to_outlet_area_ratio</span>             <span class="o">=</span> <span class="mf">0.5</span> 
+        <span class="bp">self</span><span class="o">.</span><span class="n">duct_losses</span>                                            <span class="o">=</span> <span class="mf">0.98</span> <span class="c1"># Inlet, Duct and Nozzle Losses</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">fan_operation</span>                                          <span class="o">=</span> <span class="kc">True</span>
+
+
+        <span class="c1"># Limiting Pressure Drop</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pressure_drop_hot</span>                                      <span class="o">=</span> <span class="mf">9.05e3</span> <span class="c1">#Pa </span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pressure_drop_cold</span>                                     <span class="o">=</span> <span class="mf">8.79e3</span> <span class="c1">#Pa </span>
+
+        <span class="k">return</span>  
+
+<div class="viewcode-block" id="Cross_Flow_Heat_Exchanger.append_operating_conditions">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.html#RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.Cross_Flow_Heat_Exchanger.append_operating_conditions">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">append_operating_conditions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Adds operating conditions for the heat exchanger to a mission segment.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        segment : Data</span>
+<span class="sd">            Mission segment to which conditions are being added</span>
+<span class="sd">        coolant_line : Data</span>
+<span class="sd">            Cooling system flow path information</span>
+<span class="sd">        """</span>
+        <span class="n">append_cross_flow_heat_exchanger_conditions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">)</span>
+        <span class="k">return</span></div>
+
+  
+<div class="viewcode-block" id="Cross_Flow_Heat_Exchanger.append_segment_conditions">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.html#RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.Cross_Flow_Heat_Exchanger.append_segment_conditions">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">append_segment_conditions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Adds specific segment conditions to the heat exchanger analysis.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        segment : Data</span>
+<span class="sd">            Mission segment being analyzed</span>
+<span class="sd">        coolant_line : Data</span>
+<span class="sd">            Cooling system flow path information</span>
+<span class="sd">        conditions : Data</span>
+<span class="sd">            Operating conditions for the segment</span>
+<span class="sd">        """</span>
+        <span class="n">append_cross_flow_hex_segment_conditions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">segment</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">)</span>
+        <span class="k">return</span></div>
+
+
+<div class="viewcode-block" id="Cross_Flow_Heat_Exchanger.compute_heat_exchanger_performance">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.html#RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.Cross_Flow_Heat_Exchanger.compute_heat_exchanger_performance">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_heat_exchanger_performance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">,</span> <span class="n">T_coolant</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Calculates the heat rejected from the coolant loop to ambient air.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        coolant_line : Data</span>
+<span class="sd">            Cooling system flow path information</span>
+<span class="sd">        T_coolant : numpy.ndarray</span>
+<span class="sd">            Coolant temperature at every control point [Kelvin]</span>
+<span class="sd">        state : Data</span>
+<span class="sd">            Current system state</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        Q_rejected : numpy.ndarray</span>
+<span class="sd">            Heat rejected to ambient air at every control point [Watts]</span>
+<span class="sd">        """</span>
+        <span class="n">Q_rejected</span> <span class="o">=</span> <span class="n">compute_cross_flow_heat_exchanger_performance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">,</span> <span class="n">T_coolant</span><span class="p">,</span> <span class="n">state</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">Q_rejected</span></div>
+
+
+<div class="viewcode-block" id="Cross_Flow_Heat_Exchanger.plot_operating_conditions">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.html#RCAIDE.Library.Components.Powertrain.Converters.Cross_Flow_Heat_Exchanger.Cross_Flow_Heat_Exchanger.plot_operating_conditions">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">plot_operating_conditions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">,</span> <span class="n">save_filename</span><span class="p">,</span> <span class="n">save_figure</span><span class="p">,</span> 
+                                <span class="n">show_legend</span><span class="p">,</span> <span class="n">file_type</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Creates visualization plots of the heat exchanger operating conditions.</span>
+
+<span class="sd">        Parameters</span>
+<span class="sd">        ----------</span>
+<span class="sd">        results : Data</span>
+<span class="sd">            Simulation results data</span>
+<span class="sd">        coolant_line : Data</span>
+<span class="sd">            Cooling system flow path information</span>
+<span class="sd">        save_filename : str</span>
+<span class="sd">            Path for saving the plot</span>
+<span class="sd">        save_figure : bool</span>
+<span class="sd">            Flag to save the figure</span>
+<span class="sd">        show_legend : bool</span>
+<span class="sd">            Flag to display plot legend</span>
+<span class="sd">        file_type : str</span>
+<span class="sd">            Output file format</span>
+<span class="sd">        width : float</span>
+<span class="sd">            Plot width</span>
+<span class="sd">        height : float</span>
+<span class="sd">            Plot height</span>
+<span class="sd">        """</span>
+        <span class="n">plot_cross_flow_heat_exchanger_conditions</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">coolant_line</span><span class="p">,</span> <span class="n">save_figure</span><span class="p">,</span>
+                                                <span class="n">show_legend</span><span class="p">,</span> <span class="n">save_filename</span><span class="p">,</span> <span class="n">file_type</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="n">height</span><span class="p">)</span>
+        <span class="k">return</span>    </div>
+</div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

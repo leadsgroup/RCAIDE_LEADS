@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Segments.Ground.Refuel.initialize\_conditions
+====================================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Segments.Ground.Refuel
+
+.. autofunction:: initialize_conditions

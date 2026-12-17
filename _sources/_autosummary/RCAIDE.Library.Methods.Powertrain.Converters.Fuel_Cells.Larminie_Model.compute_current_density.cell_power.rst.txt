@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Fuel\_Cells.Larminie\_Model.compute\_current\_density.cell\_power
+==============================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_current_density
+
+.. autofunction:: cell_power

@@ -38,8 +38,10 @@ Powertrain
    plot_battery_pack_conditions
    plot_battery_ragone_diagram
    plot_battery_temperature
+   plot_cryogenic_tank_properties
    plot_electric_propulsor_efficiencies
    plot_fuel_flow_rates
    plot_fuel_tank_conditions
+   plot_powertrain_conditions
    plot_propulsor_throttles
 

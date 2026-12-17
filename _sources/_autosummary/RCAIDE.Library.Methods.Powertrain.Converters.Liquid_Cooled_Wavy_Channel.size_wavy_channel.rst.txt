@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Liquid_Cooled_Wavy_Channel.size_wavy_channel
+
+size\_wavy\_channel
+===================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Liquid_Cooled_Wavy_Channel.size_wavy_channel
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

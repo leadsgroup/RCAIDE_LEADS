@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Heater.append_heater_conditions
+
+append\_heater\_conditions
+==========================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Heater.append_heater_conditions
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

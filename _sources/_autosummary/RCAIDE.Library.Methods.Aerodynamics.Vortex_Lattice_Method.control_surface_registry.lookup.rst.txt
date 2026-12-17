@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerodynamics.Vortex\_Lattice\_Method.control\_surface\_registry.lookup
+=============================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry
+
+.. autofunction:: lookup

@@ -1,0 +1,6 @@
+RCAIDE.Library.Mission.Solver.solver.iterate\_root\_finder
+==========================================================
+
+.. currentmodule:: RCAIDE.Library.Mission.Solver.solver
+
+.. autofunction:: iterate_root_finder

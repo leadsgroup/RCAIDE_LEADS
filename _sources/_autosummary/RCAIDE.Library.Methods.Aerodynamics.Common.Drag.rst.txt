@@ -30,10 +30,12 @@ Drag
    :template: custom-module-template.rst
    :recursive:
 
+   append_drag_conditions
    asymmetry_drag
    compressibility_drag
    compressible_mixed_flat_plate
    compressible_turbulent_flat_plate
+   compute_flap_profile_drag
    cooling_drag
    form_drag
    induced_drag

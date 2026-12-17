@@ -31,4 +31,7 @@ Common
    :recursive:
 
    compute_dynamic_flight_modes
+   compute_lateral_derivatives
+   compute_longitudinal_derivatives
+   lift_carries_weight
 

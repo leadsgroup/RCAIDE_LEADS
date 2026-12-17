@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet\_OffDesign\_Matching.pack\_turbojet\_design\_constants
+=====================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.Turbojet_OffDesign_Matching
+
+.. autofunction:: pack_turbojet_design_constants

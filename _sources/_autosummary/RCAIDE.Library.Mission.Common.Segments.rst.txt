@@ -16,6 +16,7 @@ Segments
    .. autosummary::
       :toctree:
    
+      seed_unknowns_from_previous_piece
       sequential_segments
    
    

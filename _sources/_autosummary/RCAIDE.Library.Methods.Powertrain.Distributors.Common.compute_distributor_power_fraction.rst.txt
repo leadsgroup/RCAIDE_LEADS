@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Common.compute_distributor_power_fraction
+
+compute\_distributor\_power\_fraction
+=====================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Common.compute_distributor_power_fraction
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

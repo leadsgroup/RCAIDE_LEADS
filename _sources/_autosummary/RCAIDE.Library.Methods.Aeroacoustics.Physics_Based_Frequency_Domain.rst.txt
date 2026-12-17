@@ -31,4 +31,5 @@ Physics\_Based\_Frequency\_Domain
    :recursive:
 
    Rotor
+   evaluate_aeroacoustics
 

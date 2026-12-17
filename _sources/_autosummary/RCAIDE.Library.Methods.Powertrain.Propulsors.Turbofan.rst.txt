@@ -30,9 +30,17 @@ Turbofan
    :template: custom-module-template.rst
    :recursive:
 
+   Turbofan_OffDesign_Matching
+   Turbofan_Surrogate
    append_turbofan_conditions
+   build_turbofan_offdesign_matching
    compute_thurst
+   compute_turbofan_matching_floor
    compute_turbofan_performance
+   compute_turbofan_performance_surrogate
    design_turbofan
+   design_turbofan_offdesign_matching
+   generate_turbofan_deck
    size_core
+   size_turbofan_to_rated_takeoff_thrust
 

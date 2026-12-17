@@ -39,6 +39,5 @@ Weights
    Electric_General_Aviation
    Electric_Transport
    Electric_VTOL
-   Hybrid
    Weights
 

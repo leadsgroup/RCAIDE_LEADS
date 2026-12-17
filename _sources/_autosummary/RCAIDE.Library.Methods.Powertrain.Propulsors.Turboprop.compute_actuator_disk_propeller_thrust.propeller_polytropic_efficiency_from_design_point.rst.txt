@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute\_actuator\_disk\_propeller\_thrust.propeller\_polytropic\_efficiency\_from\_design\_point
+========================================================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turboprop.compute_actuator_disk_propeller_thrust
+
+.. autofunction:: propeller_polytropic_efficiency_from_design_point

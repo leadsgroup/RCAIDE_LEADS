@@ -32,6 +32,7 @@ Methods
 
    Aeroacoustics
    Aerodynamics
+   Aerostructures
    Emissions
    Gas_Dynamics
    Geodesics
@@ -40,7 +41,6 @@ Methods
    Performance
    Powertrain
    Stability
-   Thermal_Management
    Utilities
    skip
 

@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map
+
+Generic\_Compressor\_Map
+========================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Compressor.Generic_Compressor_Map
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

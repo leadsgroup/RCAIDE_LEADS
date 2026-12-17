@@ -31,7 +31,9 @@ Common
    :recursive:
 
    append_battery_conditions
-   compute_module_properties
+   append_battery_unknown_and_residual
+   compute_battery_performance
+   compute_battery_properties
    find_mass_gain_rate
    find_ragone_properties
    find_specific_power

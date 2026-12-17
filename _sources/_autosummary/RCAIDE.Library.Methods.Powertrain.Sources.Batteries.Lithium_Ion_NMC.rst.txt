@@ -31,5 +31,7 @@ Lithium\_Ion\_NMC
    :recursive:
 
    compute_nmc_cell_performance
+   pack_lithium_ion_nmc_residuals
+   unpack_lithium_ion_nmc_unknowns
    update_nmc_cell_age
 

@@ -30,8 +30,7 @@ Airframe
    :template: custom-module-template.rst
    :recursive:
 
-   airframe_noise
-   clean_wing_noise
-   landing_gear_noise
-   trailing_edge_flap_noise
+   flap_noise_model
+   landing_gear_noise_model
+   slat_noise_model
 

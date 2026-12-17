@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="../../../../../../" data-theme="auto">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA &#8212; RCAIDE</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "auto";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "auto";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../../../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="../../../../../../_static/custom.css?v=d103512f" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../../../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
+
+    <script src="../../../../../../_static/documentation_options.js?v=8d563738"></script>
+    <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/FEA';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <link rel="canonical" href="https://docs.rcaide.leadsresearchgroup.com/_modules/RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/FEA.html" />
+    <link rel="index" title="Index" href="../../../../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../../../../search.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="color-scheme" content="light dark"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../../../../../../_static/searchtools.js"></script>
+    <script src="../../../../../../_static/language_data.js"></script>
+    <script src="../../../../../../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="auto">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../../../../../../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../../../../../../index.html">
+  
+  
+  
+  
+  
+    
+    
+      
+    
+    
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-light" alt=""/>
+    <img src="../../../../../../_static/leads_logo.png" class="logo__image only-dark pst-js-only" alt=""/>
+  
+  
+    <p class="title logo__title">RCAIDE</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+            <li class="nav-item dropdown">
+                <button class="btn dropdown-toggle nav-item" type="button"
+                data-bs-toggle="dropdown" aria-expanded="false"
+                aria-controls="pst-nav-more-links">
+                    More
+                </button>
+                <ul id="pst-nav-more-links" class="dropdown-menu">
+                    
+<li class=" ">
+  <a class="nav-link dropdown-item nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class=" ">
+  <a class="nav-link dropdown-item nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+                </ul>
+            </li>
+            
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+        <div class="navbar-item navbar-persistent--container">
+          
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+        </div>
+      
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+    <div class="navbar-persistent--mobile">
+
+<button type="button" class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+    </div>
+  
+
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+        
+      
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../install.html">
+    Install
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../quick_start.html">
+    Quick Start
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../tutorials/tutorials.html">
+    Tutorials
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../contributing.html">
+    Contributing Guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../validation.html">
+    Validation
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../../../../../../api.html">
+    API Reference
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-external" href="https://www.rcaide.leadsresearchgroup.com">
+    RCAIDE Home
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button type="button" class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg me-1"></i>System Settings</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg me-1"></i>Light</button></li>
+    <li><button type="button" class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/leadsgroup/RCAIDE_LEADS" title="GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fab fa-github-square fa-lg" aria-hidden="true"></i><span class="visually-hidden">GitHub</span></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../../../../../../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-house"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../../../../../index.html" class="nav-link">Module code</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <h1>Source code for RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA</h1><div class="highlight"><pre>
+<span></span><span class="c1"># RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/FEA.py</span>
+<span class="c1"># </span>
+<span class="c1"># Created: Mar 2026, M. Clarke, S. Sharma  </span>
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Imports</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1"># Import Supporting Functions</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Framework.Core</span><span class="w">                                                                              </span><span class="kn">import</span> <span class="n">Data</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties</span><span class="w">           </span><span class="kn">import</span> <span class="n">compute_wingbox_properties</span> 
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_3d_transformation_matrix</span><span class="w">     </span><span class="kn">import</span> <span class="n">compute_3d_transformation_matrix</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_element_stiffness_arrays</span><span class="w">     </span><span class="kn">import</span> <span class="n">compute_element_stiffness_arrays</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_force_vector</span><span class="w">                 </span><span class="kn">import</span> <span class="n">compute_force_vector</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing</span><span class="w">                      </span><span class="kn">import</span> <span class="n">discretize_wing</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing</span><span class="w">                      </span><span class="kn">import</span> <span class="n">map_panel_forces_to_fea</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses</span><span class="w">              </span><span class="kn">import</span> <span class="n">assign_component_masses</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins</span><span class="w">             </span><span class="kn">import</span> <span class="n">compute_buckling_margins</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout</span><span class="w">                   </span><span class="kn">import</span> <span class="n">compute_rib_masses</span>
+
+<span class="c1"># Python Imports</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse</span><span class="w">         </span><span class="kn">import</span> <span class="n">coo_matrix</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.sparse.linalg</span><span class="w">  </span><span class="kn">import</span> <span class="n">splu</span>
+
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Finite Element Analysis</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<div class="viewcode-block" id="FEA">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.FEA">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">FEA</span><span class="p">(</span><span class="n">conditions</span><span class="p">,</span><span class="n">VLM_results</span><span class="p">,</span><span class="n">VD</span><span class="p">,</span><span class="n">settings</span><span class="p">,</span><span class="n">geometry</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Static response of each wing's beam to the vortex lattice loads and the inertial loads at each control point.</span>
+
+<span class="sd">    For each wing that is not vertical, the beam is discretized along the semispan, the lattice panel forces are</span>
+<span class="sd">    moved to the beam axis, the weight of the structure, ribs, fuel, batteries and other components is added at</span>
+<span class="sd">    the load factor, and the cantilever beam is solved. Stresses and margins of safety in strength and in buckling</span>
+<span class="sd">    are then recovered at every element.</span>
+
+<span class="sd">    Assumptions:</span>
+<span class="sd">    Linear static analysis of a cantilever beam clamped at the wing root. Vertical wings are left out: the beam</span>
+<span class="sd">    discretization measures span along y, which is zero on a vertical wing, so they have no entry in the results.</span>
+
+<span class="sd">    Source:</span>
+<span class="sd">    Przemieniecki, J. S., Theory of Matrix Structural Analysis, McGraw-Hill, 1968</span>
+
+<span class="sd">    Inputs:</span>
+<span class="sd">    conditions     flight conditions: freestream.dynamic_pressure and gravity, weights.components.mass</span>
+<span class="sd">    VLM_results    vortex lattice results at each control point</span>
+<span class="sd">    VD             vortex distribution the results were computed on</span>
+<span class="sd">    settings       aerostructures settings (discretization, load_factor, factor_of_safety, ...)</span>
+<span class="sd">    geometry       vehicle</span>
+
+<span class="sd">    Outputs:</span>
+<span class="sd">    structural_results   conditions.aerostructures, one Data per wing tag with, at each control point, the nodal</span>
+<span class="sd">                         deflection and rotation (rotation about y is the streamwise twist), elastic_twist (the twist about the</span>
+<span class="sd">                         elastic axis), element loads, normal and shear stresses, the</span>
+<span class="sd">                         margin_of_safety and its strength and buckling parts, compliance, and structural_node_data</span>
+<span class="sd">    """</span>
+    <span class="n">q_dyn</span>         <span class="o">=</span> <span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">dynamic_pressure</span>
+    <span class="n">n</span>             <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">load_factor</span>
+
+    <span class="n">n_cpts</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">VLM_results</span><span class="o">.</span><span class="n">CLift</span><span class="p">)</span>
+
+    <span class="c1"># Discretize Geometry</span>
+    <span class="n">num_elements</span>       <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">discretization</span>
+    <span class="n">num_nodes</span>          <span class="o">=</span> <span class="n">num_elements</span> <span class="o">+</span> <span class="mi">1</span>
+
+    <span class="c1"># generate structural node distribution</span>
+    <span class="n">structural_results</span> <span class="o">=</span> <span class="n">conditions</span><span class="o">.</span><span class="n">aerostructures</span>
+    <span class="k">for</span> <span class="n">wing</span> <span class="ow">in</span> <span class="n">geometry</span><span class="o">.</span><span class="n">wings</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">vertical</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span>                      <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">structural_node_data</span> <span class="o">=</span> <span class="n">discretize_wing</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">num_elements</span><span class="p">)</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">load</span>                 <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_nodes</span><span class="p">,</span><span class="mi">3</span><span class="p">))</span>   <span class="c1"># load x,y,z (formally w_z_load)</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span>           <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_nodes</span><span class="p">,</span><span class="mi">3</span><span class="p">))</span>   <span class="c1"># deflection x,y,z</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">elastic_twist</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_nodes</span><span class="p">,</span><span class="mi">1</span><span class="p">))</span>   <span class="c1"># twist about the elastic axis (torsion); the streamwise twist the airflow sees is rotation about y</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">rotation</span>             <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_nodes</span><span class="p">,</span><span class="mi">3</span><span class="p">))</span>   <span class="c1"># global nodal rotations about x,y,z (rotation about y = streamwise twist)</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">compliance</span>           <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="mi">1</span><span class="p">))</span>             <span class="c1"># F . u over the whole (half) wing [N m]</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">normal_stress</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>  <span class="c1"># largest corner stress in magnitude, per element</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">shear_stress</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>  <span class="c1"># largest wall shear stress, per element</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">margin_of_safety</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>  <span class="c1"># smallest margin in strength and buckling at ultimate load</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">strength_margin</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>  <span class="c1"># material strength alone</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">buckling_margin</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>  <span class="c1"># skins in compression and webs in shear</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">corner_stress</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">,</span><span class="mi">4</span><span class="p">))</span>  <span class="c1"># upper front, upper rear, lower front, lower rear; tension positive</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">front_web_shear</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">rear_web_shear</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">upper_skin_shear</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>
+        <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">lower_skin_shear</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_cpts</span><span class="p">,</span><span class="n">num_elements</span><span class="p">))</span>
+
+    <span class="c1"># Beam model and component masses of each wing's half-wing model; fuel masses are read per control point</span>
+    <span class="n">beams</span>            <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">component_masses</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">wing</span> <span class="ow">in</span> <span class="n">geometry</span><span class="o">.</span><span class="n">wings</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+        <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">vertical</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">node_data</span>                  <span class="o">=</span> <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">structural_node_data</span>
+        <span class="n">beams</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span>            <span class="o">=</span> <span class="n">assemble_beam</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">settings</span><span class="p">)</span>
+        <span class="n">component_masses</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span> <span class="o">=</span> <span class="n">assign_component_masses</span><span class="p">(</span><span class="n">geometry</span><span class="p">,</span> <span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">)</span>
+
+    <span class="c1"># Loop over control points</span>
+    <span class="k">for</span> <span class="n">ti</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_cpts</span><span class="p">):</span>
+        <span class="n">g_n</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">conditions</span><span class="o">.</span><span class="n">freestream</span><span class="o">.</span><span class="n">gravity</span><span class="p">[</span><span class="n">ti</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span> <span class="o">*</span> <span class="n">n</span>
+
+        <span class="n">vd_ti</span>           <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">ti</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">VD</span><span class="o">.</span><span class="n">n_sw</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>   <span class="c1"># n_sw/n_cw stored once when mesh is fixed</span>
+        <span class="n">panels_per_wing</span> <span class="o">=</span> <span class="n">VD</span><span class="o">.</span><span class="n">n_sw</span><span class="p">[</span><span class="n">vd_ti</span><span class="p">]</span> <span class="o">*</span> <span class="n">VD</span><span class="o">.</span><span class="n">n_cw</span><span class="p">[</span><span class="n">vd_ti</span><span class="p">]</span>
+        <span class="n">b_pts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">(([</span><span class="mi">0</span><span class="p">],</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">panels_per_wing</span><span class="p">)))</span>
+        <span class="n">vd_idx</span> <span class="o">=</span> <span class="mi">0</span>
+
+        <span class="k">for</span> <span class="n">wing</span> <span class="ow">in</span> <span class="n">geometry</span><span class="o">.</span><span class="n">wings</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">vertical</span><span class="p">:</span>
+                <span class="c1"># its panels are stepped over</span>
+                <span class="n">vd_idx</span> <span class="o">+=</span> <span class="mi">2</span> <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">xz_plane_symmetric</span> <span class="k">else</span> <span class="mi">1</span>
+                <span class="k">continue</span>
+            <span class="n">node_data</span> <span class="o">=</span> <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">structural_node_data</span>
+            <span class="n">beam</span>      <span class="o">=</span> <span class="n">beams</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span>
+            <span class="n">masses</span>    <span class="o">=</span> <span class="n">component_masses</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span>
+
+            <span class="c1"># Aerodynamic panel forces of this wing</span>
+            <span class="n">start_idx</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">b_pts</span><span class="p">[</span><span class="n">vd_idx</span><span class="p">])</span>
+            <span class="n">end_idx</span>   <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">b_pts</span><span class="p">[</span><span class="n">vd_idx</span><span class="o">+</span><span class="mi">1</span><span class="p">])</span>
+            <span class="n">aero_pts</span><span class="p">,</span> <span class="n">aero_loads</span> <span class="o">=</span> <span class="n">panel_forces</span><span class="p">(</span><span class="n">VLM_results</span><span class="p">,</span> <span class="n">VD</span><span class="p">,</span> <span class="n">ti</span><span class="p">,</span> <span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">,</span> <span class="n">end_idx</span><span class="p">,</span> <span class="n">q_dyn</span><span class="p">[</span><span class="n">ti</span><span class="p">,</span><span class="mi">0</span><span class="p">])</span>
+
+            <span class="c1"># Point masses on this wing: constant components, then fuel tanks at this control point</span>
+            <span class="n">mass_pts</span>   <span class="o">=</span> <span class="p">[</span><span class="n">masses</span><span class="o">.</span><span class="n">point_pts</span><span class="p">]</span>
+            <span class="n">mass_loads</span> <span class="o">=</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">masses</span><span class="o">.</span><span class="n">point_masses</span><span class="p">),</span> <span class="mi">2</span><span class="p">)),</span> <span class="o">-</span><span class="n">masses</span><span class="o">.</span><span class="n">point_masses</span> <span class="o">*</span> <span class="n">g_n</span><span class="p">))]</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">point</span><span class="p">,</span> <span class="n">fuel_tag</span><span class="p">,</span> <span class="n">tank_mass</span><span class="p">,</span> <span class="n">share</span><span class="p">,</span> <span class="n">tank_tag</span><span class="p">)</span> <span class="ow">in</span> <span class="n">masses</span><span class="o">.</span><span class="n">fuel_points</span><span class="p">:</span>
+                <span class="n">fuel_mass</span> <span class="o">=</span> <span class="p">(</span><span class="n">conditions</span><span class="o">.</span><span class="n">weights</span><span class="o">.</span><span class="n">components</span><span class="o">.</span><span class="n">mass</span><span class="p">[</span><span class="n">fuel_tag</span><span class="p">][</span><span class="n">ti</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">tank_mass</span><span class="p">)</span> <span class="o">*</span> <span class="n">share</span>
+                <span class="n">mass_pts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">point</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+                <span class="n">mass_loads</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="n">fuel_mass</span> <span class="o">*</span> <span class="n">g_n</span><span class="p">]]))</span>
+
+            <span class="n">total_loads</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">aero_loads</span><span class="p">]</span> <span class="o">+</span> <span class="n">mass_loads</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">total_pts</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="n">aero_pts</span><span class="p">]</span>   <span class="o">+</span> <span class="n">mass_pts</span><span class="p">,</span>   <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+
+            <span class="c1"># Point loads moved to the beam axis as distributed loads (N/m) and torque (N m/m)</span>
+            <span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span> <span class="o">=</span> <span class="n">point_loads_to_element_loads</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">total_pts</span><span class="p">,</span> <span class="n">total_loads</span><span class="p">)</span>
+
+            <span class="c1"># Verification-only: override the aero load with a uniform pressure.</span>
+            <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s1">'verification_pressure'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">w_x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">w_box</span><span class="p">)</span>
+                <span class="n">w_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">w_box</span><span class="p">)</span>
+                <span class="n">w_z</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">verification_pressure</span> <span class="o">*</span> <span class="n">beam</span><span class="o">.</span><span class="n">w_box</span>
+                <span class="n">t_y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">w_box</span><span class="p">)</span>
+
+            <span class="c1"># Structure, ribs, masses spread along the wing box, and fuel spread along integral tanks at this control point</span>
+            <span class="n">w_z_distributed</span> <span class="o">=</span> <span class="n">self_weight_load</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">g_n</span><span class="p">)</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">mass</span><span class="p">,</span> <span class="n">element_fraction</span><span class="p">)</span> <span class="ow">in</span> <span class="n">masses</span><span class="o">.</span><span class="n">spread_masses</span><span class="p">:</span>
+                <span class="n">w_z_distributed</span> <span class="o">-=</span> <span class="n">mass</span> <span class="o">*</span> <span class="n">element_fraction</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span> <span class="o">*</span> <span class="n">g_n</span>
+            <span class="k">for</span> <span class="p">(</span><span class="n">fuel_tag</span><span class="p">,</span> <span class="n">tank_mass</span><span class="p">,</span> <span class="n">share</span><span class="p">,</span> <span class="n">element_fraction</span><span class="p">,</span> <span class="n">tank_tag</span><span class="p">)</span> <span class="ow">in</span> <span class="n">masses</span><span class="o">.</span><span class="n">fuel_spread</span><span class="p">:</span>
+                <span class="n">fuel_mass</span> <span class="o">=</span> <span class="p">(</span><span class="n">conditions</span><span class="o">.</span><span class="n">weights</span><span class="o">.</span><span class="n">components</span><span class="o">.</span><span class="n">mass</span><span class="p">[</span><span class="n">fuel_tag</span><span class="p">][</span><span class="n">ti</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">tank_mass</span><span class="p">)</span> <span class="o">*</span> <span class="n">share</span>
+                <span class="n">w_z_distributed</span> <span class="o">-=</span> <span class="n">fuel_mass</span> <span class="o">*</span> <span class="n">element_fraction</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span> <span class="o">*</span> <span class="n">g_n</span>
+            <span class="n">w_z</span> <span class="o">=</span> <span class="n">w_z</span> <span class="o">+</span> <span class="n">w_z_distributed</span>
+
+            <span class="c1"># Solve the beam and recover the stresses</span>
+            <span class="n">F_global</span> <span class="o">=</span> <span class="n">nodal_force_vector</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span><span class="p">)</span>
+            <span class="n">u_full</span>   <span class="o">=</span> <span class="n">solve_beam</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">F_global</span><span class="p">)</span>
+            <span class="n">stresses</span> <span class="o">=</span> <span class="n">recover_stresses</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">u_full</span><span class="p">,</span> <span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span><span class="p">)</span>
+            <span class="n">margins</span>  <span class="o">=</span> <span class="n">compute_margins_of_safety</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">stresses</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">factor_of_safety</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">stiffened_panel_efficiency</span><span class="p">,</span>
+                                                 <span class="n">settings</span><span class="o">.</span><span class="n">web_shear_buckling_coefficient</span><span class="p">)</span>
+
+            <span class="c1"># store results</span>
+            <span class="c1"># Build spanwise loading directly from VLM strips (sum over chordwise panels per strip)</span>
+            <span class="n">n_sw_wing</span>     <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">VD</span><span class="o">.</span><span class="n">n_sw</span><span class="p">[</span><span class="n">vd_ti</span><span class="p">][</span><span class="n">vd_idx</span><span class="p">])</span>
+            <span class="n">n_cw_wing</span>     <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">VD</span><span class="o">.</span><span class="n">n_cw</span><span class="p">[</span><span class="n">vd_ti</span><span class="p">][</span><span class="n">vd_idx</span><span class="p">])</span>
+            <span class="n">aero_Fz_2d</span>    <span class="o">=</span> <span class="n">aero_loads</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_sw_wing</span><span class="p">,</span> <span class="n">n_cw_wing</span><span class="p">)</span>
+            <span class="n">aero_Y_2d</span>     <span class="o">=</span> <span class="n">aero_pts</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">n_sw_wing</span><span class="p">,</span> <span class="n">n_cw_wing</span><span class="p">)</span>
+            <span class="n">vlm_strip_Fz</span>  <span class="o">=</span> <span class="n">aero_Fz_2d</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">vlm_strip_Y</span>   <span class="o">=</span> <span class="n">aero_Y_2d</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">vlm_dy</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="n">n_sw_wing</span><span class="p">)</span>
+            <span class="n">vlm_dy</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>  <span class="o">=</span> <span class="p">(</span><span class="n">vlm_strip_Y</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span> <span class="o">-</span> <span class="n">vlm_strip_Y</span><span class="p">[:</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span> <span class="o">/</span> <span class="mf">2.0</span>
+            <span class="n">vlm_dy</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>     <span class="o">=</span>  <span class="n">vlm_strip_Y</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>  <span class="o">-</span> <span class="n">vlm_strip_Y</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">vlm_dy</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>    <span class="o">=</span>  <span class="n">vlm_strip_Y</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">vlm_strip_Y</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">]</span>
+            <span class="n">vlm_strip_wz</span>  <span class="o">=</span> <span class="n">vlm_strip_Fz</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">vlm_dy</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">)</span>
+            <span class="n">node_aero_loads</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">y_local</span><span class="p">,</span> <span class="n">vlm_strip_Y</span><span class="p">,</span> <span class="n">vlm_strip_wz</span><span class="p">)</span>
+
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">load</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">2</span><span class="p">]</span>           <span class="o">=</span> <span class="n">node_aero_loads</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">elastic_twist</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">0</span><span class="p">]</span>  <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">3</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">sweep_nodes</span><span class="p">)</span> <span class="o">+</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">4</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">sweep_nodes</span><span class="p">)</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">0</span><span class="p">]</span>     <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">0</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span>  <span class="c1"># X deflection (Chordwise)</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">1</span><span class="p">]</span>     <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span>  <span class="c1"># Y deflection (Spanwise)</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">deflection</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">2</span><span class="p">]</span>     <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">2</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span>  <span class="c1"># Z deflection (Vertical)</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">0</span><span class="p">]</span>       <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">3</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">1</span><span class="p">]</span>       <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">4</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">rotation</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,</span><span class="mi">2</span><span class="p">]</span>       <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="mi">5</span><span class="p">::</span><span class="mi">6</span><span class="p">]</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">compliance</span><span class="p">[</span><span class="n">ti</span><span class="p">,</span><span class="mi">0</span><span class="p">]</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">F_global</span><span class="p">,</span> <span class="n">u_full</span><span class="p">)</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">normal_stress</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span>    <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">normal_stress</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">shear_stress</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span>     <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">shear_stress</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">margin_of_safety</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span> <span class="o">=</span> <span class="n">margins</span><span class="o">.</span><span class="n">margin_of_safety</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">strength_margin</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span>  <span class="o">=</span> <span class="n">margins</span><span class="o">.</span><span class="n">strength_margin</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">buckling_margin</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span>  <span class="o">=</span> <span class="n">margins</span><span class="o">.</span><span class="n">buckling</span><span class="o">.</span><span class="n">margin_of_safety</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">corner_stress</span><span class="p">[</span><span class="n">ti</span><span class="p">,:,:]</span>  <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">corner_stress</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">front_web_shear</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span>  <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">front_web_shear</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">rear_web_shear</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span>   <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">rear_web_shear</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">upper_skin_shear</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span> <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_shear</span>
+            <span class="n">structural_results</span><span class="p">[</span><span class="n">wing</span><span class="o">.</span><span class="n">tag</span><span class="p">]</span><span class="o">.</span><span class="n">lower_skin_shear</span><span class="p">[</span><span class="n">ti</span><span class="p">,:]</span> <span class="o">=</span> <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_shear</span>
+
+            <span class="n">vd_idx</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">wing</span><span class="o">.</span><span class="n">xz_plane_symmetric</span><span class="p">:</span>
+                <span class="n">vd_idx</span> <span class="o">+=</span> <span class="mi">1</span>
+
+    <span class="k">return</span> <span class="n">structural_results</span></div>
+
+
+
+<span class="c1"># ----------------------------------------------------------------------</span>
+<span class="c1">#  Beam model</span>
+<span class="c1"># ----------------------------------------------------------------------</span>
+<div class="viewcode-block" id="assemble_beam">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.assemble_beam">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">assemble_beam</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">settings</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Section properties, element matrices and factorized stiffness of one wing's cantilever beam.</span>
+<span class="sd">    """</span>
+    <span class="n">num_elements</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">)</span>
+    <span class="n">E</span>            <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">youngs_modulus</span>
+    <span class="n">G</span>            <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">shear_modulus</span>
+
+    <span class="n">section</span> <span class="o">=</span> <span class="n">compute_wingbox_properties</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">settings</span><span class="o">.</span><span class="n">spar_cutouts</span><span class="p">)</span>
+    <span class="n">A_arr</span><span class="p">,</span> <span class="n">Ixx_arr</span><span class="p">,</span> <span class="n">Izz_arr</span><span class="p">,</span> <span class="n">J_arr</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">A</span><span class="p">,</span> <span class="n">section</span><span class="o">.</span><span class="n">Ixx</span><span class="p">,</span> <span class="n">section</span><span class="o">.</span><span class="n">Izz</span><span class="p">,</span> <span class="n">section</span><span class="o">.</span><span class="n">J</span>
+
+    <span class="n">T_all</span>         <span class="o">=</span> <span class="n">compute_3d_transformation_matrix</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">sweep_mid_elems</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">dihedral_elems</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">twist_elems</span><span class="p">,</span> <span class="n">num_elements</span><span class="p">)</span>
+    <span class="n">K_local</span>       <span class="o">=</span> <span class="n">compute_element_stiffness_arrays</span><span class="p">(</span><span class="n">E</span><span class="p">,</span> <span class="n">G</span><span class="p">,</span> <span class="n">A_arr</span><span class="p">,</span> <span class="n">J_arr</span><span class="p">,</span> <span class="n">Ixx_arr</span><span class="p">,</span> <span class="n">Izz_arr</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">,</span> <span class="n">num_elements</span><span class="p">)</span>
+
+    <span class="c1"># K_global = T @ K_local @ T^T, consistent with u_global = T @ u_local.</span>
+    <span class="n">K_temp</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">K_local</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">T_all</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)))</span>
+    <span class="n">K_global_elem</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">matmul</span><span class="p">(</span><span class="n">T_all</span><span class="p">,</span> <span class="n">K_temp</span><span class="p">)</span>
+
+    <span class="c1"># Sparse assembly: this beam-chain stiffness matrix is banded. COO sums duplicate (row,col) entries on conversion to CSC.</span>
+    <span class="n">num_nodes</span>     <span class="o">=</span> <span class="n">num_elements</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">dofs_per_node</span> <span class="o">=</span> <span class="mi">6</span>
+    <span class="n">total_dof</span>     <span class="o">=</span> <span class="n">dofs_per_node</span> <span class="o">*</span> <span class="n">num_nodes</span>
+
+    <span class="n">global_indices</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_elements</span><span class="p">,</span> <span class="mi">12</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="n">node_indices</span>          <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">num_nodes</span><span class="p">)</span>
+    <span class="n">dof_indices</span>           <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">dofs_per_node</span><span class="p">)</span>
+    <span class="n">global_indices</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">6</span><span class="p">]</span> <span class="o">=</span> <span class="n">dofs_per_node</span> <span class="o">*</span> <span class="n">node_indices</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">+</span> <span class="n">dof_indices</span>
+    <span class="n">global_indices</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">:]</span> <span class="o">=</span> <span class="n">dofs_per_node</span> <span class="o">*</span> <span class="n">node_indices</span><span class="p">[</span><span class="mi">1</span><span class="p">:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span> <span class="o">+</span> <span class="n">dof_indices</span>
+
+    <span class="n">rows</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">global_indices</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">cols</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">global_indices</span><span class="p">,</span> <span class="mi">12</span><span class="p">)</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">K_global</span> <span class="o">=</span> <span class="n">coo_matrix</span><span class="p">((</span><span class="n">K_global_elem</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">cols</span><span class="p">)),</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="n">total_dof</span><span class="p">,</span> <span class="n">total_dof</span><span class="p">))</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+
+    <span class="c1"># Cantilever: node 0's 6 DOFs are the fixed root, so the free block is a contiguous slice.</span>
+    <span class="n">K_reduced</span> <span class="o">=</span> <span class="n">K_global</span><span class="p">[</span><span class="mi">6</span><span class="p">:,</span> <span class="mi">6</span><span class="p">:]</span><span class="o">.</span><span class="n">tocsc</span><span class="p">()</span>
+
+    <span class="n">beam</span>                <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">A</span>              <span class="o">=</span> <span class="n">A_arr</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">Ixx</span>            <span class="o">=</span> <span class="n">Ixx_arr</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">Izz</span>            <span class="o">=</span> <span class="n">Izz_arr</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">J</span>              <span class="o">=</span> <span class="n">J_arr</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">w_box</span>          <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">w_box</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">fiber_distance</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">fiber_distance</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">fiber_distance_chordwise</span> <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">fiber_distance_chordwise</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">section</span>        <span class="o">=</span> <span class="n">section</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">enclosed_area</span>  <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">enclosed_area</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">thinnest_wall</span>  <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">thinnest_wall</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">T</span>              <span class="o">=</span> <span class="n">T_all</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">K_local</span>        <span class="o">=</span> <span class="n">K_local</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">global_indices</span> <span class="o">=</span> <span class="n">global_indices</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">total_dof</span>      <span class="o">=</span> <span class="n">total_dof</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">K_reduced</span>      <span class="o">=</span> <span class="n">K_reduced</span>
+    <span class="n">beam</span><span class="o">.</span><span class="n">factorization</span>  <span class="o">=</span> <span class="n">splu</span><span class="p">(</span><span class="n">K_reduced</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">beam</span></div>
+
+
+
+<div class="viewcode-block" id="panel_forces">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.panel_forces">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">panel_forces</span><span class="p">(</span><span class="n">VLM_results</span><span class="p">,</span> <span class="n">VD</span><span class="p">,</span> <span class="n">ti</span><span class="p">,</span> <span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">,</span> <span class="n">end_idx</span><span class="p">,</span> <span class="n">q_dyn</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Force [N] on each vortex lattice panel of one wing and the point it acts at.</span>
+<span class="sd">    """</span>
+    <span class="n">Delta_CP</span>    <span class="o">=</span> <span class="n">VLM_results</span><span class="o">.</span><span class="n">CP</span><span class="p">[</span><span class="n">ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span>
+    <span class="n">Normals</span>     <span class="o">=</span> <span class="n">VD</span><span class="o">.</span><span class="n">normals</span><span class="p">[</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span>
+    <span class="n">Panel_Areas</span> <span class="o">=</span> <span class="n">VD</span><span class="o">.</span><span class="n">panel_areas</span><span class="p">[</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span>
+
+    <span class="c1"># Force (N) = Cp * Normal_Vector * q_dyn * Area</span>
+    <span class="n">aero_loads</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">Delta_CP</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">],</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="o">*</span> <span class="n">Normals</span> <span class="o">*</span> <span class="n">q_dyn</span> <span class="o">*</span> <span class="n">Panel_Areas</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+
+    <span class="c1"># Kutta-Joukowski panel forces act on the bound vortex at 1/4 of the panel</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">corners</span><span class="p">(</span><span class="n">A</span><span class="p">,</span> <span class="n">B</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(((</span><span class="n">VD</span><span class="p">[</span><span class="s1">'X'</span> <span class="o">+</span> <span class="n">A</span><span class="p">][</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span> <span class="o">+</span> <span class="n">VD</span><span class="p">[</span><span class="s1">'X'</span> <span class="o">+</span> <span class="n">B</span><span class="p">][</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+                                <span class="p">(</span><span class="n">VD</span><span class="p">[</span><span class="s1">'Y'</span> <span class="o">+</span> <span class="n">A</span><span class="p">][</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span> <span class="o">+</span> <span class="n">VD</span><span class="p">[</span><span class="s1">'Y'</span> <span class="o">+</span> <span class="n">B</span><span class="p">][</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+                                <span class="p">(</span><span class="n">VD</span><span class="p">[</span><span class="s1">'Z'</span> <span class="o">+</span> <span class="n">A</span><span class="p">][</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">]</span> <span class="o">+</span> <span class="n">VD</span><span class="p">[</span><span class="s1">'Z'</span> <span class="o">+</span> <span class="n">B</span><span class="p">][</span><span class="n">vd_ti</span><span class="p">,</span> <span class="n">start_idx</span><span class="p">:</span><span class="n">end_idx</span><span class="p">])</span> <span class="o">/</span> <span class="mi">2</span><span class="p">))</span>
+    <span class="n">panel_LE</span>   <span class="o">=</span> <span class="n">corners</span><span class="p">(</span><span class="s1">'A1'</span><span class="p">,</span> <span class="s1">'B1'</span><span class="p">)</span>
+    <span class="n">panel_TE</span>   <span class="o">=</span> <span class="n">corners</span><span class="p">(</span><span class="s1">'A2'</span><span class="p">,</span> <span class="s1">'B2'</span><span class="p">)</span>
+    <span class="n">aero_pts</span>   <span class="o">=</span> <span class="n">panel_LE</span> <span class="o">+</span> <span class="mf">0.25</span> <span class="o">*</span> <span class="p">(</span><span class="n">panel_TE</span> <span class="o">-</span> <span class="n">panel_LE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">aero_pts</span><span class="p">,</span> <span class="n">aero_loads</span></div>
+
+
+
+<div class="viewcode-block" id="point_loads_to_element_loads">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.point_loads_to_element_loads">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">point_loads_to_element_loads</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">pts</span><span class="p">,</span> <span class="n">loads</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Point loads [N] at pts (vehicle frame) moved to the beam axis through rigid links, as distributed loads</span>
+<span class="sd">    w_x, w_y, w_z [N/m] and torque about the beam axis t_y [N m/m] on each element.</span>
+<span class="sd">    """</span>
+    <span class="n">fea_pts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">node_data</span><span class="o">.</span><span class="n">X_elems</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Y_elems</span><span class="p">,</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Z_elems</span><span class="p">))</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">wing</span><span class="o">.</span><span class="n">origin</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+
+    <span class="n">fea_forces</span><span class="p">,</span> <span class="n">fea_moments</span> <span class="o">=</span> <span class="n">map_panel_forces_to_fea</span><span class="p">(</span><span class="n">pts</span><span class="p">,</span> <span class="n">loads</span><span class="p">,</span> <span class="n">fea_pts</span><span class="p">)</span>
+    <span class="n">w_x</span> <span class="o">=</span> <span class="n">fea_forces</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="n">w_y</span> <span class="o">=</span> <span class="n">fea_forces</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="n">w_z</span> <span class="o">=</span> <span class="n">fea_forces</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+
+    <span class="c1"># Project eccentricity moments onto the elastic axis for torsion</span>
+    <span class="n">M_x</span> <span class="o">=</span> <span class="n">fea_moments</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="n">M_y</span> <span class="o">=</span> <span class="n">fea_moments</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="n">M_z</span> <span class="o">=</span> <span class="n">fea_moments</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="n">t_y</span> <span class="o">=</span> <span class="p">(</span><span class="n">M_x</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">sweep_mid_elems</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">dihedral_elems</span><span class="p">)</span> <span class="o">+</span>
+           <span class="n">M_y</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">sweep_mid_elems</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">dihedral_elems</span><span class="p">)</span> <span class="o">+</span>
+           <span class="n">M_z</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">dihedral_elems</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span></div>
+
+
+
+<div class="viewcode-block" id="self_weight_load">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.self_weight_load">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">self_weight_load</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">gravity</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Vertical load [N/m] of the wingbox structure and ribs on each element under the given gravity [m/s^2], which</span>
+<span class="sd">    includes the load factor. Each rib of compute_rib_layout is carried by the element it stands in.</span>
+<span class="sd">    """</span>
+    <span class="n">Rho</span>                <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">material</span><span class="o">.</span><span class="n">density</span>
+    <span class="n">w_z_struct</span>         <span class="o">=</span> <span class="o">-</span><span class="n">beam</span><span class="o">.</span><span class="n">A</span> <span class="o">*</span> <span class="n">Rho</span> <span class="o">*</span> <span class="n">gravity</span>
+    <span class="n">layout</span><span class="p">,</span> <span class="n">rib_masses</span> <span class="o">=</span> <span class="n">compute_rib_masses</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">)</span>
+    <span class="n">number_of_elements</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">)</span>
+    <span class="n">element</span>            <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">)),</span> <span class="n">layout</span><span class="o">.</span><span class="n">positions</span><span class="p">,</span> <span class="n">side</span><span class="o">=</span><span class="s1">'right'</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">number_of_elements</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">w_z_ribs</span>           <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">element</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">rib_masses</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="n">number_of_elements</span><span class="p">)</span> <span class="o">*</span> <span class="n">gravity</span> <span class="o">/</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="k">return</span> <span class="n">w_z_struct</span> <span class="o">+</span> <span class="n">w_z_ribs</span></div>
+
+
+
+<div class="viewcode-block" id="nodal_force_vector">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.nodal_force_vector">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">nodal_force_vector</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Global nodal force vector from the distributed element loads. All loads are routed through T for correct</span>
+<span class="sd">    bending-torsion coupling.</span>
+<span class="sd">    """</span>
+    <span class="n">num_elements</span>  <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">)</span>
+    <span class="n">F_global_elem</span> <span class="o">=</span> <span class="n">compute_force_vector</span><span class="p">(</span><span class="n">w_x</span><span class="o">=</span><span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="o">=</span><span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="o">=</span><span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span><span class="o">=</span><span class="n">t_y</span><span class="p">,</span> <span class="n">Le</span><span class="o">=</span><span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">,</span> <span class="n">num_elem</span><span class="o">=</span><span class="n">num_elements</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="n">beam</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+    <span class="n">F_global</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">total_dof</span><span class="p">)</span>
+    <span class="n">np</span><span class="o">.</span><span class="n">add</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">F_global</span><span class="p">,</span> <span class="n">beam</span><span class="o">.</span><span class="n">global_indices</span><span class="p">,</span> <span class="n">F_global_elem</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">F_global</span></div>
+
+
+
+<div class="viewcode-block" id="solve_beam">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.solve_beam">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">solve_beam</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">F_global</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Nodal displacements and rotations of the cantilever beam under F_global.</span>
+<span class="sd">    """</span>
+    <span class="n">u_full</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">beam</span><span class="o">.</span><span class="n">total_dof</span><span class="p">)</span>
+    <span class="n">u_full</span><span class="p">[</span><span class="mi">6</span><span class="p">:]</span> <span class="o">=</span> <span class="n">beam</span><span class="o">.</span><span class="n">factorization</span><span class="o">.</span><span class="n">solve</span><span class="p">(</span><span class="n">F_global</span><span class="p">[</span><span class="mi">6</span><span class="p">:])</span>
+    <span class="k">return</span> <span class="n">u_full</span></div>
+
+
+
+<div class="viewcode-block" id="recover_stresses">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.recover_stresses">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">recover_stresses</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">u_full</span><span class="p">,</span> <span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">,</span> <span class="n">t_y</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Stresses of each element at its inboard end, from its member-end forces and moments.</span>
+
+<span class="sd">    The normal stress at a point of the section, x aft and z up from its centroid, is</span>
+<span class="sd">    sigma = N / A + M_x z / I_xx - M_z x / I_zz, positive in tension, where N is the axial force and M_x, M_z are</span>
+<span class="sd">    the end moments about the element's chordwise and vertical axes. It is taken at the four corners of the wing box:</span>
+<span class="sd">    the farthest point of each skin, at the front and at the rear spar.</span>
+
+<span class="sd">    The shear flow of the torsion moment T is T / (2 A_m) (Bredt-Batho) and is carried by the skins and the webs;</span>
+<span class="sd">    the stringers do not carry it. The vertical shear force is carried by the two webs in proportion to their</span>
+<span class="sd">    areas, and the chordwise shear force by the two skins.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with, for each element,</span>
+<span class="sd">          corner_stress          : normal stress at the upper front, upper rear, lower front and lower rear corners [Pa]</span>
+<span class="sd">          tension_stress         : largest tensile stress of the corners, zero if none is in tension [Pa]</span>
+<span class="sd">          upper_skin_tension, lower_skin_tension         : largest tensile stress of each skin, zero if none [Pa]</span>
+<span class="sd">          upper_skin_compression, lower_skin_compression : largest compressive stress of each skin, positive, zero if none [Pa]</span>
+<span class="sd">          normal_stress          : largest magnitude of the corner stresses [Pa]</span>
+<span class="sd">          front_web_shear, rear_web_shear                : shear stress in each web [Pa]</span>
+<span class="sd">          upper_skin_shear, lower_skin_shear, skin_shear : shear stress in each skin and the larger of the two [Pa]</span>
+<span class="sd">          shear_stress           : largest shear stress of the walls [Pa]</span>
+<span class="sd">    """</span>
+    <span class="n">num_elements</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">node_data</span><span class="o">.</span><span class="n">Le</span><span class="p">)</span>
+    <span class="n">T_all</span>        <span class="o">=</span> <span class="n">beam</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">section</span>      <span class="o">=</span> <span class="n">beam</span><span class="o">.</span><span class="n">section</span>
+    <span class="n">gauges</span>       <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">gauges</span>
+
+    <span class="c1"># Member-end actions (local) = K_local @ u_local - F_local (fixed-end load vector).</span>
+    <span class="n">Le</span>               <span class="o">=</span> <span class="n">node_data</span><span class="o">.</span><span class="n">Le</span>
+    <span class="n">loads_global_e</span>   <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">w_x</span><span class="p">,</span> <span class="n">w_y</span><span class="p">,</span> <span class="n">w_z</span><span class="p">))</span>
+    <span class="n">R_blocks</span>         <span class="o">=</span> <span class="n">T_all</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">3</span><span class="p">]</span>
+    <span class="n">loads_local_e</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'eji,ej-&gt;ei'</span><span class="p">,</span> <span class="n">R_blocks</span><span class="p">,</span> <span class="n">loads_global_e</span><span class="p">)</span>
+    <span class="n">w_u_l</span><span class="p">,</span> <span class="n">w_v_l</span><span class="p">,</span> <span class="n">w_w_l</span> <span class="o">=</span> <span class="n">loads_local_e</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">loads_local_e</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">loads_local_e</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span>
+
+    <span class="n">F_local_fe</span>        <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">num_elements</span><span class="p">,</span> <span class="mi">12</span><span class="p">))</span>
+    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_u_l</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span><span class="p">;</span>         <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">6</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_u_l</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">5</span><span class="p">]</span>  <span class="o">=</span> <span class="o">-</span><span class="n">w_u_l</span> <span class="o">*</span> <span class="n">Le</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="mi">12</span><span class="p">;</span>    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">11</span><span class="p">]</span> <span class="o">=</span> <span class="n">w_u_l</span> <span class="o">*</span> <span class="n">Le</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="mi">12</span>
+    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_v_l</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span><span class="p">;</span>         <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">7</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_v_l</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_w_l</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span><span class="p">;</span>         <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">8</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_w_l</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">]</span>  <span class="o">=</span> <span class="n">w_w_l</span> <span class="o">*</span> <span class="n">Le</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="mi">12</span><span class="p">;</span>     <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">9</span><span class="p">]</span>  <span class="o">=</span> <span class="o">-</span><span class="n">w_w_l</span> <span class="o">*</span> <span class="n">Le</span><span class="o">**</span><span class="mi">2</span> <span class="o">/</span> <span class="mi">12</span>
+    <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">4</span><span class="p">]</span>  <span class="o">=</span> <span class="n">t_y</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span><span class="p">;</span>           <span class="n">F_local_fe</span><span class="p">[:,</span> <span class="mi">10</span><span class="p">]</span> <span class="o">=</span> <span class="n">t_y</span> <span class="o">*</span> <span class="n">Le</span> <span class="o">/</span> <span class="mi">2</span>
+
+    <span class="n">u_elem_global</span>    <span class="o">=</span> <span class="n">u_full</span><span class="p">[</span><span class="n">beam</span><span class="o">.</span><span class="n">global_indices</span><span class="p">]</span>
+    <span class="n">u_elem_local</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'eij,ej-&gt;ei'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">T_all</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="n">u_elem_global</span><span class="p">)</span>
+    <span class="n">q_local</span>          <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">einsum</span><span class="p">(</span><span class="s1">'eij,ej-&gt;ei'</span><span class="p">,</span> <span class="n">beam</span><span class="o">.</span><span class="n">K_local</span><span class="p">,</span> <span class="n">u_elem_local</span><span class="p">)</span> <span class="o">-</span> <span class="n">F_local_fe</span>
+
+    <span class="c1"># Actions on the inboard face of the element, whose outward normal points inboard: the force along the beam is</span>
+    <span class="c1"># minus the axial force, and the moments about x and z are the integrals of z sigma and of -x sigma.</span>
+    <span class="n">V_chordwise</span> <span class="o">=</span> <span class="n">q_local</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">N_axial</span>     <span class="o">=</span> <span class="o">-</span><span class="n">q_local</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">V_vertical</span>  <span class="o">=</span> <span class="n">q_local</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span>
+    <span class="n">M_bend_x</span>    <span class="o">=</span> <span class="n">q_local</span><span class="p">[:,</span> <span class="mi">3</span><span class="p">]</span>
+    <span class="n">M_torsion</span>   <span class="o">=</span> <span class="n">q_local</span><span class="p">[:,</span> <span class="mi">4</span><span class="p">]</span>
+    <span class="n">M_bend_z</span>    <span class="o">=</span> <span class="n">q_local</span><span class="p">[:,</span> <span class="mi">5</span><span class="p">]</span>
+
+    <span class="n">z_corner</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span> <span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span>  <span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span> <span class="o">-</span><span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span> <span class="o">-</span><span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span><span class="o">.</span><span class="n">distance</span><span class="p">))</span>
+    <span class="n">x_corner</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="o">-</span><span class="n">section</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span>  <span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span>  <span class="o">-</span><span class="n">section</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">distance</span><span class="p">,</span>  <span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">distance</span><span class="p">))</span>
+    <span class="n">corner_stress</span> <span class="o">=</span> <span class="p">(</span><span class="n">N_axial</span> <span class="o">/</span> <span class="n">beam</span><span class="o">.</span><span class="n">A</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="p">(</span><span class="n">M_bend_x</span> <span class="o">/</span> <span class="n">beam</span><span class="o">.</span><span class="n">Ixx</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">z_corner</span> <span class="o">-</span> <span class="p">(</span><span class="n">M_bend_z</span> <span class="o">/</span> <span class="n">beam</span><span class="o">.</span><span class="n">Izz</span><span class="p">)[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">x_corner</span>
+
+    <span class="n">shear_flow</span>      <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">M_torsion</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mf">2.0</span> <span class="o">*</span> <span class="n">beam</span><span class="o">.</span><span class="n">enclosed_area</span><span class="p">)</span>
+    <span class="n">web_area</span>        <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">front_spar</span><span class="o">.</span><span class="n">web_height</span> <span class="o">*</span> <span class="n">gauges</span><span class="o">.</span><span class="n">front_web</span> <span class="o">+</span> <span class="n">section</span><span class="o">.</span><span class="n">rear_spar</span><span class="o">.</span><span class="n">web_height</span> <span class="o">*</span> <span class="n">gauges</span><span class="o">.</span><span class="n">rear_web</span>
+    <span class="n">skin_area</span>       <span class="o">=</span> <span class="n">section</span><span class="o">.</span><span class="n">upper_skin</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="n">gauges</span><span class="o">.</span><span class="n">top_skin</span> <span class="o">+</span> <span class="n">section</span><span class="o">.</span><span class="n">lower_skin</span><span class="o">.</span><span class="n">length</span> <span class="o">*</span> <span class="n">gauges</span><span class="o">.</span><span class="n">bottom_skin</span>
+    <span class="n">web_shear</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V_vertical</span><span class="p">)</span> <span class="o">/</span> <span class="n">web_area</span>
+    <span class="n">front_web_shear</span> <span class="o">=</span> <span class="n">shear_flow</span> <span class="o">/</span> <span class="n">gauges</span><span class="o">.</span><span class="n">front_web</span> <span class="o">+</span> <span class="n">web_shear</span>
+    <span class="n">rear_web_shear</span>  <span class="o">=</span> <span class="n">shear_flow</span> <span class="o">/</span> <span class="n">gauges</span><span class="o">.</span><span class="n">rear_web</span> <span class="o">+</span> <span class="n">web_shear</span>
+    <span class="n">upper_skin_shear</span> <span class="o">=</span> <span class="n">shear_flow</span> <span class="o">/</span> <span class="n">gauges</span><span class="o">.</span><span class="n">top_skin</span>    <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V_chordwise</span><span class="p">)</span> <span class="o">/</span> <span class="n">skin_area</span>
+    <span class="n">lower_skin_shear</span> <span class="o">=</span> <span class="n">shear_flow</span> <span class="o">/</span> <span class="n">gauges</span><span class="o">.</span><span class="n">bottom_skin</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">V_chordwise</span><span class="p">)</span> <span class="o">/</span> <span class="n">skin_area</span>
+    <span class="n">skin_shear</span>       <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">upper_skin_shear</span><span class="p">,</span> <span class="n">lower_skin_shear</span><span class="p">)</span>
+
+    <span class="n">stresses</span> <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">corner_stress</span>          <span class="o">=</span> <span class="n">corner_stress</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">tension_stress</span>         <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">corner_stress</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_tension</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">corner_stress</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">2</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_tension</span>     <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">corner_stress</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_compression</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">corner_stress</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">:</span><span class="mi">2</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_compression</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">min</span><span class="p">(</span><span class="n">corner_stress</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">:</span><span class="mi">4</span><span class="p">],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="mf">0.0</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">normal_stress</span>          <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">corner_stress</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">front_web_shear</span>        <span class="o">=</span> <span class="n">front_web_shear</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">rear_web_shear</span>         <span class="o">=</span> <span class="n">rear_web_shear</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">upper_skin_shear</span>       <span class="o">=</span> <span class="n">upper_skin_shear</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">lower_skin_shear</span>       <span class="o">=</span> <span class="n">lower_skin_shear</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">skin_shear</span>             <span class="o">=</span> <span class="n">skin_shear</span>
+    <span class="n">stresses</span><span class="o">.</span><span class="n">shear_stress</span>           <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">front_web_shear</span><span class="p">,</span> <span class="n">rear_web_shear</span><span class="p">),</span> <span class="n">skin_shear</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">stresses</span></div>
+
+
+
+<div class="viewcode-block" id="compute_margins_of_safety">
+<a class="viewcode-back" href="../../../../../../_autosummary/RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.html#RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA.compute_margins_of_safety">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">compute_margins_of_safety</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">stresses</span><span class="p">,</span> <span class="n">factor_of_safety</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">panel_efficiency</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">shear_buckling_coefficient</span><span class="o">=</span><span class="mf">5.35</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Margins of safety of each element in material strength and in buckling, and the smallest of them.</span>
+
+<span class="sd">    Strength, with the stresses at limit load (14 CFR 25.305): no yielding at limit load, and no failure at ultimate</span>
+<span class="sd">    load, which is limit load times the factor of safety (14 CFR 25.303). A margin is allowable over stress minus one.</span>
+
+<span class="sd">    Returns:</span>
+<span class="sd">        Data with, for each element,</span>
+<span class="sd">          tension_margin  : ultimate tensile strength against the tension at ultimate load, and tensile yield at limit load</span>
+<span class="sd">          shear_margin    : ultimate shear strength against the shear at ultimate load, and shear yield at limit load</span>
+<span class="sd">          strength_margin : smaller of the two</span>
+<span class="sd">          buckling        : Data of compute_buckling_margins</span>
+<span class="sd">          margin_of_safety: smallest margin in strength and in buckling</span>
+<span class="sd">    """</span>
+    <span class="n">material</span> <span class="o">=</span> <span class="n">wing</span><span class="o">.</span><span class="n">structural</span><span class="o">.</span><span class="n">material</span>
+    <span class="n">tension</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">stresses</span><span class="o">.</span><span class="n">tension_stress</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">)</span>
+    <span class="n">shear</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">stresses</span><span class="o">.</span><span class="n">shear_stress</span><span class="p">,</span> <span class="mf">1e-6</span><span class="p">)</span>
+
+    <span class="n">margins</span>                 <span class="o">=</span> <span class="n">Data</span><span class="p">()</span>
+    <span class="n">margins</span><span class="o">.</span><span class="n">tension_margin</span>  <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">material</span><span class="o">.</span><span class="n">ultimate_tensile_strength</span> <span class="o">/</span> <span class="p">(</span><span class="n">factor_of_safety</span> <span class="o">*</span> <span class="n">tension</span><span class="p">),</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_tensile_strength</span> <span class="o">/</span> <span class="n">tension</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span>
+    <span class="n">margins</span><span class="o">.</span><span class="n">shear_margin</span>    <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">material</span><span class="o">.</span><span class="n">ultimate_shear_strength</span> <span class="o">/</span> <span class="p">(</span><span class="n">factor_of_safety</span> <span class="o">*</span> <span class="n">shear</span><span class="p">),</span> <span class="n">material</span><span class="o">.</span><span class="n">yield_shear_strength</span> <span class="o">/</span> <span class="n">shear</span><span class="p">)</span> <span class="o">-</span> <span class="mf">1.0</span>
+    <span class="n">margins</span><span class="o">.</span><span class="n">strength_margin</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">margins</span><span class="o">.</span><span class="n">tension_margin</span><span class="p">,</span> <span class="n">margins</span><span class="o">.</span><span class="n">shear_margin</span><span class="p">)</span>
+    <span class="n">margins</span><span class="o">.</span><span class="n">buckling</span>        <span class="o">=</span> <span class="n">compute_buckling_margins</span><span class="p">(</span><span class="n">wing</span><span class="p">,</span> <span class="n">node_data</span><span class="p">,</span> <span class="n">beam</span><span class="p">,</span> <span class="n">stresses</span><span class="p">,</span> <span class="n">factor_of_safety</span><span class="p">,</span> <span class="n">panel_efficiency</span><span class="p">,</span> <span class="n">shear_buckling_coefficient</span><span class="p">)</span>
+    <span class="n">margins</span><span class="o">.</span><span class="n">margin_of_safety</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">margins</span><span class="o">.</span><span class="n">strength_margin</span><span class="p">,</span> <span class="n">margins</span><span class="o">.</span><span class="n">buckling</span><span class="o">.</span><span class="n">margin_of_safety</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">margins</span></div>
+
+</pre></div>
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2026, Laboratory for Emerging Aircraft Design and Systems.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.0.4.
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

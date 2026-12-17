@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Aeroacoustics.Common.compute_lateral_attenuation
+
+compute\_lateral\_attenuation
+=============================
+
+.. automodule:: RCAIDE.Library.Methods.Aeroacoustics.Common.compute_lateral_attenuation
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

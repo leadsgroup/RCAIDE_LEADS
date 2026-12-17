@@ -17,7 +17,7 @@ Constant\_Throttle\_Constant\_Speed
       :toctree:
    
       initialize_conditions
-      unpack_body_angle
+      unpack_pitch_angle
       update_differentials_altitude
       update_velocity_vector_from_wind_angle
    

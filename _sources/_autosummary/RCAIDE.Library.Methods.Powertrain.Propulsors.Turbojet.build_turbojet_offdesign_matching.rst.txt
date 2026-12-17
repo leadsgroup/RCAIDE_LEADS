@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.build_turbojet_offdesign_matching
+
+build\_turbojet\_offdesign\_matching
+====================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbojet.build_turbojet_offdesign_matching
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

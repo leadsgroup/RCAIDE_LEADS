@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Geometry.LOPA.compute_exit_passenger_rating
+
+compute\_exit\_passenger\_rating
+================================
+
+.. automodule:: RCAIDE.Library.Methods.Geometry.LOPA.compute_exit_passenger_rating
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

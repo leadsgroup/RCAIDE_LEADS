@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Geometry.Airfoil.apply_airfoil_thickness_multiplier
+
+apply\_airfoil\_thickness\_multiplier
+=====================================
+
+.. automodule:: RCAIDE.Library.Methods.Geometry.Airfoil.apply_airfoil_thickness_multiplier
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Performance.estimate_rate_of_climb
+
+estimate\_rate\_of\_climb
+=========================
+
+.. automodule:: RCAIDE.Library.Methods.Performance.estimate_rate_of_climb
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

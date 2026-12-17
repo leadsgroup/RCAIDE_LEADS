@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerostructures.Finite\_Element\_Analysis.assign\_component\_masses.wing\_box\_element\_fraction
+======================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses
+
+.. autofunction:: wing_box_element_fraction

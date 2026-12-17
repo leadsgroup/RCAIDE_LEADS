@@ -33,10 +33,14 @@ Materials
    Acrylic
    Aerogel
    Aluminum
+   Aluminum_2024_Alloy
    Aluminum_2219
-   Aluminum_Alloy
+   Aluminum_2219_Alloy
+   Aluminum_6061_Alloy
+   Aluminum_7075_Alloy
    Bidirectional_Carbon_Fiber
    Carbon_Fiber_Honeycomb
+   Carbon_Fiber_Reinforced_Polymer
    Copper
    CrossLinked_Polyethylene
    Cycom_5320
@@ -51,6 +55,7 @@ Materials
    Polyurethane_Foam
    Solid
    Stainless_Steel_304
+   Stainless_Steel_316
    Steel
    Titanium
    Unidirectional_Carbon_Fiber

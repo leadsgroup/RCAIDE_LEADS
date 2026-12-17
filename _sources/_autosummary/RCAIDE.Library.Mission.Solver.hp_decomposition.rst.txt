@@ -1,0 +1,35 @@
+RCAIDE.Library.Mission.Solver.hp_decomposition
+
+hp\_decomposition
+=================
+
+.. automodule:: RCAIDE.Library.Mission.Solver.hp_decomposition
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      compute_subsegment_layout
+      hp_decompose_segment
+      register
+      register_known_segment_types
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

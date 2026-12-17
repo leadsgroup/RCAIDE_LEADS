@@ -1,0 +1,40 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.cryogenic_tank_rates_kernel
+
+cryogenic\_tank\_rates\_kernel
+==============================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.cryogenic_tank_rates_kernel
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      cryogenic_tank_node_diagnostics
+      cryogenic_tank_rates
+      cryogenic_tank_rates_tables
+      environment_heat_leak
+      interface_heat
+      liquid_height
+      liquid_height_residual
+      soft_temperature_barrier
+      vapor_properties
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

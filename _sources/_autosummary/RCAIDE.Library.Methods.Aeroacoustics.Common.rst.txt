@@ -32,6 +32,7 @@ Common
 
    atmospheric_attenuation
    background_noise
+   compute_lateral_attenuation
    compute_noise_source_coordinates
    compute_relative_noise_evaluation_locations
    convert_to_third_octave_band

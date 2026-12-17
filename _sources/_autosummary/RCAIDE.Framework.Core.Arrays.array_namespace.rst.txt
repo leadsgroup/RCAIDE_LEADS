@@ -1,0 +1,6 @@
+RCAIDE.Framework.Core.Arrays.array\_namespace
+=============================================
+
+.. currentmodule:: RCAIDE.Framework.Core.Arrays
+
+.. autofunction:: array_namespace

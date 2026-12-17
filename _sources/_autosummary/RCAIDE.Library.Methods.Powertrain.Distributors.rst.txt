@@ -30,6 +30,8 @@ Distributors
    :template: custom-module-template.rst
    :recursive:
 
+   Common
+   Coolant_Line
    Electrical_Bus
    Fuel_Line
 

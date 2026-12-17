@@ -1,0 +1,40 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate
+
+Turbofan\_Surrogate
+===================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_Surrogate
+
+   
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+      :toctree:
+   
+      MIN_POINTS_2D
+      MIN_POINTS_3D
+      MIN_POINTS_4D
+      RATED_DUPLICATE_NOISE_TOLERANCE
+      REQUIRED_COLUMNS
+      SI_ALTITUDE_BOUNDS_M
+      SI_COLUMNS
+      SI_MAX_ABS_THRUST_N
+      SI_MAX_FUEL_FLOW_KG_S
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

@@ -1,0 +1,32 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Lithium_Ion_NMC.unpack_lithium_ion_nmc_unknowns
+
+unpack\_lithium\_ion\_nmc\_unknowns
+===================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Lithium_Ion_NMC.unpack_lithium_ion_nmc_unknowns
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      unpack_lithium_ion_nmc_unknowns
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

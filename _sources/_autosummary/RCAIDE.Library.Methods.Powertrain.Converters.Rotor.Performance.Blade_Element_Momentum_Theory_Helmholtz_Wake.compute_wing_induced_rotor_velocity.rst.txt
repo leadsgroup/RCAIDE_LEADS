@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance.Blade_Element_Momentum_Theory_Helmholtz_Wake.compute_wing_induced_rotor_velocity
+
+compute\_wing\_induced\_rotor\_velocity
+=======================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Rotor.Performance.Blade_Element_Momentum_Theory_Helmholtz_Wake.compute_wing_induced_rotor_velocity
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

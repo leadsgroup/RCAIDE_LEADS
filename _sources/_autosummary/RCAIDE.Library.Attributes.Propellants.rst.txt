@@ -47,6 +47,6 @@ Propellants
    Propane
    Propanol
    Propellant
-   Rocket_LH2
-   Rocket_RP1
+   linear_table_interpolator
+   vapor_table_interpolator
 

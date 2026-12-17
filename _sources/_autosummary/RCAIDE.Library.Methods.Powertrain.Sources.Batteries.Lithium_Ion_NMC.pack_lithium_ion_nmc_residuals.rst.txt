@@ -1,0 +1,32 @@
+RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Lithium_Ion_NMC.pack_lithium_ion_nmc_residuals
+
+pack\_lithium\_ion\_nmc\_residuals
+==================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Sources.Batteries.Lithium_Ion_NMC.pack_lithium_ion_nmc_residuals
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      pack_lithium_ion_nmc_residuals
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

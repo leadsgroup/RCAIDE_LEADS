@@ -16,6 +16,7 @@ Arrays
    .. autosummary::
       :toctree:
    
+      array_namespace
       atleast_2d
       atleast_2d_col
       atleast_2d_row

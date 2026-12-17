@@ -31,6 +31,6 @@ Electrical\_Bus
    :recursive:
 
    append_bus_conditions
-   compute_bus_conditions
-   initialize_bus_properties
+   compute_electrical_bus_distribution_losses
+   size_electrical_cable
 

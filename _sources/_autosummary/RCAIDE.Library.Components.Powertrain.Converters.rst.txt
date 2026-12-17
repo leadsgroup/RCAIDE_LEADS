@@ -30,20 +30,22 @@ Converters
    :template: custom-module-template.rst
    :recursive:
 
+   Air_Cooled_Heat_Aquisition_System
    Combustor
    Compression_Nozzle
    Compressor
    Converter
-   DC_Generator
+   Cross_Flow_Heat_Exchanger
    DC_Motor
    Ducted_Fan
    Engine
    Expansion_Nozzle
    Fan
+   Generator
    Generic_Fuel_Cell_Stack
+   Heater
    Lift_Rotor
-   Liquid_Hydrogen_Fuel_Cell_Pump
-   PMSM_Generator
+   Liquid_Cooled_Wavy_Channel
    PMSM_Motor
    Prop_Rotor
    Propeller
@@ -51,6 +53,7 @@ Converters
    Pump
    Ram
    Reformer
+   Reformer_Fuel_Cell
    Rotor
    Supersonic_Nozzle
    Turbine

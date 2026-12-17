@@ -33,8 +33,11 @@ Control\_Surfaces
    Aileron
    Control_Surface
    Elevator
+   Elevon
    Flap
+   Flaperon
    Rudder
+   Ruddervator
    Slat
    Spoiler
 

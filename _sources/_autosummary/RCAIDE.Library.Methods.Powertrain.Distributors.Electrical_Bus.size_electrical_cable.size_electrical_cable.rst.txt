@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Electrical\_Bus.size\_electrical\_cable.size\_electrical\_cable
+==============================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.size_electrical_cable
+
+.. autofunction:: size_electrical_cable

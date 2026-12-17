@@ -1,0 +1,34 @@
+RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.build_FEA_surrogate
+
+build\_FEA\_surrogate
+=====================
+
+.. automodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.build_FEA_surrogate
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+   
+      build_FEA_surrogates
+      build_surrogate
+      no_surrogate
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

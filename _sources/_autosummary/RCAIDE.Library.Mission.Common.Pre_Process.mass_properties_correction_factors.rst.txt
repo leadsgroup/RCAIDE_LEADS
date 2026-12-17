@@ -16,7 +16,6 @@ mass\_properties\_correction\_factors
    .. autosummary::
       :toctree:
    
-      apply_component_weights
       apply_correction_factors
    
    

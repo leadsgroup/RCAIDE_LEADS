@@ -1,0 +1,37 @@
+RCAIDE.Library.Methods.Geometry.Solids
+
+Solids
+======
+
+.. automodule:: RCAIDE.Library.Methods.Geometry.Solids
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   combine_properties
+   cut_section
+   loft_properties
+   polygon_properties
+

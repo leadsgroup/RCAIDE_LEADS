@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan\_OffDesign\_Matching.constant\_efficiency\_pressure\_ratio\_kernel
+=================================================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan.Turbofan_OffDesign_Matching
+
+.. autofunction:: constant_efficiency_pressure_ratio_kernel

@@ -1,0 +1,25 @@
+RCAIDE.Library.Methods.Powertrain.Distributors.Common.append_component_power_to_distributors
+
+append\_component\_power\_to\_distributors
+==========================================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Distributors.Common.append_component_power_to_distributors
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+

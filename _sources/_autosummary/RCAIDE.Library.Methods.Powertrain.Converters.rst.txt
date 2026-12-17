@@ -30,20 +30,25 @@ Converters
    :template: custom-module-template.rst
    :recursive:
 
+   Air_Cooled
    Combustor
+   Common
    Compression_Nozzle
    Compressor
+   Cross_Flow_Heat_Exchanger
    Ducted_Fan
    Engine
    Expansion_Nozzle
    Fan
    Fuel_Cells
    Generator
-   Liquid_Hydrogen_Fuel_Cell_Pump
+   Heater
+   Liquid_Cooled_Wavy_Channel
    Motor
    Pump
    Ram
    Reformer
+   Reformer_Fuel_Cell
    Rotor
    Supersonic_Nozzle
    Turbine

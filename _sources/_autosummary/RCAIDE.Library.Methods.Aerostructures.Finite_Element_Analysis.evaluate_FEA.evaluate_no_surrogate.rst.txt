@@ -1,0 +1,6 @@
+RCAIDE.Library.Methods.Aerostructures.Finite\_Element\_Analysis.evaluate\_FEA.evaluate\_no\_surrogate
+=====================================================================================================
+
+.. currentmodule:: RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_FEA
+
+.. autofunction:: evaluate_no_surrogate

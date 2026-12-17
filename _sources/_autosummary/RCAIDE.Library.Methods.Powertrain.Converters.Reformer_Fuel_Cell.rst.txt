@@ -1,0 +1,35 @@
+RCAIDE.Library.Methods.Powertrain.Converters.Reformer_Fuel_Cell
+
+Reformer\_Fuel\_Cell
+====================
+
+.. automodule:: RCAIDE.Library.Methods.Powertrain.Converters.Reformer_Fuel_Cell
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   
+
+
+
+.. rubric:: Modules
+
+.. autosummary::
+   :toctree:
+   :template: custom-module-template.rst
+   :recursive:
+
+   append_reformer_fuel_cell_conditions
+   compute_reformer_fuel_cell_performance
+
