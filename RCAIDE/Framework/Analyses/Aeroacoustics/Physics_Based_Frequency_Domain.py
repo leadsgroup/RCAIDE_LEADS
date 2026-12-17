@@ -57,7 +57,6 @@ class Physics_Based_Frequency_Domain(Aeroacoustics):
         self.method                                          =  "Frequency_Domain_Buildup"
         self.settings.fidelity                               = 'line_source'
         self.settings.use_plane_loading_surrogate            =  True
-        self.settings.wing_wake_interactional_dB_adjustment  =  15
 
     def evaluate_aeroacoustics(self,segment, vehicle):
         """ Process vehicle to setup vehicle, condititon and configuration
