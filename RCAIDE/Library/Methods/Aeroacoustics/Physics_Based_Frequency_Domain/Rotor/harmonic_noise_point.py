@@ -123,14 +123,14 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     R              = rotor.radius_distribution
     
     # Non-dimensional radius distribution
-    z_5            = np.tile((R/R[-1])[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
+    z_5            = np.tile((R/rotor.tip_radius)[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
     
     # Radial chord distribution
     c_5            = np.tile(rotor.chord_distribution[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
     
     # chord to diamater ratio
     R_tip          = rotor.tip_radius
-    D              = 2*R[-1]
+    D              = 2*rotor.tip_radius
     B_D_5          = c_5/D
     
     # maximum thickness to chord ratio
