@@ -94,26 +94,19 @@ Most disciplines offer several fidelity levels, so a study can start fast and ad
 | **Optimization** | Design problems solved with SciPy (SLSQP) or pyOptSparse (IPOPT) |
 | **External interfaces** | OpenVSP geometry import and export, AVL, SU2 and GMSH |
 
+Because every vehicle is built from parameters, a whole design space can be swept. Here 1,500 Embraer E175 derivatives fueled by liquid hydrogen, liquid natural gas and liquid petroleum gas are each rebuilt with their own wing, engine and tank size:
+
+<p align="center">
+  <img src="docs/source/_static/rcaide_e175_design_space.gif" width="80%" alt="E175 derivatives fueled by liquid hydrogen, liquid natural gas and liquid petroleum gas, sampled across wing, engine and tank size">
+</p>
+
 ## Digital Hangar
 
 The [Digital Hangar](Digital_Hangar/) holds 30 complete vehicle models, from the Cessna 172 and Boeing 787 to the Concorde, the NASA X-57, blended wing bodies and eVTOL configurations, many with OpenVSP and glTF geometry.
 
-<table align="center">
-  <tr>
-    <td align="center" width="33%">
-      <a href="Digital_Hangar/Blended_Wing_Body_Hydrogen/"><img src="Digital_Hangar/Blended_Wing_Body_Hydrogen/BWB_LH2.png" width="100%" alt="Hydrogen blended wing body"/></a><br/>
-      <b>Hydrogen blended wing body</b>
-    </td>
-    <td align="center" width="33%">
-      <a href="Digital_Hangar/ATR_72_All_Electric/"><img src="Digital_Hangar/ATR_72_All_Electric/ATR_72_all_electric.png" width="100%" alt="ATR 72 all-electric"/></a><br/>
-      <b>ATR 72 all-electric</b>
-    </td>
-    <td align="center" width="33%">
-      <a href="Digital_Hangar/Concorde/"><img src="Digital_Hangar/Concorde/Concorde.png" width="100%" alt="Concorde"/></a><br/>
-      <b>Concorde</b>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/source/_static/rcaide_digital_hangar.gif" width="80%" alt="Aircraft of the RCAIDE Digital Hangar, each on a short turntable">
+</p>
 
 ## How RCAIDE Works
 
