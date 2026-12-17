@@ -84,8 +84,7 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     commanded_thrust_vector = np.atleast_2d(conditions.energy.converters[rotor.tag].commanded_thrust_vector_angle[cpt])
     for jj,airfoil in enumerate(airfoils):
         airfoil_points = airfoil.number_of_points
-        y_u_6          = np.tile(airfoil.geometry.y_upper_surface[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
-        y_l_6          = np.tile(airfoil.geometry.y_lower_surface[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
+        thickness      = np.array(airfoil.geometry.y_upper_surface) - np.array(airfoil.geometry.y_lower_surface)
     chord_coord             = int(np.floor(airfoil_points/2))
 
     thrust_vec         = aeroacoustic_data.thrust
@@ -138,7 +137,7 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     t_b_5          = np.tile(t_b[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
     
     # chordwise thickness shape with unit maximum; thickness_to_chord sets its size (Hanson 1980, Eq. 31)
-    H_6            = (y_u_6 - y_l_6)/np.max(y_u_6 - y_l_6, axis=5, keepdims=True)
+    H              = thickness/np.max(thickness)
     
     # Rotorcraft speed and mach number
     V_3            = np.tile(np.linalg.norm(velocity_vector, axis=1),(1,num_mic,num_h_b))
@@ -212,7 +211,6 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     k_m_3          = m_3*B*omega_3/a_3
     k_m_bar        = k_m_3/(1 - M_3*np.cos(theta_r_3))
     k_x_hat_5      = 2*B_D_5*(((m_5*B-k_5)*np.cos(zeta_5))/z_5 + (m_5*B*M_t_5*np.cos(theta_r_prime_5)*np.sin(zeta_5))/(1-M_5*np.cos(theta_r_5)))
-    k_x_hat_6      = np.tile(k_x_hat_5[:,:,:,:,:,None], (1,1,1,1,1,chord_coord))
     aeroacoustics.f    = B*omega_3*m_3/(2*np.pi)
     
     
@@ -228,8 +226,6 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     F_phik_4      = np.tile(F_phik[:,None,None,:],(1,num_mic,num_h_b,1))
     X_edge         = np.linspace(-0.5,0.5,chord_coord+1)
     X              = 0.5*(X_edge[0:-1] + X_edge[1:])
-    X_6            = np.tile(X[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
-    exp_term_6     = np.exp(1j*k_x_hat_6*X_6)
     
     # FREQUENCY DOMAIN PRESSURE TERM FOR LOADING
     J_mBk_4       = jv(m_4*B-k_4, (m_4*B*M_s_4*np.sin(theta_r_prime_4))/(1-M_4*np.cos(theta_r_4)))
@@ -239,17 +235,15 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     Summation_3   = np.sum(Summand_4, axis=3)
     P_Lm          = (1j*B*np.exp(1j*k_m_3*r_3)*Summation_3)/(4*np.pi*r_3*rs*(1-M_3*np.cos(theta_r_3)))
     
-    # frequency domain source function for thickness
-    psi_V_5        = np.trapezoid(H_6*exp_term_6, x=X, axis=5)
-    
     # FREQUENCY DOMAIN PRESSURE TERM FOR THICKNESS
-    # thickness is integrated over the span, so each section radiates with its own Bessel argument (Hanson 1980, Eq. 36)
-    J_mBk_5        = jv(m_5*B-k_5, (m_5*B*z_5*M_t_5*np.sin(theta_r_prime_5))/(1-M_5*np.cos(theta_r_5)))
-    V_Integrand_5  = (M_r_5**2)*(k_x_hat_5**2)*t_b_5*psi_V_5*J_mBk_5
-    V_Summand_4    = np.trapezoid(V_Integrand_5, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*m_4*B*(phi_prime_4-(np.pi/2)))
-    
-    # thickness is steady in the blade frame, so only the mode k = 0 radiates
-    V_Summation_3  = V_Summand_4[:,:,:,list(harmonics_load).index(0)]
+    # thickness is steady in the blade frame, so only the mode k = 0 radiates and only that mode is computed; it is
+    # integrated over the span, so each section radiates with its own Bessel argument (Hanson 1980, Eq. 36)
+    k0             = list(harmonics_load).index(0)
+    k_x_0_4        = k_x_hat_5[:,:,:,:,k0]
+    psi_V_4        = np.trapezoid(H*np.exp(1j*k_x_0_4[:,:,:,:,None]*X), x=X, axis=4)
+    J_mB_4         = jv(m_5[:,:,:,:,k0]*B, (m_5[:,:,:,:,k0]*B*z_5[:,:,:,:,k0]*M_t_5[:,:,:,:,k0]*np.sin(theta_r_prime_5[:,:,:,:,k0]))/(1-M_5[:,:,:,:,k0]*np.cos(theta_r_5[:,:,:,:,k0])))
+    V_Integrand_4  = (M_r_5[:,:,:,:,k0]**2)*(k_x_0_4**2)*t_b_5[:,:,:,:,k0]*psi_V_4*J_mB_4
+    V_Summation_3  = np.trapezoid(V_Integrand_4, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*m_3*B*(phi_prime_4[:,:,:,k0]-(np.pi/2)))
     P_Vm           = (-rho_3*(a_3**2)*B*np.exp(1j*k_m_3*r_3)*V_Summation_3)/(4*np.pi*(r_3/R_tip)*(1-M_3*np.cos(theta_r_3)))
     
     
