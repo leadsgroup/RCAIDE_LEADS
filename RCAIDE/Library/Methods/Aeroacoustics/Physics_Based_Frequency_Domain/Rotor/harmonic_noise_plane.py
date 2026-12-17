@@ -95,18 +95,22 @@ def harmonic_noise_plane(conditions,coordinates,rotor,settings,aeroacoustics,cpt
  
     # Lift and Drag - coefficients and distributions 
     fL      = aeroacoustic_data.disc_lift_distribution[cpt][None,:, :]
-    fD      = aeroacoustic_data.disc_lift_distribution[cpt][None,:, :]
+    fD      = aeroacoustic_data.disc_drag_distribution[cpt][None,:, :]
     CL      = aeroacoustic_data.disc_lift_coefficient[cpt][None,:, :]
     CD      = aeroacoustic_data.disc_drag_coefficient[cpt][None,:, :]
                 
     y_u_6   = np.tile(aeroacoustic_data.blade_upper_surface[cpt][None, None, :, 0,None, None, :],(1,num_mic,1,num_h_b,num_h_l,1))
     y_l_6   = np.tile(aeroacoustic_data.blade_lower_surface[cpt][None, None, :, 0,None, None, :],(1,num_mic,1,num_h_b,num_h_l,1))
     
-    # DFT to get loading modes
-    CL_k           = sp.fft.rfft(CL, axis=2)
-    CD_k           = sp.fft.rfft(CD, axis=2)
-    fL_k           = sp.fft.rfft(fL, axis=2)
-    fD_k           = sp.fft.rfft(fD, axis=2) 
+    # loading modes: Fourier coefficients around the azimuth (the k = 0 mode is the mean)
+    num_az         = CL.shape[2]
+    CL_k           = sp.fft.rfft(CL, axis=2)/num_az
+    CD_k           = sp.fft.rfft(CD, axis=2)/num_az
+    
+    # fL and fD are the fraction of the section load on each chordwise panel; dividing by the panel width in X
+    # makes them distributions that integrate to one over the chord (Hanson 1980, Eqs. 37-38)
+    fL_k           = sp.fft.rfft(fL, axis=2)/num_az*chord_coord
+    fD_k           = sp.fft.rfft(fD, axis=2)/num_az*chord_coord
     
     # ----------------------------------------------------------------------------------
     # Rotational Noise - Loading Noise
