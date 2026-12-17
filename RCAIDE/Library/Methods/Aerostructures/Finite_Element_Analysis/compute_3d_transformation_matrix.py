@@ -6,7 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 # Python Imports
-import numpy as np 
+from RCAIDE.Framework.Core import array_namespace, set_at
 
 # ----------------------------------------------------------------------
 # compute_3d_transformation_matrix
@@ -34,39 +34,28 @@ def compute_3d_transformation_matrix(sweep_arr, dihedral_arr, twist_arr, num_ele
     Outputs:
     T_all          transformation matrices from element to wing axes (num_elements, 12, 12)
     """
-    c_sw, s_sw = np.cos(sweep_arr), np.sin(sweep_arr)
-    c_di, s_di = np.cos(dihedral_arr), np.sin(dihedral_arr)
-    
-    # Sweep Rotation Stack (Yaw)
-    R_sweep = np.zeros((num_elements, 3, 3))
-    R_sweep[:, 0, 0] = c_sw;  R_sweep[:, 0, 1] = s_sw
-    R_sweep[:, 1, 0] = -s_sw; R_sweep[:, 1, 1] = c_sw
-    R_sweep[:, 2, 2] = 1.0
-    
-    # Dihedral Rotation Stack (Roll)
-    R_dihedral = np.zeros((num_elements, 3, 3))
-    R_dihedral[:, 0, 0] = 1.0
-    R_dihedral[:, 1, 1] = c_di;  R_dihedral[:, 1, 2] = -s_di
-    R_dihedral[:, 2, 1] = s_di;  R_dihedral[:, 2, 2] = c_di
-    
-    # Batch multiply Base Rotation
-    R_base = np.matmul(R_sweep, R_dihedral)
-    
-    # Twist Rotation Stack (Pitch)
-    c_tw, s_tw = np.cos(twist_arr), np.sin(twist_arr)
-    R_twist = np.zeros((num_elements, 3, 3))
-    R_twist[:, 0, 0] = c_tw;  R_twist[:, 0, 2] = s_tw
-    R_twist[:, 1, 1] = 1.0
-    R_twist[:, 2, 0] = -s_tw; R_twist[:, 2, 2] = c_tw
-    
-    # Total 3x3 Rotation
-    R_total = np.matmul(R_base, R_twist)
-    
-    # Expand to 12x12
-    T_all = np.zeros((num_elements, 12, 12))
-    T_all[:, 0:3, 0:3]   = R_total
-    T_all[:, 3:6, 3:6]   = R_total
-    T_all[:, 6:9, 6:9]   = R_total
-    T_all[:, 9:12, 9:12] = R_total
-    
+    xp = array_namespace(sweep_arr, dihedral_arr, twist_arr)
+
+    c_sw, s_sw = xp.cos(sweep_arr), xp.sin(sweep_arr)
+    c_di, s_di = xp.cos(dihedral_arr), xp.sin(dihedral_arr)
+    c_tw, s_tw = xp.cos(twist_arr), xp.sin(twist_arr)
+    zero, one  = xp.zeros(num_elements), xp.ones(num_elements)
+
+    # sweep (yaw), dihedral (roll) and twist (pitch) rotations, one row of each matrix per line
+    R_sweep    = xp.stack([xp.stack([ c_sw, s_sw, zero], axis=1),
+                           xp.stack([-s_sw, c_sw, zero], axis=1),
+                           xp.stack([ zero, zero, one ], axis=1)], axis=1)
+    R_dihedral = xp.stack([xp.stack([ one , zero, zero], axis=1),
+                           xp.stack([ zero, c_di, -s_di], axis=1),
+                           xp.stack([ zero, s_di, c_di], axis=1)], axis=1)
+    R_twist    = xp.stack([xp.stack([ c_tw, zero, s_tw], axis=1),
+                           xp.stack([ zero, one , zero], axis=1),
+                           xp.stack([-s_tw, zero, c_tw], axis=1)], axis=1)
+    R_total    = xp.matmul(xp.matmul(R_sweep, R_dihedral), R_twist)
+
+    # the same rotation for the translations and the rotations of both nodes
+    T_all = xp.zeros((num_elements, 12, 12))
+    for start in (0, 3, 6, 9):
+        T_all = set_at(T_all, (slice(None), slice(start, start + 3), slice(start, start + 3)), R_total)
+
     return T_all
