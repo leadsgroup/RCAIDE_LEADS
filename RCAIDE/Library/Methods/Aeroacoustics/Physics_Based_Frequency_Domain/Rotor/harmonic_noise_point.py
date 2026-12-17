@@ -162,10 +162,10 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     F_phi         = np.sum(dQ/r, axis=1)
     
     # Rotor load-location speed and mach number
+    # effective radius from the loads of this control point only
     R_temp        = np.tile(R[None,:,None],(num_cpt,1,num_az))
-    rs_thrust     = np.sum(aeroacoustic_data.disc_thrust_distribution*R_temp, axis=1)/T
-    rs_torque     = Q/np.sum(aeroacoustic_data.disc_torque_distribution/R_temp, axis=1)
-    diff          = np.abs(rs_torque-rs_thrust)/R_tip
+    rs_thrust     = np.sum(aeroacoustic_data.disc_thrust_distribution[cpt][None,:,:]*R_temp, axis=1)/T
+    rs_torque     = Q/np.sum(aeroacoustic_data.disc_torque_distribution[cpt][None,:,:]/R_temp, axis=1)
     rs            = np.average((rs_thrust + rs_torque)/2)
     V_s            = rs*omega_3
     M_s_3          = V_s/a_3
