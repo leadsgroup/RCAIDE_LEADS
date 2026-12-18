@@ -217,8 +217,15 @@ class Vortex_Lattice_Method(Aerodynamics):
         compute   =  self.process.compute                  
         if use_surrogate == True: 
             compute.lift.inviscid_wings  = evaluate_surrogate
+            self.process.post_process    = Process()
         else:
             compute.lift.inviscid_wings  = evaluate_no_surrogate
+            # slopes by perturbed lattice solves: taken once on the converged segment, no residual reads them
+            post_process                          = Process()
+            post_process.stability_derivatives    = evaluate_no_surrogate_stability_derivatives
+            post_process.longitudinal_derivatives = compute_longitudinal_derivatives
+            post_process.lateral_derivatives      = compute_lateral_derivatives
+            self.process.post_process             = post_process
         return 
     
          

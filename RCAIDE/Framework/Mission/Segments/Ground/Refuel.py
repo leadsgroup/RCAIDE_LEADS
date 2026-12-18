@@ -73,6 +73,7 @@ class Refuel(Evaluate):
         iterate.conditions.stability     = skip
         post_process                     = self.process.post_process
         post_process.aeroacoustics       = skip
+        post_process.stability_derivatives = skip
         post_process.emissions           = skip
 
         return

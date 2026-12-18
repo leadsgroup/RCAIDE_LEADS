@@ -303,7 +303,38 @@ def evaluate_no_surrogate(state,settings,vehicle):
     conditions.static_stability.coefficients.L     = CL 
     conditions.static_stability.coefficients.M     = CM  
     conditions.static_stability.coefficients.N     = CN      
-    
+    return
+
+
+def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
+    """Slopes of the forces and moments with the flight angles, speeds, rates and control surface deflections, each
+    from a lattice solve at a perturbed flight condition, and the pitching moment at zero lift.
+
+    Assumptions:
+        No residual reads these slopes, so they are taken once, at the conditions of the converged segment
+
+    Source:
+        None
+
+    Args:
+        state      : flight conditions     [unitless]
+        settings   : VLM analysis settings [unitless]
+        vehicle    : vehicle configuration [unitless] 
+        
+    Returns: 
+        None  
+    """          
+
+    # unpack
+    conditions    = state.conditions
+    aerodynamics  = state.analyses.aerodynamics
+    n_cpts        = len(conditions.aerodynamics.angles.alpha)
+    alt           =  conditions.freestream.altitude
+    g             =  conditions.freestream.gravity
+    V             =  conditions.freestream.velocity
+    MAC           = vehicle.reference_chord
+    b             =  vehicle.reference_span
+
     # --------------------------------------------------------------------------------------------      
     # Unpack Pertubations 
     # --------------------------------------------------------------------------------------------   
@@ -390,7 +421,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     minus_alpha = {key: results_alpha[1][key] for key in ('CY', 'CZ', 'CL', 'CM', 'CN')}
     assign_moment_derivatives(conditions, 'alpha', results_alpha[0], minus_alpha, 2 * delta_reference)
     if reduced_order_flexible_wing_is_flown(state.analyses):
-        add_flexible_wing_slopes(conditions.static_stability.derivatives, aerodynamics.stability_derivatives, flexible_wing)
+        add_flexible_wing_slopes(conditions.static_stability.derivatives, aerodynamics.stability_derivatives, conditions.aerostructures.flexible_wing)
 
     # --------------------------------------------------------------------------------------------      
     # Beta Purtubation  

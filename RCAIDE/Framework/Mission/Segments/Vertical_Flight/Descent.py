@@ -61,5 +61,6 @@ class Descent(Evaluate):
         iterate                            = self.process.iterate 
         initialize.conditions              = Segments.Vertical_Flight.Descent.initialize_conditions
         iterate.conditions.aerodynamics    = skip
+        self.process.post_process.stability_derivatives = skip
         return
        

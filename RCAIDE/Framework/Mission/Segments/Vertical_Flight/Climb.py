@@ -61,6 +61,7 @@ class Climb(Evaluate):
         iterate                            = self.process.iterate 
         initialize.conditions              = Segments.Vertical_Flight.Climb.initialize_conditions
         iterate.conditions.aerodynamics    = skip
+        self.process.post_process.stability_derivatives = skip
     
         return
        
