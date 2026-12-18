@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data, array_namespace, add_at
 import numpy as np
 
 # ----------------------------------------------------------------------
@@ -79,5 +79,5 @@ def compute_rib_mass_distribution(wing, node_data, enclosed_area):
     if xp is np and not rib.spacing > 0:
         raise ValueError(f"wing '{wing.tag}' needs a rib spacing above zero, not {rib.spacing}")
     one_rib  = wing.structural.material.density * enclosed_area * rib.thickness
-    end_ribs = xp.concatenate([0.5 * one_rib[:1], xp.zeros(len(node_data.Le) - 2), 0.5 * one_rib[-1:]])
-    return one_rib * node_data.Le / rib.spacing + end_ribs
+    ends     = np.array([0, len(node_data.Le) - 1])
+    return add_at(one_rib * node_data.Le / rib.spacing, ends, 0.5 * one_rib[ends])
