@@ -37,7 +37,9 @@ def main():
 
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "analysis_aerostructures"))
 
-    check_values_on_jax(tolerance=1e-10)
+    # the stiffness matrix has a condition number of 5.5e7, so two solves of it agree to about 5.5e7 x 1.1e-16 = 6e-9;
+    # NumPy against JAX measured 8.0e-11 on macOS and 1.02e-10 on Linux
+    check_values_on_jax(tolerance=1e-9)
     check_compiled_once()
     check_closed_form_derivatives(tolerance=1e-9)
     check_swept_beam_derivatives()
@@ -135,7 +137,7 @@ def check_swept_beam_derivatives():
 
     # central differences of two solves agree with the exact derivative to 2.8e-6 (measured; the stiffness has a
     # condition number of 5.5e7); the exact derivative itself is checked to 1e-9 in check_closed_form_derivatives
-    report = check_derivatives(solve, (ones, ones, ones, w_z, t_y), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    report = check_derivatives(solve, (ones, ones, ones, w_z, t_y), value_tolerance=1e-9, derivative_tolerance=1e-5)
     print(f'  swept beam: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
           f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
     assert report.passed, report
@@ -235,7 +237,7 @@ def check_skin_thickness_derivatives():
 
     inputs = (np.array([6.0]), np.array([2.0]))
     values = deflection_and_margin(*inputs)
-    report = check_derivatives(deflection_and_margin, inputs, steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    report = check_derivatives(deflection_and_margin, inputs, steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-9, derivative_tolerance=1e-5)
     wing.segments.root.structural.top_skin.thickness = None
     wing.segments.tip.structural.top_skin.thickness  = None
     print(f'  skin thickness: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
@@ -294,7 +296,7 @@ def check_wing_response_on_jax():
 
     inputs = (np.array([1.0]), np.array([6.0]))
     values = deflection_and_margin(*inputs)
-    report = check_derivatives(deflection_and_margin, inputs, steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    report = check_derivatives(deflection_and_margin, inputs, steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-9, derivative_tolerance=1e-5)
     wing.segments.root.structural.top_skin.thickness = None
     print(f'  wing response: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
           f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
@@ -351,7 +353,7 @@ def check_utilization_derivatives():
         built    = assemble_beam_from_section(section, material.youngs_modulus, material.shear_modulus, nodes)
         return wing_response(wing, nodes, built, no_component_masses(), points, load_factor[0] * forces, strips, {}, 9.81 * 2.5, settings).utilization
 
-    report = check_derivatives(utilization, (np.array([1.0]), np.array([6.0])), steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    report = check_derivatives(utilization, (np.array([1.0]), np.array([6.0])), steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-9, derivative_tolerance=1e-5)
     wing.segments.root.structural.top_skin.thickness = None
     print(f'  utilization: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
           f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
