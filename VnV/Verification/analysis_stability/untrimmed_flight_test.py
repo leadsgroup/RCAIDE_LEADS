@@ -76,6 +76,7 @@ def main():
     assert Cdrag_delta_s != 0.0
     assert Cdrag_delta_s != Clift_delta_s
 
+    check_slopes_of_a_second_configuration(analyses_setup(configs))
     check_slopes_follow_a_changed_aircraft(missions.base_mission, results)
 
 
@@ -83,6 +84,34 @@ def main():
     elapsed_time_min = elapsed_time / 60
     print('Elapsed time (min): ', elapsed_time_min)
     return  
+def check_slopes_of_a_second_configuration(analyses):
+    """Only the first segment's aerodynamic analysis is initialized, and the analyses of the other configurations
+    take their evaluation from it: a second segment flown on another configuration's analyses must get its slopes
+    as the first does."""
+    mission = mission_setup(analyses)
+    second  = RCAIDE.Framework.Mission.Segments.Untrimmed.Untrimmed()
+    second.analyses.extend(analyses.cruise)
+    second.tag             = "cruise_2"
+    second.angle_of_attack = 5 * Units.degrees
+    second.altitude        = 5000 * Units.feet
+    second.air_speed       = 150 * Units.mph
+    for axis in ('force_x', 'force_z', 'force_y', 'moment_y', 'moment_x', 'moment_z'):
+        second.flight_dynamics[axis] = True
+    second.assigned_control_variables.throttle.active               = True
+    second.assigned_control_variables.throttle.initial_guess_values = [[0.5]]
+    second.assigned_control_variables.throttle.assigned_propulsors  = [['ice_propeller']]
+    mission.append_segment(second)
+
+    results = mission.evaluate()
+    first   = results.segments.cruise.conditions.static_stability.derivatives
+    other   = results.segments.cruise_2.conditions.static_stability.derivatives
+    for name in ('CM_alpha', 'CM_delta_e', 'Clift_alpha', 'CN_beta', 'CL_p'):
+        print(name, first[name][0][0], other[name][0][0])
+        assert other[name][0][0] != 0.0
+        assert np.abs(other[name][0][0] - first[name][0][0]) < 1e-6 * np.abs(first[name][0][0])
+    return
+
+
 def check_slopes_follow_a_changed_aircraft(mission, results):
     """The slopes are taken once per converged segment: flying the same mission again after the tail is re-set
     must give the slopes of the new aircraft, not those left by the first flight."""
