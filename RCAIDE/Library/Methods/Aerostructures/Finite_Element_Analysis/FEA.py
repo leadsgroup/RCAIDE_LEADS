@@ -27,7 +27,7 @@ from scipy.sparse.linalg  import splu
 # ----------------------------------------------------------------------
 #  Finite Element Analysis
 # ----------------------------------------------------------------------
-def FEA(conditions,VLM_results,VD,settings,geometry):
+def FEA(conditions,VLM_results,VD,settings,geometry,layouts=None):
     """Static response of each wing's beam to the vortex lattice loads and the inertial loads at each control point.
 
     For each wing that is not vertical, the beam is discretized along the semispan, the lattice panel forces are
@@ -48,6 +48,7 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
     VD             vortex distribution the results were computed on
     settings       aerostructures settings (discretization, load_factor, factor_of_safety, ...)
     geometry       vehicle
+    layouts        structure layout of each wing by its tag (wing_structure_layout), needed on JAX
 
     Outputs:
     structural_results   conditions.aerostructures, one Data per wing tag with, at each control point, the nodal
@@ -71,11 +72,12 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
     for wing in geometry.wings.values():
         if wing.vertical:
             continue
-        node_data                                         = discretize_wing(wing, num_elements)
+        layout                                            = None if layouts is None else layouts[wing.tag]
+        node_data                                         = discretize_wing(wing, num_elements, layout)
         structural_results[wing.tag]                      = Data()
         structural_results[wing.tag].structural_node_data = node_data
         beams[wing.tag]                                   = assemble_beam(wing, node_data, settings)
-        component_masses[wing.tag]                        = assign_component_masses(geometry, wing, node_data)
+        component_masses[wing.tag]                        = assign_component_masses(geometry, wing, node_data, None if layout is None else layout.carried_components)
 
     # response of each wing at each control point
     responses = {tag: [] for tag in beams.keys()}
@@ -191,7 +193,7 @@ def wing_response(wing, node_data, beam, masses, aero_pts, aero_loads, strips, f
 
     response                  = Data()
     response.load             = xp.stack((zeros, zeros, node_aero_loads), axis=1)
-    response.elastic_twist    = (u_full[3::6] * np.sin(node_data.sweep_nodes) + u_full[4::6] * np.cos(node_data.sweep_nodes))[:, None]
+    response.elastic_twist    = (u_full[3::6] * xp.sin(node_data.sweep_nodes) + u_full[4::6] * xp.cos(node_data.sweep_nodes))[:, None]
     response.deflection       = xp.stack((u_full[0::6], u_full[1::6], u_full[2::6]), axis=1)   # chordwise, spanwise, vertical
     response.rotation         = xp.stack((u_full[3::6], u_full[4::6], u_full[5::6]), axis=1)   # about x, y, z; about y is the streamwise twist
     response.compliance       = xp.dot(F_global, u_full)[None]                                  # F . u over the half wing [N m]
@@ -319,7 +321,8 @@ def point_loads_to_element_loads(wing, node_data, pts, loads):
     Point loads [N] at pts (vehicle frame) moved to the beam axis through rigid links, as distributed loads
     w_x, w_y, w_z [N/m] and torque about the beam axis t_y [N m/m] on each element.
     """
-    fea_pts = np.column_stack((node_data.X_elems, node_data.Y_elems, node_data.Z_elems)) + np.array(wing.origin[0])
+    xp      = array_namespace(pts, loads, node_data.X_elems, *wing.origin[0])
+    fea_pts = xp.stack((node_data.X_elems, node_data.Y_elems, node_data.Z_elems), axis=1) + xp.asarray(wing.origin[0])
 
     fea_forces, fea_moments = map_panel_forces_to_fea(pts, loads, fea_pts)
     w_x = fea_forces[:, 0] / node_data.Le
@@ -330,9 +333,9 @@ def point_loads_to_element_loads(wing, node_data, pts, loads):
     M_x = fea_moments[:, 0] / node_data.Le
     M_y = fea_moments[:, 1] / node_data.Le
     M_z = fea_moments[:, 2] / node_data.Le
-    t_y = (M_x * np.sin(node_data.sweep_mid_elems) * np.cos(node_data.dihedral_elems) +
-           M_y * np.cos(node_data.sweep_mid_elems) * np.cos(node_data.dihedral_elems) +
-           M_z * np.sin(node_data.dihedral_elems))
+    t_y = (M_x * xp.sin(node_data.sweep_mid_elems) * xp.cos(node_data.dihedral_elems) +
+           M_y * xp.cos(node_data.sweep_mid_elems) * xp.cos(node_data.dihedral_elems) +
+           M_z * xp.sin(node_data.dihedral_elems))
     return w_x, w_y, w_z, t_y
 
 
@@ -345,8 +348,10 @@ def self_weight_load(wing, node_data, beam, gravity):
     w_z_struct         = -beam.A * Rho * gravity
     layout, rib_masses = compute_rib_masses(wing, node_data)
     number_of_elements = len(node_data.Le)
-    element            = np.clip(np.searchsorted(np.append(0.0, np.cumsum(node_data.Le)), layout.positions, side='right') - 1, 0, number_of_elements - 1)
-    w_z_ribs           = -np.bincount(element, weights=rib_masses, minlength=number_of_elements) * gravity / node_data.Le
+    xp                 = array_namespace(node_data.Le, rib_masses)
+    nodes              = xp.concatenate([xp.zeros(1), xp.cumsum(node_data.Le)])
+    element            = xp.clip(xp.searchsorted(nodes, layout.positions, side='right') - 1, 0, number_of_elements - 1)
+    w_z_ribs           = -add_at(xp.zeros(number_of_elements), element, rib_masses) * gravity / node_data.Le
     return w_z_struct + w_z_ribs
 
 

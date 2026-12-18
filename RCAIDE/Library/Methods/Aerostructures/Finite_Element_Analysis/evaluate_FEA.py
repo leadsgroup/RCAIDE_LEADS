@@ -165,7 +165,7 @@ def evaluate_no_surrogate(state, settings, vehicle):
     aerodynamics = state.analyses.aerodynamics
     VLM_results  = VLM(conditions, aerodynamics.settings, vehicle, layouts=aerodynamics.lattice_layouts)
 
-    conditions.aerostructures = FEA(conditions, VLM_results, VLM_results.VD, settings, vehicle)
+    conditions.aerostructures = FEA(conditions, VLM_results, VLM_results.VD, settings, vehicle, state.analyses.aerostructures.structure_layouts)
     return
 
 

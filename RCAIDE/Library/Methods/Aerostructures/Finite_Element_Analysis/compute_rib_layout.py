@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace, add_at
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import wingbox_shape
 
 import numpy as np
@@ -34,14 +34,22 @@ def compute_rib_layout(wing, node_data):
           positions      : distance of each rib from the root along the beam, the sum of the element lengths [m]
           pitch          : distance between two ribs [m]
           number_of_ribs : number of ribs on one side of the wing
+
+    On JAX the number of bays is node_data.rib_bays, which discretize_wing takes from the wing's structure layout.
     """
-    if not wing.structural.rib.spacing > 0:
-        raise ValueError(f"wing '{wing.tag}' needs a rib spacing above zero, not {wing.structural.rib.spacing}")
-    length = float(np.sum(node_data.Le))
-    bays   = max(int(np.ceil(length / wing.structural.rib.spacing - 1e-9)), 1)
+    xp     = array_namespace(node_data.Le, wing.structural.rib.spacing)
+    length = xp.sum(node_data.Le)
+    if xp is np:
+        if not wing.structural.rib.spacing > 0:
+            raise ValueError(f"wing '{wing.tag}' needs a rib spacing above zero, not {wing.structural.rib.spacing}")
+        length = float(length)
+        bays   = max(int(np.ceil(length / wing.structural.rib.spacing - 1e-9)), 1)
+    else:
+        # the number of bays fixes the structure: on JAX it is that of the wing's structure layout
+        bays   = node_data.rib_bays
 
     layout                = Data()
-    layout.positions      = np.linspace(0.0, length, bays + 1)
+    layout.positions      = xp.linspace(0.0, length, bays + 1)
     layout.pitch          = length / bays
     layout.number_of_ribs = bays + 1
     return layout
@@ -68,12 +76,13 @@ def compute_rib_masses(wing, node_data):
         masses      mass of each rib [kg]
     """
     layout   = compute_rib_layout(wing, node_data)
-    nodes    = np.append(0.0, np.cumsum(node_data.Le))
-    at_ribs  = lambda values: np.interp(layout.positions, nodes, values)
+    xp       = array_namespace(node_data.Le, layout.positions)
+    nodes    = xp.concatenate([xp.zeros(1), xp.cumsum(node_data.Le)])
+    at_ribs  = lambda values: xp.interp(layout.positions, nodes, values)
     x, z_upper, z_lower = wingbox_shape(wing, at_ribs(node_data.Y_nodes), at_ribs(node_data.chord_nodes),
                                         at_ribs(node_data.spar_f_nodes), at_ribs(node_data.spar_r_nodes), node_data.total_span)
-    element  = np.clip(np.searchsorted(nodes, layout.positions, side='right') - 1, 0, len(node_data.Le) - 1)
-    x        = x * np.cos(node_data.sweep_mid_elems[element])[:, None]
+    element  = xp.clip(xp.searchsorted(nodes, layout.positions, side='right') - 1, 0, len(node_data.Le) - 1)
+    x        = x * xp.cos(node_data.sweep_mid_elems[element])[:, None]
     height   = z_upper - z_lower
-    area     = np.sum(0.5 * (height[:, 1:] + height[:, :-1]) * np.diff(x, axis=1), axis=1)
+    area     = xp.sum(0.5 * (height[:, 1:] + height[:, :-1]) * xp.diff(x, axis=1), axis=1)
     return layout, wing.structural.material.density * area * wing.structural.rib.thickness

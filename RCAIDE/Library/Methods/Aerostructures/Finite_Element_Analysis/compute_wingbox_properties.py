@@ -44,7 +44,7 @@ def compute_wingbox_properties(wing, discretized_params, spar_cutouts=False):
                                         discretized_params.spar_f_elems, discretized_params.spar_r_elems, discretized_params.total_span)
     gauges        = wingbox_gauges(wing, discretized_params.Y_elems, discretized_params.total_span)
 
-    x             = x * np.cos(discretized_params.sweep_mid_elems)[:, None]
+    x             = x * array_namespace(x, discretized_params.sweep_mid_elems).cos(discretized_params.sweep_mid_elems)[:, None]
     section       = section_properties(wing, x, z_upper, z_lower, gauges=gauges)
     section.w_box = x[:, -1] - x[:, 0]
 
@@ -74,15 +74,15 @@ def wingbox_gauges(wing, y, semi_span):
                  ('front_web',       'front_spar',  'web_thickness'),
                  ('rear_web',        'rear_spar',   'web_thickness')]
     segments  = list(wing.segments)
-    stations  = np.array([segment.percent_span_location for segment in segments]) * semi_span
-    y         = np.abs(np.atleast_1d(y))
+    spans     = [segment.percent_span_location for segment in segments]
 
     gauges = Data()
     for name, part, field in fields:
         wing_value  = structure[part][field]
         at_stations = [wing_value if segment.structural[part][field] is None else segment.structural[part][field] for segment in segments]
-        xp           = array_namespace(*at_stations)
-        gauges[name] = xp.interp(y, stations, xp.stack([xp.asarray(value, dtype=float) for value in at_stations]))
+        xp           = array_namespace(y, semi_span, *spans, *at_stations)
+        stations     = xp.stack([xp.asarray(span, dtype=float) for span in spans]) * semi_span
+        gauges[name] = xp.interp(xp.abs(xp.atleast_1d(y)), stations, xp.stack([xp.asarray(value, dtype=float) for value in at_stations]))
     return gauges
 
 
@@ -106,19 +106,27 @@ def wingbox_shape(wing, y, chord, front_spar, rear_spar, semi_span, box_points=2
     """
     fraction      = np.linspace(0.0, 1.0, box_points)
     segments      = list(wing.segments)
-    stations      = np.array([segment.percent_span_location for segment in segments]) * semi_span
-    upper_station = np.zeros((len(segments), box_points))
-    lower_station = np.zeros((len(segments), box_points))
-    for k, segment in enumerate(segments):
-        front, rear      = segment.structural.front_spar.percent_chord_location, segment.structural.rear_spar.percent_chord_location
-        x_over_c         = front + fraction * (rear - front)
-        upper_station[k], lower_station[k] = segment_surfaces(wing, segment, x_over_c, airfoil_points)
+    xp            = array_namespace(y, chord, front_spar, rear_spar, semi_span, wing.thickness_to_chord,
+                                    *[value for segment in segments for value in
+                                      (segment.percent_span_location, segment.thickness_to_chord,
+                                       segment.structural.front_spar.percent_chord_location, segment.structural.rear_spar.percent_chord_location)])
+    stations      = xp.stack([xp.asarray(segment.percent_span_location) for segment in segments]) * semi_span
+    upper_station = []
+    lower_station = []
+    for segment in segments:
+        front, rear  = segment.structural.front_spar.percent_chord_location, segment.structural.rear_spar.percent_chord_location
+        x_over_c     = front + fraction * (rear - front)
+        upper, lower = segment_surfaces(wing, segment, x_over_c, airfoil_points)
+        upper_station.append(upper)
+        lower_station.append(lower)
+    upper_station = xp.stack(upper_station)
+    lower_station = xp.stack(lower_station)
 
-    y        = np.abs(np.atleast_1d(y))
-    upper    = np.array([np.interp(y, stations, upper_station[:, j]) for j in range(box_points)]).T
-    lower    = np.array([np.interp(y, stations, lower_station[:, j]) for j in range(box_points)]).T
-    chord    = np.atleast_1d(chord)[:, None]
-    x        = (np.atleast_1d(front_spar)[:, None] + fraction[None, :] * (np.atleast_1d(rear_spar) - np.atleast_1d(front_spar))[:, None]) * chord
+    y        = xp.abs(xp.atleast_1d(y))
+    upper    = xp.stack([xp.interp(y, stations, upper_station[:, j]) for j in range(box_points)]).T
+    lower    = xp.stack([xp.interp(y, stations, lower_station[:, j]) for j in range(box_points)]).T
+    chord    = xp.atleast_1d(chord)[:, None]
+    x        = (xp.atleast_1d(front_spar)[:, None] + fraction[None, :] * (xp.atleast_1d(rear_spar) - xp.atleast_1d(front_spar))[:, None]) * chord
     return x, upper * chord, lower * chord
 
 
@@ -127,7 +135,7 @@ def segment_surfaces(wing, segment, x_over_c, airfoil_points=201):
     airfoil = segment.airfoil
     if airfoil is None:
         # NACA four-digit thickness distribution, which is linear in the thickness-to-chord ratio
-        t_c      = segment.thickness_to_chord if segment.thickness_to_chord > 0 else wing.thickness_to_chord
+        t_c      = array_namespace(segment.thickness_to_chord, wing.thickness_to_chord).where(segment.thickness_to_chord > 0, segment.thickness_to_chord, wing.thickness_to_chord)
         geometry = compute_naca_4series('0010', airfoil_points)
         scale    = t_c / 0.10
     elif isinstance(airfoil, RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil):
@@ -136,9 +144,10 @@ def segment_surfaces(wing, segment, x_over_c, airfoil_points=201):
     else:
         geometry = import_airfoil_geometry(airfoil.coordinate_file, airfoil_points, thickness_multiplier=airfoil.thickness_multiplier)
         scale    = 1.0
-    x_u, z_u = np.ravel(geometry.x_upper_surface), np.ravel(geometry.y_upper_surface)
-    x_l, z_l = np.ravel(geometry.x_lower_surface), np.ravel(geometry.y_lower_surface)
-    return scale * np.interp(x_over_c, x_u, z_u), scale * np.interp(x_over_c, x_l, z_l)
+    xp       = array_namespace(x_over_c, scale, geometry.x_upper_surface, geometry.y_upper_surface)
+    x_u, z_u = xp.ravel(geometry.x_upper_surface), xp.ravel(geometry.y_upper_surface)
+    x_l, z_l = xp.ravel(geometry.x_lower_surface), xp.ravel(geometry.y_lower_surface)
+    return scale * xp.interp(x_over_c, x_u, z_u), scale * xp.interp(x_over_c, x_l, z_l)
 
 
 def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, eta_front=1.0, eta_rear=1.0, gauges=None):

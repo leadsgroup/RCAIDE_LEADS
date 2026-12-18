@@ -6,13 +6,13 @@
 #  Imports
 # ----------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace
 import numpy as np
 
 # ----------------------------------------------------------------------
 #  assign_component_masses
 # ----------------------------------------------------------------------
-def assign_component_masses(geometry, wing, node_data):
+def assign_component_masses(geometry, wing, node_data, carried_components=None):
     """
     Component masses carried by the FEA model of one wing.
 
@@ -31,6 +31,9 @@ def assign_component_masses(geometry, wing, node_data):
     over the elements there in proportion to the local section area, like the fuel of an integral tank. Without
     them it is a point mass at its centre of gravity.
 
+    Which point components lie on the modelled half fixes the structure of the result. It is found from the
+    present positions on NumPy; on JAX carried_components names them (carried_component_tags on NumPy).
+
     Returns:
         Data with
           point_pts, point_masses : constant point masses [m], [kg]
@@ -40,6 +43,14 @@ def assign_component_masses(geometry, wing, node_data):
     """
     symmetric = wing.xz_plane_symmetric
     y_origin  = wing.origin[0][1]
+    xp        = array_namespace(node_data.Y_elems, y_origin)
+    if carried_components is None and xp is not np:
+        raise ValueError("on JAX the components on this half of the wing are needed: carried_component_tags(geometry, wing) on NumPy")
+
+    def carried(component, point):
+        if carried_components is None:
+            return on_this_half(point, symmetric, y_origin)
+        return component.tag in carried_components
 
     point_pts    = []
     point_masses = []
@@ -57,8 +68,8 @@ def assign_component_masses(geometry, wing, node_data):
                     fuel_spread.append((source.fuel.tag, source.mass_properties.mass, share,
                                         integral_tank_element_fraction(source, wing, node_data), source.tag))
                 else:
-                    point = (np.array(source.origin[0]) + np.array(source.mass_properties.center_of_gravity)).reshape(3)
-                    if on_this_half(point, symmetric, y_origin):
+                    point = component_point(source)
+                    if carried(source, point):
                         # a symmetric tank is the left and right tanks together, so this half carries half of it
                         share = 0.5 if (symmetric and source.xz_plane_symmetric) else 1.0
                         fuel_points.append((point, source.fuel.tag, source.mass_properties.mass, share, source.tag))
@@ -67,13 +78,14 @@ def assign_component_masses(geometry, wing, node_data):
                 for battery_module in source.modules:
                     if battery_module.wing_tag != wing.tag:
                         continue
-                    point = (np.array(battery_module.origin[0]) + np.array(battery_module.mass_properties.center_of_gravity)).reshape(3)
-                    if on_this_half(point, symmetric, y_origin):
+                    point = component_point(battery_module)
+                    if carried(battery_module, point):
                         if battery_module.percent_span_bounds is None:
                             point_pts.append(point)
                             point_masses.append(battery_module.mass_properties.mass)
                         else:
-                            y_inner, y_outer = np.array(battery_module.percent_span_bounds) * node_data.total_span
+                            y_inner = battery_module.percent_span_bounds[0] * node_data.total_span
+                            y_outer = battery_module.percent_span_bounds[1] * node_data.total_span
                             spread_masses.append((battery_module.mass_properties.mass,
                                                   wing_box_element_fraction(node_data, y_inner, y_outer, battery_module.tag, wing.tag)))
 
@@ -81,16 +93,43 @@ def assign_component_masses(geometry, wing, node_data):
             for propulsor in network.propulsors:
                 if not propulsor.wing_mounted:
                     continue
-                point = (np.array(propulsor.origin[0]) + np.array(propulsor.mass_properties.center_of_gravity)).reshape(3)
-                if on_this_half(point, symmetric, y_origin):
+                point = component_point(propulsor)
+                if carried(propulsor, point):
                     point_pts.append(point)
                     point_masses.append(propulsor.mass_properties.mass)
 
-    return Data(point_pts    = np.array(point_pts).reshape(-1, 3),
-                point_masses = np.array(point_masses, dtype=float),
+    return Data(point_pts    = xp.stack(point_pts) if len(point_pts) > 0 else np.zeros((0, 3)),
+                point_masses = xp.stack(point_masses) if len(point_masses) > 0 else np.zeros(0),
                 fuel_points  = fuel_points,
                 fuel_spread  = fuel_spread,
                 spread_masses = spread_masses)
+
+
+def component_point(component):
+    """Center of gravity of a component in vehicle axes [m]."""
+    origin            = component.origin[0]
+    center_of_gravity = component.mass_properties.center_of_gravity[0]
+    xp                = array_namespace(*origin, *center_of_gravity)
+    return xp.asarray(origin) + xp.asarray(center_of_gravity)
+
+
+def carried_component_tags(geometry, wing):
+    """Tags of the point components that assign_component_masses places on the modelled half of a wing (NumPy only)."""
+    symmetric = wing.xz_plane_symmetric
+    y_origin  = wing.origin[0][1]
+    tags      = []
+    for network in geometry.networks:
+        for source in network.sources:
+            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
+                components = [source] if source.wing_tag == wing.tag else []
+            elif isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
+                components = [battery_module for battery_module in source.modules if battery_module.wing_tag == wing.tag]
+            else:
+                components = []
+            for component in components + [propulsor for propulsor in network.propulsors if propulsor.wing_mounted]:
+                if on_this_half(component_point(component), symmetric, y_origin):
+                    tags.append(component.tag)
+    return tags
 
 
 def on_this_half(point, symmetric, y_origin):
@@ -114,8 +153,10 @@ def wing_box_element_fraction(node_data, y_inner, y_outer, component_tag, wing_t
     Fraction of a mass filling the wing box between spanwise stations y_inner and y_outer [m] in each element,
     weighted by section area (chord times depth) times element length.
     """
+    xp       = array_namespace(node_data.Y_elems, y_inner, y_outer)
     inside   = (node_data.Y_elems >= y_inner) & (node_data.Y_elems <= y_outer)
-    if not np.any(inside):
+    # checked where the stations are numbers; a traced station was a number when the analysis was initialized
+    if xp is np and not np.any(inside):
         raise ValueError(f"'{component_tag}' covers no elements of wing '{wing_tag}'")
-    weight   = np.where(inside, node_data.chord_elems * node_data.t_elems * node_data.Le, 0.0)
-    return weight / np.sum(weight)
+    weight   = xp.where(inside, node_data.chord_elems * node_data.t_elems * node_data.Le, 0.0)
+    return weight / xp.sum(weight)
