@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core                                                    import Data
+from RCAIDE.Framework.Core                                                    import Data, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM            import VLM
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA        import FEA
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import deform_vortex_distribution
@@ -177,7 +177,7 @@ def converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analy
 #  converge_aeroelastic_at_control_points
 # ----------------------------------------------------------------------------------------------------------------------
 def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, aerostructural_analyses, mass_conditions,
-                                           tolerance=1e-8, maximum_iterations=100):
+                                           tolerance=1e-8, maximum_iterations=100, lattice_layouts=None):
     """Vortex lattice and beam results on the converged deformed wings at each control point.
 
     Each control point is converged on its own with converge_aeroelastic, since each has its own deformed mesh.
@@ -199,19 +199,43 @@ def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, veh
     mass_conditions          conditions holding weights.components.mass at the same n control points             [-]
     tolerance                largest change of deflection over span between iterations                           [-]
     maximum_iterations       iteration limit                                                                     [-]
+    lattice_layouts          lattice layout of each wing by its tag (wing_lattice_layout), needed on JAX         [-]
+
+    On JAX each control point is converged by converge_aeroelastic_jax, which does not keep the iterations:
+    convergence then holds converged and delta, the change of deflection over span in one more pass, (n_cpts, 1).
 
     Outputs:
     VLM_results              vortex lattice results on the deformed wings, stacked over the control points
     structural_results       beam results by wing tag, stacked over the control points
     convergence.converged    True where the iteration converged                                 (n_cpts, 1)
     convergence.iterations   iterations taken                                                    (n_cpts, 1)
-    convergence.delta        change of deflection over span at each iteration, NaN-padded        (n_cpts, maximum_iterations)
+    convergence.delta        change of deflection over span at each iteration, zero past the last (n_cpts, maximum_iterations)
     """
     number_of_control_points = len(aerodynamic_conditions.aerodynamics.angles.alpha)
+    xp                       = array_namespace(aerodynamic_conditions.aerodynamics.angles.alpha, aerodynamic_conditions.freestream.velocity,
+                                               vehicle.reference_span)
+    if xp is not np:
+        lattice_rows, structure_rows, deltas = [], [], []
+        jig_VD = None
+        for i in range(number_of_control_points):
+            conditions                = control_point_conditions(aerodynamic_conditions, i, number_of_control_points)
+            conditions.weights        = control_point_conditions(mass_conditions.weights, i, number_of_control_points)
+            conditions.aerostructures = Data()
+            if jig_VD is None:
+                jig_VD = generate_vortex_distribution(conditions, settings, vehicle, lattice_layouts)
+            lattice, structure, delta = converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analyses, jig_VD, tolerance, maximum_iterations)
+            lattice_rows.append(lattice)
+            structure_rows.append(structure)
+            deltas.append(delta)
+        convergence           = Data()
+        convergence.delta     = xp.stack(deltas)[:, None]
+        convergence.converged = convergence.delta < tolerance
+        return stack_control_points(lattice_rows), stack_control_points(structure_rows), convergence
+
     convergence              = Data()
     convergence.converged    = np.zeros((number_of_control_points, 1), dtype=bool)
-    convergence.iterations   = np.zeros((number_of_control_points, 1), dtype=int)
-    convergence.delta        = np.full((number_of_control_points, maximum_iterations), np.nan)
+    convergence.iterations   = np.zeros((number_of_control_points, 1))
+    convergence.delta        = np.zeros((number_of_control_points, maximum_iterations))
 
     lattice_rows   = []
     structure_rows = []
@@ -247,7 +271,7 @@ def control_point_conditions(conditions, i, number_of_control_points):
     for key, value in conditions.items():
         if isinstance(value, dict):
             single[key] = control_point_conditions(value, i, number_of_control_points)
-        elif isinstance(value, np.ndarray) and value.ndim > 0 and value.shape[0] == number_of_control_points:
+        elif hasattr(value, 'ndim') and hasattr(value, 'shape') and value.ndim > 0 and value.shape[0] == number_of_control_points:
             single[key] = value[i:i + 1]
         else:
             single[key] = value
@@ -264,8 +288,8 @@ def stack_control_points(rows):
     for key, value in rows[0].items():
         if isinstance(value, dict):
             stacked[key] = stack_control_points([row[key] for row in rows])
-        elif isinstance(value, np.ndarray) and value.ndim > 0 and value.shape[0] == 1:
-            stacked[key] = np.concatenate([row[key] for row in rows], axis=0)
+        elif hasattr(value, 'ndim') and hasattr(value, 'shape') and value.ndim > 0 and value.shape[0] == 1:
+            stacked[key] = array_namespace(*[row[key] for row in rows]).concatenate([row[key] for row in rows], axis=0)
         else:
             stacked[key] = value
     return stacked

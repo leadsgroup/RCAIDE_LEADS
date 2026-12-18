@@ -633,7 +633,8 @@ def lattice_solution(aerodynamic_conditions, settings, vehicle, analyses, mass_c
     convergence              convergence of each control point (see converge_aeroelastic_at_control_points), or None
     """
     if exact_flexible_wing_is_flown(analyses):
-        return converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, analyses.aerostructures, mass_conditions)
+        return converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, analyses.aerostructures, mass_conditions,
+                                                      lattice_layouts=analyses.aerodynamics.lattice_layouts)
     return VLM(aerodynamic_conditions, settings, vehicle, layouts=analyses.aerodynamics.lattice_layouts), None, None
 
 

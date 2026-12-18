@@ -267,21 +267,22 @@ def prepare_deflection_row_mapping(row_Y, fea_pts):
     Returns:
         Data(idx_l, idx_r, w_l, w_r, a0, tangent), each length R (a0/tangent (R,3))
     """
-    row_Y   = np.asarray(row_Y)
+    xp      = array_namespace(row_Y, fea_pts)
+    row_Y   = xp.asarray(row_Y)
     num_fea = len(fea_pts)
     Y_fea   = fea_pts[:, 1]
 
-    idx_r = np.searchsorted(Y_fea, row_Y)
-    idx_r = np.clip(idx_r, 1, num_fea - 1)
+    idx_r = xp.searchsorted(Y_fea, row_Y)
+    idx_r = xp.clip(idx_r, 1, num_fea - 1)
     idx_l = idx_r - 1
 
     dy  = Y_fea[idx_r] - Y_fea[idx_l]
-    w_r = np.where(dy > 1e-12, (row_Y - Y_fea[idx_l]) / np.where(dy > 1e-12, dy, 1.0), 0.5)
+    w_r = xp.where(dy > 1e-12, (row_Y - Y_fea[idx_l]) / xp.where(dy > 1e-12, dy, 1.0), 0.5)
     w_l = 1.0 - w_r
 
     a0      = w_l[:, None] * fea_pts[idx_l] + w_r[:, None] * fea_pts[idx_r]
     tangent = fea_pts[idx_r] - fea_pts[idx_l]
-    tangent = tangent / np.linalg.norm(tangent, axis=1, keepdims=True)
+    tangent = tangent / xp.linalg.norm(tangent, axis=1, keepdims=True)
 
     return Data(idx_l=idx_l, idx_r=idx_r, w_l=w_l, w_r=w_r, a0=a0, tangent=tangent)
 
@@ -401,7 +402,7 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
 
     def stack(prefix_tuple, sl):
         x, y, z = prefix_tuple
-        return np.column_stack((VD[x][0][sl], VD[y][0][sl], VD[z][0][sl]))
+        return array_namespace(VD[x], VD[y], VD[z]).stack((VD[x][0][sl], VD[y][0][sl], VD[z][0][sl]), axis=1)
 
     def unstack_into(prefix_tuple, sl, pts):
         for column, key in enumerate(prefix_tuple):
@@ -416,7 +417,8 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
         sr = structural_results[wing.tag]
         node = sr.structural_node_data
         # discretize_wing nodes are relative to the wing origin
-        fea_pts_jig   = np.column_stack((node.X_nodes, node.Y_nodes, node.Z_nodes)) + np.array(wing.origin[0])
+        xp            = array_namespace(node.X_nodes, *wing.origin[0])
+        fea_pts_jig   = xp.stack((node.X_nodes, node.Y_nodes, node.Z_nodes), axis=1) + xp.asarray(wing.origin[0])
         deflection    = sr.deflection[ti]        # (n_nodes, 3)
         rotation      = sr.rotation[ti]          # (n_nodes, 3)
 
@@ -424,10 +426,10 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
         reference_neg = mirror_fea_reference(fea_pts_jig, deflection, rotation) if wing.xz_plane_symmetric else reference_pos
 
         # the rows and their brackets are those of the jig mesh, which the deflections do not change
-        def deform_point_set(prefix, sl, n_rows, n_cols):
+        def deform_point_set(prefix, sl, n_rows, n_cols, mirrored):
             pts     = stack(prefix, sl).reshape(n_rows, n_cols, 3)
             row_Y   = pts[:, :, 1].mean(axis=1)
-            fea_pts, defl, rot = reference_neg if np.mean(row_Y) < 0 else reference_pos
+            fea_pts, defl, rot = reference_neg if mirrored else reference_pos
             mapping = prepare_deflection_row_mapping(row_Y, fea_pts)
             unstack_into(prefix, sl, apply_deflection_row_mapping(mapping, pts, defl, rot).reshape(-1, 3))
 
@@ -438,9 +440,11 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
             panel_sl = slice(int(panel_offsets[g_idx]), int(panel_offsets[g_idx + 1]))
             grid_sl  = slice(int(grid_offsets[g_idx]),  int(grid_offsets[g_idx + 1]))
 
-            deform_point_set(RAW_GRID, grid_sl, n_sw + 1, n_cw + 1)
+            # the lattice of a symmetric wing is its modelled half followed by the mirrored half
+            mirrored = g_idx != vd_idx
+            deform_point_set(RAW_GRID, grid_sl, n_sw + 1, n_cw + 1, mirrored)
             for prefix in A_FAMILY + B_FAMILY + C_FAMILY:
-                deform_point_set(prefix, panel_sl, n_sw, n_cw)
+                deform_point_set(prefix, panel_sl, n_sw, n_cw, mirrored)
 
         vd_idx += 2 if wing.xz_plane_symmetric else 1
 
