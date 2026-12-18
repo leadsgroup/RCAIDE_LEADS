@@ -15,6 +15,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wi
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import map_panel_forces_to_fea
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses              import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins             import compute_buckling_margins
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_structural_utilization         import compute_structural_utilization
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout                   import compute_rib_masses
 
 # Python Imports
@@ -136,7 +137,8 @@ def wing_response(wing, node_data, beam, masses, aero_pts, aero_loads, strips, f
     Outputs:
     response      load (num_nodes, 3), deflection (num_nodes, 3), elastic_twist (num_nodes, 1), rotation
                   (num_nodes, 3), compliance (1,), and per element the normal and shear stresses, the margin of
-                  safety with its strength and buckling parts, the corner stresses and the wall shear stresses
+                  safety with its strength and buckling parts, the corner stresses and the wall shear stresses,
+                  and utilization (1,) with largest_utilization (1,) (see compute_structural_utilization)
     """
     xp = array_namespace(aero_loads, aero_pts, beam.K_local, g_n, *fuel_masses.values())
 
@@ -203,6 +205,11 @@ def wing_response(wing, node_data, beam, masses, aero_pts, aero_loads, strips, f
     response.rear_web_shear   = stresses.rear_web_shear
     response.upper_skin_shear = stresses.upper_skin_shear
     response.lower_skin_shear = stresses.lower_skin_shear
+
+    # one smooth measure of all the margins, for an optimizer
+    utilization                  = compute_structural_utilization(wing, beam, stresses, margins.buckling, settings.factor_of_safety, settings.utilization_aggregation_sharpness)
+    response.utilization         = utilization.utilization
+    response.largest_utilization = utilization.largest_utilization
     return response
 
 
@@ -391,6 +398,9 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
           front_web_shear, rear_web_shear                : shear stress in each web [Pa]
           upper_skin_shear, lower_skin_shear, skin_shear : shear stress in each skin and the larger of the two [Pa]
           shear_stress           : largest shear stress of the walls [Pa]
+          torsion_shear_flow     : shear flow of the torsion moment, with its sign [N/m]
+          vertical_web_shear, chordwise_skin_shear : shear stress of the vertical force in the webs and of the
+                                   chordwise force in the skins, with their signs [Pa]
     """
     num_elements = len(node_data.Le)
     T_all        = beam.T
@@ -440,6 +450,9 @@ def recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y):
     stresses.upper_skin_shear       = upper_skin_shear
     stresses.lower_skin_shear       = lower_skin_shear
     stresses.skin_shear             = skin_shear
+    stresses.torsion_shear_flow     = M_torsion / (2.0 * beam.enclosed_area)
+    stresses.vertical_web_shear     = V_vertical / web_area
+    stresses.chordwise_skin_shear   = V_chordwise / skin_area
     stresses.shear_stress           = xp.maximum(xp.maximum(front_web_shear, rear_web_shear), skin_shear)
     return stresses
 
