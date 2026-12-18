@@ -76,11 +76,32 @@ def main():
     assert Cdrag_delta_s != 0.0
     assert Cdrag_delta_s != Clift_delta_s
 
+    check_slopes_follow_a_changed_aircraft(missions.base_mission, results)
+
 
     elapsed_time = time.time() - ti
     elapsed_time_min = elapsed_time / 60
     print('Elapsed time (min): ', elapsed_time_min)
     return  
+def check_slopes_follow_a_changed_aircraft(mission, results):
+    """The slopes are taken once per converged segment: flying the same mission again after the tail is re-set
+    must give the slopes of the new aircraft, not those left by the first flight."""
+    first       = results.segments.cruise.conditions.static_stability.derivatives
+    first_truth = {'CM_alpha': -1.1838812698213026, 'CM_delta_e': -1.545093718249974, 'Clift_alpha': 4.817230530281531}
+    for name, truth in first_truth.items():
+        print(name, first[name][0][0])
+        assert np.abs(first[name][0][0] - truth) < 1e-6 * np.abs(truth)
+
+    for segment in mission.segments:
+        segment.analyses.vehicle.wings.horizontal_stabilizer.twists.root = 2. * Units.degrees
+        segment.analyses.vehicle.wings.horizontal_stabilizer.twists.tip  = 2. * Units.degrees
+    changed       = mission.evaluate().segments.cruise.conditions.static_stability.derivatives
+    changed_truth = {'CM_alpha': -1.1866263053512887, 'CM_delta_e': -1.5714968429304952, 'Clift_alpha': 4.815073678928438}
+    for name, truth in changed_truth.items():
+        print(name, changed[name][0][0])
+        assert np.abs(changed[name][0][0] - truth) < 1e-6 * np.abs(truth)
+    return
+
 # ----------------------------------------------------------------------
 #   Define the Vehicle Analyses
 # ----------------------------------------------------------------------
