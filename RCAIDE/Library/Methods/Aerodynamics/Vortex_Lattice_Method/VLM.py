@@ -132,7 +132,8 @@ def VLM(conditions,settings,geometry,VD=None):
     # ------------------ --------------------------------------------------------------------
     if VD is None:
         VD = generate_vortex_distribution(conditions,settings,geometry)
-    xp = array_namespace(*[VD[name] for name in LATTICE_FIELDS], x_m, z_m, S_ref, c_ref, b_ref, conditions.freestream.mach_number)
+    xp = array_namespace(*[VD[name] for name in LATTICE_FIELDS], x_m, z_m, S_ref, c_ref, b_ref, conditions.freestream.mach_number,
+                         conditions.aerodynamics.angles.alpha, conditions.aerodynamics.angles.beta, conditions.freestream.velocity)
 
     # unpack conditions--------------------------------------------------------------
     K_SPC    = settings.leading_edge_suction_multiplier
@@ -241,10 +242,10 @@ def VLM(conditions,settings,geometry,VD=None):
 
     # COMPUTE FREE-STREAM AND ONSET FLOW PARAMETERS. Used throughout the remainder of VLM
     B2     = mach_namespace.tile((mach**2 - 1),int(np.ravel(VD.n_cp)[0]))
-    SINALF = np.sin(aoa)
-    COSALF = np.cos(aoa)
-    SINPSI = np.sin(PSI)
-    COPSI  = np.cos(PSI)
+    SINALF = xp.sin(aoa)
+    COSALF = xp.cos(aoa)
+    SINPSI = xp.sin(PSI)
+    COPSI  = xp.cos(PSI)
     COSIN  = COSALF *SINPSI *2.0
     COSINP = COSALF *SINPSI
     COSCOS = COSALF *COPSI
@@ -353,7 +354,7 @@ def VLM(conditions,settings,geometry,VD=None):
     SPC[SPC_cond] = -1.
     SPC           = SPC * exposed_leading_edge_flag
 
-    CLE  = CLE + 0.5* DCP_LE *np.sqrt(XLE[:,leading_edge])
+    CLE  = CLE + 0.5* DCP_LE *xp.sqrt(XLE[:,leading_edge])
     CSUC = 0.5*np.pi*np.abs(SPC)*(CLE**2)*STB
 
     # TFX/TFZ: leading-edge force vector components along the body x/z axes.
