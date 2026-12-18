@@ -49,6 +49,10 @@ class Design_Problem(Data):
         'finite_difference' solves the missions again at the two moved designs (the baseline without gradients);
         'reverse' takes one backward sweep of the missions and one reverse pass of the surrogate training per output,
         for every variable at once (see reverse_derivatives); outputs must then be written with array operations.
+    compile_cache_folder : str, optional
+        Folder where JAX keeps the compiled programs of the problem, so a later session reads them instead of
+        compiling. None compiles in every session. Share the folder only with users you trust: JAX runs what it
+        reads from it.
     moved_models : Data
         Two copies of the vehicle and missions for the setup at the moved designs, made by check_design_problem.
     compiled_lattice_cases : dict
@@ -73,6 +77,7 @@ class Design_Problem(Data):
         self.relative_step     = 1e-4
         self.relative_steps    = {}
         self.derivative_method = 'mission_derivative'
+        self.compile_cache_folder = None
         self.moved_models      = None
         self.compiled_lattice_cases = None
 
@@ -283,6 +288,9 @@ def evaluate_design(problem, design, derivatives=True):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
                          f"'mission_derivative', 'finite_difference' and 'reverse'.")
 
+    if problem.compile_cache_folder is not None and problem.derivative_method != 'finite_difference':
+        set_compile_cache(problem.compile_cache_folder)
+
     # set before the check and the setup: a segment with compiled derivatives is solved whole, not split
     set_mission_jacobian(problem)
     first_evaluation = problem.moved_models is None
@@ -313,6 +321,25 @@ def evaluate_design(problem, design, derivatives=True):
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
     return result
+
+
+def set_compile_cache(folder):
+    """
+    Points JAX's on-disk cache of compiled programs at a folder.
+
+    Parameters
+    ----------
+    folder : str
+        Programs compiled from here on are written to it, and programs already in it are read instead of compiled.
+    """
+    import jax
+    from jax.experimental.compilation_cache import compilation_cache
+
+    # JAX opens its cache once, so a change of folder starts it again
+    if jax.config.jax_compilation_cache_dir != folder:
+        compilation_cache.reset_cache()
+        compilation_cache.set_cache_dir(folder)
+    return
 
 
 def set_mission_jacobian(problem):

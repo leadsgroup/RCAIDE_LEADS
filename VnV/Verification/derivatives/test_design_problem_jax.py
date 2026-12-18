@@ -43,6 +43,7 @@ def main():
     check_repeated_design(problem, tolerance=1e-9)
     check_mission_jacobian(tolerance=1e-7)
     check_optimization(define_problem())
+    check_compile_cache(tolerance=1e-12)
 
     os.chdir(start_folder)
     print('test_design_problem_jax passed')
@@ -267,6 +268,59 @@ def evaluate_counted(problem):
     finally:
         solver.segment_residual, solver.compiled_optimizer_derivatives, solver.compiled_root_finder_functions = residual, optimizer_derivatives, root_finder_functions
     return outputs, counts
+
+
+def check_compile_cache(tolerance):
+    # With a cache folder, the compiled programs of a design evaluation are written to disk, and an evaluation that
+    # starts without them in memory, as a new session does, reads them back. JAX's own events count both.
+    import tempfile
+    import jax
+    import jax.monitoring
+    from jax.experimental.compilation_cache import compilation_cache
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+
+    counts = {'read': 0, 'compiled': 0}
+    def count(event, **keywords):
+        if event == '/jax/compilation_cache/cache_hits':
+            counts['read'] += 1
+        if event == '/jax/compilation_cache/cache_misses':
+            counts['compiled'] += 1
+    jax.monitoring.register_event_listener(count)
+
+    # every program is kept, whatever its compile time, so the check does not depend on the speed of the machine
+    stored_minimum = jax.config.jax_persistent_cache_min_compile_time_secs
+    jax.config.update('jax_persistent_cache_min_compile_time_secs', 0.)
+    folder = tempfile.mkdtemp()
+
+    # the programs the earlier checks left in memory are dropped first
+    jax.clear_caches()
+    problem = define_problem()
+    problem.compile_cache_folder = folder
+    design = {variable[0]: variable[1] for variable in problem.variables}
+    first  = evaluate_design(problem, design)
+    written, compiled = len(os.listdir(folder)), counts['compiled']
+    assert jax.config.jax_compilation_cache_dir == folder
+    assert written > 0 and compiled > 0, f"no compiled program was written to the cache folder ({written} files, {compiled} compiled)"
+    assert counts['read'] == 0, f"{counts['read']} programs were read from an empty cache folder"
+
+    jax.clear_caches()
+    problem = define_problem()
+    problem.compile_cache_folder = folder
+    second  = evaluate_design(problem, design)
+    assert counts['read'] > 0, "no compiled program was read back from the cache folder"
+    assert counts['compiled'] == compiled, f"{counts['compiled'] - compiled} programs were compiled again with the cache folder filled"
+
+    # a program read from disk gives the same outputs and derivatives as the one compiled
+    for name in first.outputs:
+        assert abs(second.outputs[name] - first.outputs[name]) <= tolerance * abs(first.outputs[name]), name
+        assert max(abs(second.derivatives[name] - first.derivatives[name])) <= tolerance * max(abs(first.derivatives[name])), name
+    print(f"  compile cache: {written} programs written, {counts['read']} read back, none compiled again")
+
+    jax.monitoring.unregister_event_listener(count)
+    jax.config.update('jax_persistent_cache_min_compile_time_secs', stored_minimum)
+    compilation_cache.reset_cache()
+    compilation_cache.set_cache_dir(None)
+    return
 
 
 def check_repeated_design(problem, tolerance):
