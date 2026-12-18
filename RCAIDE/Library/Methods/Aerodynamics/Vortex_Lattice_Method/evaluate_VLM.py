@@ -635,7 +635,10 @@ def lattice_solution(aerodynamic_conditions, settings, vehicle, analyses, mass_c
     if exact_flexible_wing_is_flown(analyses):
         return converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, analyses.aerostructures, mass_conditions,
                                                       lattice_layouts=analyses.aerodynamics.lattice_layouts)
-    return VLM(aerodynamic_conditions, settings, vehicle, layouts=analyses.aerodynamics.lattice_layouts), None, None
+    # on NumPy the lattice structure is found from the vehicle as it is now; on JAX it is the layout of the analysis
+    xp      = array_namespace(aerodynamic_conditions.aerodynamics.angles.alpha, aerodynamic_conditions.freestream.velocity)
+    layouts = None if xp is np else analyses.aerodynamics.lattice_layouts
+    return VLM(aerodynamic_conditions, settings, vehicle, layouts=layouts), None, None
 
 
 def create_conditions(n_cpts,altitude,g,V,MAC,energy_conditions):

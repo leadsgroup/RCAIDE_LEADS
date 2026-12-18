@@ -96,6 +96,7 @@ class Finite_Element_Analysis(Aerostructures):
         # the exact flexible wing re-solves the vortex lattice and the beams at every condition, so neither analysis
         # uses its surrogate
         settings = self.settings
+        self.structure_layouts = None
         if settings.aeroelastic_coupling == 'coupled' and settings.use_flexible_wing_aerodynamics and not settings.use_reduced_order_model:
             settings.use_surrogate = False
             if aerodynamics is not None and aerodynamics.settings.use_surrogate:

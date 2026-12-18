@@ -52,14 +52,14 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
     else:
         VLM_results    = VLM(conditions, settings, vehicle, VD=deform_vortex_distribution(jig_vd, vehicle, initial_structural_results, ti=0))
     structural_results = Data(FEA(conditions, VLM_results, VLM_results.VD,
-                                   aerostructural_analyses.settings, vehicle, aerostructural_analyses.structure_layouts))
+                                   aerostructural_analyses.settings, vehicle))
 
     history = []
     for it in range(max_iter):
         VD_deformed             = deform_vortex_distribution(jig_vd, vehicle, structural_results, ti=0)
         VLM_results_new         = VLM(conditions, settings, vehicle, VD=VD_deformed)
         structural_results_new  = Data(FEA(conditions, VLM_results_new, VLM_results_new.VD,
-                                            aerostructural_analyses.settings, vehicle, aerostructural_analyses.structure_layouts))
+                                            aerostructural_analyses.settings, vehicle))
 
         delta = 0.0
         for wing_tag in structural_results_new.keys():
