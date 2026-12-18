@@ -7,7 +7,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Geometry.Airfoil import import_airfoil_geometry, compute_naca_4series
 
 import numpy as np
@@ -81,7 +81,8 @@ def wingbox_gauges(wing, y, semi_span):
     for name, part, field in fields:
         wing_value  = structure[part][field]
         at_stations = [wing_value if segment.structural[part][field] is None else segment.structural[part][field] for segment in segments]
-        gauges[name] = np.interp(y, stations, at_stations)
+        xp           = array_namespace(*at_stations)
+        gauges[name] = xp.interp(y, stations, xp.stack([xp.asarray(value, dtype=float) for value in at_stations]))
     return gauges
 
 
@@ -162,11 +163,13 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
         gauges  = Data(top_skin=structure.top_skin.thickness, bottom_skin=structure.bottom_skin.thickness,
                        top_stringer=structure.top_skin.stringer_smeared_thickness, bottom_stringer=structure.bottom_skin.stringer_smeared_thickness,
                        front_web=structure.front_spar.web_thickness, rear_web=structure.rear_spar.web_thickness)
-    t_top, t_bot, t_front, t_rear = np.asarray(gauges.top_skin), np.asarray(gauges.bottom_skin), np.asarray(gauges.front_web), np.asarray(gauges.rear_web)
-    skin_t_top  = t_top + np.asarray(gauges.top_stringer)
-    skin_t_bot  = t_bot + np.asarray(gauges.bottom_stringer)
+    xp          = array_namespace(gauges.top_skin, gauges.bottom_skin, gauges.top_stringer, gauges.bottom_stringer, gauges.front_web, gauges.rear_web,
+                                  x, z_upper, z_lower)
+    t_top, t_bot, t_front, t_rear = xp.asarray(gauges.top_skin), xp.asarray(gauges.bottom_skin), xp.asarray(gauges.front_web), xp.asarray(gauges.rear_web)
+    skin_t_top  = t_top + xp.asarray(gauges.top_stringer)
+    skin_t_bot  = t_bot + xp.asarray(gauges.bottom_stringer)
 
-    x, z_upper, z_lower = np.asarray(x, dtype=float), np.asarray(z_upper, dtype=float), np.asarray(z_lower, dtype=float)
+    x, z_upper, z_lower = xp.asarray(x, dtype=float), xp.asarray(z_upper, dtype=float), xp.asarray(z_lower, dtype=float)
     h_front     = z_upper[..., 0]  - z_lower[..., 0]
     h_rear      = z_upper[..., -1] - z_lower[..., -1]
     z_front     = 0.5 * (z_upper[..., 0]  + z_lower[..., 0])
@@ -202,7 +205,7 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     # 6. Torsion (J) - Bredt-Batho closed cell
     # The shear flow is carried by the skins and the spar webs. The stringers carry direct stress only, so their
     # smeared thickness is left out here, while it is counted in the area and the bending inertias above.
-    Am            = np.sum(0.5 * ((z_upper - z_lower)[..., 1:] + (z_upper - z_lower)[..., :-1]) * np.diff(x, axis=-1), axis=-1)
+    Am            = xp.sum(0.5 * ((z_upper - z_lower)[..., 1:] + (z_upper - z_lower)[..., :-1]) * xp.diff(x, axis=-1), axis=-1)
     integral_ds_t = top.length / t_top + bottom.length / t_bot + h_front / (eta_front * t_front) + h_rear / (eta_rear * t_rear)
     J_total       = 4 * Am**2 / integral_ds_t
 
@@ -212,10 +215,10 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     section.Izz                      = Izz_total
     section.J                        = J_total
     section.upper_skin               = Data()
-    section.upper_skin.distance      = np.max(z_upper, axis=-1) - z_c
+    section.upper_skin.distance      = xp.max(z_upper, axis=-1) - z_c
     section.upper_skin.length        = top.length
     section.lower_skin               = Data()
-    section.lower_skin.distance      = z_c - np.min(z_lower, axis=-1)
+    section.lower_skin.distance      = z_c - xp.min(z_lower, axis=-1)
     section.lower_skin.length        = bottom.length
     section.front_spar               = Data()
     section.front_spar.distance      = x_c - x_front
@@ -223,13 +226,13 @@ def section_properties(wing, x, z_upper, z_lower, cut_front=0.0, cut_rear=0.0, e
     section.rear_spar                = Data()
     section.rear_spar.distance       = x_rear - x_c
     section.rear_spar.web_height     = h_rear + 0.0 * Am
-    section.fiber_distance           = np.maximum(section.upper_skin.distance, section.lower_skin.distance)
-    section.fiber_distance_chordwise = np.maximum(section.rear_spar.distance, section.front_spar.distance)
+    section.fiber_distance           = xp.maximum(section.upper_skin.distance, section.lower_skin.distance)
+    section.fiber_distance_chordwise = xp.maximum(section.rear_spar.distance, section.front_spar.distance)
     section.gauges                   = Data(top_skin=t_top + 0.0 * Am, bottom_skin=t_bot + 0.0 * Am,
-                                       top_stringer=np.asarray(gauges.top_stringer) + 0.0 * Am, bottom_stringer=np.asarray(gauges.bottom_stringer) + 0.0 * Am,
+                                       top_stringer=xp.asarray(gauges.top_stringer) + 0.0 * Am, bottom_stringer=xp.asarray(gauges.bottom_stringer) + 0.0 * Am,
                                        front_web=t_front + 0.0 * Am, rear_web=t_rear + 0.0 * Am)
     section.enclosed_area  = Am
-    section.thinnest_wall  = np.minimum(np.minimum(t_top, t_bot), np.minimum(t_front, t_rear)) + 0.0 * Am
+    section.thinnest_wall  = xp.minimum(xp.minimum(t_top, t_bot), xp.minimum(t_front, t_rear)) + 0.0 * Am
     return section
 
 
@@ -240,20 +243,21 @@ def skin_strips(x, z, thickness):
 
     Returns a Data with the area, the length, and the first and second moments of area about x = 0 and z = 0.
     """
+    xp       = array_namespace(x, z, thickness)
     x_1, x_2 = x[..., :-1], x[..., 1:]
     z_1, z_2 = z[..., :-1], z[..., 1:]
-    ds       = np.sqrt((x_2 - x_1)**2 + (z_2 - z_1)**2)
+    ds       = xp.sqrt((x_2 - x_1)**2 + (z_2 - z_1)**2)
     dA       = thickness * ds
     # strip thickness about its own midline, for the part of the strip that lies along x
-    local    = thickness**3 * (x_2 - x_1)**2 / np.maximum(ds, 1e-12) / 12
+    local    = thickness**3 * (x_2 - x_1)**2 / xp.maximum(ds, 1e-12) / 12
 
     strips = Data()
-    strips.area            = np.sum(dA, axis=-1)
-    strips.length          = np.sum(ds, axis=-1)
-    strips.first_moment_z  = np.sum(dA * 0.5 * (z_1 + z_2), axis=-1)
-    strips.first_moment_x  = np.sum(dA * 0.5 * (x_1 + x_2), axis=-1)
-    strips.second_moment_z = np.sum(dA * (z_1**2 + z_1 * z_2 + z_2**2) / 3 + local, axis=-1)
-    strips.second_moment_x = np.sum(dA * (x_1**2 + x_1 * x_2 + x_2**2) / 3, axis=-1)
+    strips.area            = xp.sum(dA, axis=-1)
+    strips.length          = xp.sum(ds, axis=-1)
+    strips.first_moment_z  = xp.sum(dA * 0.5 * (z_1 + z_2), axis=-1)
+    strips.first_moment_x  = xp.sum(dA * 0.5 * (x_1 + x_2), axis=-1)
+    strips.second_moment_z = xp.sum(dA * (z_1**2 + z_1 * z_2 + z_2**2) / 3 + local, axis=-1)
+    strips.second_moment_x = xp.sum(dA * (x_1**2 + x_1 * x_2 + x_2**2) / 3, axis=-1)
     return strips
 
 
