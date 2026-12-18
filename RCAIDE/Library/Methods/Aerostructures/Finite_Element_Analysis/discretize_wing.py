@@ -6,7 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 import numpy as np
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace, add_at
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
 
 def discretize_wing(wing, num_elements):
@@ -244,33 +244,26 @@ def map_panel_forces_to_fea(vlm_pts, vlm_F, fea_pts):
     Forces are distributed linearly between the two FEA nodes that bracket
     each VLM panel in the spanwise (Y) direction.
     """
-    num_fea     = len(fea_pts)
-    fea_forces  = np.zeros((num_fea, 3))
-    fea_moments = np.zeros((num_fea, 3))
-    Y_fea       = fea_pts[:, 1]
+    xp      = array_namespace(vlm_pts, vlm_F, fea_pts)
+    num_fea = len(fea_pts)
+    Y_fea   = fea_pts[:, 1]
+    y_p     = vlm_pts[:, 1]
 
-    for i in range(len(vlm_pts)):
-        p_vlm = vlm_pts[i]
-        f_vlm = vlm_F[i]
-        y_p   = p_vlm[1]
+    # the two nodes that bracket each panel along the span, clamped so there is always a valid pair
+    right  = xp.clip(xp.searchsorted(Y_fea, y_p), 1, num_fea - 1)
+    left   = right - 1
 
-        # Find the right-hand bracketing node; clamp so we always have a valid pair
-        idx_r = int(np.searchsorted(Y_fea, y_p))
-        idx_r = np.clip(idx_r, 1, num_fea - 1)
-        idx_l = idx_r - 1
+    # linear interpolation weights
+    dy      = Y_fea[right] - Y_fea[left]
+    spaced  = dy > 1e-12
+    w_right = xp.where(spaced, (y_p - Y_fea[left]) / xp.where(spaced, dy, 1.0), 0.5)
+    w_left  = 1.0 - w_right
 
-        # Linear interpolation weights
-        dy  = Y_fea[idx_r] - Y_fea[idx_l]
-        w_r = (y_p - Y_fea[idx_l]) / dy if dy > 1e-12 else 0.5
-        w_l = 1.0 - w_r
-
-        # Distribute force
-        fea_forces[idx_l] += w_l * f_vlm
-        fea_forces[idx_r] += w_r * f_vlm
-
-        # Moment arm from each node to the load application point
-        fea_moments[idx_l] += w_l * np.cross(p_vlm - fea_pts[idx_l], f_vlm)
-        fea_moments[idx_r] += w_r * np.cross(p_vlm - fea_pts[idx_r], f_vlm)
+    # each panel force goes to its two nodes, with the moment of its arm from each node
+    fea_forces  = add_at(xp.zeros((num_fea, 3)), left,  w_left[:, None]  * vlm_F)
+    fea_forces  = add_at(fea_forces,             right, w_right[:, None] * vlm_F)
+    fea_moments = add_at(xp.zeros((num_fea, 3)), left,  w_left[:, None]  * xp.cross(vlm_pts - fea_pts[left],  vlm_F))
+    fea_moments = add_at(fea_moments,            right, w_right[:, None] * xp.cross(vlm_pts - fea_pts[right], vlm_F))
 
     return fea_forces, fea_moments
 
