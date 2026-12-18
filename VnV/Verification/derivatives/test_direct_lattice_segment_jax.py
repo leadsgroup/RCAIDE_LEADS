@@ -22,7 +22,9 @@ def main():
     # cruise is solved with the compiled Jacobian and with the finite-difference Jacobian on NumPy: the two must
     # agree and equal stored values. The derivative of the converged unknowns with the twist, the aspect ratio and
     # the sweep of the main wing, from the compiled residual without solving again, is compared with the mission
-    # solved again at the moved designs.
+    # solved again at the moved designs. With the wing beams solved directly in the same segment, the tip deflection
+    # and the structural utilization and their derivatives with the twist and the skin thickness are checked the
+    # same way.
     try:
         import jax
     except ImportError:
@@ -40,6 +42,15 @@ def main():
     check_design_derivative(mission, 'wing_twist',        step=1e-4, tolerance=1e-6)
     check_design_derivative(mission, 'wing_aspect_ratio', step=1e-4, tolerance=1e-6)
     check_design_derivative(mission, 'wing_sweep',        step=1e-4, tolerance=1e-6)
+
+    structure = build_mission({}, 'compiled', structure=True)
+    structure.evaluate()
+    check_structure_in_compiled_segment(structure, tolerance=1e-9)
+    # the twist and the skin thickness leave the ribs where they are. A change of span does not: each rib's weight
+    # is carried by the one element it stands in, so the solved-again tip deflection jumps as ribs change element
+    # (neighbouring slopes between -2.2 and 2.1 in a sweep of the aspect ratio, 0.445 throughout without rib mass)
+    check_structure_derivative(structure, 'wing_twist',     step=1e-4, tolerance=1e-6)
+    check_structure_derivative(structure, 'skin_thickness', step=1e-4, tolerance=1e-6)
 
     print('test_direct_lattice_segment_jax passed')
     return
@@ -86,9 +97,53 @@ def check_design_derivative(mission, parameter, step, tolerance):
     assert error <= tolerance
     return
 
+def check_structure_in_compiled_segment(mission, tolerance):
+    reference = build_mission({}, 'finite_difference', structure=True)
+    reference.evaluate()
+    values    = structure_solution(mission)
+    expected  = structure_solution(reference)
+    error     = np.max(np.abs(values - expected) / np.abs(expected))
+    print(f"  structure, compiled against finite-difference Jacobian: largest relative difference {error:.1e}")
+    assert error <= tolerance
+
+    # tip deflection [m] and structural utilization of the main wing at the first control point
+    stored = np.array([0.14397956659647587, 25.20965836082261])
+    print("  structure:", [repr(float(value)) for value in values])
+    assert np.max(np.abs(values - stored) / np.abs(stored)) <= 1e-8
+    return
+
+
+def check_structure_derivative(mission, parameter, step, tolerance):
+    from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative
+
+    # without solving again
+    derivative = mission_derivative(mission, build_mission({parameter: step}, 'compiled', structure=True), step,
+                                    build_mission({parameter: -step}, 'compiled', structure=True))
+    state      = derivative[0].state
+    computed   = np.array([float(state['state.conditions.aerostructures.main_wing.deflection'][0, -1, 2]),
+                           float(state['state.conditions.aerostructures.main_wing.utilization'][0, 0])])
+
+    # central difference of the mission solved at the two moved designs
+    values = []
+    for move in (step, -step):
+        moved = build_mission({parameter: move}, 'compiled', structure=True)
+        moved.evaluate()
+        values.append(structure_solution(moved))
+    expected = (values[0] - values[1]) / (2 * step)
+
+    error = np.max(np.abs(computed - expected) / np.abs(expected))
+    print(f"  d(tip deflection, utilization)/d({parameter}): compiled {computed}, solved again {expected}, largest relative difference {error:.1e}")
+    assert error <= tolerance
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Mission
 # ----------------------------------------------------------------------------------------------------------------------
+def structure_solution(mission):
+    main_wing = mission.segments.cruise.conditions.aerostructures.main_wing
+    return np.array([float(main_wing.deflection[0, -1, 2]), float(main_wing.utilization[0, 0])])
+
+
 def solution(mission):
     conditions = mission.segments.cruise.conditions
     return np.array([float(conditions.aerodynamics.angles.alpha[0, 0]),
@@ -97,10 +152,12 @@ def solution(mission):
                      float(conditions.static_stability.derivatives.Clift_alpha[0, 0])])
 
 
-def build_mission(design, jacobian):
+def build_mission(design, jacobian, structure=False):
     """A 10 nmi cruise of the Cessna 172 at 8,000 ft and 119 kt with a coarse lattice solved directly. The design
     moves the twist (wing_twist, rad) and the quarter-chord sweep (wing_sweep, rad) of the main wing and scales its
-    aspect ratio at fixed area (wing_aspect_ratio, fraction)."""
+    aspect ratio at fixed area (wing_aspect_ratio, fraction). With structure, the beams of a wing box of 0.5 mm skins
+    and webs without stringers are solved directly under the loads of the rigid wing, and skin_thickness [mm] moves
+    the two skins."""
     from Cessna_172 import vehicle_setup
 
     vehicle = vehicle_setup()
@@ -109,6 +166,15 @@ def build_mission(design, jacobian):
     wing.twists.tip           = wing.twists.tip  + design.get('wing_twist', 0.)
     wing.aspect_ratio         = wing.aspect_ratio * (1. + design.get('wing_aspect_ratio', 0.))
     wing.sweeps.quarter_chord = wing.sweeps.quarter_chord + design.get('wing_sweep', 0.)
+
+    if structure:
+        box                                        = wing.structural
+        box.top_skin.thickness                     = 0.0005 + 0.001 * design.get('skin_thickness', 0.)
+        box.bottom_skin.thickness                  = 0.0005 + 0.001 * design.get('skin_thickness', 0.)
+        box.top_skin.stringer_smeared_thickness    = 0.0
+        box.bottom_skin.stringer_smeared_thickness = 0.0
+        box.front_spar.web_thickness               = 0.0005
+        box.rear_spar.web_thickness                = 0.0005
 
     configuration     = RCAIDE.Library.Components.Configs.Config(vehicle)
     configuration.tag = 'base'
@@ -124,6 +190,12 @@ def build_mission(design, jacobian):
     aerodynamics.settings.number_of_chordwise_vortices = 2
     aerodynamics.settings.use_surrogate                = False
     analyses.append(aerodynamics)
+    if structure:
+        aerostructures = RCAIDE.Framework.Analyses.Aerostructures.Finite_Element_Analysis()
+        aerostructures.settings.discretization       = 20
+        aerostructures.settings.use_surrogate        = False
+        aerostructures.settings.aeroelastic_coupling = 'decoupled'
+        analyses.append(aerostructures)
     analyses.append(RCAIDE.Framework.Analyses.Energy.Energy())
     analyses.append(RCAIDE.Framework.Analyses.Planets.Earth())
     analyses.append(RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976())
