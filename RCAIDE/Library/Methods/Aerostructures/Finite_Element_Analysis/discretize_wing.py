@@ -211,6 +211,9 @@ def wing_beam_layout(wing, num_elements):
     seg_elements      = np.round(seg_elements).astype(int)
     # the rounding is corrected so that the total is exactly num_elements
     seg_elements[-1] += num_elements - int(np.sum(seg_elements))
+    if np.any(seg_elements < 1):
+        raise ValueError(f"wing '{wing.tag}': {num_elements} elements leave a wing segment without one ({seg_elements.tolist()} by "
+                         'segment), so the beam would stop short of the tip. Use a finer discretization.')
     return seg_elements
 
  
