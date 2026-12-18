@@ -1,94 +1,114 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/RCAIDE_Logo_No_Background.png" width=25% height=25%>
+  <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/RCAIDE_Logo_No_Background.png" width="25%">
+</p>
+
+<h1 align="center">RCAIDE</h1>
+
+<p align="center">
+  <strong>Research Community Aerospace Interdisciplinary Design Environment</strong><br>
+  Open-source multidisciplinary design, analysis and optimization of conventional and unconventional aircraft
 </p>
 
 <p align="center">
-  <a href="https://aerospace.illinois.edu">
-    <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/Illinois_logo_fullcolor_rgb.png" height="90">
-  </a>
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://www.leadsresearchgroup.com">
-    <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/LEADS_logo_1.png" height="90">
-  </a>
+  <a href="https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/CI.yml"><img src="https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/CI.yml/badge.svg?branch=master" alt="CI"></a>
+  <a href="https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/sphinx_docs.yml"><img src="https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/sphinx_docs.yml/badge.svg" alt="Documentation"></a>
+  <a href="https://codecov.io/gh/leadsgroup/RCAIDE_LEADS"><img src="https://codecov.io/gh/leadsgroup/RCAIDE_LEADS/graph/badge.svg?token=WZOFW5EKWJ" alt="codecov"></a>
+  <a href="https://pypi.org/project/RCAIDE-LEADS/"><img src="https://img.shields.io/pypi/v/RCAIDE-LEADS.svg" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/RCAIDE-LEADS/"><img src="https://img.shields.io/pypi/pyversions/RCAIDE-LEADS.svg" alt="Python versions"></a>
+  <a href="https://pepy.tech/projects/rcaide-leads"><img src="https://static.pepy.tech/badge/rcaide-leads" alt="PyPI downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
 </p>
 
 <p align="center">
-  Developed at the <strong>University of Illinois Urbana-Champaign</strong><br>
-  <a href="https://www.leadsresearchgroup.com"><strong>Laboratory for Emerging Aircraft Design and Systems (LEADS)</strong></a>
+  <a href="https://www.docs.rcaide.leadsresearchgroup.com/install.html">Install</a> ·
+  <a href="https://docs.rcaide.leadsresearchgroup.com/tutorials.html">Tutorials</a> ·
+  <a href="https://www.docs.rcaide.leadsresearchgroup.com">Documentation</a> ·
+  <a href="#citing-rcaide">Cite</a> ·
+  <a href="https://github.com/leadsgroup/RCAIDE_LEADS/issues">Issues</a> ·
+  <a href="https://github.com/leadsgroup/RCAIDE_LEADS/discussions">Discussions</a>
 </p>
-
-<div align="center">
-
-[![CI](https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/CI.yml/badge.svg?branch=master)](https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/CI.yml)
-[![Documentation](https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/sphinx_docs.yml/badge.svg)](https://github.com/leadsgroup/RCAIDE_LEADS/actions/workflows/sphinx_docs.yml)
-[![codecov](https://codecov.io/gh/leadsgroup/RCAIDE_LEADS/graph/badge.svg?token=WZOFW5EKWJ)](https://codecov.io/gh/leadsgroup/RCAIDE_LEADS)
-[![PyPI Downloads](https://static.pepy.tech/badge/rcaide-leads)](https://pepy.tech/projects/rcaide-leads)
-
-</div>
 
 ---
 
-# RCAIDE: Research Community Aerospace Interdisciplinary Design Environment
+RCAIDE (pronounced "arcade") is a Python platform for aircraft design and analysis, from airliners and supersonic transports to eVTOL and hydrogen-powered aircraft. It couples a mission solver with a closed-loop powertrain network, so energy, thermal and mass effects of every component are carried through the whole flight. RCAIDE-LEADS is the fork of RCAIDE developed and maintained by the [Laboratory for Emerging Aircraft Design and Systems (LEADS)](https://www.leadsresearchgroup.com/) at the [University of Illinois Urbana-Champaign](https://aerospace.illinois.edu).
 
-The Research Community Aerospace Interdisciplinary Design Environment, or RCAIDE (pronounced "arcade"), is a powerful open-source Python platform for aircraft design and analysis. From commercial airliners to UAVs and next-generation hybrid-electric aircraft, RCAIDE provides comprehensive multi-disciplinary analysis tools backed by validated engineering methods. Its streamlined workflow and modular architecture help aerospace engineers and researchers accelerate development cycles and explore innovative designs with confidence. RCAIDE-LEADS is a GitHub fork of RCAIDE, developed and maintained by the [Laboratory for Emerging Aircraft Design and Systems (LEADS)](https://www.leadsresearchgroup.com/) at the [University of Illinois Urbana-Champaign](https://aerospace.illinois.edu).
+<p align="center">
+  <a href="https://aerospace.illinois.edu"><img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/Illinois_logo_fullcolor_rgb.png" height="70"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://www.leadsresearchgroup.com"><img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/LEADS_logo_1.png" height="70"></a>
+</p>
 
-## Table of Contents
+## Contents
+
+- [Installation](#installation)
+- [Capabilities](#capabilities)
+- [Digital Hangar](#digital-hangar)
+- [How RCAIDE Works](#how-rcaide-works)
+- [Validation](#validation)
+- [Recent Additions](#recent-additions)
+- [Roadmap](#roadmap)
 - [Citing RCAIDE](#citing-rcaide)
 - [Userbase](#userbase)
-- [Code Architecture](#code-architecture)
-- [Computational Workflow](#computational-workflow)
-- [Powertrain Network Solver](#powertrain-network-solver)
-- [Capabilities](#capabilities-of-rcaide)
-- [Validation](#validation)
-- [External Interfaces](#external-interfaces)
-- [Installing RCAIDE](#installing-rcaide)
-- [Tutorials](#tutorials)
-- [Contributing](#contributing-to-rcaide)
-- [Roadmap](#roadmap)
-- [Get in Touch](#get-in-touch)
+- [Contributing](#contributing)
 
-## Citing RCAIDE
+## Installation
 
-If you use RCAIDE in your research, please cite:
+RCAIDE runs on Linux, macOS and Windows with Python 3.10 to 3.13. Install it in a virtual environment:
 
-> Clarke, Matthew A., et al. "RCAIDE: A Multidisciplinary Analysis Toolbox for Aircraft Design and Flight Simulation." *Aerospace Science and Technology* (2026): 112328.
-
-```bibtex
-@article{clarke2026rcaide,
-  title   = {RCAIDE: A Multidisciplinary Analysis Toolbox for Aircraft Design and Flight Simulation},
-  author  = {Clarke, Matthew A. and others},
-  journal = {Aerospace Science and Technology},
-  pages   = {112328},
-  year    = {2026}
-}
+```bash
+python -m pip install --upgrade pip    # pip 26 or newer is required
+pip install RCAIDE-LEADS
 ```
 
-## Userbase
-RCAIDE has seen widespread adoption across industry, government, and academia, providing validated and verified results to communities worldwide. Notable users include:
-* **Industry and Government:** NASA, Boeing, AFRL, Embraer, Joby, Vahana, Argonne National Labs, Bombardier, Raytheon, BAE, Google
-* **Academia:** MIT, Purdue, Embry Riddle, Carnegie Mellon, Princeton, Virginia Tech, Georgia Tech, Michigan, Stanford University, Cranfield University, University of Sydney, TU Delft, IIT, University of Toronto, Concordia University, ISAE
+An older pip fails with `ModuleNotFoundError: No module named 'RCAIDE.Input_Output'`; upgrading pip fixes it. The [installation guide](https://www.docs.rcaide.leadsresearchgroup.com/install.html) covers installing from source.
+
+**Desktop GUI.** Install the GUI in the same environment as RCAIDE, otherwise it will not start and images will not load:
+
+```bash
+pip install RCAIDE-GUI
+rcaide-gui
+```
+
+**First steps.** The [tutorials](https://docs.rcaide.leadsresearchgroup.com/tutorials.html) walk through complete studies (mission simulation, payload-range, field lengths, V-n diagrams, noise certification and planform optimization), and the [Digital Hangar](#digital-hangar) provides ready-to-fly vehicle models.
+
+## Capabilities
+
+Most disciplines offer several fidelity levels, so a study can start fast and add detail where it matters.
+
+| Discipline | What is available |
+|---|---|
+| **Aerodynamics** | Vortex lattice method with surrogates, AVL interface, airfoil panel method with boundary layer, AERODAS post-stall model, compressibility and drag buildup, SU2 interface |
+| **Aerostructures** | Static aerostructural analysis and sizing of wings, and missions flown with the flexible wing (exact coupling or a reduced-order model) |
+| **Stability** | Longitudinal and lateral derivatives and dynamic flight modes |
+| **Propulsion** | Turbofan, turbojet, turboprop, turboshaft, internal combustion engine, electric rotor (propeller, lift rotor, prop-rotor) and electric ducted fan propulsors, with rotor design and aero-propulsive coupling between rotors and wings |
+| **Energy and power** | Fuel, electric, hybrid, fuel cell and hydrogen networks; battery packs and modules; PEM and reformer fuel cells; integral, non-integral, pressurized and cryogenic tanks; motors, generators, pumps, heaters and heat exchangers |
+| **Aeroacoustics** | Frequency-domain rotor noise (harmonic and broadband), semi-empirical airframe, jet and turbofan noise, and A-weighted, PNL, EPNL and SEL metrics for Part 36 certification |
+| **Emissions** | Emission index method and chemical reactor network |
+| **Mission** | 48 segment types for climb, cruise, descent, ground, vertical flight, single-point and untrimmed analysis |
+| **Performance** | Payload-range, V-n and load and trim diagrams, takeoff, balanced and landing field lengths, rate of climb, stall speed and constraint analysis |
+| **Weights and balance** | Component weight buildup, center of gravity and moments of inertia |
+| **Optimization** | Design problems solved with SciPy (SLSQP) or pyOptSparse (IPOPT) |
+| **External interfaces** | OpenVSP geometry import and export, AVL, SU2 and GMSH |
+
+Because every vehicle is built from parameters, a whole design space can be swept. Here 1,500 Embraer E175 derivatives fueled by liquid hydrogen, liquid natural gas and liquid petroleum gas are each rebuilt with their own wing, engine and tank size:
 
 <p align="center">
-  <a href="https://pepy.tech/projects/rcaide-leads">
-    <img src="https://static.pepy.tech/badge/rcaide-leads/month" alt="Downloads per month">
-  </a>
-  &nbsp;&nbsp;
-  <a href="https://pepy.tech/projects/rcaide-leads">
-    <img src="https://static.pepy.tech/badge/rcaide-leads" alt="Total downloads">
-  </a>
+  <img src="docs/source/_static/rcaide_e175_design_space.gif" width="80%" alt="E175 derivatives fueled by liquid hydrogen, liquid natural gas and liquid petroleum gas, sampled across wing, engine and tank size">
 </p>
+
+## Digital Hangar
+
+The [Digital Hangar](Digital_Hangar/) holds 30 complete vehicle models, from the Cessna 172 and Boeing 787 to the Concorde, the NASA X-57, blended wing bodies and eVTOL configurations, many with OpenVSP and glTF geometry.
 
 <p align="center">
-  <img src="docs/source/_static/rcaide_downloads_over_time.png" width="80%" alt="Cumulative RCAIDE-LEADS PyPI downloads over time">
+  <img src="docs/source/_static/rcaide_digital_hangar.gif" width="80%" alt="Aircraft of the RCAIDE Digital Hangar, each on a short turntable">
 </p>
 
-<p align="center">
-  <img src="docs/source/_static/rcaide_leads_downloads_map.png" width="100%" alt="RCAIDE-LEADS PyPI downloads by country">
-</p>
+## How RCAIDE Works
 
-## Code Architecture
+### Code architecture
 
-RCAIDE is a pure-Python framework built around two principles: **separation of physics from numerics** and **declarative vehicle specification**. The source package is divided into a `Framework` — which owns the simulation engine, mission solver, and energy networks — and a `Library` — which owns the physical world: component geometries, material attributes, and discipline methods. Adding a new propulsion architecture or analysis method requires only Library changes; the Framework solver operates on it automatically.
+The package separates the simulation engine (`Framework`) from the physical world (`Library`). New components and methods go in the `Library`, and the `Framework` solves them without changes.
 
 ```mermaid
 %%{init: {'flowchart': {'curve': 'basis', 'nodeSpacing': 38, 'rankSpacing': 52}}}%%
@@ -137,208 +157,146 @@ flowchart TB
     style VH        fill:#c4b5fd,color:#3b0764,stroke:none
 ```
 
-**`Framework`** — the simulation engine. `Core` provides the base data container and unit system. `Mission` and `Networks` implement the coupled ODE and closed-loop energy solvers. `Analyses` manages fidelity-swappable discipline modules. `Optimization` wraps gradient-based and gradient-free drivers. `External_Interfaces` connects to OpenVSP and AVL.
+- **`Framework`** is the simulation engine. `Core` provides the data container and unit system, `Mission` and `Networks` solve the flight and the energy networks, `Analyses` holds the swappable discipline modules, `Optimization` sets up and solves design problems and `External_Interfaces` connects to OpenVSP, SU2 and GMSH.
+- **`Library`** is the physical world. `Components` are the declarative parts (wings, fuselages, motors, batteries, tanks) that make up a `Vehicle`, `Attributes` stores materials and propellants, `Plots` visualizes results, and `Methods` implements the analyses in 12 groups: `Aeroacoustics`, `Aerodynamics`, `Aerostructures`, `Emissions`, `Gas_Dynamics`, `Geodesics`, `Geometry`, `Mass_Properties`, `Performance`, `Powertrain`, `Stability` and `Utilities`.
+- **`VnV`** is the test suite. `Verification` checks numerical correctness, `Validation` compares with experimental and reference data, and `Vehicles` holds the test vehicles.
 
-**`Library`** — the physical world. `Components` are declarative Python objects (wings, fuselages, motors, batteries) that compose the `Vehicle`. `Attributes` stores material and propellant properties. `Methods` implements all discipline analyses, organised across 14 subdisciplines:
+### Computational workflow
 
-| Domain | Subdirectories |
-|---|---|
-| Aerodynamics | `Aerodynamics`, `Aerostructures`, `Stability` |
-| Propulsion & Energy | `Powertrain`, `Gas_Dynamics`, `Thermal_Management` |
-| Acoustics | `Aeroacoustics`, `Noise` |
-| Geometry & Mass | `Geometry`, `Geodesics`, `Mass_Properties` |
-| Vehicle Performance | `Performance`, `Emissions` |
-| Utilities | `Utilities` |
-
-**`VnV`** — the test suite. `Verification` contains unit and integration tests for numerical correctness. `Validation` contains regression tests against experimental and reference data. `Vehicles` provides the reference vehicle configurations used across both suites.
-
-## Computational Workflow
-
-Aircraft conceptualization within RCAIDE begins with instantiation of the `Vehicle()` Python class, which acts as a hierarchical container for all geometric, mass, and propulsion properties. The simulation process follows five steps, illustrated in the figure below:
+A study starts from the `Vehicle()` class, a container for the geometry, mass and propulsion of the aircraft, and follows five steps:
 
 <p align="center">
-  <img src="docs/source/_static/Figure_2.png" width="90%" alt="RCAIDE Computational Workflow">
+  <img src="docs/source/_static/Figure_2.png" width="90%" alt="RCAIDE computational workflow">
 </p>
 
-1. **Vehicle Setup** — Specifies core parameters including geometry, propulsion architecture, and mass properties.
-2. **Configuration Setup** — Defines the various aircraft configurations used throughout the mission (e.g., takeoff with flaps deflected, cruise, descent with spoilers deployed).
-3. **Analyses Setup** — Specifies the multidisciplinary analyses to be evaluated during flight simulation, including aerodynamics, stability, acoustics, and emissions.
-4. **Mission Setup** — Outlines the flight kinematics for each segment and specifies operating conditions. RCAIDE currently supports more than 30 predefined flight maneuvers categorized as climb, descent, cruise, single-point, ground, vertical flight, or untrimmed.
-5. **Mission Evaluation** — Executed automatically in four sub-routines: (1) *preprocessing*, where user inputs are checked for consistency; (2) *initialization*, where inputs are assembled into matrices; (3) *iteration*, where the mission solver constructs and recursively solves force and moment balance equations; and (4) *post-processing*, where converged state variables feed decoupled analyses such as noise and emissions.
+1. **Vehicle setup:** geometry, propulsion architecture and mass properties.
+2. **Configuration setup:** the configurations flown during the mission, such as takeoff with flaps deflected or descent with spoilers deployed.
+3. **Analyses setup:** the disciplines evaluated during the flight, such as aerodynamics, stability, acoustics and emissions.
+4. **Mission setup:** the segments and their operating conditions.
+5. **Mission evaluation:** preprocessing checks the inputs, initialization assembles them into arrays, iteration solves the force, moment and energy balances, and post-processing runs decoupled analyses such as noise and emissions on the converged flight.
 
-## Powertrain Network Solver
+### Powertrain network solver
 
-A key innovation in RCAIDE is its closed-loop powertrain network architecture. Unlike conventional aircraft synthesis tools that use open-loop methods — ignoring losses from secondary components such as pumps, heat exchangers, and cryogenic tanks — RCAIDE enforces energy closure across all powertrain domains (electrical, thermal, mechanical, pneumatic, and hydraulic).
+Many aircraft synthesis tools size the powertrain open-loop and leave out the losses of secondary components such as pumps, heat exchangers and cryogenic tanks. RCAIDE closes the energy balance across the electrical, thermal, mechanical, pneumatic and hydraulic domains at every solver iteration.
 
 <p align="center">
-  <img src="docs/source/_static/Figure_3b.png" width="75%" alt="RCAIDE Powertrain Network Solver">
+  <img src="docs/source/_static/Figure_3b.png" width="75%" alt="RCAIDE powertrain network solver">
 </p>
 
-At each mission solver iteration, the network solver:
+At each iteration the network solver:
 
-1. Computes forces and moments from propulsors based on the throttle state η′ and determines energy consumption.
-2. Computes additional power drawn by non-propulsive components (pumps, APUs, avionics, etc.).
-3. Computes energy flow through distributors (fuel lines, electrical buses, coolant lines).
-4. Resolves P across modulators via a least-squares approach, enabling analysis of complex multi-source architectures.
-5. Computes energy losses in lines and modulators and updates the net power residual.
-6. Computes the state of energy sources (fuel tank mass, battery state of charge, thermal effects) and updates the residual.
+1. computes the forces and moments of each propulsor from its throttle and the energy it consumes,
+2. adds the power drawn by non-propulsive components such as pumps, APUs and avionics,
+3. computes the energy flow through the distributors (fuel lines, electrical buses, coolant lines),
+4. resolves the power across modulators by least squares, so architectures with several sources can be solved,
+5. computes the losses in lines and modulators and updates the net power residual, and
+6. updates the state of each energy source (fuel mass, battery state of charge, thermal state).
 
-The net power residual is returned to either the mission solver (path a, simpler architectures) or a decoupled nested optimizer (path b, complex or cryogenic systems). This approach guarantees thermodynamic closure and eliminates the design flaws that arise from open-loop powertrain assumptions.
-
-## Capabilities of RCAIDE
-RCAIDE currently possesses the ability to perform various analyses at multiple fidelity levels. Higher fidelity provides greater accuracy but requires more computational resources. The multi-fidelity capability enables:
-
-### Aircraft Design & Analysis
-* **Geometry**
-  * Advanced parameterization
-  * 3D visualization — click any model below to open an interactive viewer
-
-  <table align="center">
-    <tr>
-      <td align="center" width="33%">
-        <img src="Digital_Hangar/Blended_Wing_Body_Hydrogen/BWB_LH2.png" width="100%" alt="Hydrogen BWB"/><br/>
-        <b>Hydrogen BWB</b>
-      </td>
-      <td align="center" width="33%">
-        <img src="Digital_Hangar/ATR_72_All_Electric/ATR_72_all_electric.png" width="100%" alt="ATR 72 All-Electric"/><br/>
-        <b>ATR 72 All-Electric</b>
-      </td>
-      <td align="center" width="33%">
-        <img src="Digital_Hangar/Concorde/Concorde.png" width="100%" alt="Concorde"/><br/>
-        <b>Concorde</b>
-      </td>
-    </tr>
-  </table>
-
-* **Mission Analysis**
-  * Complete flight vehicle simulation
-  * Energy network analysis
-  * Design space exploration
-
-* **Performance Analysis**
-  * Payload range studies
-  * Aerodynamic characteristics
-  * V-N diagrams
-  * Propeller performance
-  * Takeoff field length estimation
-
-* **Weights & Balance**
-  * Operating empty weight estimation
-  * Component-level weight breakdown
-  * Center of gravity analysis
-  * Moment of inertia calculations
-
-### Advanced Capabilities
-* **Optimization**
-  * Gradient-based methods
-  * Non-gradient algorithms
-  * Multi-fidelity approaches
-* **Artificial Intelligence Integration**
-* **Model-Based Systems Engineering**
+The net power residual goes back either to the mission solver (simpler architectures) or to a nested solver (complex or cryogenic systems).
 
 ## Validation
 
-RCAIDE's methods are validated against experimental data and high-fidelity simulations across all major disciplines. The Twisted NASA Common Research Model (CRM) — tested at the NASA Langley National Transonic Facility (NTF) — serves as the primary aerodynamic benchmark.
+RCAIDE's methods are validated against experiments and high-fidelity simulation. The NASA Common Research Model, tested in the National Transonic Facility at NASA Langley, is the main aerodynamic benchmark.
 
 <p align="center">
-  <img src="docs/source/_static/NASA_CRM.jpg" width="50%" alt="NASA Common Research Model at the National Transonic Facility">
+  <img src="docs/source/_static/NASA_CRM.jpg" width="50%" alt="NASA Common Research Model in the National Transonic Facility">
 </p>
 
-Lift, drag, and pitching moment coefficients predicted by RCAIDE's Vortex Lattice Method (VLM) and semi-empirical drag buildup are compared below against experimental NTF data and USM3D CFD results at M∞ = 0.85:
+Lift, drag and pitching moment from the vortex lattice method and the drag buildup, compared with the NTF data and USM3D CFD at a Mach number of 0.85:
 
 <p align="center">
-  <img src="docs/source/_static/Figure_4a.png" width="30%" alt="CL vs AoA">
+  <img src="docs/source/_static/Figure_4a.png" width="30%" alt="Lift coefficient versus angle of attack">
   &nbsp;
-  <img src="docs/source/_static/Figure_4b.png" width="30%" alt="CD vs AoA">
+  <img src="docs/source/_static/Figure_4b.png" width="30%" alt="Drag coefficient versus angle of attack">
   &nbsp;
-  <img src="docs/source/_static/Figure_4c.png" width="30%" alt="CM vs AoA">
+  <img src="docs/source/_static/Figure_4c.png" width="30%" alt="Pitching moment coefficient versus angle of attack">
 </p>
 
-RCAIDE achieves R² = 0.96 for lift and R² = 0.94 for drag against experimental measurements, demonstrating accuracy comparable to high-fidelity CFD at a fraction of the computational cost. Validation spanning weights, stability derivatives, propulsion components, and emissions is documented in the [RCAIDE paper](https://doi.org/10.1016/j.ast.2026.112328) and in the [Verification & Validation subdirectory](VnV/).
+RCAIDE reaches R² = 0.96 for lift and R² = 0.94 for drag against the measurements, close to CFD at a small fraction of the cost. Validation of weights, stability derivatives, propulsion components and emissions is documented in the [RCAIDE paper](https://doi.org/10.1016/j.ast.2026.112328) and in [VnV](VnV/).
 
-## External Interfaces
-RCAIDE currently supports two external packages, OpenVSP and AVL. Regarding the former, users can automatically generate OpenVSP geometry from RCAIDE and even read in geometry to perform mission simulations. RCAIDE's AVL interface enables the automatic generation of AVL files in addition to running AVL directly through the built-in Python API. This allows designers to focus on design and analysis rather than file management. The development team is actively working on a SU2 interface for high-fidelity CFD.
+## Recent Additions
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/leadsgroup/RCAIDE_Website/main/assets/img/Extenal_Interfaces.png" width=50% height=50%>
-</p>
+Merged into `develop` since August 2026:
 
-## Installing RCAIDE
-RCAIDE is available on GNU/Linux, MacOS, and Windows. We strongly recommend installing RCAIDE within a Python virtual environment to avoid conflicts with existing Python installations.
-
-* [See Installation Instructions](https://www.docs.rcaide.leadsresearchgroup.com/install.html)
-* Using pip: `pip install RCAIDE-LEADS`
-* Using conda: coming soon
-
-> **pip version requirement:** pip 26 or newer is required. Run `pip install --upgrade pip` before installing RCAIDE to avoid a `ModuleNotFoundError: No module named 'RCAIDE.Input_Output'` error.
-
-### Installing the RCAIDE GUI
-
-The RCAIDE desktop GUI must be installed in the **same Python environment** as RCAIDE:
-
-```bash
-# Activate your RCAIDE environment first, then:
-pip install RCAIDE-GUI
-rcaide-gui
-```
-
-If RCAIDE and RCAIDE-GUI are in different environments, the GUI will fail to start and images will not load. See the [full installation guide](https://www.docs.rcaide.leadsresearchgroup.com/install.html) for details.
-
-## Tutorials
-[See Tutorials here](https://docs.rcaide.leadsresearchgroup.com/tutorials.html)
-
-## Contributing to RCAIDE
-
-**Contributing Institutions**
-* [University of Illinois Urbana-Champaign — Laboratory for Emerging Aircraft Design and Systems (LEADS)](https://www.leadsresearchgroup.com/)
-
-RCAIDE is the primary open-source tool of the LEADS group, led by Prof. Matthew Clarke in the Department of Aerospace Engineering at the University of Illinois Urbana-Champaign. The group focuses on the design, analysis, and optimization of emerging aircraft concepts including hybrid-electric, fully electric, and hydrogen-powered vehicles.
-
-**Getting Involved**
-
-If you'd like to help develop RCAIDE by adding new methods, writing documentation, or fixing bugs, please read the [contributing guidelines](https://www.docs.rcaide.leadsresearchgroup.com/contributing.html) first.
-
-Submit improvements or new features via a [pull request](https://github.com/leadsgroup/RCAIDE_LEADS/pulls).
+- **Energy networks:** network refactor ([#288](https://github.com/leadsgroup/RCAIDE_LEADS/pull/288)), cryogenic tanks with real-gas ullage, para-hydrogen tables and a heater solve ([#292](https://github.com/leadsgroup/RCAIDE_LEADS/pull/292), [#375](https://github.com/leadsgroup/RCAIDE_LEADS/pull/375), [#379](https://github.com/leadsgroup/RCAIDE_LEADS/pull/379)), and inverters in place of speed controllers with components fed from two buses ([#382](https://github.com/leadsgroup/RCAIDE_LEADS/pull/382))
+- **Aero-propulsive coupling:** wing-on-rotor and rotor-on-wing interaction ([#312](https://github.com/leadsgroup/RCAIDE_LEADS/pull/312), [#313](https://github.com/leadsgroup/RCAIDE_LEADS/pull/313), [#322](https://github.com/leadsgroup/RCAIDE_LEADS/pull/322))
+- **Aerostructures:** static aerostructural analysis and wing sizing, and missions flown with the flexible wing through exact coupling or a reduced-order model ([#362](https://github.com/leadsgroup/RCAIDE_LEADS/pull/362), [#381](https://github.com/leadsgroup/RCAIDE_LEADS/pull/381))
+- **Optimization:** design problems on `Design_Problem` and a double-precision vortex lattice ([#377](https://github.com/leadsgroup/RCAIDE_LEADS/pull/377))
+- **Aerodynamics and control:** control surface refactor and deflection by rigid rotation about the hinge ([#289](https://github.com/leadsgroup/RCAIDE_LEADS/pull/289), [#302](https://github.com/leadsgroup/RCAIDE_LEADS/pull/302)), Trefftz-plane induced drag ([#376](https://github.com/leadsgroup/RCAIDE_LEADS/pull/376))
+- **Solver:** solver robustness, one preallocated buffer per segment and new propulsion surrogates ([#290](https://github.com/leadsgroup/RCAIDE_LEADS/pull/290), [#331](https://github.com/leadsgroup/RCAIDE_LEADS/pull/331), [#295](https://github.com/leadsgroup/RCAIDE_LEADS/pull/295))
+- **Noise and cabins:** semi-empirical noise models, Part 36 certification fixes and EASA validation ([#374](https://github.com/leadsgroup/RCAIDE_LEADS/pull/374)), typed cabin exits ([#372](https://github.com/leadsgroup/RCAIDE_LEADS/pull/372))
 
 ## Roadmap
 
-The following capabilities are planned for future RCAIDE releases, organized by development area.
+<details>
+<summary><strong>Planned capabilities</strong> (click to expand)</summary>
 
-### Solver & Numerical Methods
+**Solver and numerical methods**
+- [ ] **Just-in-time compilation and automatic differentiation:** JAX backends with exact gradients through the solvers and optimizers (in progress on the `develop-jax` branch)
+- [ ] **Static type checking:** type annotations and array shape validation across the codebase
+- [ ] **Time-marching solver:** an ODE integration option for continuous-state problems such as flight control design and hardware co-simulation
 
-- [ ] **Just-in-Time Compilation and Automatic Differentiation** — Integration of JIT-compiled numerical backends (e.g., JAX) to provide exact analytic gradients across all solvers and optimizers, accelerating convergence and enabling substantially larger gradient-based design optimization problems
-- [ ] **Static Type Checking and RNumpy Integration** — Adoption of static type annotations throughout the codebase and integration of RNumpy-style array shape validation to improve code robustness, catch shape mismatches at development time, and support IDE-assisted development
-- [ ] **Time-Marching Solver** — An ODE-based numerical integration option for problems requiring continuous-state propagation, enabling flight controller logic design and hardware subsystem co-simulation
+**Aerodynamics, structures and rotorcraft**
+- [ ] **Aeroelastic stability:** flutter and dynamic aeroelastic analysis on top of the new aerostructures
+- [ ] **Rotorcraft:** blade-vortex interaction and a joint rotor-on-rotor solve
 
-### Aerodynamics, Structures & Rotorcraft
+**Propulsion and vehicle systems**
+- [ ] **Electrochemical battery models:** physics-based electrochemical and thermal models with state-of-health and internal resistance evolution
+- [ ] **3D SPI2 integration:** geometry-aware layout and routing of fuel lines, coolant lines and electrical buses with their weight and drag penalties
 
-- [ ] **Control Surface Generalization** — A fully generic control surface parameterization framework supporting arbitrary surface topologies, deflection kinematics, and coupled aerodynamic interactions beyond the current conventional configurations
-- [ ] **Aerostructural Coupling and Aeroelasticity** — High-fidelity coupled aerodynamic and structural analysis for flexible wings, enabling load distribution, static aeroelastic deformation, and flutter prediction for unconventional configurations
-- [ ] **Rotorcraft Modeling and Aero-Propulsive Coupling** — Extended rotor aerodynamics including hover performance, blade-vortex interaction, and wake-induced aero-propulsive coupling for rotary-wing and tilt-rotor configurations
+**Vehicle-level analysis**
+- [ ] **6-DOF eVTOL trim:** robust trim for multirotors with independent rotor speeds, tilt angles and blade pitch
+- [ ] **Reliability and fault analysis:** component faults and fault trees for safety and certification studies (split power feeds are the first step)
 
-### Propulsion & Vehicle Systems
+**Artificial intelligence and design automation**
+- [ ] **Machine learning:** surrogate models from mission data, generative design and assisted setup and post-processing
 
-- [ ] **Energy-Agnostic Network Refactor** — A generalized powertrain network architecture that further decouples energy domain definitions from propulsor topologies, enabling arbitrary source–converter–propulsor couplings including novel and not-yet-classified architectures
-- [ ] **Electrochemical Battery Models** — Physics-based electrochemical and thermal battery models capturing state-of-health evolution, internal resistance dynamics, and thermal runaway behavior beyond current chemistry-based lookup tables
-- [ ] **3D SPI2 Integration** — Integration of the Spatial Packaging of Interconnected Systems with Physical Interactions (SPI2) framework for three-dimensional vehicle-level systems layout, enabling geometry-aware routing of fuel lines, coolant lines, and electrical buses and their associated weight and drag penalties
+**External interfaces**
+- [ ] **High-fidelity CFD:** automated meshing, adjoint sensitivities and tighter coupling of SU2 to the mission solver
 
-### Vehicle-Level Analysis
+</details>
 
-- [ ] **6-DOF eVTOL Trimming** — Improved sparse matrix handling and solver robustness for multi-rotor trim problems where each rotor may have independent RPM, thrust-vectoring angles, and blade pitch settings
-- [ ] **Reliability & Fault Probability Estimation** — Quantitative methods for component-level reliability analysis and fault tree evaluation, supporting design for safety and certification planning for novel aircraft concepts
+## Citing RCAIDE
 
-### Artificial Intelligence & Design Automation
+If you use RCAIDE in your research, please cite:
 
-- [ ] **Machine Learning and Generative AI Integration** — Native surrogate model construction from mission simulation data, generative design workflows for aircraft conceptualization, and LLM-assisted configuration setup and post-processing interpretation
+> Clarke, Matthew A., et al. "RCAIDE: A Multidisciplinary Analysis Toolbox for Aircraft Design and Flight Simulation." *Aerospace Science and Technology* (2026): 112328.
 
-### External Interfaces
+```bibtex
+@article{clarke2026rcaide,
+  title   = {RCAIDE: A Multidisciplinary Analysis Toolbox for Aircraft Design and Flight Simulation},
+  author  = {Clarke, Matthew A. and others},
+  journal = {Aerospace Science and Technology},
+  pages   = {112328},
+  year    = {2026}
+}
+```
 
-- [ ] **High-Fidelity CFD Integration** — Expanded SU2 interface with automated mesh generation, adjoint-based sensitivity computation, and tighter coupling to the RCAIDE mission solver for surrogate-assisted aerodynamic optimization
+## Userbase
 
-Contributions toward any of these areas are welcome — see [Contributing](#contributing-to-rcaide).
+RCAIDE is used across industry, government and academia, including:
 
-## Get in Touch
+- **Industry and government:** NASA, Boeing, AFRL, Embraer, Joby, Vahana, Argonne National Laboratory, Bombardier, Raytheon, BAE and Google
+- **Academia:** MIT, Purdue, Embry-Riddle, Carnegie Mellon, Princeton, Virginia Tech, Georgia Tech, Michigan, Stanford, Cranfield, the University of Sydney, TU Delft, IIT, the University of Toronto, Concordia and ISAE
 
-Share feedback, report issues, and request features via [GitHub Issues](https://github.com/leadsgroup/RCAIDE_LEADS/issues)
+<p align="center">
+  <a href="https://pepy.tech/projects/rcaide-leads"><img src="https://static.pepy.tech/badge/rcaide-leads/month" alt="Downloads per month"></a>
+  &nbsp;&nbsp;
+  <a href="https://pepy.tech/projects/rcaide-leads"><img src="https://static.pepy.tech/badge/rcaide-leads" alt="Total downloads"></a>
+</p>
 
-Engage with peers and maintainers in [GitHub Discussions](https://github.com/leadsgroup/RCAIDE_LEADS/discussions)
+<p align="center">
+  <img src="docs/source/_static/rcaide_downloads_over_time.png" width="80%" alt="Cumulative RCAIDE-LEADS PyPI downloads over time">
+</p>
+
+<p align="center">
+  <img src="docs/source/_static/rcaide_leads_downloads_map.png" width="100%" alt="RCAIDE-LEADS PyPI downloads by country">
+</p>
+
+## Contributing
+
+RCAIDE is the main open-source tool of the LEADS group, led by Prof. Matthew Clarke in the Department of Aerospace Engineering at the University of Illinois Urbana-Champaign. The group designs, analyzes and optimizes emerging aircraft, including hybrid-electric, all-electric and hydrogen-powered vehicles.
+
+To add methods, write documentation or fix bugs, read the [contributing guidelines](https://www.docs.rcaide.leadsresearchgroup.com/contributing.html) and open a [pull request](https://github.com/leadsgroup/RCAIDE_LEADS/pulls). Report problems and request features in [Issues](https://github.com/leadsgroup/RCAIDE_LEADS/issues), and ask questions in [Discussions](https://github.com/leadsgroup/RCAIDE_LEADS/discussions).
+
+RCAIDE is released under the [GNU Affero General Public License v3.0](LICENSE).

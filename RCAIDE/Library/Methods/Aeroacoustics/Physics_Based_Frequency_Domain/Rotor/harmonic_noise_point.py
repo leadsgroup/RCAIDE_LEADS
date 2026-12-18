@@ -67,7 +67,9 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
 
     aeroacoustic_data    = conditions.energy.converters[rotor.tag]  
     harmonics_blade      = settings.harmonics
-    harmonics_load       = np.linspace(0,5,6).astype(int) 
+    # loading modes k = -K..K, at most half the number of azimuthal stations
+    K_load               = min(5, aeroacoustic_data.number_azimuthal_stations//2)
+    harmonics_load       = np.arange(-K_load, K_load + 1)
     angle_of_attack      = np.atleast_2d(conditions.aerodynamics.angles.alpha[cpt])
     velocity_vector      = np.atleast_2d(conditions.frames.inertial.velocity_vector[cpt])  
     freestream           = conditions.freestream   
@@ -84,8 +86,7 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     commanded_thrust_vector = np.atleast_2d(conditions.energy.converters[rotor.tag].commanded_thrust_vector_angle[cpt])
     for jj,airfoil in enumerate(airfoils):
         airfoil_points = airfoil.number_of_points
-        y_u_6          = np.tile(airfoil.geometry.y_upper_surface[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
-        y_l_6          = np.tile(airfoil.geometry.y_lower_surface[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
+        thickness      = np.array(airfoil.geometry.y_upper_surface) - np.array(airfoil.geometry.y_lower_surface)
     chord_coord             = int(np.floor(airfoil_points/2))
 
     thrust_vec         = aeroacoustic_data.thrust
@@ -123,23 +124,22 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     R              = rotor.radius_distribution
     
     # Non-dimensional radius distribution
-    z_5            = np.tile((R/R[-1])[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
+    z_5            = np.tile((R/rotor.tip_radius)[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
     
     # Radial chord distribution
     c_5            = np.tile(rotor.chord_distribution[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
-    c_6            = np.tile(rotor.chord_distribution[None,None,:,None,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l,chord_coord))
     
     # chord to diamater ratio
     R_tip          = rotor.tip_radius
-    D              = 2*R[-1]
+    D              = 2*rotor.tip_radius
     B_D_5          = c_5/D
     
     # maximum thickness to chord ratio
     t_b            = rotor.thickness_to_chord
     t_b_5          = np.tile(t_b[None,None,:,None,None],(num_cpt,num_mic,1,num_h_b,num_h_l))
     
-    # chordwise thickness distribution normalized wrt chord
-    H_6            = (y_u_6 - y_l_6)/c_6
+    # chordwise thickness shape with unit maximum; thickness_to_chord sets its size (Hanson 1980, Eq. 31)
+    H              = thickness/np.max(thickness)
     
     # Rotorcraft speed and mach number
     V_3            = np.tile(np.linalg.norm(velocity_vector, axis=1),(1,num_mic,num_h_b))
@@ -163,10 +163,10 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     F_phi         = np.sum(dQ/r, axis=1)
     
     # Rotor load-location speed and mach number
+    # effective radius from the loads of this control point only
     R_temp        = np.tile(R[None,:,None],(num_cpt,1,num_az))
-    rs_thrust     = np.sum(aeroacoustic_data.disc_thrust_distribution*R_temp, axis=1)/T
-    rs_torque     = Q/np.sum(aeroacoustic_data.disc_torque_distribution/R_temp, axis=1)
-    diff          = np.abs(rs_torque-rs_thrust)/R_tip
+    rs_thrust     = np.sum(aeroacoustic_data.disc_thrust_distribution[cpt][None,:,:]*R_temp, axis=1)/T
+    rs_torque     = Q/np.sum(aeroacoustic_data.disc_torque_distribution[cpt][None,:,:]/R_temp, axis=1)
     rs            = np.average((rs_thrust + rs_torque)/2)
     V_s            = rs*omega_3
     M_s_3          = V_s/a_3
@@ -191,7 +191,8 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     theta_r_prime_4 = np.arccos(np.cos(theta_r_4)*np.cos(alpha_4) + np.sin(theta_r_4)*np.sin(phi_4)*np.sin(alpha_4))
     theta_r_prime_5 = np.tile(theta_r_prime_4[:,:,None,:,:], (1,1,num_sec,1,1))
     
-    phi_prime_4    = np.arccos((np.sin(theta_r_4)*np.cos(phi_4))/np.sin(theta_r_prime_4))
+    # observer azimuth about the propeller axis, from both of its components (Hanson 1995, Eq. 3.10)
+    phi_prime_4    = np.arctan2(-np.cos(theta_r_4)*np.sin(alpha_4) + np.sin(theta_r_4)*np.sin(phi_4)*np.cos(alpha_4), np.sin(theta_r_4)*np.cos(phi_4))
 
     # Velocity in the rotor frame
     T_body2inertial = conditions.frames.body.transform_to_inertial[cpt][None,:, :]
@@ -212,45 +213,48 @@ def harmonic_noise_point(conditions,coordinates,rotor,settings,aeroacoustics,cpt
     k_m_3          = m_3*B*omega_3/a_3
     k_m_bar        = k_m_3/(1 - M_3*np.cos(theta_r_3))
     k_x_hat_5      = 2*B_D_5*(((m_5*B-k_5)*np.cos(zeta_5))/z_5 + (m_5*B*M_t_5*np.cos(theta_r_prime_5)*np.sin(zeta_5))/(1-M_5*np.cos(theta_r_5)))
-    k_x_hat_6      = np.tile(k_x_hat_5[:,:,:,:,:,None], (1,1,1,1,1,chord_coord))
     aeroacoustics.f    = B*omega_3*m_3/(2*np.pi)
     
     
     # Frequency domain loading modes
-    F_xk          = sp.fft.rfft(T, axis=1)
-    F_phik        = sp.fft.rfft(F_phi, axis=1)
-    F_xk_4        = np.tile(F_xk[:,None,None,0:num_h_l],(1,num_mic,num_h_b,1))
-    F_phik_4      = np.tile(F_phik[:,None,None,0:num_h_l],(1,num_mic,num_h_b,1))
+    # the azimuth advances with the rotation, so F(psi) = sum_k F_k exp(-i k psi) (Hanson 1995, Eq. 4.2): F_k is the
+    # conjugate of the rfft coefficient for k >= 0 and the rfft coefficient itself for -k
+    # the Nyquist mode (k = N/2 for an even number of stations N) is shared equally by +k and -k
+    K             = harmonics_load[-1]
+    nyquist       = np.where(np.arange(K+1) == num_az/2, 0.5, 1.0)
+    c_x           = sp.fft.rfft(T, axis=1)[:,0:K+1]*nyquist/num_az
+    c_phi         = sp.fft.rfft(F_phi, axis=1)[:,0:K+1]*nyquist/num_az
+    F_xk          = np.concatenate((c_x[:,K:0:-1], np.conj(c_x[:,0:K+1])), axis=1)
+    F_phik        = np.concatenate((c_phi[:,K:0:-1], np.conj(c_phi[:,0:K+1])), axis=1)
+    F_xk_4        = np.tile(F_xk[:,None,None,:],(1,num_mic,num_h_b,1))
+    F_phik_4      = np.tile(F_phik[:,None,None,:],(1,num_mic,num_h_b,1))
     X_edge         = np.linspace(-0.5,0.5,chord_coord+1)
     X              = 0.5*(X_edge[0:-1] + X_edge[1:])
-    X_6            = np.tile(X[None,None,None,None,None,:],(num_cpt,num_mic,num_sec,num_h_b,num_h_l,1))
-    exp_term_6     = np.exp(1j*k_x_hat_6*X_6)
     
     # FREQUENCY DOMAIN PRESSURE TERM FOR LOADING
-    J_mBk_4       = jv(m_4*B*k_4, (m_4*B*M_s_4*np.sin(theta_r_prime_4))/(1-M_4*np.cos(theta_r_4)))
-    J_mBk_5       = np.tile(J_mBk_4[:,:,None,:,:], (1,1,num_sec,1,1))
+    J_mBk_4       = jv(m_4*B-k_4, (m_4*B*M_s_4*np.sin(theta_r_prime_4))/(1-M_4*np.cos(theta_r_4)))
     Term1_4       = (m_4*B*M_s_4*np.cos(theta_r_prime_4)*F_xk_4)/(1-M_4*np.cos(theta_r_4))
     Term2_4       = -(m_4*B-k_4)*F_phik_4
     Summand_4     = (Term1_4 + Term2_4)*J_mBk_4*np.exp(1j*(m_4*B-k_4)*(phi_prime_4-(np.pi/2)))
     Summation_3   = np.sum(Summand_4, axis=3)
     P_Lm          = (1j*B*np.exp(1j*k_m_3*r_3)*Summation_3)/(4*np.pi*r_3*rs*(1-M_3*np.cos(theta_r_3)))
     
-    # frequency domain source function for thickness
-    psi_V_5        = np.trapezoid(H_6*exp_term_6, x=X, axis=5)
-    
     # FREQUENCY DOMAIN PRESSURE TERM FOR THICKNESS
-    V_Integrand_5  = (M_r_5**2)*(k_x_hat_5**2)*t_b_5*psi_V_5*J_mBk_5
-    V_Summand_4    = np.trapezoid(V_Integrand_5, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*m_4*B*(phi_prime_4-(np.pi/2)))
-    
-    # we take a single dimension along the 4th axis because we only want the loading mode corresponding to k=0
-    V_Summation_3  = V_Summand_4[:,:,:,0]
+    # thickness is steady in the blade frame, so only the mode k = 0 radiates and only that mode is computed; it is
+    # integrated over the span, so each section radiates with its own Bessel argument (Hanson 1980, Eq. 36)
+    k0             = list(harmonics_load).index(0)
+    k_x_0_4        = k_x_hat_5[:,:,:,:,k0]
+    psi_V_4        = np.trapezoid(H*np.exp(1j*k_x_0_4[:,:,:,:,None]*X), x=X, axis=4)
+    J_mB_4         = jv(m_5[:,:,:,:,k0]*B, (m_5[:,:,:,:,k0]*B*z_5[:,:,:,:,k0]*M_t_5[:,:,:,:,k0]*np.sin(theta_r_prime_5[:,:,:,:,k0]))/(1-M_5[:,:,:,:,k0]*np.cos(theta_r_5[:,:,:,:,k0])))
+    V_Integrand_4  = (M_r_5[:,:,:,:,k0]**2)*(k_x_0_4**2)*t_b_5[:,:,:,:,k0]*psi_V_4*J_mB_4
+    V_Summation_3  = np.trapezoid(V_Integrand_4, x=z_5[0,0,:,0,0], axis=2)*np.exp(1j*m_3*B*(phi_prime_4[:,:,:,k0]-(np.pi/2)))
     P_Vm           = (-rho_3*(a_3**2)*B*np.exp(1j*k_m_3*r_3)*V_Summation_3)/(4*np.pi*(r_3/R_tip)*(1-M_3*np.cos(theta_r_3)))
     
     
     # SOUND PRESSURE LEVELS
-    P_Lm_abs       = np.abs(P_Lm)
-    P_Vm_abs       = np.abs(P_Vm)
-    aeroacoustics.SPL_prop_harmonic_bpf_spectrum     = 20*np.log10((abs(P_Lm_abs + P_Vm_abs))/p_ref)  
+    # the harmonic is the complex sum of its sources (Hanson 1980, Eq. 30); P_mB is the coefficient of a
+    # two-sided series (Eq. 29), so the rms of each harmonic is sqrt(2)|P_mB|
+    aeroacoustics.SPL_prop_harmonic_bpf_spectrum     = 20*np.log10(np.sqrt(2)*np.abs(P_Lm + P_Vm)/p_ref)  
     aeroacoustics.SPL_prop_harmonic_1_3_spectrum     = convert_to_third_octave_band(aeroacoustics.SPL_prop_harmonic_bpf_spectrum,aeroacoustics.f,settings)          
     aeroacoustics.SPL_prop_harmonic_1_3_spectrum[np.isinf(aeroacoustics.SPL_prop_harmonic_1_3_spectrum)]         = 0 
     

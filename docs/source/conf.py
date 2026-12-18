@@ -20,7 +20,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath('.'))))  # Pa
 project = 'RCAIDE'
 copyright = '2026, Laboratory for Emerging Aircraft Design and Systems'
 author = 'Laboratory for Emerging Aircraft Design and Systems'
-release = '1.0.0'
+# version shown in the docs, read from the package VERSION file
+with open(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'RCAIDE', 'VERSION'))) as version_file:
+    release = version_file.read().strip()
 
 # Add these lines for the logo
 html_logo = 'source/_static/leads_logo.png'  # Add your logo file to the _static directory
