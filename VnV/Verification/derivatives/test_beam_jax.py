@@ -12,7 +12,7 @@ import numpy as np
 
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA import assemble_beam_from_section, nodal_force_vector, solve_beam
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA import recover_stresses, compute_margins_of_safety
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA import recover_stresses, compute_margins_of_safety, wing_response
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import compute_wingbox_properties, section_properties
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -25,6 +25,8 @@ def main():
     # closed-form solution of the Euler-Bernoulli cantilever and with finite differences. The stresses and the margins
     # of safety recovered from the solve are checked the same way. Last, the skin thickness of the wing box is the
     # input: the section properties against a rectangular box, and the tip deflection and root margin of the wing.
+    # The response of a wing to lattice panel forces, as the finite element analysis computes it at each control
+    # point, is checked against the closed form, against NumPy and for its derivatives.
     try:
         import jax
     except ImportError:
@@ -42,6 +44,8 @@ def main():
     check_closed_form_stress_derivatives(tolerance=1e-9)
     check_rectangular_box_derivatives(tolerance=1e-12)
     check_skin_thickness_derivatives()
+    check_wing_response_closed_form(tolerance=2e-3)
+    check_wing_response_on_jax()
     print('test_beam_jax passed')
     return
 
@@ -239,6 +243,64 @@ def check_skin_thickness_derivatives():
     assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
     return
 
+def check_wing_response_closed_form(tolerance):
+    # equal vertical panel forces over a straight wing, without gravity, are a uniform load w_0 on the beam: tip
+    # deflection w_0 L^4 / (8 E I). The panel forces are lumped at the nodes, so the agreement is that of the mesh.
+    from test_beam_closed_form import build_beam, stiffnesses
+
+    wing, nodes, beam = build_beam(elements=40)
+    EI, _, _          = stiffnesses(wing, beam)
+    L, w_0            = wing.spans.projected / 2, 2.0e3
+    points, forces, strips = panel_grid(wing, w_0, spanwise=80, chordwise=4)
+    response          = wing_response(wing, nodes, beam, no_component_masses(), points, forces, strips, {}, 0.0, response_settings())
+    exact             = w_0 * L**4 / (8 * EI)
+    error             = abs(response.deflection[-1, 2] - exact) / exact
+    assert error <= tolerance, error
+    return
+
+
+def check_wing_response_on_jax():
+    # the swept wing under panel forces and its own weight: every result on JAX equals NumPy, and the tip deflection
+    # and smallest margin are differentiated with respect to a factor on the panel forces and the upper skin
+    # thickness at the root (forward against central differences and against reverse)
+    import jax.numpy as jnp
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from test_beam_closed_form import build_beam
+
+    wing, nodes, beam = build_beam(sweep=np.radians(25.0), elements=40, dihedral=np.radians(5.0))
+    material          = wing.structural.material
+    points, forces, strips = panel_grid(wing, 2.0e3, spanwise=60, chordwise=4)
+    settings          = response_settings()
+
+    numpy_response = wing_response(wing, nodes, beam, no_component_masses(), points, forces, strips, {}, 9.81 * 2.5, settings)
+    jax_response   = wing_response(wing, nodes, beam, no_component_masses(), points, jnp.asarray(forces), strips, {}, 9.81 * 2.5, settings)
+    loaded         = numpy_response.normal_stress > 1e-2 * np.max(numpy_response.normal_stress)
+    for name in numpy_response.keys():
+        assert array_namespace(jax_response[name]) is jnp, name
+        elements   = loaded if 'margin' in name else slice(None)
+        difference = np.max(np.abs(np.asarray(jax_response[name])[elements] - numpy_response[name][elements]))
+        assert difference <= 1e-9 * np.max(np.abs(numpy_response[name][elements])), (name, difference)
+
+    def deflection_and_margin(load_factor, root_skin):
+        xp = array_namespace(load_factor, root_skin)
+        wing.segments.root.structural.top_skin.thickness = root_skin[0] / 1000.
+        section  = compute_wingbox_properties(wing, nodes)
+        built    = assemble_beam_from_section(section, material.youngs_modulus, material.shear_modulus, nodes)
+        response = wing_response(wing, nodes, built, no_component_masses(), points, load_factor[0] * forces, strips, {}, 9.81 * 2.5, settings)
+        return xp.stack((response.deflection[-1, 2], response.margin_of_safety[0]))
+
+    inputs = (np.array([1.0]), np.array([6.0]))
+    values = deflection_and_margin(*inputs)
+    report = check_derivatives(deflection_and_margin, inputs, steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    wing.segments.root.structural.top_skin.thickness = None
+    print(f'  wing response: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
+          f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
+    assert report.passed, report
+
+    stored_values = np.array([0.013919266224481351, 61.236199690082394])
+    assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
@@ -278,6 +340,31 @@ def stresses_and_margins(I_xx, I_zz, J, w_z, t_y, reference_beam, nodes, wing):
             'tension_margin': margins.tension_margin, 'shear_margin': margins.shear_margin,
             'upper_skin_margin': margins.buckling.upper_skin_margin, 'front_web_margin': margins.buckling.front_web_margin,
             'margin_of_safety': margins.margin_of_safety}
+
+
+def panel_grid(wing, load_per_span, spanwise, chordwise):
+    """Points and equal vertical forces of a lattice of panels over one half wing, carrying load_per_span [N/m] of
+    projected span, and its (spanwise, chordwise) counts. The points lie on the swept, raised wing."""
+    semi_span = wing.spans.projected / 2
+    y         = (np.arange(spanwise) + 0.5) * semi_span / spanwise
+    fraction  = (np.arange(chordwise) + 0.5) / chordwise
+    segment   = wing.segments.root
+    x_leading = y * np.tan(segment.sweeps.quarter_chord)
+    z_wing    = y * np.tan(segment.dihedral_outboard)
+    points    = np.stack((np.add.outer(x_leading, fraction * wing.chords.root).ravel(), np.repeat(y, chordwise), np.repeat(z_wing, chordwise)), axis=1)
+    force     = load_per_span * semi_span / spanwise / chordwise
+    forces    = np.stack((np.zeros(len(points)), np.zeros(len(points)), force + np.zeros(len(points))), axis=1)
+    return points, forces, (spanwise, chordwise)
+
+
+def no_component_masses():
+    """Component masses of a wing that carries none."""
+    return Data(point_pts=np.zeros((0, 3)), point_masses=np.zeros(0), spread_masses=[], fuel_points=[], fuel_spread=[])
+
+
+def response_settings():
+    """The aerostructures settings that the response of a wing reads."""
+    return Data(factor_of_safety=1.5, stiffened_panel_efficiency=0.8, web_shear_buckling_coefficient=5.35, verification_pressure=None)
 
 
 if __name__ == '__main__':
