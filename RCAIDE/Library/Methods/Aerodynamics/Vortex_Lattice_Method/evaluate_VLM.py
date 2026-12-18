@@ -287,16 +287,16 @@ def evaluate_no_surrogate(state,settings,vehicle):
     RCAIDE.Library.Methods.Aerodynamics.Common.Drag.total_drag(state,settings,vehicle)
     
 
-    T_wind2inertial = conditions.frames.wind.transform_to_inertial   
-    no_beta   = np.all(conditions.aerodynamics.angles.beta == 0)
+    # no side force in symmetric flight: no sideslip, bank, aileron or rudder at any control point
+    xp        = array_namespace(CY, conditions.aerodynamics.angles.beta, conditions.aerodynamics.angles.phi)
     aileron   = getattr(conditions.control_surfaces, 'aileron', None)
     rudder    = getattr(conditions.control_surfaces, 'rudder', None)
-    no_ail    = True if aileron is None else np.all(aileron.deflection == 0)
-    no_rud    = True if rudder is None else np.all(rudder.deflection == 0)
-    no_bank   = np.all(conditions.aerodynamics.angles.phi == 0)  
-
-    if no_beta and no_ail and no_rud and no_bank:
-        CY = CY * 0 
+    symmetric = xp.all(conditions.aerodynamics.angles.beta == 0) & xp.all(conditions.aerodynamics.angles.phi == 0)
+    if aileron is not None:
+        symmetric = symmetric & xp.all(aileron.deflection == 0)
+    if rudder is not None:
+        symmetric = symmetric & xp.all(rudder.deflection == 0)
+    CY = xp.where(symmetric, 0., CY)
     conditions.static_stability.coefficients.X     = CX 
     conditions.static_stability.coefficients.Y     = CY 
     conditions.static_stability.coefficients.Z     = CZ 
@@ -634,7 +634,7 @@ def lattice_solution(aerodynamic_conditions, settings, vehicle, analyses, mass_c
     """
     if exact_flexible_wing_is_flown(analyses):
         return converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, analyses.aerostructures, mass_conditions)
-    return VLM(aerodynamic_conditions, settings, vehicle), None, None
+    return VLM(aerodynamic_conditions, settings, vehicle, layouts=analyses.aerodynamics.lattice_layouts), None, None
 
 
 def create_conditions(n_cpts,altitude,g,V,MAC,energy_conditions):

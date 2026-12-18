@@ -11,7 +11,7 @@ import numpy as np
 import RCAIDE
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM import VLM, LATTICE_FIELDS
-from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution, repeat_vortex_distribution
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import generate_vortex_distribution, vehicle_lattice_layouts, repeat_vortex_distribution
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution import (wing_lattice_layout, wing_lattice_inputs,
     write_wing_lattice_inputs)
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import (angle_of_attack_conditions, reference_conditions,
@@ -56,8 +56,7 @@ class Compiled_Lattice_Cases():
         settings          = aerodynamics.settings
         self.settings     = settings
         self.vehicle      = vehicle
-        self.layouts      = {wing.tag: wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
-                                                           settings.spanwise_cosine_spacing) for wing in vehicle.wings}
+        self.layouts      = vehicle_lattice_layouts(vehicle, settings)
         # the lattice as it is now gives the fields that hold its structure
         self.structure    = generate_vortex_distribution(control_surface_conditions(np.ones(1)), settings, vehicle, self.layouts)
         # the cases of each set at one Mach number, in the blocks the training reads them in
