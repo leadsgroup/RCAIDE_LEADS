@@ -76,6 +76,104 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+#  converge_aeroelastic_jax
+# ----------------------------------------------------------------------------------------------------------------------
+def converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter):
+    """The converged lattice and beams of converge_aeroelastic on JAX, with derivatives by the implicit function
+    theorem.
+
+    The state is the deflection and rotation of every beam node. One pass, update(state), solves the lattice on the
+    mesh moved by the state and the beams under its loads; the solution satisfies update(state) = state. It is found
+    by the same fixed-point iteration as on NumPy. jax.lax.custom_root then differentiates the converged equation,
+    not the iterations: the linear system (J - I) x = y, with J the derivative of the update, is solved by the
+    fixed-point iteration x = J x - y, which converges as the coupled iteration does, and its transpose the same way.
+
+    Assumptions:
+    The coupled iteration converges (the derivative of the update has a spectral radius below one)
+
+    Source:
+    N/A
+
+    Inputs:
+    conditions               flight conditions of one case; its values may be JAX values
+    settings                 VLM settings
+    vehicle                  vehicle; the gauges of its wing boxes may be JAX values
+    aerostructural_analyses  aerostructures analysis
+    jig_vd                   vortex distribution of the undeformed wing
+    tol, max_iter            convergence tolerance and iteration limit
+
+    Outputs:
+    VLM_results              converged VLM results
+    structural_results       converged FEA results, keyed by wing tag
+    delta                    change of deflection over span in one more pass at the returned state [-]
+    """
+    import jax
+    import jax.numpy as jnp
+
+    span               = vehicle.reference_span
+    structure_settings = aerostructural_analyses.settings
+
+    def solve_structure(lattice):
+        # FEA writes into conditions.aerostructures, so each pass gets its own
+        local                = Data(conditions)
+        local.aerostructures = Data()
+        return Data(FEA(local, lattice, lattice.VD, structure_settings, vehicle))
+
+    # the rigid wing gives the beam nodes and the size of the state
+    rigid_lattice   = VLM(conditions, settings, vehicle, VD=jig_vd)
+    rigid_structure = solve_structure(rigid_lattice)
+    tags            = list(rigid_structure.keys())
+    nodes           = [rigid_structure[tag].deflection.shape[1] for tag in tags]
+
+    def pack(structure):
+        return jnp.concatenate([jnp.ravel(structure[tag][name]) for tag in tags for name in ('deflection', 'rotation')])
+
+    def unpack(state):
+        structure, start = Data(), 0
+        for tag, count in zip(tags, nodes):
+            structure[tag]                      = Data()
+            structure[tag].structural_node_data = rigid_structure[tag].structural_node_data
+            structure[tag].deflection           = state[start            :start + 3 * count].reshape(1, count, 3)
+            structure[tag].rotation             = state[start + 3 * count:start + 6 * count].reshape(1, count, 3)
+            start += 6 * count
+        return structure
+
+    def lattice_of(state):
+        return VLM(conditions, settings, vehicle, VD=deform_vortex_distribution(jig_vd, vehicle, unpack(state), ti=0))
+
+    def residual(state):
+        return pack(solve_structure(lattice_of(state))) - state
+
+    def fixed_point(step, start, tolerance):
+        # state <- step(state) until it moves by less than the tolerance
+        def unfinished(carry):
+            state, change, count = carry
+            return (change >= tolerance) & (count < max_iter)
+        def advance(carry):
+            state, change, count = carry
+            moved = step(state)
+            return moved, jnp.max(jnp.abs(moved - state)), count + 1
+        return jax.lax.while_loop(unfinished, advance, (start, jnp.asarray(jnp.inf), 0))[0]
+
+    def solve(function, guess):
+        return fixed_point(lambda state: function(state) + state, guess, tol * span)
+
+    def linear_solve(operator, right_hand_side):
+        # operator(x) = (J - I) x = y  is  x = J x - y = operator(x) + x - y
+        scale = jnp.maximum(jnp.max(jnp.abs(right_hand_side)), 1e-300)
+        return fixed_point(lambda x: operator(x) + x - right_hand_side, -right_hand_side, tol * scale)
+
+    def tangent_solve(linearized_residual, right_hand_side):
+        return jax.lax.custom_linear_solve(linearized_residual, right_hand_side, linear_solve, transpose_solve=linear_solve)
+
+    state              = jax.lax.custom_root(residual, pack(rigid_structure), solve, tangent_solve)
+    VLM_results        = lattice_of(state)
+    structural_results = solve_structure(VLM_results)
+    delta              = jnp.max(jnp.abs(pack(structural_results) - state)) / span
+    return VLM_results, structural_results, delta
+
+
+# ----------------------------------------------------------------------------------------------------------------------
 #  converge_aeroelastic_at_control_points
 # ----------------------------------------------------------------------------------------------------------------------
 def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, aerostructural_analyses, mass_conditions,
