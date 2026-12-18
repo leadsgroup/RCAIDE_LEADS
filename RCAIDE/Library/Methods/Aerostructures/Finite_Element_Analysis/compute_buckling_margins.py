@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_layout
 
 import numpy as np
@@ -79,15 +79,16 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
     if compressive_yield is None:
         compressive_yield = material.yield_tensile_strength
 
+    xp       = array_namespace(stresses.upper_skin_compression, stresses.front_web_shear, gauges.top_skin, gauges.front_web)
     buckling = Data()
 
     # stiffened skin panels between ribs
     buckling.upper_skin_buckling_stress = panel_efficiency**2 * E * (gauges.top_skin + gauges.top_stringer) / rib_pitch
     buckling.lower_skin_buckling_stress = panel_efficiency**2 * E * (gauges.bottom_skin + gauges.bottom_stringer) / rib_pitch
-    upper_allowable = np.minimum(buckling.upper_skin_buckling_stress, compressive_yield)
-    lower_allowable = np.minimum(buckling.lower_skin_buckling_stress, compressive_yield)
-    upper_compression = factor_of_safety * np.maximum(stresses.upper_skin_compression, 1e-6)
-    lower_compression = factor_of_safety * np.maximum(stresses.lower_skin_compression, 1e-6)
+    upper_allowable = xp.minimum(buckling.upper_skin_buckling_stress, compressive_yield)
+    lower_allowable = xp.minimum(buckling.lower_skin_buckling_stress, compressive_yield)
+    upper_compression = factor_of_safety * xp.maximum(stresses.upper_skin_compression, 1e-6)
+    lower_compression = factor_of_safety * xp.maximum(stresses.lower_skin_compression, 1e-6)
     buckling.upper_skin_margin = upper_allowable / upper_compression - 1.0
     buckling.lower_skin_margin = lower_allowable / lower_compression - 1.0
     buckling.upper_skin_margin_in_buckling = buckling.upper_skin_buckling_stress / upper_compression - 1.0
@@ -95,11 +96,11 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
 
     # web panels between ribs
     plate_stiffness = shear_buckling_coefficient * np.pi**2 * E / (12.0 * (1.0 - nu**2))
-    buckling.front_web_buckling_stress = plate_stiffness * (gauges.front_web / np.minimum(section.front_spar.web_height, rib_pitch))**2
-    buckling.rear_web_buckling_stress  = plate_stiffness * (gauges.rear_web  / np.minimum(section.rear_spar.web_height,  rib_pitch))**2
-    buckling.front_web_margin = buckling.front_web_buckling_stress / (factor_of_safety * np.maximum(stresses.front_web_shear, 1e-6)) - 1.0
-    buckling.rear_web_margin  = buckling.rear_web_buckling_stress  / (factor_of_safety * np.maximum(stresses.rear_web_shear,  1e-6)) - 1.0
+    buckling.front_web_buckling_stress = plate_stiffness * (gauges.front_web / xp.minimum(section.front_spar.web_height, rib_pitch))**2
+    buckling.rear_web_buckling_stress  = plate_stiffness * (gauges.rear_web  / xp.minimum(section.rear_spar.web_height,  rib_pitch))**2
+    buckling.front_web_margin = buckling.front_web_buckling_stress / (factor_of_safety * xp.maximum(stresses.front_web_shear, 1e-6)) - 1.0
+    buckling.rear_web_margin  = buckling.rear_web_buckling_stress  / (factor_of_safety * xp.maximum(stresses.rear_web_shear,  1e-6)) - 1.0
 
-    buckling.margin_of_safety = np.minimum(np.minimum(buckling.upper_skin_margin, buckling.lower_skin_margin),
-                                           np.minimum(buckling.front_web_margin, buckling.rear_web_margin))
+    buckling.margin_of_safety = xp.minimum(xp.minimum(buckling.upper_skin_margin, buckling.lower_skin_margin),
+                                           xp.minimum(buckling.front_web_margin, buckling.rear_web_margin))
     return buckling
