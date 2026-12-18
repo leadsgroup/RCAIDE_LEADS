@@ -9,7 +9,6 @@ import numpy as np
 from RCAIDE.Framework.Core import Data, array_namespace, add_at, set_at
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses import carried_component_tags
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_layout
 
 def discretize_wing(wing, num_elements, layout=None):
     """Nodes and elements of the beam along one semispan of a wing, distributed over its segments.
@@ -146,8 +145,6 @@ def discretize_wing(wing, num_elements, layout=None):
     geom.t_c_elems     = (geom.t_c_nodes[:-1]    + geom.t_c_nodes[1:])    / 2
     geom.y_local       = xp.concatenate([xp.zeros(1), xp.cumsum(Le)])
     geom.t_elems       = geom.chord_elems * geom.t_c_elems
-    if layout is not None:
-        geom.rib_bays  = layout.rib_bays
 
     return geom
 
@@ -168,11 +165,9 @@ def wing_structure_layout(geometry, wing, num_elements):
 
     Outputs:
     layout.segment_elements     number of elements of each wing segment (wing_beam_layout)
-    layout.rib_bays             number of rib bays along the beam (compute_rib_layout)
     layout.carried_components   tags of the point components on the modelled half (carried_component_tags)
     """
     return Data(segment_elements   = wing_beam_layout(wing, num_elements),
-                rib_bays           = compute_rib_layout(wing, discretize_wing(wing, num_elements)).number_of_ribs - 1,
                 carried_components = carried_component_tags(geometry, wing))
 
 

@@ -23,8 +23,8 @@ def main():
     # agree and equal stored values. The derivative of the converged unknowns with the twist, the aspect ratio and
     # the sweep of the main wing, from the compiled residual without solving again, is compared with the mission
     # solved again at the moved designs. With the wing beams solved directly in the same segment, the tip deflection
-    # and the structural utilization and their derivatives with the twist and the skin thickness are checked the
-    # same way.
+    # and the structural utilization and their derivatives with the twist, the skin thickness and the aspect ratio
+    # are checked the same way.
     try:
         import jax
     except ImportError:
@@ -45,19 +45,20 @@ def main():
 
     structure = build_mission({}, 'compiled', structure='decoupled')
     structure.evaluate()
-    check_structure_in_compiled_segment(structure, 'decoupled', stored=[0.14397956659647587, 25.20965836082261], tolerance=1e-9)
-    # the twist and the skin thickness leave the ribs where they are. A change of span does not: each rib's weight
-    # is carried by the one element it stands in, so the solved-again tip deflection jumps as ribs change element
-    # (neighbouring slopes between -2.2 and 2.1 in a sweep of the aspect ratio, 0.445 throughout without rib mass)
-    check_structure_derivative(structure, 'decoupled', 'wing_twist',     step=1e-4, tolerance=1e-6)
-    check_structure_derivative(structure, 'decoupled', 'skin_thickness', step=1e-4, tolerance=1e-6)
+    check_structure_in_compiled_segment(structure, 'decoupled', stored=[0.14467424290189823, 25.237407719189616], tolerance=1e-9)
+    # the ribs are smeared along the beam, so the structure is smooth in the span as well: with whole ribs, each
+    # carried by the element it stood in, the solved-again tip deflection jumped as ribs changed element
+    check_structure_derivative(structure, 'decoupled', 'wing_twist',        step=1e-4, tolerance=1e-6)
+    check_structure_derivative(structure, 'decoupled', 'skin_thickness',    step=1e-4, tolerance=1e-6)
+    check_structure_derivative(structure, 'decoupled', 'wing_aspect_ratio', step=1e-4, tolerance=1e-6)
 
     # the exact flexible wing: the lattice and the beams converged at each control point inside the residual
     flexible = build_mission({}, 'compiled', structure='coupled')
     flexible.evaluate()
-    check_structure_in_compiled_segment(flexible, 'coupled', stored=[0.1462474088139861, 25.2280883170084], tolerance=1e-9)
+    check_structure_in_compiled_segment(flexible, 'coupled', stored=[0.1469435619751415, 25.25580640309307], tolerance=1e-9)
     check_structure_derivative(flexible, 'coupled', 'wing_twist',     step=1e-4, tolerance=1e-6)
     check_structure_derivative(flexible, 'coupled', 'skin_thickness', step=1e-4, tolerance=1e-6)
+    check_structure_derivative(flexible, 'coupled', 'wing_aspect_ratio', step=1e-4, tolerance=1e-6)
 
     print('test_direct_lattice_segment_jax passed')
     return

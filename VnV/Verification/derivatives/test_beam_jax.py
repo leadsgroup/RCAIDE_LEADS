@@ -300,7 +300,7 @@ def check_wing_response_on_jax():
           f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
     assert report.passed, report
 
-    stored_values = np.array([0.013919266224481351, 61.236199690082394])
+    stored_values = np.array([0.014138847518639334, 60.173970222249736])
     assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
     return
 
@@ -328,7 +328,7 @@ def check_utilization_against_margins():
 
     # far from its limits, as here, nearly every utilization is close to the largest, and the aggregate sits near
     # its upper bound: 0.064 above the largest utilization, of a bound of ln(2240) / 100 = 0.077
-    stored_values = np.array([0.07829526038262442, 0.014577121675806786])
+    stored_values = np.array([0.0783165348055487, 0.014844291362434129])
     values        = np.array([response.utilization[0], response.largest_utilization[0]])
     assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
     return

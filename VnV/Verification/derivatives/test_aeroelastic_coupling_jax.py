@@ -63,7 +63,7 @@ def check_values_on_jax(analyses, jig_lattice, tolerance):
     assert np.max(np.abs(np.asarray(jax_values[:2]) - numpy_values) / np.abs(numpy_values)) <= tolerance
     assert float(jax_values[2]) <= 1e-10, f"the JAX iteration is not converged: {float(jax_values[2])}"
 
-    stored_values = np.array([0.22218412770155138, 0.4890844172143099])
+    stored_values = np.array([0.22288483142578855, 0.48909254885922865])
     assert np.max(np.abs(numpy_values - stored_values) / np.abs(stored_values)) <= 1e-8, list(numpy_values)
     return
 
@@ -103,7 +103,7 @@ def check_angle_of_attack_derivatives(analyses, jig_lattice, tolerance):
     assert np.max(np.abs(forward - reverse) / np.abs(forward)) <= 1e-10
     assert np.max(np.abs(forward - central) / np.abs(central)) <= tolerance
 
-    stored_derivatives = np.array([2.5441860207622238, 5.5111576831423115])
+    stored_derivatives = np.array([2.544195661491359, 5.511179647998073])
     assert np.max(np.abs(forward - stored_derivatives) / np.abs(stored_derivatives)) <= 1e-7, list(forward)
     return
 
@@ -140,7 +140,7 @@ def check_skin_thickness_derivatives(analyses, jig_lattice, tolerance):
     assert np.max(np.abs(forward - reverse) / np.abs(forward)) <= 1e-10
     assert np.max(np.abs(forward - central) / np.abs(central)) <= tolerance
 
-    stored_derivatives = np.array([-0.022561879536232458, -0.0011698615076682552])
+    stored_derivatives = np.array([-0.022629492735421558, -0.0011705507105920672])
     assert np.max(np.abs(forward - stored_derivatives) / np.abs(stored_derivatives)) <= 1e-7, list(forward)
     return
 

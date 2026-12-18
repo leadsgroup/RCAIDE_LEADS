@@ -208,15 +208,16 @@ def check_rib_layout():
     assert layout.positions[0] == 0.0 and abs(layout.positions[-1] - semi_span) < 1e-12
     assert np.allclose(np.diff(layout.positions), layout.pitch)
 
-    # ribs that stand on a node load the element outboard of it, and the tip rib the last element: with a spacing
-    # of 1 m on 50 elements of 0.2 m, every fifth element carries one rib and the last carries two
+    # the beam carries the ribs smeared along it, so that no rib changes element as the span changes: with a spacing
+    # of 1 m on 50 elements of 0.2 m, every element carries a fifth of a rib, and the first and the last carry half
+    # of the rib that closes the box there as well
     wing.structural.rib.spacing   = 1.0
     plain                         = RCAIDE.Library.Components.Wings.Main_Wing().structural.rib.thickness
     wing.structural.rib.thickness = 0.0
     walls                         = self_weight_load(wing, nodes, beam, 1.0)
     wing.structural.rib.thickness = plain
     ribs                          = walls - self_weight_load(wing, nodes, beam, 1.0)
-    assert np.allclose(ribs / ribs[0], np.where(np.arange(50) % 5 == 0, 1.0, 0.0) + np.where(np.arange(50) == 49, 1.0, 0.0), atol=1e-9)
+    assert np.allclose(ribs / ribs[1], np.where((np.arange(50) == 0) | (np.arange(50) == 49), 3.5, 1.0), atol=1e-9)
     wing.structural.rib.spacing = 0.6
 
     # the pitch grows with the spacing allowed until one rib fewer is enough: 10 m is exactly 10 bays of 1 m
@@ -247,7 +248,7 @@ def check_wing_without_a_beam_is_refused():
 def check_self_weight():
     # weight of the wingbox walls plus that of the ribs. The walls here are those of a rectangular section. A rib is
     # a plate over the wing's own section between the spars, found here from the NACA four-digit thickness
-    # distribution, and each rib loads the element it is in
+    # distribution, and the ribs are smeared along the beam at the rib spacing, with half a rib more at each end
     wing, nodes, beam = build_beam()
     semi_span, chord  = wing.spans.projected / 2, wing.chords.root
     structure         = wing.structural
@@ -259,16 +260,19 @@ def check_self_weight():
     x                 = np.linspace(0.10, 0.60, 20001)
     half              = naca_half_thickness(x, 0.15) * chord
     enclosed          = 2 * np.sum(0.5 * (half[1:] + half[:-1]) * np.diff(x * chord))
-    layout            = compute_rib_layout(wing, nodes)
+    spacing           = structure.rib.spacing
     load              = self_weight_load(wing, nodes, beam, 9.81)
 
-    # 50 elements of 0.2 m: the root rib is in the first element, the tip rib in the last, the second rib in the third
-    rib               = -(load[0] / 9.81 + walls) * nodes.Le[0]
+    # 50 elements of 0.2 m at a spacing of 0.6 m: a third of a rib in each element, and half a rib more in the first
+    # and in the last
+    rib               = -(load[1] / 9.81 + walls) * spacing
     # the box is a polygon of 21 points on each skin, inside the curved section, so it encloses 0.06% less
     assert abs(rib - rho * enclosed * structure.rib.thickness) < 1e-3 * rib
     ribs_in_element   = -(load / 9.81 + walls) * nodes.Le / rib
-    assert np.allclose(ribs_in_element[[0, 1, 2, -1]], [1.0, 0.0, 1.0, 1.0], atol=1e-9)
-    assert abs(np.sum(load * nodes.Le) + (walls * semi_span + rib * layout.number_of_ribs) * 9.81) < 1e-9 * abs(np.sum(load * nodes.Le))
+    assert np.allclose(ribs_in_element[[0, 1, 2, -1]], [0.2 / spacing + 0.5, 0.2 / spacing, 0.2 / spacing, 0.2 / spacing + 0.5], atol=1e-9)
+    # semi_span / spacing ribs along the beam and the closing rib: the whole ribs of a beam that is a whole number
+    # of spacings long
+    assert abs(np.sum(load * nodes.Le) + (walls * semi_span + rib * (semi_span / spacing + 1)) * 9.81) < 1e-9 * abs(np.sum(load * nodes.Le))
 
     # the load follows the gravity it is given, which carries the load factor
     assert np.allclose(self_weight_load(wing, nodes, beam, 2.5 * 9.80665), load * 2.5 * 9.80665 / 9.81, rtol=1e-12)
@@ -294,7 +298,7 @@ def check_wingbox_mass():
     assert abs(mass.stringers - 2 * rho * semi_span * skin_length * (structure.top_skin.stringer_smeared_thickness + structure.bottom_skin.stringer_smeared_thickness)) < 2e-4 * mass.stringers
     assert abs(mass.spars     - 2 * rho * semi_span * web_depth * structure.front_spar.web_thickness) < 2e-4 * mass.spars
     # the box is a polygon of 21 points on each skin, inside the curved section, so it encloses 0.06% less
-    assert abs(mass.ribs      - 2 * rho * enclosed * structure.rib.thickness * compute_rib_layout(wing, nodes).number_of_ribs) < 1e-3 * mass.ribs
+    assert abs(mass.ribs      - 2 * rho * enclosed * structure.rib.thickness * (semi_span / structure.rib.spacing + 1)) < 1e-3 * mass.ribs
     assert abs(mass.total - (mass.skins + mass.stringers + mass.spars + mass.ribs)) < 1e-12 * mass.total
 
     # the total is the mass the beam carries as its own weight
@@ -406,7 +410,7 @@ def check_skin_buckling():
     semi_span         = wing.spans.projected / 2
     structure         = wing.structural
     material          = structure.material
-    E, L_r, F         = material.youngs_modulus, compute_rib_layout(wing, nodes).pitch, 0.8
+    E, L_r, F         = material.youngs_modulus, structure.rib.spacing, 0.8
     t                 = structure.top_skin.thickness + structure.top_skin.stringer_smeared_thickness
     zeros             = np.zeros_like(nodes.Le)
     assert abs(0.8 * np.sqrt(72e9) / 0.22e6 - 1) < 0.03
@@ -449,7 +453,7 @@ def check_web_buckling():
     stresses          = recover_stresses(wing, nodes, beam, solve_beam(beam, tip_load(beam, 2, V)), zeros, zeros, zeros, zeros)
     buckling          = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
     h                 = beam.section.front_spar.web_height[0]
-    b                 = min(h, compute_rib_layout(wing, nodes).pitch)
+    b                 = min(h, structure.rib.spacing)
     expected          = 5.35 * np.pi**2 * E / (12 * (1 - nu**2)) * (structure.front_spar.web_thickness / b)**2
     assert abs(buckling.front_web_buckling_stress[0] - expected) < 1e-12 * expected
     assert abs(buckling.front_web_margin[0] - (expected / (1.5 * stresses.front_web_shear[0]) - 1)) < 1e-9 * abs(buckling.front_web_margin[0])
@@ -458,11 +462,10 @@ def check_web_buckling():
     clamped           = compute_margins_of_safety(wing, nodes, beam, stresses, factor_of_safety=1.5, shear_buckling_coefficient=8.98)
     assert abs(clamped.buckling.front_web_buckling_stress[0] / expected - 8.98 / 5.35) < 1e-12
 
-    # ribs closer together than the web is deep make the rib pitch the shorter side
+    # ribs closer together than the web is deep make the rib spacing the shorter side
     structure.rib.spacing = 0.5 * h
     close                 = compute_buckling_margins(wing, nodes, beam, stresses, factor_of_safety=1.5)
-    assert abs(close.front_web_buckling_stress[0] / expected - (h / compute_rib_layout(wing, nodes).pitch)**2) < 1e-9
-    assert 4.0 <= (h / compute_rib_layout(wing, nodes).pitch)**2 < 4.2
+    assert abs(close.front_web_buckling_stress[0] / expected - 4.0) < 1e-9
     return
 
 

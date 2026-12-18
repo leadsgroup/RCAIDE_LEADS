@@ -16,7 +16,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wi
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses              import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins             import compute_buckling_margins
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_structural_utilization         import compute_structural_utilization
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout                   import compute_rib_masses
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout                   import compute_rib_mass_distribution
 
 # Python Imports
 import numpy as np
@@ -342,17 +342,12 @@ def point_loads_to_element_loads(wing, node_data, pts, loads):
 def self_weight_load(wing, node_data, beam, gravity):
     """
     Vertical load [N/m] of the wingbox structure and ribs on each element under the given gravity [m/s^2], which
-    includes the load factor. Each rib of compute_rib_layout is carried by the element it stands in.
+    includes the load factor. The ribs are smeared along the beam (see compute_rib_mass_distribution).
     """
     Rho                = wing.structural.material.density
     w_z_struct         = -beam.A * Rho * gravity
-    layout, rib_masses = compute_rib_masses(wing, node_data)
-    number_of_elements = len(node_data.Le)
-    xp                 = array_namespace(node_data.Le, rib_masses)
-    nodes              = xp.concatenate([xp.zeros(1), xp.cumsum(node_data.Le)])
-    element            = xp.clip(xp.searchsorted(nodes, layout.positions, side='right') - 1, 0, number_of_elements - 1)
-    w_z_ribs           = -add_at(xp.zeros(number_of_elements), element, rib_masses) * gravity / node_data.Le
-    return w_z_struct + w_z_ribs
+    rib_mass           = compute_rib_mass_distribution(wing, node_data, beam.enclosed_area)
+    return w_z_struct - rib_mass * gravity / node_data.Le
 
 
 def nodal_force_vector(beam, node_data, w_x, w_y, w_z, t_y):

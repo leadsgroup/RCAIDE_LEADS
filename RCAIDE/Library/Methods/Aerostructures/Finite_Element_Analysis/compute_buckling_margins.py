@@ -6,7 +6,6 @@
 #  Imports
 # ----------------------------------------------------------------------
 from RCAIDE.Framework.Core import Data, array_namespace
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_layout
 
 import numpy as np
 
@@ -19,7 +18,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
     element of a wing's beam model. The margins are taken at ultimate load, which is the load of the stresses
     times the factor of safety.
 
-    Skins. A skin and its stringers form a stiffened panel that spans the rib pitch L. The stress such a panel can
+    Skins. A skin and its stringers form a stiffened panel that spans the rib spacing L. The stress such a panel can
     carry under a compressive load per unit width P is F sqrt(P E / L), with F the efficiency of the panel. Since
     P = sigma t, with t the thickness of the skin and the smeared stringers together, the panel buckles at the stress
 
@@ -50,7 +49,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
         3781, 1957, Eq. 28 and Fig. 23: k_s = 5.35 for a long plate with simply supported edges.
 
     Args:
-        wing                       : wing, with structural.material and structural.rib.spacing (see compute_rib_layout)
+        wing                       : wing, with structural.material and structural.rib.spacing, the length of the panels between ribs
         node_data                  : discretization of the wing (see discretize_wing)
         beam                       : beam model of the wing (see assemble_beam)
         stresses                   : stresses of the elements (see recover_stresses)
@@ -73,7 +72,7 @@ def compute_buckling_margins(wing, node_data, beam, stresses, factor_of_safety=1
     gauges    = section.gauges
     E         = material.youngs_modulus
     nu        = material.poissons_ratio
-    rib_pitch = compute_rib_layout(wing, node_data).pitch
+    rib_pitch = structure.rib.spacing
 
     compressive_yield = material.yield_compressive_strength
     if compressive_yield is None:

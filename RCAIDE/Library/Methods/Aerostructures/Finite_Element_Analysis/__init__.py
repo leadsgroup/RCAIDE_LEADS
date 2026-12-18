@@ -17,7 +17,7 @@ from .compute_force_vector             import compute_force_vector
 from .compute_wingbox_properties       import compute_wingbox_properties
 from .compute_buckling_margins         import compute_buckling_margins
 from .compute_structural_utilization   import compute_structural_utilization
-from .compute_rib_layout               import compute_rib_layout, compute_rib_masses
+from .compute_rib_layout               import compute_rib_layout, compute_rib_mass_distribution
 from .compute_wingbox_mass             import compute_wingbox_mass
 from .discretize_wing                  import discretize_wing, wing_structure_layout, wing_beam_layout
 from .converge_aeroelastic             import converge_aeroelastic, converge_aeroelastic_at_control_points
