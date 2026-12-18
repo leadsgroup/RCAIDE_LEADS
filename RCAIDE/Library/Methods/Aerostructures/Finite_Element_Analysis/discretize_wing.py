@@ -8,7 +8,7 @@
 import numpy as np
 from RCAIDE.Framework.Core import Data, array_namespace, add_at, set_at
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses import carried_component_tags
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses import carried_components_of_wing
 
 def discretize_wing(wing, num_elements, layout=None):
     """Nodes and elements of the beam along one semispan of a wing, distributed over its segments.
@@ -165,10 +165,10 @@ def wing_structure_layout(geometry, wing, num_elements):
 
     Outputs:
     layout.segment_elements     number of elements of each wing segment (wing_beam_layout)
-    layout.carried_components   tags of the point components on the modelled half (carried_component_tags)
+    layout.carried_components   which point components lie on the modelled half (carried_components_of_wing)
     """
     return Data(segment_elements   = wing_beam_layout(wing, num_elements),
-                carried_components = carried_component_tags(geometry, wing))
+                carried_components = carried_components_of_wing(geometry, wing))
 
 
 def wing_beam_layout(wing, num_elements):

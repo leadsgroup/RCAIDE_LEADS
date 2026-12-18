@@ -32,7 +32,7 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
     them it is a point mass at its centre of gravity.
 
     Which point components lie on the modelled half fixes the structure of the result. It is found from the
-    present positions on NumPy; on JAX carried_components names them (carried_component_tags on NumPy).
+    present positions on NumPy; on JAX carried_components gives it (carried_components_of_wing on NumPy).
 
     Returns:
         Data with
@@ -45,12 +45,16 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
     y_origin  = wing.origin[0][1]
     xp        = array_namespace(node_data.Y_elems, y_origin)
     if carried_components is None and xp is not np:
-        raise ValueError("on JAX the components on this half of the wing are needed: carried_component_tags(geometry, wing) on NumPy")
+        raise ValueError("on JAX the components on this half of the wing are needed: carried_components_of_wing(geometry, wing) on NumPy")
+
+    # which point components lie on the modelled half, in the order of point_components
+    components = point_components(geometry, wing)
+    if carried_components is None:
+        carried_components = [on_this_half(component_point(component), symmetric, y_origin) for component in components]
+    carried_by_component = {id(component): flag for component, flag in zip(components, carried_components)}
 
     def carried(component, point):
-        if carried_components is None:
-            return on_this_half(point, symmetric, y_origin)
-        return component.tag in carried_components
+        return carried_by_component[id(component)]
 
     point_pts    = []
     point_masses = []
@@ -108,28 +112,33 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
 def component_point(component):
     """Center of gravity of a component in vehicle axes [m]."""
     origin            = component.origin[0]
-    center_of_gravity = component.mass_properties.center_of_gravity[0]
+    center_of_gravity = component.mass_properties.center_of_gravity
+    if hasattr(center_of_gravity[0], '__len__'):
+        center_of_gravity = center_of_gravity[0]
     xp                = array_namespace(*origin, *center_of_gravity)
     return xp.asarray(origin) + xp.asarray(center_of_gravity)
 
 
-def carried_component_tags(geometry, wing):
-    """Tags of the point components that assign_component_masses places on the modelled half of a wing (NumPy only)."""
-    symmetric = wing.xz_plane_symmetric
-    y_origin  = wing.origin[0][1]
-    tags      = []
+def point_components(geometry, wing):
+    """The components that assign_component_masses places on a wing as point masses if they lie on its modelled
+    half, in a fixed order: the tanks that are not integral and the battery modules assigned to the wing, and for
+    a main wing the wing-mounted propulsors."""
+    components = []
     for network in geometry.networks:
         for source in network.sources:
             if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
-                components = [source] if source.wing_tag == wing.tag else []
+                if source.wing_tag == wing.tag and not isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Integral_Tank):
+                    components.append(source)
             elif isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
-                components = [battery_module for battery_module in source.modules if battery_module.wing_tag == wing.tag]
-            else:
-                components = []
-            for component in components + [propulsor for propulsor in network.propulsors if propulsor.wing_mounted]:
-                if on_this_half(component_point(component), symmetric, y_origin):
-                    tags.append(component.tag)
-    return tags
+                components += [battery_module for battery_module in source.modules if battery_module.wing_tag == wing.tag]
+        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
+            components += [propulsor for propulsor in network.propulsors if propulsor.wing_mounted]
+    return components
+
+
+def carried_components_of_wing(geometry, wing):
+    """For each component of point_components, True if it lies on the modelled half of the wing (NumPy only)."""
+    return [on_this_half(component_point(component), wing.xz_plane_symmetric, wing.origin[0][1]) for component in point_components(geometry, wing)]
 
 
 def on_this_half(point, symmetric, y_origin):
