@@ -12,6 +12,8 @@ import numpy as np
 
 from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA import assemble_beam_from_section, nodal_force_vector, solve_beam
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA import recover_stresses, compute_margins_of_safety
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import compute_wingbox_properties, section_properties
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  main
@@ -20,7 +22,9 @@ def main():
     # The cantilever beam of the wing structure (element matrices, assembly and solve) is written once for NumPy and
     # JAX. Its displacements on JAX are compared with NumPy and with stored values, the solve is compiled once for
     # two designs, and its derivatives with respect to the section inertia and the load are compared with the
-    # closed-form solution of the Euler-Bernoulli cantilever and with finite differences.
+    # closed-form solution of the Euler-Bernoulli cantilever and with finite differences. The stresses and the margins
+    # of safety recovered from the solve are checked the same way. Last, the skin thickness of the wing box is the
+    # input: the section properties against a rectangular box, and the tip deflection and root margin of the wing.
     try:
         import jax
     except ImportError:
@@ -34,6 +38,10 @@ def main():
     check_compiled_once()
     check_closed_form_derivatives(tolerance=1e-9)
     check_swept_beam_derivatives()
+    check_stresses_on_jax(tolerance=1e-9)
+    check_closed_form_stress_derivatives(tolerance=1e-9)
+    check_rectangular_box_derivatives(tolerance=1e-12)
+    check_skin_thickness_derivatives()
     print('test_beam_jax passed')
     return
 
@@ -126,6 +134,111 @@ def check_swept_beam_derivatives():
     assert report.passed, report
     return
 
+def check_stresses_on_jax(tolerance):
+    # every stress and every margin of the swept beam on JAX equals NumPy, and the root margin equals its stored value
+    import jax.numpy as jnp
+    from test_beam_closed_form import build_beam
+
+    wing, nodes, beam = build_beam(sweep=np.radians(25.0), elements=40, dihedral=np.radians(5.0))
+    inputs            = base_inputs(beam, nodes)
+    numpy_values      = stresses_and_margins(*inputs, beam, nodes, wing)
+    jax_values        = stresses_and_margins(*[jnp.asarray(value) for value in inputs], beam, nodes, wing)
+    # a margin is an allowable over a stress, so it is compared where the element carries stress: toward the tip
+    # the stress goes to zero and the margin magnifies the round-off of the solve
+    loaded = numpy_values['normal_stress'] > 1e-2 * np.max(numpy_values['normal_stress'])
+    for name in numpy_values:
+        assert array_namespace(jax_values[name]) is jnp, name
+        elements   = loaded if 'margin' in name else slice(None)
+        difference = np.max(np.abs(np.asarray(jax_values[name])[elements] - numpy_values[name][elements]))
+        assert difference <= tolerance * np.max(np.abs(numpy_values[name][elements])), (name, difference)
+
+    stored_root_margin = 5.454949018251777
+    assert abs(numpy_values['margin_of_safety'][0] - stored_root_margin) <= 1e-9 * abs(stored_root_margin), numpy_values['margin_of_safety'][0]
+    return
+
+
+def check_closed_form_stress_derivatives(tolerance):
+    # straight uniform cantilever under a uniform load w_0: the root moment w_0 L^2 / 2 does not depend on the
+    # section, so the root stress M c / I is linear in the load and inverse in a factor on I. The margin is an
+    # allowable over the stress minus one, so its derivative with respect to the load is -(margin + 1) / w_0.
+    import jax
+    import jax.numpy as jnp
+    from test_beam_closed_form import build_beam
+
+    wing, nodes, beam = build_beam(elements=30)
+    w_0               = 2.0e3
+    I_xx, I_zz, J, _, t_y = [jnp.asarray(value) for value in base_inputs(beam, nodes)]
+
+    def root_stress_and_margin(load, factor):
+        values = stresses_and_margins(factor * I_xx, I_zz, J, load + 0. * I_xx, 0. * t_y, beam, nodes, wing)
+        return jnp.stack((values['normal_stress'][0], values['tension_margin'][0]))
+
+    stress, margin = root_stress_and_margin(w_0, 1.0)
+    d_load, d_factor = jax.jacfwd(root_stress_and_margin, argnums=(0, 1))(w_0, 1.0)
+    assert abs(float(d_load[0])   - float(stress) / w_0)         <= tolerance * float(stress) / w_0
+    assert abs(float(d_factor[0]) + float(stress))               <= tolerance * float(stress)
+    assert abs(float(d_load[1])   + (float(margin) + 1.) / w_0)  <= tolerance * (float(margin) + 1.) / w_0
+    assert abs(float(d_factor[1]) - (float(margin) + 1.))        <= tolerance * (float(margin) + 1.)
+    return
+
+def check_rectangular_box_derivatives(tolerance):
+    # a rectangular box of width w and height h with both skins of thickness t and webs of thickness t_w: the skins
+    # give I_xx = 2 (w t (h/2)^2 + w t^3 / 12), so d I_xx / d t = w h^2 / 2 + w t^2 / 2, and the area grows by 2 w
+    import jax
+    import jax.numpy as jnp
+    import RCAIDE
+
+    wing                 = RCAIDE.Library.Components.Wings.Main_Wing()
+    w, h, t, t_web       = 1.2, 0.3, 0.004, 0.003
+    x, z_upper, z_lower  = np.array([0., w]), np.array([h / 2, h / 2]), np.array([-h / 2, -h / 2])
+
+    def area_and_inertia(skin):
+        gauges  = Data(top_skin=skin, bottom_skin=skin, top_stringer=0. * skin, bottom_stringer=0. * skin, front_web=t_web, rear_web=t_web)
+        section = section_properties(wing, x, z_upper, z_lower, gauges=gauges)
+        return jnp.stack((section.A, section.Ixx))
+
+    d_area, d_inertia = jax.jacfwd(area_and_inertia)(jnp.asarray(t))
+    assert abs(float(d_area)    - 2 * w)                            <= tolerance * 2 * w
+    assert abs(float(d_inertia) - (w * h**2 / 2 + w * t**2 / 2))    <= tolerance * w * h**2 / 2
+    return
+
+
+def check_skin_thickness_derivatives():
+    # the swept wing with its upper skin thickness given at the root and at the tip: tip deflection and root margin
+    # on NumPy against JAX and compiled JAX, forward derivatives against central differences, forward against reverse
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from test_beam_closed_form import build_beam
+
+    wing, nodes, beam = build_beam(sweep=np.radians(25.0), elements=40, dihedral=np.radians(5.0))
+    material          = wing.structural.material
+
+    # thicknesses in millimeters, so the finite-difference steps suit them
+    def deflection_and_margin(root_skin, tip_skin):
+        xp = array_namespace(root_skin, tip_skin)
+        wing.segments.root.structural.top_skin.thickness = root_skin[0] / 1000.
+        wing.segments.tip.structural.top_skin.thickness  = tip_skin[0] / 1000.
+        section  = compute_wingbox_properties(wing, nodes)
+        built    = assemble_beam_from_section(section, material.youngs_modulus, material.shear_modulus, nodes)
+        zeros    = xp.zeros(len(nodes.Le))
+        w_z      = 2.0e3 + zeros
+        u        = solve_beam(built, nodal_force_vector(built, nodes, zeros, zeros, w_z, zeros))
+        stresses = recover_stresses(wing, nodes, built, u, zeros, zeros, w_z, zeros)
+        margins  = compute_margins_of_safety(wing, nodes, built, stresses)
+        return xp.stack((u[-4], margins.margin_of_safety[0]))
+
+    inputs = (np.array([6.0]), np.array([2.0]))
+    values = deflection_and_margin(*inputs)
+    report = check_derivatives(deflection_and_margin, inputs, steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    wing.segments.root.structural.top_skin.thickness = None
+    wing.segments.tip.structural.top_skin.thickness  = None
+    print(f'  skin thickness: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
+          f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
+    assert report.passed, report
+
+    stored_values = np.array([0.14972743874668523, 5.149938815370346])
+    assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
@@ -145,6 +258,26 @@ def displacements(I_xx, I_zz, J, w_z, t_y, reference_beam, nodes, wing):
     xp          = array_namespace(I_xx, I_zz, J, w_z, t_y)
     zeros       = xp.zeros(len(nodes.Le))
     return solve_beam(beam, nodal_force_vector(beam, nodes, zeros, zeros, w_z, t_y))
+
+
+def stresses_and_margins(I_xx, I_zz, J, w_z, t_y, reference_beam, nodes, wing):
+    """Stresses and margins of safety of each element of the beam with these section properties under these loads."""
+    section     = Data(reference_beam.section)
+    section.Ixx = I_xx
+    section.Izz = I_zz
+    section.J   = J
+    material    = wing.structural.material
+    beam        = assemble_beam_from_section(section, material.youngs_modulus, material.shear_modulus, nodes)
+    xp          = array_namespace(I_xx, I_zz, J, w_z, t_y)
+    zeros       = xp.zeros(len(nodes.Le))
+    u           = solve_beam(beam, nodal_force_vector(beam, nodes, zeros, zeros, w_z, t_y))
+    stresses    = recover_stresses(wing, nodes, beam, u, zeros, zeros, w_z, t_y)
+    margins     = compute_margins_of_safety(wing, nodes, beam, stresses)
+    return {'normal_stress': stresses.normal_stress, 'shear_stress': stresses.shear_stress, 'corner_stress': stresses.corner_stress,
+            'upper_skin_compression': stresses.upper_skin_compression, 'front_web_shear': stresses.front_web_shear,
+            'tension_margin': margins.tension_margin, 'shear_margin': margins.shear_margin,
+            'upper_skin_margin': margins.buckling.upper_skin_margin, 'front_web_margin': margins.buckling.front_web_margin,
+            'margin_of_safety': margins.margin_of_safety}
 
 
 if __name__ == '__main__':
