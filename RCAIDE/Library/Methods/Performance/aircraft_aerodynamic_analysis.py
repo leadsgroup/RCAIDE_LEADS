@@ -11,6 +11,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import  Data
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine
+from RCAIDE.Library.Mission.Common.Update.stability_derivatives import stability_derivatives
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.control_surface_registry import lookup as cs_lookup, CONTROL_SURFACE_TYPES
  
 # Pacakge imports 
@@ -180,6 +181,9 @@ def aircraft_aerodynamic_analysis(analyses                         = None,
     state.conditions.frames.inertial.velocity_vector[:,0]   = V[:,0]   
     
     _                 = state.analyses.aerodynamics.evaluate(state,state.analyses.vehicle) 
+
+    # slopes that the analysis takes once per condition, as after a converged segment
+    stability_derivatives(state)
     
     results = Data( 
         freestream        = state.conditions.freestream, 

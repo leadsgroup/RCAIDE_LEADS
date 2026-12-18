@@ -6,10 +6,11 @@
 #  Imports
 # ----------------------------------------------------------------------
 import numpy as np
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace, add_at, set_at
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses import carried_components_of_wing
 
-def discretize_wing(wing, num_elements):
+def discretize_wing(wing, num_elements, layout=None):
     """Nodes and elements of the beam along one semispan of a wing, distributed over its segments.
 
     The elements are shared among the segments in proportion to their span, and the nodes follow the wing's
@@ -22,8 +23,9 @@ def discretize_wing(wing, num_elements):
     None
 
     Inputs:
-    wing           wing with segments                                       [-]
-    num_elements   number of elements along the semispan                    [-]
+    wing               wing with segments                                       [-]
+    num_elements       number of elements along the semispan                    [-]
+    layout             structure layout of the wing (wing_structure_layout), needed on JAX      [-]
 
     Outputs:
     geom           Data with, at the nodes, X_nodes, Y_nodes, Z_nodes, chord_nodes, spar_f_nodes, spar_r_nodes,
@@ -31,211 +33,184 @@ def discretize_wing(wing, num_elements):
                    chord_elems, spar_f_elems, spar_r_elems, t_c_elems, t_elems, sweep_mid_elems, dihedral_elems
                    and twist_elems, with y_local along the beam and total_span the semispan [m, rad]
     """
-     
+    segments  = list(wing.segments.values())
+    xp        = array_namespace(wing.spans.projected, wing.chords.root, wing.percent_span_unexposed, wing.thickness_to_chord,
+                                *[value for segment in segments for value in
+                                  (segment.percent_span_location, segment.root_chord_percent, segment.twist, segment.thickness_to_chord,
+                                   segment.dihedral_outboard, segment.origin[0][0], segment.origin[0][1],
+                                   segment.structural.front_spar.percent_chord_location, segment.structural.rear_spar.percent_chord_location)])
+
+    # the number of elements of each segment fixes the structure of the beam
+    if layout is None:
+        if xp is not np:
+            raise ValueError("on JAX the structure layout of the wing is needed: wing_structure_layout(geometry, wing, num_elements) on NumPy")
+        segment_elements = wing_beam_layout(wing, num_elements)
+    else:
+        segment_elements = layout.segment_elements
+
     symmetric = wing.xz_plane_symmetric
-    semi_span = wing.spans.projected / (1 + symmetric) 
-    
-    seg_list = list(wing.segments.keys())
-    seg_elements = np.zeros(len(wing.segments) - 1)
-    for seg_i in range(len(wing.segments) - 1):
-        inboard_seg  =  wing.segments[seg_list[seg_i]]
-        outboard_seg = wing.segments[seg_list[seg_i + 1]]
+    semi_span = wing.spans.projected / (1 + symmetric)
+    wing_t_c  = wing.thickness_to_chord
 
-        if seg_i == 0:
-            seg_span =  (outboard_seg.percent_span_location - (inboard_seg.percent_span_location + wing.percent_span_unexposed)) * semi_span
+    # the beam starts at the exposed root, on the line between the mid-spar points of the first two segments
+    x_in, y_in   = mid_spar_point(wing, segments[0])
+    x_out, y_out = mid_spar_point(wing, segments[1])
+    spar_sweep_0 = xp.arctan((x_out - x_in) / (y_out - y_in))
+    dih_0        = 0.0 if segments[0].dihedral_outboard is None else segments[0].dihedral_outboard
+    del_y        = wing.percent_span_unexposed * semi_span
+    X_0 = x_in + del_y * xp.tan(spar_sweep_0)
+    Y_0 = y_in + del_y
+    Z_0 = del_y * xp.tan(dih_0)   # the wing rises by tan(dihedral) per unit span, as in the vortex lattice
+
+    # the nodes of each segment; a segment that is not the last leaves its outboard node to the next one
+    names = ('X', 'Y', 'Z', 'spar_f', 'spar_r', 'chord', 'twist', 't_c', 'sweep', 'dihedral')
+    nodes = {name: [] for name in names}
+    for i in range(len(segments) - 1):
+        inboard_seg  = segments[i]
+        outboard_seg = segments[i + 1]
+        n_nodes      = int(segment_elements[i]) + 1
+
+        front_spar_pts = xp.linspace(inboard_seg.structural.front_spar.percent_chord_location, outboard_seg.structural.front_spar.percent_chord_location, n_nodes)
+        rear_spar_pts  = xp.linspace(inboard_seg.structural.rear_spar.percent_chord_location, outboard_seg.structural.rear_spar.percent_chord_location, n_nodes)
+
+        # sweep of the elastic axis (mid-spar), and its elevation for a wing that rises by tan(dihedral) per unit
+        # span, as in the vortex lattice; the elevation equals the dihedral on an unswept axis
+        x_in, y_in   = mid_spar_point(wing, inboard_seg)
+        x_out, y_out = mid_spar_point(wing, outboard_seg)
+        spar_sweep   = xp.arctan((x_out - x_in) / (y_out - y_in))
+        dihedral     = 0.0 if inboard_seg.dihedral_outboard is None else inboard_seg.dihedral_outboard
+        dihedral_rad = xp.arctan(xp.tan(dihedral) * xp.cos(spar_sweep))
+
+        chord_in  = inboard_seg.root_chord_percent * wing.chords.root
+        chord_out = outboard_seg.root_chord_percent * wing.chords.root
+        twist_in  = inboard_seg.twist
+        t_c_in    = xp.where(inboard_seg.thickness_to_chord  > 0, inboard_seg.thickness_to_chord,  wing_t_c)
+        t_c_out   = xp.where(outboard_seg.thickness_to_chord > 0, outboard_seg.thickness_to_chord, wing_t_c)
+        if i == 0:
+            # the first segment starts at the exposed root
+            seg_span        = (outboard_seg.percent_span_location - (inboard_seg.percent_span_location + wing.percent_span_unexposed)) * semi_span
+            y_local_non_dim = wing.percent_span_unexposed * semi_span / seg_span
+            chord_in        = chord_in + (chord_out - chord_in) * y_local_non_dim
+            twist_in        = inboard_seg.twist + (outboard_seg.twist - inboard_seg.twist) * y_local_non_dim
+            t_c_in          = t_c_in + (t_c_out - t_c_in) * y_local_non_dim
         else:
-            seg_span  = (outboard_seg.percent_span_location - inboard_seg.percent_span_location) * semi_span
-        seg_elements[seg_i] = ((seg_span / semi_span) * num_elements)
+            seg_span        = (outboard_seg.percent_span_location - inboard_seg.percent_span_location) * semi_span
+        L_spar  = (seg_span / xp.cos(spar_sweep)) / xp.cos(dihedral_rad)
+        y_local = xp.linspace(0, L_spar, n_nodes)
 
-    wing_t_c = wing.thickness_to_chord
+        # the segment continues from where the last one ended
+        segment_nodes = {'X'       : X_0 + y_local * xp.sin(spar_sweep) * xp.cos(dihedral_rad),
+                         'Y'       : Y_0 + y_local * xp.cos(spar_sweep) * xp.cos(dihedral_rad),
+                         'Z'       : Z_0 + y_local * xp.sin(dihedral_rad),
+                         'spar_f'  : front_spar_pts,
+                         'spar_r'  : rear_spar_pts,
+                         'chord'   : xp.linspace(chord_in, chord_out,          n_nodes),
+                         'twist'   : xp.linspace(twist_in, outboard_seg.twist, n_nodes),
+                         't_c'     : xp.linspace(t_c_in,   t_c_out,            n_nodes),
+                         'sweep'   : xp.ones(n_nodes) * spar_sweep,
+                         'dihedral': xp.ones(n_nodes) * dihedral_rad}
+        X_0, Y_0, Z_0 = segment_nodes['X'][-1], segment_nodes['Y'][-1], segment_nodes['Z'][-1]
+        last          = i + 1 == len(segments) - 1
+        for name in names:
+            nodes[name].append(segment_nodes[name] if last else segment_nodes[name][:-1])
+    nodes = {name: xp.concatenate(nodes[name]) for name in names}
 
-    seg_elements  = np.round(seg_elements).astype(int)
-    # Correct rounding error so total is always exactly num_elements
-    seg_elements[-1] += num_elements - int(np.sum(seg_elements))
-    X_nodes         = np.empty((1, 0))
-    Y_nodes         = np.empty((1, 0))
-    Z_nodes         = np.empty((1, 0))
-    spar_f_nodes    = np.empty((1, 0))
-    spar_r_nodes    = np.empty((1, 0))
-    chord_nodes     = np.empty((1, 0))
-    twist_nodes     = np.empty((1, 0))
-    t_c_nodes       = np.empty((1, 0))
-    sweep_nodes     = np.empty((1, 0))
-    dihedral_nodes  = np.empty((1, 0))
-    
-    
-    # account for any offset from the root
-    # X_0/Z_0 are computed along the spar path (not the leading edge) to stay
-    # consistent with how the loop advances positions using spar_sweep.
-    first_inboard_seg  = wing.segments[seg_list[0]]
-    next_seg           = wing.segments[seg_list[1]]
-    dih_0              = first_inboard_seg.dihedral_outboard or 0.0
-    mid_spar_0         = (first_inboard_seg.structural.front_spar.percent_chord_location + first_inboard_seg.structural.rear_spar.percent_chord_location) / 2
-    mid_spar_1         = (next_seg.structural.front_spar.percent_chord_location          + next_seg.structural.rear_spar.percent_chord_location)          / 2
-    inboard_x_ea       = first_inboard_seg.origin[0][0] + mid_spar_0 * first_inboard_seg.root_chord_percent * wing.chords.root
-    inboard_y_ea       = first_inboard_seg.origin[0][1]
-    outboard_x_ea      = next_seg.origin[0][0]          + mid_spar_1 * next_seg.root_chord_percent          * wing.chords.root
-    outboard_y_ea      = next_seg.origin[0][1]
-    if outboard_y_ea == inboard_y_ea:
-        raise ValueError(f"wing '{wing.tag}': two of its segments are at the same spanwise position, so it has no beam. Its "
-                         'geometry may not have been preprocessed (geometry_preprocess_routine), or the wing is vertical.')
-    spar_sweep_0       = np.arctan((outboard_x_ea - inboard_x_ea) / (outboard_y_ea - inboard_y_ea))
-    del_y              = wing.percent_span_unexposed * semi_span
-    X_0 = inboard_x_ea + del_y * np.tan(spar_sweep_0)
-    Y_0 = inboard_y_ea + del_y
-    Z_0 = del_y * np.tan(dih_0)   # the wing rises by tan(dihedral) per unit span, as in the vortex lattice
-      
-    for i in range(len(wing.segments)-1):
-         
-        # current segment 
-        inboard_seg  = wing.segments[seg_list[i]]
-        outboard_seg = wing.segments[seg_list[i + 1]]
-        
-        # number of elements 
-        n_elem  = int(seg_elements[i])
-        
-        # number of nodes 
-        n_nodes = n_elem + 1
-        
-        # Interpolate the spars
-        front_spar_pts = np.linspace(inboard_seg.structural.front_spar.percent_chord_location, outboard_seg.structural.front_spar.percent_chord_location, n_nodes)
-        rear_spar_pts  = np.linspace(inboard_seg.structural.rear_spar.percent_chord_location, outboard_seg.structural.rear_spar.percent_chord_location, n_nodes)
-        
-        # Calculate Sweep of the Elastic Axis (mid-spar) using physical distances
-        mid_spar_in   = (inboard_seg.structural.front_spar.percent_chord_location  + inboard_seg.structural.rear_spar.percent_chord_location)  / 2
-        mid_spar_out  = (outboard_seg.structural.front_spar.percent_chord_location + outboard_seg.structural.rear_spar.percent_chord_location) / 2
-        inboard_x_ea  = inboard_seg.origin[0][0]  + mid_spar_in  * inboard_seg.root_chord_percent  * wing.chords.root
-        inboard_y_ea  = inboard_seg.origin[0][1]
-        outboard_x_ea = outboard_seg.origin[0][0] + mid_spar_out * outboard_seg.root_chord_percent * wing.chords.root
-        outboard_y_ea = outboard_seg.origin[0][1]
+    X_nodes, Y_nodes, Z_nodes = nodes['X'], nodes['Y'], nodes['Z']
+    Le = xp.sqrt(xp.diff(X_nodes)**2 + xp.diff(Y_nodes)**2 + xp.diff(Z_nodes)**2)
+    Le = xp.maximum(Le, 1e-6)
 
-        if outboard_y_ea == inboard_y_ea:
+    geom = Data(
+        X_nodes         = X_nodes,
+        Y_nodes         = Y_nodes,
+        Z_nodes         = Z_nodes,
+        spar_f_nodes    = nodes['spar_f'],
+        spar_r_nodes    = nodes['spar_r'],
+        chord_nodes     = nodes['chord'],
+        sweep_nodes     = nodes['sweep'],
+        twist_nodes     = nodes['twist'],
+        t_c_nodes       = nodes['t_c'],
+        sweep_mid_elems = (nodes['sweep'][:-1]    + nodes['sweep'][1:])    / 2,
+        dihedral_elems  = (nodes['dihedral'][:-1] + nodes['dihedral'][1:]) / 2,
+        twist_elems     = (nodes['twist'][:-1]    + nodes['twist'][1:])    / 2,
+        total_span      = semi_span)
+
+    # element-centered arrays
+    geom.Le            = Le
+    geom.X_elems       = (X_nodes[:-1] + X_nodes[1:]) / 2
+    geom.Y_elems       = (Y_nodes[:-1] + Y_nodes[1:]) / 2
+    geom.Z_elems       = (Z_nodes[:-1] + Z_nodes[1:]) / 2
+    geom.chord_elems   = (geom.chord_nodes[:-1]  + geom.chord_nodes[1:])  / 2
+    geom.spar_f_elems  = (geom.spar_f_nodes[:-1] + geom.spar_f_nodes[1:]) / 2
+    geom.spar_r_elems  = (geom.spar_r_nodes[:-1] + geom.spar_r_nodes[1:]) / 2
+    geom.t_c_elems     = (geom.t_c_nodes[:-1]    + geom.t_c_nodes[1:])    / 2
+    geom.y_local       = xp.concatenate([xp.zeros(1), xp.cumsum(Le)])
+    geom.t_elems       = geom.chord_elems * geom.t_c_elems
+
+    return geom
+
+
+def mid_spar_point(wing, segment):
+    """Chordwise and spanwise position of the point midway between the spars at the root of a wing segment [m]."""
+    mid_spar = (segment.structural.front_spar.percent_chord_location + segment.structural.rear_spar.percent_chord_location) / 2
+    return segment.origin[0][0] + mid_spar * segment.root_chord_percent * wing.chords.root, segment.origin[0][1]
+
+
+def wing_structure_layout(geometry, wing, num_elements):
+    """What fixes the structure of a wing's beam model, found from the vehicle's present numbers (NumPy only).
+
+    Inputs:
+    geometry           vehicle                                                  [-]
+    wing               wing with segments                                       [-]
+    num_elements       number of elements along the semispan                    [-]
+
+    Outputs:
+    layout.segment_elements     number of elements of each wing segment (wing_beam_layout)
+    layout.carried_components   which point components lie on the modelled half (carried_components_of_wing)
+    """
+    return Data(segment_elements   = wing_beam_layout(wing, num_elements),
+                carried_components = carried_components_of_wing(geometry, wing))
+
+
+def wing_beam_layout(wing, num_elements):
+    """Number of beam elements of each wing segment, in proportion to its span (NumPy only).
+
+    Assumptions:
+    None
+
+    Source:
+    None
+
+    Inputs:
+    wing               wing with segments                                       [-]
+    num_elements       number of elements along the semispan                    [-]
+
+    Outputs:
+    segment_elements   number of elements of each wing segment; they sum to num_elements   [-]
+    """
+    segments     = list(wing.segments.values())
+    semi_span    = wing.spans.projected / (1 + wing.xz_plane_symmetric)
+    seg_elements = np.zeros(len(segments) - 1)
+    for seg_i in range(len(segments) - 1):
+        inboard_seg  = segments[seg_i]
+        outboard_seg = segments[seg_i + 1]
+        if outboard_seg.origin[0][1] == inboard_seg.origin[0][1]:
             raise ValueError(f"wing '{wing.tag}': two of its segments are at the same spanwise position, so it has no beam. Its "
                              'geometry may not have been preprocessed (geometry_preprocess_routine), or the wing is vertical.')
-        spar_sweep = np.arctan((outboard_x_ea - inboard_x_ea) / (outboard_y_ea - inboard_y_ea))
-        # Elevation of the swept elastic axis for a wing that rises by tan(dihedral) per unit span, as in the
-        # vortex lattice. It equals the dihedral on an unswept axis.
-        dihedral_rad  = np.arctan(np.tan(inboard_seg.dihedral_outboard or 0.0) * np.cos(spar_sweep))
-        
-        # Calculate True Spar Length for this segment
-        if i == 0:
-            seg_span = (outboard_seg.percent_span_location - (inboard_seg.percent_span_location + wing.percent_span_unexposed)) * semi_span
-            L_spar   = (seg_span / np.cos(spar_sweep)) / np.cos(dihedral_rad)
-           
-            c_diff          =  outboard_seg.root_chord_percent*wing.chords.root - inboard_seg.root_chord_percent*wing.chords.root
-            y_local_non_dim =  wing.percent_span_unexposed * semi_span / seg_span
-            c_root          = inboard_seg.root_chord_percent*wing.chords.root + c_diff * y_local_non_dim
-            tw_start        = inboard_seg.twist + (outboard_seg.twist - inboard_seg.twist) * y_local_non_dim
-            t_c_in          = inboard_seg.thickness_to_chord  if inboard_seg.thickness_to_chord  > 0 else wing_t_c
-            t_c_out         = outboard_seg.thickness_to_chord if outboard_seg.thickness_to_chord > 0 else wing_t_c
-            t_c_start       = t_c_in + (t_c_out - t_c_in) * y_local_non_dim
 
-            # Local 1D arrays
-            y_local = np.linspace(0, L_spar, n_nodes)
-            c_arr   = np.linspace(c_root,    outboard_seg.root_chord_percent*wing.chords.root, n_nodes)
-            tw_arr  = np.linspace(tw_start,  outboard_seg.twist,                               n_nodes)
-            t_c_arr = np.linspace(t_c_start, t_c_out,                                          n_nodes)
+        if seg_i == 0:
+            seg_span = (outboard_seg.percent_span_location - (inboard_seg.percent_span_location + wing.percent_span_unexposed)) * semi_span
         else:
             seg_span = (outboard_seg.percent_span_location - inboard_seg.percent_span_location) * semi_span
-            L_spar = (seg_span / np.cos(spar_sweep)) / np.cos(dihedral_rad)
-        
-            # Local 1D arrays
-            t_c_in  = inboard_seg.thickness_to_chord  if inboard_seg.thickness_to_chord  > 0 else wing_t_c
-            t_c_out = outboard_seg.thickness_to_chord if outboard_seg.thickness_to_chord > 0 else wing_t_c
-            y_local = np.linspace(0, L_spar, n_nodes)
-            c_arr   = np.linspace(inboard_seg.root_chord_percent*wing.chords.root, outboard_seg.root_chord_percent*wing.chords.root, n_nodes)
-            tw_arr  = np.linspace(inboard_seg.twist, outboard_seg.twist, n_nodes)
-            t_c_arr = np.linspace(t_c_in, t_c_out, n_nodes)
-        
-        # Transform local spar distance into Global X, Y, Z
-        # We start from the exact (X,Y,Z) where the last segment ended
-        local_pts_x = X_0 +  y_local * np.sin(spar_sweep) * np.cos(dihedral_rad)
-        local_pts_y = Y_0 +  y_local * np.cos(spar_sweep) * np.cos(dihedral_rad)
-        local_pts_z = Z_0 +  y_local * np.sin(dihedral_rad)
-         
-        X_nodes = np.hstack((X_nodes,np.atleast_2d(local_pts_x)))    
-        Y_nodes = np.hstack((Y_nodes,np.atleast_2d(local_pts_y)))   
-        Z_nodes = np.hstack((Z_nodes,np.atleast_2d(local_pts_z)))
-          
-        spar_f_nodes = np.hstack(( spar_f_nodes, np.atleast_2d(front_spar_pts)))
-        spar_r_nodes = np.hstack(( spar_r_nodes, np.atleast_2d(rear_spar_pts)))
-        chord_nodes  = np.hstack(( chord_nodes , np.atleast_2d(c_arr)))
-        twist_nodes  = np.hstack(( twist_nodes , np.atleast_2d(tw_arr)))
-        t_c_nodes    = np.hstack(( t_c_nodes , np.atleast_2d(t_c_arr)))
-        # Store element-wise angles for the rotation matrices later 
+        seg_elements[seg_i] = (seg_span / semi_span) * num_elements
 
-        # only add sweep and dihedral nodes for the last segment to avoid duplicates at segment boundaries
-        if i+1 == len(wing.segments)-1: 
-            sweep_nodes     = np.hstack((sweep_nodes ,np.ones((1, n_nodes))*spar_sweep))
-            dihedral_nodes  = np.hstack((dihedral_nodes  ,np.ones((1, n_nodes))*dihedral_rad ))
-        else: 
-            sweep_nodes     = np.hstack((sweep_nodes ,np.ones((1, n_nodes))*spar_sweep))
-            dihedral_nodes  = np.hstack((dihedral_nodes  ,np.ones((1, n_nodes))*dihedral_rad ))
+    seg_elements      = np.round(seg_elements).astype(int)
+    # the rounding is corrected so that the total is exactly num_elements
+    seg_elements[-1] += num_elements - int(np.sum(seg_elements))
+    if np.any(seg_elements < 1):
+        raise ValueError(f"wing '{wing.tag}': {num_elements} elements leave a wing segment without one ({seg_elements.tolist()} by "
+                         'segment), so the beam would stop short of the tip. Use a finer discretization.')
+    return seg_elements
 
-            # remove last node 
-            sweep_nodes  = sweep_nodes[:, :-1]
-            dihedral_nodes = dihedral_nodes[:, :-1]
-            X_0 = X_nodes[:,-1]
-            Y_0 = Y_nodes[:,-1]
-            Z_0 = Z_nodes[:,-1]
-            
-            X_nodes = X_nodes[:, :-1]
-            Y_nodes = Y_nodes[:, :-1]
-            Z_nodes = Z_nodes[:, :-1]
-
-            spar_f_nodes = spar_f_nodes[:, :-1]       
-            spar_r_nodes = spar_r_nodes[:, :-1]
-            chord_nodes  = chord_nodes[:, :-1]  
-            twist_nodes  = twist_nodes[:, :-1]  
-            t_c_nodes    = t_c_nodes[:, :-1]  
-
-    sweep_mid_elems = (sweep_nodes[0,  :-1]    +  sweep_nodes[0, 1:]    ) /2     
-    dihedral_elems  = (dihedral_nodes[0,  :-1] +  dihedral_nodes[0, 1:] ) /2     
-    twist_elems     = (twist_nodes[0,  :-1]    +  twist_nodes[0, 1:]    ) /2
-         
-    geom = Data( 
-        X_nodes         = X_nodes[0],
-        Y_nodes         = Y_nodes[0],
-        Z_nodes         = Z_nodes[0],
-        spar_f_nodes    = spar_f_nodes[0], 
-        spar_r_nodes    = spar_r_nodes[0], 
-        chord_nodes     = chord_nodes[0],
-        sweep_nodes     = sweep_nodes[0],  
-        twist_nodes     = twist_nodes[0], 
-        t_c_nodes       = t_c_nodes[0], 
-        sweep_mid_elems = sweep_mid_elems,
-        dihedral_elems  = dihedral_elems,
-        twist_elems     = twist_elems,
-        total_span      = semi_span) 
-    
-    X_nodes, Y_nodes, Z_nodes = geom.X_nodes, geom.Y_nodes, geom.Z_nodes
-    Le      = np.sqrt(np.diff(X_nodes)**2 + np.diff(Y_nodes)**2 + np.diff(Z_nodes)**2)
-    Le      = np.maximum(Le, 1e-6)
-    X_elems = (X_nodes[:-1] + X_nodes[1:]) / 2
-    Y_elems = (Y_nodes[:-1] + Y_nodes[1:]) / 2
-    Z_elems = (Z_nodes[:-1] + Z_nodes[1:]) / 2
-    
-    # Calculate element-centered arrays
-    chord_elems     = (geom.chord_nodes[:-1]  + geom.chord_nodes[1:])  / 2
-    spar_f_elems    = (geom.spar_f_nodes[:-1] + geom.spar_f_nodes[1:]) / 2
-    spar_r_elems    = (geom.spar_r_nodes[:-1] + geom.spar_r_nodes[1:]) / 2
-    t_c_elems       = (geom.t_c_nodes[:-1]    + geom.t_c_nodes[1:])    / 2 
-    y_local_path    = np.insert(np.cumsum(Le), 0, 0.0)
-    t_elems         = chord_elems*t_c_elems
-     
-    # Append additional variables 
-    geom.Le            = Le
-    geom.X_elems       = X_elems
-    geom.Y_elems       = Y_elems
-    geom.Z_elems       = Z_elems
-    geom.chord_elems   = chord_elems
-    geom.spar_f_elems  = spar_f_elems
-    geom.spar_r_elems  = spar_r_elems
-    geom.t_c_elems     = t_c_elems
-    geom.y_local       = y_local_path 
-    geom.t_elems       = t_elems
-    
-    return geom
  
 def map_panel_forces_to_fea(vlm_pts, vlm_F, fea_pts):
     """
@@ -244,33 +219,27 @@ def map_panel_forces_to_fea(vlm_pts, vlm_F, fea_pts):
     Forces are distributed linearly between the two FEA nodes that bracket
     each VLM panel in the spanwise (Y) direction.
     """
-    num_fea     = len(fea_pts)
-    fea_forces  = np.zeros((num_fea, 3))
-    fea_moments = np.zeros((num_fea, 3))
-    Y_fea       = fea_pts[:, 1]
+    xp      = array_namespace(vlm_pts, vlm_F, fea_pts)
+    vlm_pts, fea_pts = xp.asarray(vlm_pts), xp.asarray(fea_pts)
+    num_fea = len(fea_pts)
+    Y_fea   = fea_pts[:, 1]
+    y_p     = vlm_pts[:, 1]
 
-    for i in range(len(vlm_pts)):
-        p_vlm = vlm_pts[i]
-        f_vlm = vlm_F[i]
-        y_p   = p_vlm[1]
+    # the two nodes that bracket each panel along the span, clamped so there is always a valid pair
+    right  = xp.clip(xp.searchsorted(Y_fea, y_p), 1, num_fea - 1)
+    left   = right - 1
 
-        # Find the right-hand bracketing node; clamp so we always have a valid pair
-        idx_r = int(np.searchsorted(Y_fea, y_p))
-        idx_r = np.clip(idx_r, 1, num_fea - 1)
-        idx_l = idx_r - 1
+    # linear interpolation weights
+    dy      = Y_fea[right] - Y_fea[left]
+    spaced  = dy > 1e-12
+    w_right = xp.where(spaced, (y_p - Y_fea[left]) / xp.where(spaced, dy, 1.0), 0.5)
+    w_left  = 1.0 - w_right
 
-        # Linear interpolation weights
-        dy  = Y_fea[idx_r] - Y_fea[idx_l]
-        w_r = (y_p - Y_fea[idx_l]) / dy if dy > 1e-12 else 0.5
-        w_l = 1.0 - w_r
-
-        # Distribute force
-        fea_forces[idx_l] += w_l * f_vlm
-        fea_forces[idx_r] += w_r * f_vlm
-
-        # Moment arm from each node to the load application point
-        fea_moments[idx_l] += w_l * np.cross(p_vlm - fea_pts[idx_l], f_vlm)
-        fea_moments[idx_r] += w_r * np.cross(p_vlm - fea_pts[idx_r], f_vlm)
+    # each panel force goes to its two nodes, with the moment of its arm from each node
+    fea_forces  = add_at(xp.zeros((num_fea, 3)), left,  w_left[:, None]  * vlm_F)
+    fea_forces  = add_at(fea_forces,             right, w_right[:, None] * vlm_F)
+    fea_moments = add_at(xp.zeros((num_fea, 3)), left,  w_left[:, None]  * xp.cross(vlm_pts - fea_pts[left],  vlm_F))
+    fea_moments = add_at(fea_moments,            right, w_right[:, None] * xp.cross(vlm_pts - fea_pts[right], vlm_F))
 
     return fea_forces, fea_moments
 
@@ -293,21 +262,22 @@ def prepare_deflection_row_mapping(row_Y, fea_pts):
     Returns:
         Data(idx_l, idx_r, w_l, w_r, a0, tangent), each length R (a0/tangent (R,3))
     """
-    row_Y   = np.asarray(row_Y)
+    xp      = array_namespace(row_Y, fea_pts)
+    row_Y   = xp.asarray(row_Y)
     num_fea = len(fea_pts)
     Y_fea   = fea_pts[:, 1]
 
-    idx_r = np.searchsorted(Y_fea, row_Y)
-    idx_r = np.clip(idx_r, 1, num_fea - 1)
+    idx_r = xp.searchsorted(Y_fea, row_Y)
+    idx_r = xp.clip(idx_r, 1, num_fea - 1)
     idx_l = idx_r - 1
 
     dy  = Y_fea[idx_r] - Y_fea[idx_l]
-    w_r = np.where(dy > 1e-12, (row_Y - Y_fea[idx_l]) / np.where(dy > 1e-12, dy, 1.0), 0.5)
+    w_r = xp.where(dy > 1e-12, (row_Y - Y_fea[idx_l]) / xp.where(dy > 1e-12, dy, 1.0), 0.5)
     w_l = 1.0 - w_r
 
     a0      = w_l[:, None] * fea_pts[idx_l] + w_r[:, None] * fea_pts[idx_r]
     tangent = fea_pts[idx_r] - fea_pts[idx_l]
-    tangent = tangent / np.linalg.norm(tangent, axis=1, keepdims=True)
+    tangent = tangent / xp.linalg.norm(tangent, axis=1, keepdims=True)
 
     return Data(idx_l=idx_l, idx_r=idx_r, w_l=w_l, w_r=w_r, a0=a0, tangent=tangent)
 
@@ -335,24 +305,29 @@ def apply_deflection_row_mapping(mapping, pts_grid, deflection, rotation):
     Returns:
         (R, C, 3) deformed point positions
     """
+    xp           = array_namespace(pts_grid, deflection, rotation)
     idx_l, idx_r = mapping.idx_l, mapping.idx_r
     w_l, w_r     = mapping.w_l[:, None], mapping.w_r[:, None]
 
     trans = w_l * deflection[idx_l] + w_r * deflection[idx_r]    # (R,3)
     omega = w_l * rotation[idx_l]   + w_r * rotation[idx_r]      # (R,3)
 
-    theta = np.linalg.norm(omega, axis=1)                                     # (R,)
-    axis  = omega / np.where(theta > 1e-14, theta, 1.0)[:, None]              # (R,3), zero where theta = 0
+    # Rodrigues' formula written with sin(theta)/theta and (1 - cos(theta))/theta^2, which are smooth functions of
+    # theta^2: their series are used at small angles, so the rotation and its derivative hold at zero rotation
+    theta_2 = xp.sum(omega**2, axis=1)                                         # (R,)
+    small   = theta_2 < 1e-12
+    theta   = xp.sqrt(xp.where(small, 1.0, theta_2))
+    cos_t   = xp.where(small, 1.0 - theta_2 / 2.0,  xp.cos(theta))[:, None, None]
+    sinc    = xp.where(small, 1.0 - theta_2 / 6.0,  xp.sin(theta) / theta)[:, None, None]
+    cosc    = xp.where(small, 0.5 - theta_2 / 24.0, (1.0 - xp.cos(theta)) / xp.where(small, 1.0, theta_2))[:, None, None]
 
     a0    = mapping.a0[:, None, :]        # (R,1,3), broadcasts over C
-    axis  = axis[:, None, :]              # (R,1,3)
+    omega = omega[:, None, :]             # (R,1,3)
     trans = trans[:, None, :]             # (R,1,3)
-    cos_t = np.cos(theta)[:, None, None]  # (R,1,1)
-    sin_t = np.sin(theta)[:, None, None]
 
-    r   = pts_grid - a0                                    # (R,C,3)
-    dot = np.sum(axis * r, axis=-1, keepdims=True)          # (R,C,1)
-    r_rot = r * cos_t + np.cross(axis, r) * sin_t + axis * dot * (1.0 - cos_t)
+    r     = pts_grid - a0                                    # (R,C,3)
+    dot   = xp.sum(omega * r, axis=-1, keepdims=True)        # (R,C,1)
+    r_rot = r * cos_t + xp.cross(omega, r) * sinc + omega * dot * cosc
 
     return a0 + trans + r_rot
 
@@ -362,13 +337,9 @@ def mirror_fea_reference(fea_pts, deflection, rotation):
     Build the FEA reference arrays for an xz-symmetric wing's mirrored half from
     the solved (positive) half.
     """
-    fea_pts_m       = fea_pts[::-1].copy()
-    fea_pts_m[:, 1] *= -1
-    deflection_m    = deflection[::-1].copy()
-    deflection_m[:, 1] *= -1
-    rotation_m      = rotation[::-1].copy()
-    rotation_m[:, 0] *= -1
-    rotation_m[:, 2] *= -1
+    fea_pts_m    = fea_pts[::-1]    * np.array([ 1.0, -1.0,  1.0])
+    deflection_m = deflection[::-1] * np.array([ 1.0, -1.0,  1.0])
+    rotation_m   = rotation[::-1]   * np.array([-1.0,  1.0, -1.0])
     return fea_pts_m, deflection_m, rotation_m
 
 
@@ -426,11 +397,11 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
 
     def stack(prefix_tuple, sl):
         x, y, z = prefix_tuple
-        return np.column_stack((flat[x][sl], flat[y][sl], flat[z][sl]))
+        return array_namespace(VD[x], VD[y], VD[z]).stack((VD[x][0][sl], VD[y][0][sl], VD[z][0][sl]), axis=1)
 
     def unstack_into(prefix_tuple, sl, pts):
-        x, y, z = prefix_tuple
-        flat[x][sl], flat[y][sl], flat[z][sl] = pts[:, 0], pts[:, 1], pts[:, 2]
+        for column, key in enumerate(prefix_tuple):
+            flat[key] = set_at(flat[key], sl, pts[:, column])
 
     vd_idx = 0
     for wing in geometry.wings.values():
@@ -441,17 +412,19 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
         sr = structural_results[wing.tag]
         node = sr.structural_node_data
         # discretize_wing nodes are relative to the wing origin
-        fea_pts_jig   = np.column_stack((node.X_nodes, node.Y_nodes, node.Z_nodes)) + np.array(wing.origin[0])
+        xp            = array_namespace(node.X_nodes, *wing.origin[0])
+        fea_pts_jig   = xp.stack((node.X_nodes, node.Y_nodes, node.Z_nodes), axis=1) + xp.asarray(wing.origin[0])
         deflection    = sr.deflection[ti]        # (n_nodes, 3)
         rotation      = sr.rotation[ti]          # (n_nodes, 3)
 
         reference_pos = (fea_pts_jig, deflection, rotation)
         reference_neg = mirror_fea_reference(fea_pts_jig, deflection, rotation) if wing.xz_plane_symmetric else reference_pos
 
-        def deform_point_set(prefix, sl, n_rows, n_cols):
+        # the rows and their brackets are those of the jig mesh, which the deflections do not change
+        def deform_point_set(prefix, sl, n_rows, n_cols, mirrored):
             pts     = stack(prefix, sl).reshape(n_rows, n_cols, 3)
             row_Y   = pts[:, :, 1].mean(axis=1)
-            fea_pts, defl, rot = reference_neg if np.mean(row_Y) < 0 else reference_pos
+            fea_pts, defl, rot = reference_neg if mirrored else reference_pos
             mapping = prepare_deflection_row_mapping(row_Y, fea_pts)
             unstack_into(prefix, sl, apply_deflection_row_mapping(mapping, pts, defl, rot).reshape(-1, 3))
 
@@ -462,9 +435,11 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
             panel_sl = slice(int(panel_offsets[g_idx]), int(panel_offsets[g_idx + 1]))
             grid_sl  = slice(int(grid_offsets[g_idx]),  int(grid_offsets[g_idx + 1]))
 
-            deform_point_set(RAW_GRID, grid_sl, n_sw + 1, n_cw + 1)
+            # the lattice of a symmetric wing is its modelled half followed by the mirrored half
+            mirrored = g_idx != vd_idx
+            deform_point_set(RAW_GRID, grid_sl, n_sw + 1, n_cw + 1, mirrored)
             for prefix in A_FAMILY + B_FAMILY + C_FAMILY:
-                deform_point_set(prefix, panel_sl, n_sw, n_cw)
+                deform_point_set(prefix, panel_sl, n_sw, n_cw, mirrored)
 
         vd_idx += 2 if wing.xz_plane_symmetric else 1
 
@@ -472,12 +447,12 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
     flat_points        = Data(flat)
     flat_points.leading_edge_indices = VD.leading_edge_indices    # strip connectivity, which deformation does not change
     flat_points.panels_per_strip     = VD.panels_per_strip
-    VD_new.panel_areas = np.atleast_2d(compute_panel_area(flat_points))
+    VD_new.panel_areas = compute_panel_area(flat_points)[None, :]
     VD_new.normals     = compute_unit_normal(flat_points)[None, :, :]
 
     # re-wrap into the (1,N) condition-batch convention generate_vortex_distribution uses
     for prefix_tuple in [RAW_GRID] + A_FAMILY + B_FAMILY + C_FAMILY:
         for key in prefix_tuple:
-            VD_new[key] = np.atleast_2d(flat[key])
+            VD_new[key] = flat[key][None, :]
 
     return VD_new

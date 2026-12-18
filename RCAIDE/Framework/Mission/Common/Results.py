@@ -345,6 +345,12 @@ class Results(Conditions):
         # stability axis                                                       
         self.static_stability.derivatives.Cdrag_alpha                          = ones_1col * 0
         self.static_stability.derivatives.Cdrag_u                              = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_beta                           = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_v                              = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_w                              = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_p                              = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_q                              = ones_1col * 0
+        self.static_stability.derivatives.Cdrag_r                              = ones_1col * 0
         self.static_stability.derivatives.Clift_alpha                          = ones_1col * 0
         self.static_stability.derivatives.Clift_beta                           = ones_1col * 0
         self.static_stability.derivatives.Clift_delta_a                        = ones_1col * 0

@@ -38,6 +38,14 @@ def set_at(A, index, value):
     import jax.numpy as jnp
     return jnp.asarray(A).at[index].set(value)
 
+def add_at(A, index, value):
+    """A with value added at A[index], repeated indices summed: in place for NumPy, a new array for JAX."""
+    if isinstance(A, np.ndarray) and array_namespace(value) is np:
+        np.add.at(A, index, value)
+        return A
+    import jax.numpy as jnp
+    return jnp.asarray(A).at[index].add(value)
+
 def fori_loop(steps, body, carry, xp):
     """carry after body(step, carry) for step = 0 .. steps-1: a Python loop on NumPy, jax.lax.fori_loop on JAX."""
     if xp is np:

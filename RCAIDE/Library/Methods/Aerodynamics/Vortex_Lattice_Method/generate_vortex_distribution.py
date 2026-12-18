@@ -9,7 +9,7 @@
 # ----------------------------------------------------------------------
 from RCAIDE.Framework.Core    import  Data, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution       import postprocess_vortex_distribution
-from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution     import generate_wing_vortex_distribution  
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_wing_vortex_distribution     import generate_wing_vortex_distribution  , wing_lattice_layout
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_fuseform_vortex_distribution import generate_fuseform_vortex_distribution  
   
 # package imports 
@@ -33,6 +33,20 @@ def generate_vortex_distribution(conditions,settings,geometry,layouts=None):
     n_cases = len(conditions.aerodynamics.angles.alpha)
     VD_i    = generate_aircraft_vortex_distribution(geometry,settings,layouts)
     return assemble_vortex_distribution(VD_i,n_cases)
+
+
+def vehicle_lattice_layouts(geometry,settings):
+    """ The lattice layout of each wing of a vehicle by its tag (wing_lattice_layout), found on NumPy.
+
+    Inputs:
+    geometry     vehicle
+    settings     vortex lattice settings (number of vortices, spacing)
+
+    Outputs:
+    layouts      lattice layout of each wing by its tag
+    """
+    return {wing.tag: wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
+                                          settings.spanwise_cosine_spacing) for wing in geometry.wings}
 
 
 def assemble_vortex_distribution(VD_i,n_cases):

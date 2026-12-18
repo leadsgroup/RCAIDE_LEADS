@@ -35,6 +35,8 @@ class Aerostructures(Analysis):
     web_shear_buckling_coefficient  shear buckling coefficient of the spar webs between ribs, NACA TN 3781, Table 7
                                     (5.35 simply supported edges, 8.98 clamped)
     minimum_gauge_thickness         thinnest skin the sizing allows [m]: 0.02 in, Ardema et al., NASA TM-110392, Table 8
+    utilization_aggregation_sharpness  sharpness of the smooth aggregate of the strength and buckling utilizations
+                                    (compute_structural_utilization): 100, the default of OpenMDAO and GEMSEO, a convention
 
     Assumptions:
     None
@@ -72,6 +74,7 @@ class Aerostructures(Analysis):
         self.settings.stiffened_panel_efficiency     = 0.8
         self.settings.web_shear_buckling_coefficient = 5.35
         self.settings.minimum_gauge_thickness        = 0.000508
+        self.settings.utilization_aggregation_sharpness = 100.
         
     def evaluate(self,state, vehicle):
         """The default evaluate function.

@@ -85,6 +85,10 @@ def aerodynamics(mission):
                 last_tag = initialized.get(choice, None)
                 if last_tag!=  None and 'compute' in mission.segments[last_tag].analyses.aerodynamics.process.keys(): 
                     segment.analyses.aerodynamics.process.compute.lift.inviscid_wings = mission.segments[last_tag].analyses.aerodynamics.process.compute.lift.inviscid_wings
+                    # the steps of the converged segment (the slopes of the direct path) go with the evaluation
+                    segment.analyses.aerodynamics.process.post_process                = mission.segments[last_tag].analyses.aerodynamics.process.post_process
+                    # the lattice layouts are those of this segment's vehicle, with its configuration applied
+                    segment.analyses.aerodynamics.lattice_layouts                     = RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.vehicle_lattice_layouts(segment.analyses.vehicle, segment.analyses.aerodynamics.settings)
                     segment.analyses.aerodynamics.surrogates                          = mission.segments[last_tag].analyses.aerodynamics.surrogates  
                     segment.analyses.aerodynamics.vortex_distribution                 = mission.segments[last_tag].analyses.aerodynamics.vortex_distribution
                     if segment.analyses.aerodynamics is not mission.segments[last_tag].analyses.aerodynamics:

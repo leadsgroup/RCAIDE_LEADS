@@ -5,8 +5,10 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
+from RCAIDE.Framework.Core import array_namespace, set_at
+
 # Python Imports
-import numpy as np 
+import numpy as np
 
 # ----------------------------------------------------------------------
 # compute_element_stiffness_arrays
@@ -36,35 +38,34 @@ def compute_element_stiffness_arrays(E, G, A, J, I_xx, I_zz, Le, num_elem):
     Outputs:
     K_e         element stiffness matrices in element axes (num_elem, 12, 12)
     """
-    K_e = np.zeros((num_elem, 12, 12))
-    
-    C_EA_L = E * A / Le
-    C_GJ_L = G * J / Le
+    xp = array_namespace(E, G, A, J, I_xx, I_zz, Le)
+
+    C_EA_L   = E * A / Le
+    C_GJ_L   = G * J / Le
     C_EIx_L3 = E * I_xx / (Le**3)
     C_EIz_L3 = E * I_zz / (Le**3)
-    
-    # Axial
-    K_e[:, 1, 1] = K_e[:, 7, 7] = C_EA_L
-    K_e[:, 1, 7] = K_e[:, 7, 1] = -C_EA_L
-    
-    # Torsion
-    K_e[:, 4, 4] = K_e[:, 10, 10] = C_GJ_L
-    K_e[:, 4, 10] = K_e[:, 10, 4] = -C_GJ_L
-    
-    # Vertical Bending (w) - Ixx
-    K_e[:, 2, 2] = K_e[:, 8, 8] = 12 * C_EIx_L3
-    K_e[:, 2, 3] = K_e[:, 3, 2] = K_e[:, 2, 9] = K_e[:, 9, 2] = 6 * C_EIx_L3 * Le
-    K_e[:, 8, 3] = K_e[:, 3, 8] = K_e[:, 8, 9] = K_e[:, 9, 8] = -6 * C_EIx_L3 * Le
-    K_e[:, 2, 8] = K_e[:, 8, 2] = -12 * C_EIx_L3
-    K_e[:, 3, 3] = K_e[:, 9, 9] = 4 * C_EIx_L3 * Le**2
-    K_e[:, 3, 9] = K_e[:, 9, 3] = 2 * C_EIx_L3 * Le**2
-    
-    # Chordwise Bending (u) - Izz
-    K_e[:, 0, 0] = K_e[:, 6, 6] = 12 * C_EIz_L3
-    K_e[:, 0, 5] = K_e[:, 5, 0] = K_e[:, 0, 11] = K_e[:, 11, 0] = -6 * C_EIz_L3 * Le
-    K_e[:, 6, 5] = K_e[:, 5, 6] = K_e[:, 6, 11] = K_e[:, 11, 6] = 6 * C_EIz_L3 * Le
-    K_e[:, 0, 6] = K_e[:, 6, 0] = -12 * C_EIz_L3
-    K_e[:, 5, 5] = K_e[:, 11, 11] = 4 * C_EIz_L3 * Le**2
-    K_e[:, 5, 11] = K_e[:, 11, 5] = 2 * C_EIz_L3 * Le**2
-    
+
+    # (row, column, value) of the upper triangle; the matrix is symmetric
+    upper = [
+        # axial
+        (1, 1, C_EA_L), (7, 7, C_EA_L), (1, 7, -C_EA_L),
+        # torsion
+        (4, 4, C_GJ_L), (10, 10, C_GJ_L), (4, 10, -C_GJ_L),
+        # vertical bending (w), I_xx
+        (2, 2, 12 * C_EIx_L3), (8, 8, 12 * C_EIx_L3), (2, 8, -12 * C_EIx_L3),
+        (2, 3, 6 * C_EIx_L3 * Le), (2, 9, 6 * C_EIx_L3 * Le), (3, 8, -6 * C_EIx_L3 * Le), (8, 9, -6 * C_EIx_L3 * Le),
+        (3, 3, 4 * C_EIx_L3 * Le**2), (9, 9, 4 * C_EIx_L3 * Le**2), (3, 9, 2 * C_EIx_L3 * Le**2),
+        # chordwise bending (u), I_zz
+        (0, 0, 12 * C_EIz_L3), (6, 6, 12 * C_EIz_L3), (0, 6, -12 * C_EIz_L3),
+        (0, 5, -6 * C_EIz_L3 * Le), (0, 11, -6 * C_EIz_L3 * Le), (5, 6, 6 * C_EIz_L3 * Le), (6, 11, 6 * C_EIz_L3 * Le),
+        (5, 5, 4 * C_EIz_L3 * Le**2), (11, 11, 4 * C_EIz_L3 * Le**2), (5, 11, 2 * C_EIz_L3 * Le**2),
+    ]
+    rows, columns, values = [], [], []
+    for row, column, value in upper:
+        rows.append(row); columns.append(column); values.append(value)
+        if row != column:
+            rows.append(column); columns.append(row); values.append(value)
+
+    K_e = set_at(xp.zeros((num_elem, 12, 12)), (slice(None), np.array(rows), np.array(columns)), xp.stack(values, axis=1))
+
     return K_e
