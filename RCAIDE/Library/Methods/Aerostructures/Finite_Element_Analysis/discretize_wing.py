@@ -6,7 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 import numpy as np
-from RCAIDE.Framework.Core import Data, array_namespace, add_at
+from RCAIDE.Framework.Core import Data, array_namespace, add_at, set_at
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
 
 def discretize_wing(wing, num_elements):
@@ -329,24 +329,29 @@ def apply_deflection_row_mapping(mapping, pts_grid, deflection, rotation):
     Returns:
         (R, C, 3) deformed point positions
     """
+    xp           = array_namespace(pts_grid, deflection, rotation)
     idx_l, idx_r = mapping.idx_l, mapping.idx_r
     w_l, w_r     = mapping.w_l[:, None], mapping.w_r[:, None]
 
     trans = w_l * deflection[idx_l] + w_r * deflection[idx_r]    # (R,3)
     omega = w_l * rotation[idx_l]   + w_r * rotation[idx_r]      # (R,3)
 
-    theta = np.linalg.norm(omega, axis=1)                                     # (R,)
-    axis  = omega / np.where(theta > 1e-14, theta, 1.0)[:, None]              # (R,3), zero where theta = 0
+    # Rodrigues' formula written with sin(theta)/theta and (1 - cos(theta))/theta^2, which are smooth functions of
+    # theta^2: their series are used at small angles, so the rotation and its derivative hold at zero rotation
+    theta_2 = xp.sum(omega**2, axis=1)                                         # (R,)
+    small   = theta_2 < 1e-12
+    theta   = xp.sqrt(xp.where(small, 1.0, theta_2))
+    cos_t   = xp.where(small, 1.0 - theta_2 / 2.0,  xp.cos(theta))[:, None, None]
+    sinc    = xp.where(small, 1.0 - theta_2 / 6.0,  xp.sin(theta) / theta)[:, None, None]
+    cosc    = xp.where(small, 0.5 - theta_2 / 24.0, (1.0 - xp.cos(theta)) / xp.where(small, 1.0, theta_2))[:, None, None]
 
     a0    = mapping.a0[:, None, :]        # (R,1,3), broadcasts over C
-    axis  = axis[:, None, :]              # (R,1,3)
+    omega = omega[:, None, :]             # (R,1,3)
     trans = trans[:, None, :]             # (R,1,3)
-    cos_t = np.cos(theta)[:, None, None]  # (R,1,1)
-    sin_t = np.sin(theta)[:, None, None]
 
-    r   = pts_grid - a0                                    # (R,C,3)
-    dot = np.sum(axis * r, axis=-1, keepdims=True)          # (R,C,1)
-    r_rot = r * cos_t + np.cross(axis, r) * sin_t + axis * dot * (1.0 - cos_t)
+    r     = pts_grid - a0                                    # (R,C,3)
+    dot   = xp.sum(omega * r, axis=-1, keepdims=True)        # (R,C,1)
+    r_rot = r * cos_t + xp.cross(omega, r) * sinc + omega * dot * cosc
 
     return a0 + trans + r_rot
 
@@ -356,13 +361,9 @@ def mirror_fea_reference(fea_pts, deflection, rotation):
     Build the FEA reference arrays for an xz-symmetric wing's mirrored half from
     the solved (positive) half.
     """
-    fea_pts_m       = fea_pts[::-1].copy()
-    fea_pts_m[:, 1] *= -1
-    deflection_m    = deflection[::-1].copy()
-    deflection_m[:, 1] *= -1
-    rotation_m      = rotation[::-1].copy()
-    rotation_m[:, 0] *= -1
-    rotation_m[:, 2] *= -1
+    fea_pts_m    = fea_pts[::-1]    * np.array([ 1.0, -1.0,  1.0])
+    deflection_m = deflection[::-1] * np.array([ 1.0, -1.0,  1.0])
+    rotation_m   = rotation[::-1]   * np.array([-1.0,  1.0, -1.0])
     return fea_pts_m, deflection_m, rotation_m
 
 
@@ -420,11 +421,11 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
 
     def stack(prefix_tuple, sl):
         x, y, z = prefix_tuple
-        return np.column_stack((flat[x][sl], flat[y][sl], flat[z][sl]))
+        return np.column_stack((VD[x][0][sl], VD[y][0][sl], VD[z][0][sl]))
 
     def unstack_into(prefix_tuple, sl, pts):
-        x, y, z = prefix_tuple
-        flat[x][sl], flat[y][sl], flat[z][sl] = pts[:, 0], pts[:, 1], pts[:, 2]
+        for column, key in enumerate(prefix_tuple):
+            flat[key] = set_at(flat[key], sl, pts[:, column])
 
     vd_idx = 0
     for wing in geometry.wings.values():
@@ -442,6 +443,7 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
         reference_pos = (fea_pts_jig, deflection, rotation)
         reference_neg = mirror_fea_reference(fea_pts_jig, deflection, rotation) if wing.xz_plane_symmetric else reference_pos
 
+        # the rows and their brackets are those of the jig mesh, which the deflections do not change
         def deform_point_set(prefix, sl, n_rows, n_cols):
             pts     = stack(prefix, sl).reshape(n_rows, n_cols, 3)
             row_Y   = pts[:, :, 1].mean(axis=1)
@@ -466,12 +468,12 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
     flat_points        = Data(flat)
     flat_points.leading_edge_indices = VD.leading_edge_indices    # strip connectivity, which deformation does not change
     flat_points.panels_per_strip     = VD.panels_per_strip
-    VD_new.panel_areas = np.atleast_2d(compute_panel_area(flat_points))
+    VD_new.panel_areas = compute_panel_area(flat_points)[None, :]
     VD_new.normals     = compute_unit_normal(flat_points)[None, :, :]
 
     # re-wrap into the (1,N) condition-batch convention generate_vortex_distribution uses
     for prefix_tuple in [RAW_GRID] + A_FAMILY + B_FAMILY + C_FAMILY:
         for key in prefix_tuple:
-            VD_new[key] = np.atleast_2d(flat[key])
+            VD_new[key] = flat[key][None, :]
 
     return VD_new
