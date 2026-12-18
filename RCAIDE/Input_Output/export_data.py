@@ -151,7 +151,8 @@ def export_dict_r_segment(v):
     return ret
 
 
-_ANALYSIS_DIFF_SKIP = frozenset(_SKIP_KEYS | {'process', 'tag'})
+# the layouts are found from the vehicle when an analysis is initialized, so they are not settings to export
+_ANALYSIS_DIFF_SKIP = frozenset(_SKIP_KEYS | {'process', 'tag', 'lattice_layouts', 'structure_layouts'})
 
 
 def analysis_settings_diff(actual, default):
