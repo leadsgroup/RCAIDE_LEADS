@@ -245,6 +245,7 @@ def map_panel_forces_to_fea(vlm_pts, vlm_F, fea_pts):
     each VLM panel in the spanwise (Y) direction.
     """
     xp      = array_namespace(vlm_pts, vlm_F, fea_pts)
+    vlm_pts, fea_pts = xp.asarray(vlm_pts), xp.asarray(fea_pts)
     num_fea = len(fea_pts)
     Y_fea   = fea_pts[:, 1]
     y_p     = vlm_pts[:, 1]

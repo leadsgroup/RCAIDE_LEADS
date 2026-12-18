@@ -63,42 +63,23 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
     num_elements       = settings.discretization
     num_nodes          = num_elements + 1
 
-    # generate structural node distribution
+    # structural node distribution, beam model and component masses of each wing's half-wing model
     structural_results = conditions.aerostructures
+    beams              = Data()
+    component_masses   = Data()
     for wing in geometry.wings.values():
         if wing.vertical:
             continue
+        node_data                                         = discretize_wing(wing, num_elements)
         structural_results[wing.tag]                      = Data()
-        structural_results[wing.tag].structural_node_data = discretize_wing(wing, num_elements)
-        structural_results[wing.tag].load                 = np.zeros((n_cpts,num_nodes,3))   # load x,y,z (formally w_z_load)
-        structural_results[wing.tag].deflection           = np.zeros((n_cpts,num_nodes,3))   # deflection x,y,z
-        structural_results[wing.tag].elastic_twist        = np.zeros((n_cpts,num_nodes,1))   # twist about the elastic axis (torsion); the streamwise twist the airflow sees is rotation about y
-        structural_results[wing.tag].rotation             = np.zeros((n_cpts,num_nodes,3))   # global nodal rotations about x,y,z (rotation about y = streamwise twist)
-        structural_results[wing.tag].compliance           = np.zeros((n_cpts,1))             # F . u over the whole (half) wing [N m]
-        structural_results[wing.tag].normal_stress        = np.zeros((n_cpts,num_elements))  # largest corner stress in magnitude, per element
-        structural_results[wing.tag].shear_stress         = np.zeros((n_cpts,num_elements))  # largest wall shear stress, per element
-        structural_results[wing.tag].margin_of_safety     = np.zeros((n_cpts,num_elements))  # smallest margin in strength and buckling at ultimate load
-        structural_results[wing.tag].strength_margin      = np.zeros((n_cpts,num_elements))  # material strength alone
-        structural_results[wing.tag].buckling_margin      = np.zeros((n_cpts,num_elements))  # skins in compression and webs in shear
-        structural_results[wing.tag].corner_stress        = np.zeros((n_cpts,num_elements,4))  # upper front, upper rear, lower front, lower rear; tension positive
-        structural_results[wing.tag].front_web_shear      = np.zeros((n_cpts,num_elements))
-        structural_results[wing.tag].rear_web_shear       = np.zeros((n_cpts,num_elements))
-        structural_results[wing.tag].upper_skin_shear     = np.zeros((n_cpts,num_elements))
-        structural_results[wing.tag].lower_skin_shear     = np.zeros((n_cpts,num_elements))
+        structural_results[wing.tag].structural_node_data = node_data
+        beams[wing.tag]                                   = assemble_beam(wing, node_data, settings)
+        component_masses[wing.tag]                        = assign_component_masses(geometry, wing, node_data)
 
-    # Beam model and component masses of each wing's half-wing model; fuel masses are read per control point
-    beams            = Data()
-    component_masses = Data()
-    for wing in geometry.wings.values():
-        if wing.vertical:
-            continue
-        node_data                  = structural_results[wing.tag].structural_node_data
-        beams[wing.tag]            = assemble_beam(wing, node_data, settings)
-        component_masses[wing.tag] = assign_component_masses(geometry, wing, node_data)
-
-    # Loop over control points
+    # response of each wing at each control point
+    responses = {tag: [] for tag in beams.keys()}
     for ti in range(n_cpts):
-        g_n = float(conditions.freestream.gravity[ti, 0]) * n
+        g_n = conditions.freestream.gravity[ti, 0] * n
 
         vd_ti           = min(ti, len(VD.n_sw) - 1)   # n_sw/n_cw stored once when mesh is fixed
         panels_per_wing = VD.n_sw[vd_ti] * VD.n_cw[vd_ti]
@@ -110,92 +91,119 @@ def FEA(conditions,VLM_results,VD,settings,geometry):
                 # its panels are stepped over
                 vd_idx += 2 if wing.xz_plane_symmetric else 1
                 continue
-            node_data = structural_results[wing.tag].structural_node_data
-            beam      = beams[wing.tag]
-            masses    = component_masses[wing.tag]
 
-            # Aerodynamic panel forces of this wing
+            # Aerodynamic panel forces of this wing, and the fuel in each tank at this control point
             start_idx = int(b_pts[vd_idx])
             end_idx   = int(b_pts[vd_idx+1])
             aero_pts, aero_loads = panel_forces(VLM_results, VD, ti, vd_ti, start_idx, end_idx, q_dyn[ti,0])
+            masses      = component_masses[wing.tag]
+            fuel_masses = {fuel_tag: conditions.weights.components.mass[fuel_tag][ti, 0]
+                           for fuel_tag in [entry[1] for entry in masses.fuel_points] + [entry[0] for entry in masses.fuel_spread]}
+            strips      = (int(VD.n_sw[vd_ti][vd_idx]), int(VD.n_cw[vd_ti][vd_idx]))
 
-            # Point masses on this wing: constant components, then fuel tanks at this control point
-            mass_pts   = [masses.point_pts]
-            mass_loads = [np.column_stack((np.zeros((len(masses.point_masses), 2)), -masses.point_masses * g_n))]
-            for (point, fuel_tag, tank_mass, share, tank_tag) in masses.fuel_points:
-                fuel_mass = (conditions.weights.components.mass[fuel_tag][ti, 0] + tank_mass) * share
-                mass_pts.append(point.reshape(1, 3))
-                mass_loads.append(np.array([[0.0, 0.0, -fuel_mass * g_n]]))
-
-            total_loads = np.concatenate([aero_loads] + mass_loads, axis=0)
-            total_pts   = np.concatenate([aero_pts]   + mass_pts,   axis=0)
-
-            # Point loads moved to the beam axis as distributed loads (N/m) and torque (N m/m)
-            w_x, w_y, w_z, t_y = point_loads_to_element_loads(wing, node_data, total_pts, total_loads)
-
-            # Verification-only: override the aero load with a uniform pressure.
-            if getattr(settings, 'verification_pressure', None) is not None:
-                w_x = np.zeros_like(beam.w_box)
-                w_y = np.zeros_like(beam.w_box)
-                w_z = settings.verification_pressure * beam.w_box
-                t_y = np.zeros_like(beam.w_box)
-
-            # Structure, ribs, masses spread along the wing box, and fuel spread along integral tanks at this control point
-            w_z_distributed = self_weight_load(wing, node_data, beam, g_n)
-            for (mass, element_fraction) in masses.spread_masses:
-                w_z_distributed -= mass * element_fraction / node_data.Le * g_n
-            for (fuel_tag, tank_mass, share, element_fraction, tank_tag) in masses.fuel_spread:
-                fuel_mass = (conditions.weights.components.mass[fuel_tag][ti, 0] + tank_mass) * share
-                w_z_distributed -= fuel_mass * element_fraction / node_data.Le * g_n
-            w_z = w_z + w_z_distributed
-
-            # Solve the beam and recover the stresses
-            F_global = nodal_force_vector(beam, node_data, w_x, w_y, w_z, t_y)
-            u_full   = solve_beam(beam, F_global)
-            stresses = recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y)
-            margins  = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency,
-                                                 settings.web_shear_buckling_coefficient)
-
-            # store results
-            # Build spanwise loading directly from VLM strips (sum over chordwise panels per strip)
-            n_sw_wing     = int(VD.n_sw[vd_ti][vd_idx])
-            n_cw_wing     = int(VD.n_cw[vd_ti][vd_idx])
-            aero_Fz_2d    = aero_loads[:, 2].reshape(n_sw_wing, n_cw_wing)
-            aero_Y_2d     = aero_pts[:, 1].reshape(n_sw_wing, n_cw_wing)
-            vlm_strip_Fz  = aero_Fz_2d.sum(axis=1)
-            vlm_strip_Y   = aero_Y_2d.mean(axis=1)
-            vlm_dy        = np.empty(n_sw_wing)
-            vlm_dy[1:-1]  = (vlm_strip_Y[2:] - vlm_strip_Y[:-2]) / 2.0
-            vlm_dy[0]     =  vlm_strip_Y[1]  - vlm_strip_Y[0]
-            vlm_dy[-1]    =  vlm_strip_Y[-1] - vlm_strip_Y[-2]
-            vlm_strip_wz  = vlm_strip_Fz / np.maximum(vlm_dy, 1e-6)
-            node_aero_loads = np.interp(node_data.y_local, vlm_strip_Y, vlm_strip_wz)
-
-            structural_results[wing.tag].load[ti,:,2]           = node_aero_loads
-            structural_results[wing.tag].elastic_twist[ti,:,0]  = u_full[3::6] * np.sin(node_data.sweep_nodes) + u_full[4::6] * np.cos(node_data.sweep_nodes)
-            structural_results[wing.tag].deflection[ti,:,0]     = u_full[0::6]  # X deflection (Chordwise)
-            structural_results[wing.tag].deflection[ti,:,1]     = u_full[1::6]  # Y deflection (Spanwise)
-            structural_results[wing.tag].deflection[ti,:,2]     = u_full[2::6]  # Z deflection (Vertical)
-            structural_results[wing.tag].rotation[ti,:,0]       = u_full[3::6]
-            structural_results[wing.tag].rotation[ti,:,1]       = u_full[4::6]
-            structural_results[wing.tag].rotation[ti,:,2]       = u_full[5::6]
-            structural_results[wing.tag].compliance[ti,0]       = np.dot(F_global, u_full)
-            structural_results[wing.tag].normal_stress[ti,:]    = stresses.normal_stress
-            structural_results[wing.tag].shear_stress[ti,:]     = stresses.shear_stress
-            structural_results[wing.tag].margin_of_safety[ti,:] = margins.margin_of_safety
-            structural_results[wing.tag].strength_margin[ti,:]  = margins.strength_margin
-            structural_results[wing.tag].buckling_margin[ti,:]  = margins.buckling.margin_of_safety
-            structural_results[wing.tag].corner_stress[ti,:,:]  = stresses.corner_stress
-            structural_results[wing.tag].front_web_shear[ti,:]  = stresses.front_web_shear
-            structural_results[wing.tag].rear_web_shear[ti,:]   = stresses.rear_web_shear
-            structural_results[wing.tag].upper_skin_shear[ti,:] = stresses.upper_skin_shear
-            structural_results[wing.tag].lower_skin_shear[ti,:] = stresses.lower_skin_shear
+            responses[wing.tag].append(wing_response(wing, structural_results[wing.tag].structural_node_data, beams[wing.tag], masses,
+                                                     aero_pts, aero_loads, strips, fuel_masses, g_n, settings))
 
             vd_idx += 1
             if wing.xz_plane_symmetric:
                 vd_idx += 1
 
+    # results of each wing, one row per control point
+    for tag, rows in responses.items():
+        xp = array_namespace(*[row.deflection for row in rows])
+        for name in rows[0].keys():
+            structural_results[tag][name] = xp.stack([row[name] for row in rows])
+
     return structural_results
+
+
+def wing_response(wing, node_data, beam, masses, aero_pts, aero_loads, strips, fuel_masses, g_n, settings):
+    """
+    Response of one wing's beam at one control point, on NumPy or JAX.
+
+    Inputs:
+    wing          wing
+    node_data     discretized wing of discretize_wing
+    beam          beam of assemble_beam
+    masses        component masses of assign_component_masses
+    aero_pts      points the panel forces act at                              [m]
+    aero_loads    panel forces                                                 [N]
+    strips        (spanwise strips, chordwise panels) of the wing's lattice
+    fuel_masses   {fuel tag: fuel mass at this control point}                 [kg]
+    g_n           gravity times the load factor                               [m/s^2]
+    settings      aerostructures settings
+
+    Outputs:
+    response      load (num_nodes, 3), deflection (num_nodes, 3), elastic_twist (num_nodes, 1), rotation
+                  (num_nodes, 3), compliance (1,), and per element the normal and shear stresses, the margin of
+                  safety with its strength and buckling parts, the corner stresses and the wall shear stresses
+    """
+    xp = array_namespace(aero_loads, aero_pts, beam.K_local, g_n, *fuel_masses.values())
+
+    # Point masses on this wing: constant components, then fuel tanks at this control point
+    mass_pts   = [masses.point_pts]
+    no_load    = xp.zeros(len(masses.point_masses))
+    mass_loads = [xp.stack((no_load, no_load, -xp.asarray(masses.point_masses) * g_n), axis=1)]
+    for (point, fuel_tag, tank_mass, share, tank_tag) in masses.fuel_points:
+        fuel_mass = (fuel_masses[fuel_tag] + tank_mass) * share
+        mass_pts.append(point.reshape(1, 3))
+        mass_loads.append(xp.stack((0.0 * fuel_mass, 0.0 * fuel_mass, -fuel_mass * g_n)).reshape(1, 3))
+
+    total_loads = xp.concatenate([aero_loads] + mass_loads, axis=0)
+    total_pts   = xp.concatenate([aero_pts]   + mass_pts,   axis=0)
+
+    # Point loads moved to the beam axis as distributed loads (N/m) and torque (N m/m)
+    w_x, w_y, w_z, t_y = point_loads_to_element_loads(wing, node_data, total_pts, total_loads)
+
+    # Verification-only: override the aero load with a uniform pressure.
+    if getattr(settings, 'verification_pressure', None) is not None:
+        w_x = xp.zeros_like(beam.w_box)
+        w_y = xp.zeros_like(beam.w_box)
+        w_z = settings.verification_pressure * beam.w_box
+        t_y = xp.zeros_like(beam.w_box)
+
+    # Structure, ribs, masses spread along the wing box, and fuel spread along integral tanks at this control point
+    w_z_distributed = self_weight_load(wing, node_data, beam, g_n)
+    for (mass, element_fraction) in masses.spread_masses:
+        w_z_distributed = w_z_distributed - mass * element_fraction / node_data.Le * g_n
+    for (fuel_tag, tank_mass, share, element_fraction, tank_tag) in masses.fuel_spread:
+        fuel_mass       = (fuel_masses[fuel_tag] + tank_mass) * share
+        w_z_distributed = w_z_distributed - fuel_mass * element_fraction / node_data.Le * g_n
+    w_z = w_z + w_z_distributed
+
+    # Solve the beam and recover the stresses
+    F_global = nodal_force_vector(beam, node_data, w_x, w_y, w_z, t_y)
+    u_full   = solve_beam(beam, F_global)
+    stresses = recover_stresses(wing, node_data, beam, u_full, w_x, w_y, w_z, t_y)
+    margins  = compute_margins_of_safety(wing, node_data, beam, stresses, settings.factor_of_safety, settings.stiffened_panel_efficiency,
+                                         settings.web_shear_buckling_coefficient)
+
+    # spanwise aerodynamic loading from the lattice strips (sum over the chordwise panels of each strip)
+    n_sw_wing, n_cw_wing = strips
+    vlm_strip_Fz    = aero_loads[:, 2].reshape(n_sw_wing, n_cw_wing).sum(axis=1)
+    vlm_strip_Y     = aero_pts[:, 1].reshape(n_sw_wing, n_cw_wing).mean(axis=1)
+    vlm_dy          = xp.concatenate((vlm_strip_Y[1:2] - vlm_strip_Y[0:1], (vlm_strip_Y[2:] - vlm_strip_Y[:-2]) / 2.0, vlm_strip_Y[-1:] - vlm_strip_Y[-2:-1]))
+    vlm_strip_wz    = vlm_strip_Fz / xp.maximum(vlm_dy, 1e-6)
+    node_aero_loads = xp.interp(node_data.y_local, vlm_strip_Y, vlm_strip_wz)
+    zeros           = xp.zeros(len(node_data.y_local))
+
+    response                  = Data()
+    response.load             = xp.stack((zeros, zeros, node_aero_loads), axis=1)
+    response.elastic_twist    = (u_full[3::6] * np.sin(node_data.sweep_nodes) + u_full[4::6] * np.cos(node_data.sweep_nodes))[:, None]
+    response.deflection       = xp.stack((u_full[0::6], u_full[1::6], u_full[2::6]), axis=1)   # chordwise, spanwise, vertical
+    response.rotation         = xp.stack((u_full[3::6], u_full[4::6], u_full[5::6]), axis=1)   # about x, y, z; about y is the streamwise twist
+    response.compliance       = xp.dot(F_global, u_full)[None]                                  # F . u over the half wing [N m]
+    response.normal_stress    = stresses.normal_stress                                         # largest corner stress in magnitude
+    response.shear_stress     = stresses.shear_stress                                          # largest wall shear stress
+    response.margin_of_safety = margins.margin_of_safety                                       # smallest margin in strength and buckling at ultimate load
+    response.strength_margin  = margins.strength_margin
+    response.buckling_margin  = margins.buckling.margin_of_safety
+    response.corner_stress    = stresses.corner_stress                                         # upper front, upper rear, lower front, lower rear; tension positive
+    response.front_web_shear  = stresses.front_web_shear
+    response.rear_web_shear   = stresses.rear_web_shear
+    response.upper_skin_shear = stresses.upper_skin_shear
+    response.lower_skin_shear = stresses.lower_skin_shear
+    return response
 
 
 # ----------------------------------------------------------------------
@@ -281,17 +289,18 @@ def panel_forces(VLM_results, VD, ti, vd_ti, start_idx, end_idx, q_dyn):
     Force [N] on each vortex lattice panel of one wing and the point it acts at.
     """
     Delta_CP    = VLM_results.CP[ti, start_idx:end_idx]
+    xp          = array_namespace(Delta_CP, q_dyn, VD.XA1, VD.normals, VD.panel_areas)
     Normals     = VD.normals[vd_ti, start_idx:end_idx]
     Panel_Areas = VD.panel_areas[vd_ti, start_idx:end_idx]
 
     # Force (N) = Cp * Normal_Vector * q_dyn * Area
-    aero_loads  = np.tile(Delta_CP[:, np.newaxis], (1, 3)) * Normals * q_dyn * Panel_Areas[:, np.newaxis]
+    aero_loads  = xp.tile(Delta_CP[:, None], (1, 3)) * Normals * q_dyn * Panel_Areas[:, None]
 
     # Kutta-Joukowski panel forces act on the bound vortex at 1/4 of the panel
     def corners(A, B):
-        return np.column_stack(((VD['X' + A][vd_ti, start_idx:end_idx] + VD['X' + B][vd_ti, start_idx:end_idx]) / 2,
+        return xp.stack(((VD['X' + A][vd_ti, start_idx:end_idx] + VD['X' + B][vd_ti, start_idx:end_idx]) / 2,
                                 (VD['Y' + A][vd_ti, start_idx:end_idx] + VD['Y' + B][vd_ti, start_idx:end_idx]) / 2,
-                                (VD['Z' + A][vd_ti, start_idx:end_idx] + VD['Z' + B][vd_ti, start_idx:end_idx]) / 2))
+                                (VD['Z' + A][vd_ti, start_idx:end_idx] + VD['Z' + B][vd_ti, start_idx:end_idx]) / 2), axis=1)
     panel_LE   = corners('A1', 'B1')
     panel_TE   = corners('A2', 'B2')
     aero_pts   = panel_LE + 0.25 * (panel_TE - panel_LE)
