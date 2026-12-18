@@ -26,7 +26,8 @@ def main():
     # of safety recovered from the solve are checked the same way. Last, the skin thickness of the wing box is the
     # input: the section properties against a rectangular box, and the tip deflection and root margin of the wing.
     # The response of a wing to lattice panel forces, as the finite element analysis computes it at each control
-    # point, is checked against the closed form, against NumPy and for its derivatives.
+    # point, is checked against the closed form, against NumPy and for its derivatives. Its smooth utilization is
+    # checked against the margins of safety, which are computed separately, and against its bounds.
     try:
         import jax
     except ImportError:
@@ -46,6 +47,8 @@ def main():
     check_skin_thickness_derivatives()
     check_wing_response_closed_form(tolerance=2e-3)
     check_wing_response_on_jax()
+    check_utilization_against_margins()
+    check_utilization_derivatives()
     print('test_beam_jax passed')
     return
 
@@ -301,6 +304,60 @@ def check_wing_response_on_jax():
     assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
     return
 
+def check_utilization_against_margins():
+    # the largest utilization is 1 / (1 + smallest margin of safety), the margins being computed by other functions;
+    # the smooth utilization lies between it and it plus ln(N) / sharpness, and tends to it as the sharpness grows
+    from test_beam_closed_form import build_beam
+
+    wing, nodes, beam = build_beam(sweep=np.radians(25.0), elements=40, dihedral=np.radians(5.0))
+    points, forces, strips = panel_grid(wing, 2.0e3, spanwise=60, chordwise=4)
+    settings          = response_settings()
+    response          = wing_response(wing, nodes, beam, no_component_masses(), points, forces, strips, {}, 9.81 * 2.5, settings)
+
+    from_margins = 1.0 / (1.0 + np.min(response.margin_of_safety))
+    assert abs(response.largest_utilization[0] - from_margins) <= 1e-9 * from_margins, (response.largest_utilization[0], from_margins)
+
+    # four corners with four criteria, four walls with two strength criteria and two webs with one buckling
+    # criterion, each wall with four sign combinations
+    count = len(nodes.Le) * (4 * 4 + 4 * 2 * 4 + 2 * 4)
+    assert response.largest_utilization[0] <= response.utilization[0] <= response.largest_utilization[0] + np.log(count) / 100.
+
+    settings.utilization_aggregation_sharpness = 1.0e5
+    sharp = wing_response(wing, nodes, beam, no_component_masses(), points, forces, strips, {}, 9.81 * 2.5, settings)
+    assert 0.0 <= sharp.utilization[0] - sharp.largest_utilization[0] <= np.log(count) / 1.0e5
+
+    # far from its limits, as here, nearly every utilization is close to the largest, and the aggregate sits near
+    # its upper bound: 0.064 above the largest utilization, of a bound of ln(2240) / 100 = 0.077
+    stored_values = np.array([0.07829526038262442, 0.014577121675806786])
+    values        = np.array([response.utilization[0], response.largest_utilization[0]])
+    assert np.max(np.abs(values - stored_values) / np.abs(stored_values)) <= 1e-9, list(values)
+    return
+
+
+def check_utilization_derivatives():
+    # the smooth utilization with respect to a factor on the panel forces and the upper skin thickness at the root:
+    # NumPy against JAX and compiled JAX, forward against central differences and against reverse
+    from RCAIDE.Library.Methods.Utilities.derivative_check import check_derivatives
+    from test_beam_closed_form import build_beam
+
+    wing, nodes, beam = build_beam(sweep=np.radians(25.0), elements=40, dihedral=np.radians(5.0))
+    material          = wing.structural.material
+    points, forces, strips = panel_grid(wing, 2.0e3, spanwise=60, chordwise=4)
+    settings          = response_settings()
+
+    def utilization(load_factor, root_skin):
+        wing.segments.root.structural.top_skin.thickness = root_skin[0] / 1000.
+        section  = compute_wingbox_properties(wing, nodes)
+        built    = assemble_beam_from_section(section, material.youngs_modulus, material.shear_modulus, nodes)
+        return wing_response(wing, nodes, built, no_component_masses(), points, load_factor[0] * forces, strips, {}, 9.81 * 2.5, settings).utilization
+
+    report = check_derivatives(utilization, (np.array([1.0]), np.array([6.0])), steps=(1e-2, 1e-3, 1e-4), value_tolerance=1e-10, derivative_tolerance=1e-5)
+    wing.segments.root.structural.top_skin.thickness = None
+    print(f'  utilization: NumPy against JAX {report.value_error:.1e}, compiled {report.compiled_error:.1e}, forward derivative against '
+          f'central differences {report.jvp_error:.1e}, forward against reverse {report.vjp_consistency_error:.1e}')
+    assert report.passed, report
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
@@ -364,7 +421,8 @@ def no_component_masses():
 
 def response_settings():
     """The aerostructures settings that the response of a wing reads."""
-    return Data(factor_of_safety=1.5, stiffened_panel_efficiency=0.8, web_shear_buckling_coefficient=5.35, verification_pressure=None)
+    return Data(factor_of_safety=1.5, stiffened_panel_efficiency=0.8, web_shear_buckling_coefficient=5.35, verification_pressure=None,
+                utilization_aggregation_sharpness=100.)
 
 
 if __name__ == '__main__':
