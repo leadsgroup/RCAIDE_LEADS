@@ -144,6 +144,7 @@ modules = [
     'Verification/derivatives/test_solids_jax.py',
     'Verification/derivatives/test_beam_jax.py',
     'Verification/derivatives/test_aeroelastic_coupling_jax.py',
+    'Verification/derivatives/test_limit_load_response_jax.py',
     'Verification/derivatives/test_direct_lattice_segment_jax.py',
     'Verification/derivatives/test_segment_initialize_jax.py',
     'Verification/derivatives/test_segment_links_jax.py',
