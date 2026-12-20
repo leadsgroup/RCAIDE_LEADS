@@ -14,7 +14,7 @@ from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution     import generate_vortex_distribution
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases                   import compute_maneuver_load_cases
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic         import converge_aeroelastic
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, compute_limit_load_response, compute_limit_load_gradients
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, limit_load_case_arrays, compute_limit_load_response, compute_limit_load_gradients
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model     import aerodynamic_conditions
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -27,6 +27,7 @@ def main():
     # iteration at the angles of attack found and stored values, one compilation must serve a second vehicle, and the
     # gradients with every float of the vehicle, multiplied by the change of those floats between two vehicles set up
     # at a moved span or a moved skin thickness, must equal the difference of the compiled cases at the two vehicles.
+    # The numbers of the cases are inputs too: the gradient with the mass of a case is checked the same way.
     try:
         import jax
     except ImportError:
@@ -39,18 +40,20 @@ def main():
 
     analyses, cases = build_case(span=20.0, skin_change=0.0)
     references, values, structure = limit_load_inputs(analyses.vehicle)
+    case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, cases)
 
     traces = {'count': 0}
-    def response_of(vehicle_values):
+    def response_of(vehicle_values, case_numbers):
         traces['count'] += 1
-        response = compute_limit_load_response(vehicle_values, references, analyses, cases)
+        response = compute_limit_load_response(vehicle_values, case_numbers, fuel_values, references, analyses, fuel_tags)
         return response.utilization, response.tip_deflection, response.angle_of_attack, response.lift_error, response.change
     compiled  = jax.jit(response_of)
-    gradients = jax.jit(lambda vehicle_values: compute_limit_load_gradients(vehicle_values, references, analyses, cases))
+    gradients = jax.jit(lambda vehicle_values: compute_limit_load_gradients(vehicle_values, case_values, fuel_values, references, analyses, fuel_tags))
 
-    check_values_against_numpy(analyses, cases, compiled, values, tolerance=1e-7)
-    check_span_derivative(compiled, gradients, values, structure, traces, tolerance=1e-5)
-    check_skin_thickness_derivative(compiled, gradients, values, structure, tolerance=1e-5)
+    check_values_against_numpy(analyses, cases, compiled, values, case_values, tolerance=1e-7)
+    check_span_derivative(compiled, gradients, values, case_values, structure, traces, tolerance=1e-5)
+    check_skin_thickness_derivative(compiled, gradients, values, case_values, structure, tolerance=1e-5)
+    check_mass_derivative(compiled, gradients, values, case_values, tolerance=1e-5)
 
     print('test_limit_load_response_jax passed')
     return
@@ -58,10 +61,10 @@ def main():
 # ----------------------------------------------------------------------------------------------------------------------
 #  Checks
 # ----------------------------------------------------------------------------------------------------------------------
-def check_values_against_numpy(analyses, cases, compiled, values, tolerance):
+def check_values_against_numpy(analyses, cases, compiled, values, case_values, tolerance):
     # each case carries its lift and is converged, and the NumPy iteration at its angle of attack gives the same
     # utilization and tip deflection
-    utilization, tip_deflection, angle_of_attack, lift_error, change = [np.asarray(value) for value in compiled(values)]
+    utilization, tip_deflection, angle_of_attack, lift_error, change = [np.asarray(value) for value in compiled(values, case_values)]
     lift = np.array([case.lift_coefficient for case in cases])
     assert np.max(np.abs(lift_error / lift)) <= tolerance, lift_error
     assert np.max(change) <= 1e-7, change
@@ -78,11 +81,11 @@ def check_values_against_numpy(analyses, cases, compiled, values, tolerance):
     return
 
 
-def check_span_derivative(compiled, gradients, values, structure, traces, tolerance):
+def check_span_derivative(compiled, gradients, values, case_values, structure, traces, tolerance):
     # the span moved by 1 mm each way: the wing, its lattice and its beams are set up again on NumPy, and the two
     # vehicles are run by the function compiled for the first
     step              = 1e-3
-    chained, central  = chained_and_central(compiled, gradients, values, structure, step, plus=dict(span=20.0 + step, skin_change=0.0), minus=dict(span=20.0 - step, skin_change=0.0))
+    chained, central  = chained_and_central(compiled, gradients, values, case_values, structure, step, plus=dict(span=20.0 + step, skin_change=0.0), minus=dict(span=20.0 - step, skin_change=0.0))
     assert traces['count'] == 1, f"the limit-load cases were traced {traces['count']} times for three vehicles"
     difference = np.max(np.abs(chained - central) / np.abs(central))
     print(f'  span: gradient against the cases at two moved vehicles {difference:.1e}')
@@ -93,16 +96,33 @@ def check_span_derivative(compiled, gradients, values, structure, traces, tolera
     return
 
 
-def check_skin_thickness_derivative(compiled, gradients, values, structure, tolerance):
+def check_skin_thickness_derivative(compiled, gradients, values, case_values, structure, tolerance):
     # the upper skin moved by a micrometer each way
     step              = 1e-6
-    chained, central  = chained_and_central(compiled, gradients, values, structure, step, plus=dict(span=20.0, skin_change=+step), minus=dict(span=20.0, skin_change=-step))
+    chained, central  = chained_and_central(compiled, gradients, values, case_values, structure, step, plus=dict(span=20.0, skin_change=+step), minus=dict(span=20.0, skin_change=-step))
     difference = np.max(np.abs(chained - central) / np.abs(central))
     print(f'  skin thickness: gradient against the cases at two moved vehicles {difference:.1e}')
     assert difference <= tolerance, (chained, central)
 
     stored_derivatives = np.array([[-45.728352353330635, -45.91054187547116, -4.400486111262628], [-18.85725294143408, -19.012840820269975, 7.574379139679144]])
     assert np.max(np.abs(chained - stored_derivatives) / np.abs(stored_derivatives)) <= 1e-6, [list(row) for row in chained]
+    return
+
+def check_mass_derivative(compiled, gradients, values, case_values, tolerance):
+    # the mass of every case moved by 1 kg each way
+    step        = 1.0
+    up, down    = np.array(case_values), np.array(case_values)
+    up[:, 5]   += step
+    down[:, 5] -= step
+    plus, minus = compiled(values, up), compiled(values, down)
+    central     = np.array([(np.asarray(plus[output]) - np.asarray(minus[output])) / (2 * step) for output in (0, 1)])
+    gradient    = np.array([np.asarray(case_gradient)[:, 5] for vehicle_gradient, case_gradient, fuel_gradient in gradients(values)])
+    difference  = np.max(np.abs(gradient - central) / np.abs(central))
+    print(f'  mass of the case: gradient against the cases at two moved masses {difference:.1e}')
+    assert difference <= tolerance, (gradient, central)
+
+    stored_derivatives = np.array([[6.6881777542951e-05, 6.505164614182612e-05, 2.502436356207156e-05], [4.6911221701889843e-05, 4.5660364746631105e-05, -1.827574291860997e-05]])
+    assert np.max(np.abs(gradient - stored_derivatives) / np.abs(stored_derivatives)) <= 1e-6, [list(row) for row in gradient]
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -123,7 +143,7 @@ def build_case(span, skin_change):
     return analyses, cases
 
 
-def chained_and_central(compiled, gradients, values, structure, step, plus, minus):
+def chained_and_central(compiled, gradients, values, case_values, structure, step, plus, minus):
     """d(utilization, tip deflection)/d(a design variable) at each case, two ways: the gradients with every float of
     the vehicle times the change of those floats between the vehicles set up at the two moved designs, and the central
     difference of the compiled cases at those two vehicles. Each (2, n_cases)."""
@@ -136,11 +156,11 @@ def chained_and_central(compiled, gradients, values, structure, step, plus, minu
 
     change  = [(up - down) / (2 * step) for up, down in zip(*moved_values)]
     chained = np.zeros((2, 3))
-    for output, gradient in enumerate(gradients(values)):
-        for entry, entry_change in zip(gradient, change):
+    for output, (vehicle_gradient, case_gradient, fuel_gradient) in enumerate(gradients(values)):
+        for entry, entry_change in zip(vehicle_gradient, change):
             chained[output] += np.sum(np.asarray(entry) * entry_change, axis=tuple(range(1, np.ndim(entry))))
 
-    up, down = compiled(moved_values[0]), compiled(moved_values[1])
+    up, down = compiled(moved_values[0], case_values), compiled(moved_values[1], case_values)
     central  = np.array([(np.asarray(up[output]) - np.asarray(down[output])) / (2 * step) for output in (0, 1)])
     return chained, central
 

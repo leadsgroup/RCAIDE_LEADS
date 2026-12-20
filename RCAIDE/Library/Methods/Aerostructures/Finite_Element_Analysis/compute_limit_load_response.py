@@ -45,13 +45,13 @@ def limit_load_inputs(vehicle):
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_limit_load_response
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_limit_load_response(values, references, analyses, load_cases, wing_tag='main_wing', tolerance=1e-8, maximum_iterations=200):
+def compute_limit_load_response(values, case_values, fuel_values, references, analyses, fuel_tags, wing_tag='main_wing', tolerance=1e-8, maximum_iterations=200):
     """The wing structure at each limit-load case, on JAX: the exact flexible wing (vortex lattice and beams converged
     together) at the angle of attack at which the wing carries the lift of the case.
 
-    The function can be compiled with jax.jit as a function of values and differentiated. Every float of the vehicle
-    is an input, so the lattice and the beams follow a change of the planform as they follow a change of the gauges.
-    The cases are run by jax.vmap over one traced case.
+    The function can be compiled with jax.jit as a function of values, case_values and fuel_values and differentiated.
+    Every float of the vehicle is an input, so the lattice and the beams follow a change of the planform as they
+    follow a change of the gauges. The cases are run by jax.vmap over one traced case.
 
     Assumptions:
     The wing carries the whole lift of the case; the tail load that balances the aircraft is not included
@@ -64,14 +64,16 @@ def compute_limit_load_response(values, references, analyses, load_cases, wing_t
 
     Inputs:
     values               the floats of the vehicle, in the order of references (limit_load_inputs)
-    references           where each of them is held in analyses.vehicle (limit_load_inputs)
+    case_values          Mach number, dynamic pressure, density, gravity, load factor and mass of each case (limit_load_case_arrays)
+    fuel_values          mass of each fuel in each of its tanks at each case (limit_load_case_arrays)
+    references           where each entry of values is held in analyses.vehicle (limit_load_inputs)
     analyses             analyses of the vehicle, with aerodynamics (vortex lattice) and aerostructures (beams)
-    load_cases           list of load cases (compute_maneuver_load_cases)
+    fuel_tags            tags of the fuels of fuel_values (limit_load_case_arrays)
     wing_tag             tag of the wing that carries the lift and whose response is returned
     tolerance            largest change of deflection over span in one pass at which a case is converged
     maximum_iterations   pass limit of a case
 
-    Outputs:
+    Outputs (a compiled function cannot return a Data: return the arrays of the response from the function compiled):
     response.utilization           smooth aggregate of load over allowable of the wing, at each case   (n_cases,)
     response.largest_utilization   largest load over allowable of the wing                              (n_cases,)
     response.tip_deflection        vertical deflection of the wing tip [m]                              (n_cases,)
@@ -80,8 +82,6 @@ def compute_limit_load_response(values, references, analyses, load_cases, wing_t
     response.change                change of deflection over span in one more pass                      (n_cases,)
     """
     import jax
-
-    case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, load_cases)
 
     def one_case(case, fuel):
         return limit_load_case(values, references, analyses, wing_tag, case, fuel_tags, fuel, tolerance, maximum_iterations)
@@ -100,10 +100,10 @@ def compute_limit_load_response(values, references, analyses, load_cases, wing_t
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_limit_load_gradients
 # ----------------------------------------------------------------------------------------------------------------------
-def compute_limit_load_gradients(values, references, analyses, load_cases, wing_tag='main_wing', tolerance=1e-8, maximum_iterations=200):
+def compute_limit_load_gradients(values, case_values, fuel_values, references, analyses, fuel_tags, wing_tag='main_wing', tolerance=1e-8, maximum_iterations=200):
     """Gradients of the utilization and of the tip deflection of compute_limit_load_response with respect to every
-    float of the vehicle, in reverse mode: each case is solved once and pulled back once for each of its two outputs,
-    so the cost does not grow with the number of floats.
+    float of the vehicle and to the numbers of each case, in reverse mode: each case is solved once and pulled back
+    once for each of its two outputs, so the cost does not grow with the number of floats.
 
     Assumptions:
     Those of compute_limit_load_response
@@ -115,29 +115,41 @@ def compute_limit_load_gradients(values, references, analyses, load_cases, wing_
     as compute_limit_load_response
 
     Outputs:
-    utilization_gradients      for each entry of values, d(utilization of each case)/d(entry)      (n_cases, shape of the entry)
-    tip_deflection_gradients   for each entry of values, d(tip deflection of each case)/d(entry)   (n_cases, shape of the entry)
+    utilization_gradients, tip_deflection_gradients, each a tuple (a compiled function cannot return a Data) of
+      for each entry of values, d(output of each case)/d(entry)        (n_cases, shape of the entry)
+      d(output of each case)/d(case_values of that case)               (n_cases, 6)
+      d(output of each case)/d(fuel_values of that case)               (n_cases, n_fuels)
     """
     import jax
     import jax.numpy as jnp
 
-    case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, load_cases)
-
     def case_gradients(case, fuel):
-        def utilization_and_tip_deflection(vehicle_values):
-            return limit_load_case(vehicle_values, references, analyses, wing_tag, case, fuel_tags, fuel, tolerance, maximum_iterations)[jnp.array([0, 2])]
-        outputs, pullback = jax.vjp(utilization_and_tip_deflection, values)
-        return jax.vmap(pullback)(jnp.eye(2))[0]
+        def utilization_and_tip_deflection(vehicle_values, case_row, fuel_row):
+            return limit_load_case(vehicle_values, references, analyses, wing_tag, case_row, fuel_tags, fuel_row, tolerance, maximum_iterations)[jnp.array([0, 2])]
+        outputs, pullback = jax.vjp(utilization_and_tip_deflection, values, case, fuel)
+        return jax.vmap(pullback)(jnp.eye(2))
 
-    both = jax.vmap(case_gradients)(case_values, fuel_values)
-    return [gradient[:, 0] for gradient in both], [gradient[:, 1] for gradient in both]
+    vehicle_gradients, case_gradient, fuel_gradient = jax.vmap(case_gradients)(case_values, fuel_values)
+    utilization_gradients    = ([entry[:, 0] for entry in vehicle_gradients], case_gradient[:, 0], fuel_gradient[:, 0])
+    tip_deflection_gradients = ([entry[:, 1] for entry in vehicle_gradients], case_gradient[:, 1], fuel_gradient[:, 1])
+    return utilization_gradients, tip_deflection_gradients
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  limit_load_case_arrays
 # ----------------------------------------------------------------------------------------------------------------------
 def limit_load_case_arrays(analyses, load_cases):
-    """The load cases as arrays with one row for each case.
+    """The load cases as arrays with one row for each case, as compute_limit_load_response takes them.
+
+    Assumptions:
+    N/A
+
+    Source:
+    N/A
+
+    Inputs:
+    analyses      analyses of the vehicle, with aerostructures
+    load_cases    list of load cases (compute_maneuver_load_cases)
 
     Outputs:
     case_values   Mach number, dynamic pressure [Pa], density [kg/m^3], gravity [m/s^2], load factor, mass [kg]   (n_cases, 6)
