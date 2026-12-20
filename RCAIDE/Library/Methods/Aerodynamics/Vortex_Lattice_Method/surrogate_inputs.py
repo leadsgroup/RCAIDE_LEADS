@@ -13,7 +13,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 #  surrogate_inputs
 # ----------------------------------------------------------------------------------------------------------------------
-def surrogate_inputs(aerodynamics, vehicle):
+def surrogate_inputs(aerodynamics, vehicle, structure_trained=False):
     """
     The values the vortex lattice surrogates of a vehicle are built from.
 
@@ -24,6 +24,9 @@ def surrogate_inputs(aerodynamics, vehicle):
     vehicle : RCAIDE.Vehicle
         Its wings and fuselages (without their mass properties), reference area, chord and span, center of gravity
         (the moments are taken about it) and the nacelle and coupling flags are inputs.
+    structure_trained : bool
+        True when the structure is solved at every training case (an aerostructures analysis is given to the
+        training): the wing box of each wing is then an input too. The rigid lattice does not read it.
 
     Returns
     -------
@@ -38,7 +41,8 @@ def surrogate_inputs(aerodynamics, vehicle):
     aerodynamics.training are results, not inputs.
     """
     inputs = {}
-    collect_values(vehicle.wings,     'wings',     inputs, skip=('mass_properties', 'deflection', 'secondary_deflection'))
+    not_read = ('mass_properties', 'deflection', 'secondary_deflection') if structure_trained else ('mass_properties', 'deflection', 'secondary_deflection', 'structural')
+    collect_values(vehicle.wings,     'wings',     inputs, skip=not_read)
     collect_values(vehicle.fuselages, 'fuselages', inputs, skip=('mass_properties',))
 
     inputs['reference_area']                    = vehicle.reference_area

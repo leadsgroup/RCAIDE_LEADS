@@ -167,7 +167,7 @@ class Vortex_Lattice_Method(Aerodynamics):
     def initialize(self, vehicle, aerostructural_analyses = None): 
 
         # the surrogates are kept when nothing they were built from has changed
-        inputs = surrogate_inputs(self, vehicle)
+        inputs = surrogate_inputs(self, vehicle, structure_trained=aerostructural_analyses is not None)
         if self.settings.use_surrogate and self.settings.train_surrogates and same_surrogate_inputs(inputs, self.surrogate_inputs):
             return
         # surrogates built from a training held for another vehicle are not those of these inputs
