@@ -24,7 +24,7 @@ jax.config.update("jax_enable_x64", True)
 #  Main Script
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
-    # The wing of a Boeing 737-800 that burns the least fuel on a 1500 nmi mission flown at a fixed cruise altitude and
+    # The wing of an Embraer E190 that burns the least fuel on a 1500 nmi mission flown at a fixed cruise altitude and
     # speed, without a span wider than the gates the aircraft uses or a longer runway than the original wing needs.
 
     # define optimization problem
