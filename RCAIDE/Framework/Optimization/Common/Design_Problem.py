@@ -40,6 +40,9 @@ class Design_Problem(Data):
         [output name, scale], minimized.
     constraints : list
         [output name, sense, edge, scale] per constraint, sense '>', '<' or '='.
+    limit_loads : Limit_Loads, optional
+        The wing structure at limit loads, solved outside the missions. Its utilization and tip deflection at each
+        load case are added to the outputs (see Limit_Loads), with derivatives from one adjoint solve per case.
     relative_step : float
         Step of the finite differences, relative to each variable's scale.
     relative_steps : dict
@@ -74,6 +77,7 @@ class Design_Problem(Data):
         self.outputs           = None
         self.objective         = None
         self.constraints       = []
+        self.limit_loads       = None
         self.relative_step     = 1e-4
         self.relative_steps    = {}
         self.derivative_method = 'mission_derivative'
@@ -283,6 +287,7 @@ def evaluate_design(problem, design, derivatives=True):
         result.derivatives   {output name: array, one entry per variable in the order of problem.variables}
     """
     from .reverse_derivatives import reverse_derivatives
+    from .Limit_Loads         import limit_load_outputs
 
     if problem.derivative_method not in ('mission_derivative', 'finite_difference', 'reverse'):
         raise ValueError(f"Unsupported derivative method '{problem.derivative_method}'. Supported values are "
@@ -310,14 +315,18 @@ def evaluate_design(problem, design, derivatives=True):
 
     for mission in problem.missions.values():
         mission.evaluate()
-    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
+    # the limit-load cases are solved outside the missions, so the backward sweeps are not asked for them
+    mission_outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
+    outputs         = dict(mission_outputs)
+    if problem.limit_loads is not None:
+        outputs.update(limit_load_outputs(problem.limit_loads, problem.vehicle))
     result  = Data(outputs=outputs, derivatives=None)
 
     if not derivatives:
         return result
 
     if problem.derivative_method == 'reverse':
-        result.derivatives = reverse_derivatives(problem, design, outputs)
+        result.derivatives = reverse_derivatives(problem, design, mission_outputs)
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
     return result
@@ -375,6 +384,7 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
     # imported here: the mission solver itself imports the optimization package
     from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import training_analysis
+    from .Limit_Loads import limit_load_derivatives
 
     # the moved copies train their own surrogates (a reverse derivative may have left them holding the design's)
     for moved in problem.moved_models.values():
@@ -414,8 +424,16 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
 
         plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions).items()}
         minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions).items()}
-        for name in outputs:
+        for name in plus_outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
+
+        # the limit-load cases: their gradients at the design times the change of the setup between the moved copies
+        if problem.limit_loads is not None:
+            finite_difference = problem.derivative_method == 'finite_difference'
+            for name, derivative in limit_load_derivatives(problem.limit_loads, plus.vehicle, minus.vehicle, step, finite_difference).items():
+                derivatives[name][index] = derivative
+
+        for name in outputs:
             if derivatives[name][index] != 0:
                 changed = True
 
