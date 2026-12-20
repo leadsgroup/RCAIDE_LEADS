@@ -10,7 +10,7 @@ import sys
 
 import numpy as np
 
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, Units
 from RCAIDE.Framework.Optimization.Common import Design_Problem, Limit_Loads, evaluate_design
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases import compute_maneuver_load_cases
 
@@ -23,7 +23,8 @@ def main():
     # which is the mass of every load case, so the three ways a variable reaches the cases are covered: through the
     # geometry, through the gauges and through the numbers of the cases. The derivatives (the gradients of the cases
     # times the change of the setup) must equal those of the same problem with the cases solved at the moved designs,
-    # and stored values. derivative_method 'reverse' must give the same.
+    # and stored values. derivative_method 'reverse' must give the same, and so must a problem that is evaluated
+    # without derivatives first.
     try:
         import jax
     except ImportError:
@@ -37,6 +38,8 @@ def main():
     problem = define_problem()
     first = check_outputs_and_derivatives(problem, tolerance=1e-5)
     check_reverse_method(problem, first)
+    check_design_evaluated_first(first)
+    check_configuration_of_the_cases()
 
     print('test_design_problem_limit_loads_jax passed')
     return
@@ -89,14 +92,48 @@ def check_reverse_method(problem, first):
         assert np.allclose(result.derivatives[name], derivative, rtol=1e-10, atol=1e-14), (name, result.derivatives[name], derivative)
     return
 
+def check_design_evaluated_first(first):
+    # as an optimizer does: a new problem is evaluated without derivatives, then with them. The gradients of the cases
+    # are then traced in the second evaluation, after the setup has replaced containers of the vehicle (the origins of
+    # the wing segments), and must be those of the problem that asked for derivatives at once.
+    problem = define_problem()
+    design  = {variable[0]: variable[1] for variable in problem.variables}
+    evaluate_design(problem, design, derivatives=False)
+    result  = evaluate_design(problem, design)
+    for name, derivative in first.derivatives.items():
+        assert np.allclose(result.derivatives[name], derivative, rtol=1e-10, atol=1e-14), (name, result.derivatives[name], derivative)
+    return
+
+def check_configuration_of_the_cases():
+    # a mission leaves the vehicle in the configuration of its last segment. The wing with a flap is evaluated with
+    # the flap undeflected, then with the flap left at 20 degrees and the limit loads given the configuration with
+    # the flap undeflected: the cases must be the same.
+    clean  = define_problem(with_flap=True)
+    design = {variable[0]: variable[1] for variable in clean.variables}
+    first  = evaluate_design(clean, design, derivatives=False)
+
+    left   = define_problem(with_flap=True)
+    left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
+    left.limit_loads.configuration = Data(vehicle_values={('wings', 'main_wing', 'control_surfaces', 'flap', 'deflection'): 0.0})
+    second = evaluate_design(left, design, derivatives=False)
+    for name, value in first.outputs.items():
+        assert second.outputs[name] == value, (name, second.outputs[name], value)
+
+    # without the configuration the cases are those of the deflected flap
+    left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
+    left.limit_loads.configuration = None
+    third  = evaluate_design(left, design, derivatives=False)
+    assert abs(third.outputs['limit_load_utilization_0'] - first.outputs['limit_load_utilization_0']) > 1e-3
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
-def define_problem():
+def define_problem(with_flap=False):
     """The straight wing of test_size_wingbox as a design problem without missions, with its limit loads."""
     from test_size_wingbox import build_analyses
 
-    analyses = build_analyses()
+    analyses = build_analyses(with_flap=with_flap)
     analyses.aerodynamics.settings.number_of_spanwise_vortices  = 10
     analyses.aerodynamics.settings.number_of_chordwise_vortices = 2
     vehicle  = analyses.vehicle

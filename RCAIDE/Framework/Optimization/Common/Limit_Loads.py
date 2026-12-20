@@ -25,6 +25,10 @@ class Limit_Loads(Data):
     load_cases : function
         load_cases(vehicle) gives the list of load cases (see compute_maneuver_load_cases) of a vehicle. The number
         of cases and their tanks may not change with the design; their numbers (mass, speed) may.
+    configuration : Data, optional
+        The configuration the cases are flown in, as a mission segment holds it (segment.configuration), such as that
+        of the cruise segment for the clean wing. The missions leave the vehicle in the configuration last applied,
+        so a problem with configurations gives one here. None leaves the vehicle as it is.
     wing_tag : str
         Tag of the wing that carries the lift and whose response is given.
     tolerance : float
@@ -45,6 +49,7 @@ class Limit_Loads(Data):
     def __defaults__(self):
         self.analyses           = None
         self.load_cases         = None
+        self.configuration      = None
         self.wing_tag           = 'main_wing'
         self.tolerance          = 1e-8
         self.maximum_iterations = 200
@@ -67,19 +72,20 @@ def limit_load_numbers(limit_loads, vehicle):
     Returns
     -------
     numbers : Data
-        numbers.references, numbers.values, numbers.structure   of limit_load_inputs
+        numbers.values, numbers.structure   of limit_load_inputs
         numbers.case_values, numbers.fuel_tags, numbers.fuel_values   of limit_load_case_arrays
     """
-    from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
+    from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine, apply_configuration
     from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response import limit_load_inputs, limit_load_case_arrays
 
-    # the same analyses on this vehicle
+    # the same analyses on this vehicle, in the configuration of the cases
     analyses         = copy.copy(limit_loads.analyses)
     analyses.vehicle = vehicle
+    apply_configuration(vehicle, limit_loads.configuration)
     geometry_preprocess_routine(analyses)
 
     numbers = Data()
-    numbers.references, numbers.values, numbers.structure         = limit_load_inputs(vehicle)
+    numbers.values, numbers.structure                             = limit_load_inputs(vehicle)
     numbers.case_values, numbers.fuel_tags, numbers.fuel_values   = limit_load_case_arrays(analyses, limit_loads.load_cases(vehicle))
     return numbers
 
@@ -112,12 +118,12 @@ def limit_load_outputs(limit_loads, vehicle):
     numbers = limit_load_numbers(limit_loads, vehicle)
     if limit_loads.compiled is None:
         def response(values, case_values, fuel_values):
-            result = compute_limit_load_response(values, case_values, fuel_values, numbers.references, limit_loads.analyses, numbers.fuel_tags,
+            result = compute_limit_load_response(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
                                                  limit_loads.wing_tag, limit_loads.tolerance, limit_loads.maximum_iterations)
             return result.utilization, result.tip_deflection, result.change
 
         def gradients(values, case_values, fuel_values):
-            return compute_limit_load_gradients(values, case_values, fuel_values, numbers.references, limit_loads.analyses, numbers.fuel_tags,
+            return compute_limit_load_gradients(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
                                                 limit_loads.wing_tag, limit_loads.tolerance, limit_loads.maximum_iterations)
 
         limit_loads.compiled = Data(response=jax.jit(response), gradients=jax.jit(gradients), structure=numbers.structure, fuel_tags=numbers.fuel_tags)
@@ -178,6 +184,9 @@ def limit_load_derivatives(limit_loads, plus_vehicle, minus_vehicle, step, finit
         return derivatives
 
     if design.gradients is None:
+        # a first call traces the cases on the problem's vehicle, which the setup of the moved copies and the other
+        # outputs may have left in another configuration: it is put back in that of the cases
+        limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
         design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
 
     value_changes = [(up - down) / (2 * step) for up, down in zip(plus.values, minus.values)]

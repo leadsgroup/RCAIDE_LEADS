@@ -11,6 +11,7 @@ import sys
 import numpy as np
 
 from RCAIDE.Framework.Core import Data
+from RCAIDE.Library.Mission.Common.Pre_Process                                                  import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution     import generate_vortex_distribution
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases                   import compute_maneuver_load_cases
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic         import converge_aeroelastic
@@ -39,16 +40,20 @@ def main():
     sys.path.insert(0, os.path.join(vnv_folder, "Verification", "analysis_aerostructures"))
 
     analyses, cases = build_case(span=20.0, skin_change=0.0)
-    references, values, structure = limit_load_inputs(analyses.vehicle)
+    values, structure = limit_load_inputs(analyses.vehicle)
+
+    # the setup of a vehicle replaces some of its containers (the origins of the wing segments): run again here, so
+    # that the cases are traced on a vehicle whose containers are not those the values were read from
+    geometry_preprocess_routine(analyses)
     case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, cases)
 
     traces = {'count': 0}
     def response_of(vehicle_values, case_numbers):
         traces['count'] += 1
-        response = compute_limit_load_response(vehicle_values, case_numbers, fuel_values, references, analyses, fuel_tags)
+        response = compute_limit_load_response(vehicle_values, case_numbers, fuel_values, analyses, fuel_tags)
         return response.utilization, response.tip_deflection, response.angle_of_attack, response.lift_error, response.change
     compiled  = jax.jit(response_of)
-    gradients = jax.jit(lambda vehicle_values: compute_limit_load_gradients(vehicle_values, case_values, fuel_values, references, analyses, fuel_tags))
+    gradients = jax.jit(lambda vehicle_values: compute_limit_load_gradients(vehicle_values, case_values, fuel_values, analyses, fuel_tags))
 
     check_values_against_numpy(analyses, cases, compiled, values, case_values, tolerance=1e-7)
     check_span_derivative(compiled, gradients, values, case_values, structure, traces, tolerance=1e-5)
@@ -150,7 +155,7 @@ def chained_and_central(compiled, gradients, values, case_values, structure, ste
     moved_values = []
     for design in (plus, minus):
         moved_analyses, moved_cases = build_case(**design)
-        moved_references, moved, moved_structure = limit_load_inputs(moved_analyses.vehicle)
+        moved, moved_structure = limit_load_inputs(moved_analyses.vehicle)
         assert moved_structure == structure, 'the moved vehicle has another structure'
         moved_values.append(moved)
 
