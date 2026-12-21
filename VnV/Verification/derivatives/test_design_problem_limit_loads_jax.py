@@ -11,7 +11,8 @@ import sys
 import numpy as np
 
 from RCAIDE.Framework.Core import Data, Units
-from RCAIDE.Framework.Optimization.Common import Design_Problem, Limit_Loads, evaluate_design
+from RCAIDE.Framework.Analyses.Aerostructures import Limit_Loads
+from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases import compute_maneuver_load_cases
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -51,7 +52,7 @@ def check_outputs_and_derivatives(problem):
     for variable in problem.variables:
         design[variable[0]] = variable[1]
     result = evaluate_design(problem, design)
-    assert np.all(problem.limit_loads.design.converged)
+    assert np.all(problem.vehicle_analyses[0].design.converged)
 
     # the same problem with the cases solved at the two moved designs of each variable
     problem.derivative_method = 'finite_difference'
@@ -106,14 +107,14 @@ def check_configuration_of_the_cases():
 
     left   = define_problem(with_flap=True)
     left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
-    left.limit_loads.configuration = Data(vehicle_values={('wings', 'main_wing', 'control_surfaces', 'flap', 'deflection'): 0.0})
+    left.vehicle_analyses[0].configuration = Data(vehicle_values={('wings', 'main_wing', 'control_surfaces', 'flap', 'deflection'): 0.0})
     second = evaluate_design(left, design, derivatives=False)
     for name, value in first.outputs.items():
         assert second.outputs[name] == value, (name, second.outputs[name], value)
 
     # without the configuration the cases are those of the deflected flap
     left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
-    left.limit_loads.configuration = None
+    left.vehicle_analyses[0].configuration = None
     third  = evaluate_design(left, design, derivatives=False)
     assert abs(third.outputs['limit_load_utilization_0'] - first.outputs['limit_load_utilization_0']) > 1e-3
     return
@@ -140,9 +141,10 @@ def define_problem(with_flap=False):
                          ['vehicle.mass_properties.takeoff',                          9000.0, 8000.0,     10000.0,  9000.0]]
     problem.objective = ['span', 20.0]
 
-    problem.limit_loads            = Limit_Loads()
-    problem.limit_loads.analyses   = analyses
-    problem.limit_loads.load_cases = maneuver_cases
+    limit_loads              = Limit_Loads()
+    limit_loads.analyses     = analyses
+    limit_loads.load_cases   = maneuver_cases
+    problem.vehicle_analyses = [limit_loads]
     return problem
 
 

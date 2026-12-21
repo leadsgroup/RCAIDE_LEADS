@@ -45,7 +45,6 @@ def reverse_derivatives(problem, design, outputs):
     respect to the numbers they are trained from. The weights times the changes are the derivative. A variable that
     reaches the tables through anything else raises a ValueError.
     """
-    from .Limit_Loads import limit_load_derivatives
     from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, inputs_after_setup
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, copy_state, signature_difference
 
@@ -55,7 +54,7 @@ def reverse_derivatives(problem, design, outputs):
 
     # per variable, the two moved copies set up without training and without solving: the change of each segment's
     # inputs, of the numbers the tables are trained from, and of the outputs read from the vehicle
-    input_changes, number_changes, direct_changes, limit_load_changes = [], [], [], []
+    input_changes, number_changes, direct_changes, analysis_derivatives = [], [], [], []
     table_errors = {}
     for variable in problem.variables:
         path, initial, lower, upper, scale = variable
@@ -113,9 +112,11 @@ def reverse_derivatives(problem, design, outputs):
         number_changes.append(numbers)
         direct_changes.append({name: (float(direct[0][name]) - float(direct[1][name])) / (2 * step) for name in names})
 
-        # the limit-load cases: their gradients at the design times the change of the setup between the moved copies
-        if problem.limit_loads is not None:
-            limit_load_changes.append(limit_load_derivatives(problem.limit_loads, plus.vehicle, minus.vehicle, step))
+        # the vehicle analyses give the derivatives of their own outputs from the two moved copies
+        of_this_variable = {}
+        for analysis in problem.vehicle_analyses:
+            of_this_variable.update(analysis.derivatives(plus.vehicle, minus.vehicle, step))
+        analysis_derivatives.append(of_this_variable)
 
     # the inputs of each segment the backward sweep is asked for: those a variable moves and the surrogate tables
     input_paths = {}
@@ -185,9 +186,11 @@ def reverse_derivatives(problem, design, outputs):
         for name in names:
             derivatives[name][index] += direct_changes[index][name]
 
-    if problem.limit_loads is not None:
-        for name in limit_load_changes[0]:
-            derivatives[name] = np.array([changes[name] for changes in limit_load_changes])
+    # the outputs of the vehicle analyses, one entry for each variable
+    for name in analysis_derivatives[0]:
+        derivatives[name] = np.zeros(len(problem.variables))
+        for index in range(len(problem.variables)):
+            derivatives[name][index] = analysis_derivatives[index][name]
     return derivatives
 
 # ----------------------------------------------------------------------------------------------------------------------

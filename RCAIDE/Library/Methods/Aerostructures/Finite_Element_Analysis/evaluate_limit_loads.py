@@ -1,60 +1,17 @@
-# RCAIDE/Framework/Optimization/Common/Limit_Loads.py
+# RCAIDE/Library/Methods/Aerostructures/Finite_Element_Analysis/evaluate_limit_loads.py
 #
 # Created:  Dec 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Framework.Core                                                                      import Data
+from RCAIDE.Library.Mission.Common.Pre_Process                                                  import geometry_preprocess_routine, apply_configuration
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, limit_load_case_arrays
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import compute_limit_load_response, compute_limit_load_gradients
+
 import copy
 import numpy as np
-from RCAIDE.Framework.Core import Data
-
-# ----------------------------------------------------------------------------------------------------------------------
-#  Limit_Loads
-# ----------------------------------------------------------------------------------------------------------------------
-class Limit_Loads(Data):
-    """
-    The wing structure at limit loads as outputs of a design problem: at each load case the exact flexible wing is
-    solved at the angle of attack at which the wing carries the lift of the case, outside the missions.
-
-    Attributes
-    ----------
-    analyses : Analyses.Vehicle
-        Analyses of the problem's vehicle with geometry, aerodynamics (vortex lattice) and aerostructures (beams).
-        They are not those of the missions, which may fly the rigid wing.
-    load_cases : function
-        load_cases(vehicle) gives the list of load cases (see compute_maneuver_load_cases) of a vehicle. The number
-        of cases and their tanks may not change with the design; their numbers (mass, speed) may.
-    configuration : Data, optional
-        The configuration the cases are flown in, as a mission segment holds it (segment.configuration), such as that
-        of the cruise segment for the clean wing. The missions leave the vehicle in the configuration last applied,
-        so a problem with configurations gives one here. None leaves the vehicle as it is.
-    wing_tag : str
-        Tag of the wing that carries the lift and whose response is given.
-    tolerance : float
-        Largest change of deflection over span in one pass at which a case is converged.
-    maximum_iterations : int
-        Pass limit of a case.
-    compiled : Data
-        The compiled cases and their gradients, made by the first evaluation.
-    design : Data
-        The numbers of the design last evaluated, and its gradients once a derivative asked for them.
-
-    Notes
-    -----
-    Outputs added to those of the problem, with c the number of the case in the list, from 0:
-        limit_load_utilization_c      smooth aggregate of load over allowable in strength and buckling
-        limit_load_tip_deflection_c   vertical deflection of the wing tip [m]
-    """
-    def __defaults__(self):
-        self.analyses           = None
-        self.load_cases         = None
-        self.configuration      = None
-        self.wing_tag           = 'main_wing'
-        self.tolerance          = 1e-8
-        self.maximum_iterations = 200
-        self.compiled           = None
-        self.design             = None
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  limit_load_numbers
@@ -75,9 +32,6 @@ def limit_load_numbers(limit_loads, vehicle):
         numbers.values, numbers.structure   of limit_load_inputs
         numbers.case_values, numbers.fuel_tags, numbers.fuel_values   of limit_load_case_arrays
     """
-    from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine, apply_configuration
-    from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response import limit_load_inputs, limit_load_case_arrays
-
     # the same analyses on this vehicle, in the configuration of the cases
     analyses         = copy.copy(limit_loads.analyses)
     analyses.vehicle = vehicle
@@ -117,7 +71,6 @@ def compile_limit_load_cases(limit_loads, numbers):
         compiled.structure, compiled.fuel_tags                 what the functions were compiled for
     """
     import jax
-    from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response import compute_limit_load_response, compute_limit_load_gradients
 
     def response(values, case_values, fuel_values):
         result = compute_limit_load_response(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
@@ -137,9 +90,9 @@ def compile_limit_load_cases(limit_loads, numbers):
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  limit_load_outputs
+#  evaluate_limit_loads
 # ----------------------------------------------------------------------------------------------------------------------
-def limit_load_outputs(limit_loads, vehicle):
+def evaluate_limit_loads(limit_loads, vehicle):
     """
     The utilization and the tip deflection of the wing at each load case, of the problem's vehicle. The first call
     compiles the cases.
@@ -181,7 +134,7 @@ def limit_load_outputs(limit_loads, vehicle):
 # ----------------------------------------------------------------------------------------------------------------------
 def limit_load_derivatives(limit_loads, plus_vehicle, minus_vehicle, step, finite_difference=False):
     """
-    The derivative of every output of limit_load_outputs with respect to one variable, at the design last evaluated.
+    The derivative of every output of evaluate_limit_loads with respect to one variable, at the design last evaluated.
 
     The gradients of each case with every float of the vehicle and with the numbers of the case are taken once per
     design, in reverse mode. They are multiplied by the change of those floats and numbers between the two moved
@@ -191,7 +144,7 @@ def limit_load_derivatives(limit_loads, plus_vehicle, minus_vehicle, step, finit
     Parameters
     ----------
     limit_loads : Limit_Loads
-        Evaluated by limit_load_outputs at the design.
+        Evaluated by evaluate_limit_loads at the design.
     plus_vehicle, minus_vehicle : Vehicle
         The moved copies of the problem's vehicle, at the design moved up and down by step in one variable.
     step : float
