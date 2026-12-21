@@ -97,7 +97,7 @@ class US_Standard_1976(Atmospheric):
         grav      = self.planet.sea_level_gravity        
         Rad       = self.planet.mean_radius
         R         = gas.gas_specific_constant
-        delta_isa = temperature_deviation
+        delta_ISA = temperature_deviation
         
         # check properties
         if not gas == Air():
@@ -152,7 +152,7 @@ class US_Standard_1976(Atmospheric):
         p[i_isoth] = p0[i_isoth] * np.exp(-1.*dz[i_isoth]*grav/(R*T0[i_isoth]))
         p[i_adiab] = p0[i_adiab] * ( (1.-alpha[i_adiab]*dz[i_adiab]/T0[i_adiab]) **(1.*grav/(alpha[i_adiab]*R)) )
         
-        T     = T0 - dz*alpha + delta_isa
+        T     = T0 - dz*alpha + delta_ISA
         rho   = gas.compute_density(T,p)
         a     = gas.compute_speed_of_sound(T,p,var_gamma)
         mu    = gas.compute_absolute_viscosity(T)

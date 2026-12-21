@@ -12,7 +12,7 @@ from RCAIDE.Framework.Core import Units
 # ----------------------------------------------------------------------
 #  Compute rate of climb capability at a flight condition
 # ----------------------------------------------------------------------
-def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=None, delta_isa=0., rating='maximum_climb'):
+def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=None, delta_ISA=0., rating='maximum_climb'):
     """
     Computes the instantaneous rate-of-climb (ROC) capability of a vehicle at a specified
     altitude, Mach number, and weight.
@@ -29,7 +29,7 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
     weight : float, optional
         Vehicle weight at which to evaluate the climb capability [kg]. If None, the vehicle's
         current ``mass_properties.takeoff`` value is used.
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
     rating : str, optional
         Engine rating for the available power: 'maximum_climb' (default), for climb performance
@@ -116,7 +116,7 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
     segment.analyses.extend(analyses)
     segment.altitude              = altitude
     segment.mach_number           = mach_number
-    segment.temperature_deviation = delta_isa
+    segment.temperature_deviation = delta_ISA
     segment.distance              = 0.1 * Units.nmi
 
     # define flight dynamics to model

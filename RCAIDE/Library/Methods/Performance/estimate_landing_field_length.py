@@ -19,7 +19,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for landing
 # ----------------------------------------------------------------------
-def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
+def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     r"""
     Computes the landing field length required for a given vehicle configuration at specified airport conditions.
 
@@ -39,7 +39,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
         Container with aerodynamic analyses for computing maximum lift coefficient
     altitude : float, optional
         Airport altitude [ft], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
 
     Returns
@@ -90,7 +90,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     #------------------------------------------------------------------------ 
     # Unpack
     #------------------------------------------------------------------------ 
-    delta_isa       = delta_isa
+    delta_ISA       = delta_ISA
     vehicle         = analyses.vehicle
     weight          = vehicle.mass_properties.landing
     reference_area  = vehicle.reference_area
@@ -100,7 +100,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     # Computing atmospheric conditions
     #------------------------------------------------------------------------ 
     atmo              = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    atmo_values       = atmo.compute_values(altitude,delta_isa) 
+    atmo_values       = atmo.compute_values(altitude,delta_ISA) 
     p                 = atmo_values.pressure
     T                 = atmo_values.temperature
     rho               = atmo_values.density

@@ -26,7 +26,7 @@ class Take_Off_Field_Length(Evaluation):
         The takeoff configuration (flaps and slats), as the takeoff segment of a mission holds it.
     altitude : float
         Airport altitude [m].
-    delta_isa : float
+    delta_ISA : float
         Temperature offset from the standard atmosphere [K].
 
     Results
@@ -39,13 +39,13 @@ class Take_Off_Field_Length(Evaluation):
         self.analyses      = None
         self.configuration = None
         self.altitude      = 0.0
-        self.delta_isa     = 0.0
+        self.delta_ISA     = 0.0
         self.results       = Data()
 
     def evaluate(self):
         """Estimates the field length and the climb gradient; see Results in the class."""
         apply_configuration(self.analyses.vehicle, self.configuration)
-        field_length, climb_gradient = estimate_take_off_field_length(analyses=self.analyses, altitude=self.altitude, delta_isa=self.delta_isa,
+        field_length, climb_gradient = estimate_take_off_field_length(analyses=self.analyses, altitude=self.altitude, delta_ISA=self.delta_ISA,
                                                                       compute_2nd_seg_climb=True)
         results                               = Data()
         results.field_length                  = field_length

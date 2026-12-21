@@ -19,7 +19,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for takeoff
 # ----------------------------------------------------------------------
-def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, compute_2nd_seg_climb = False):
+def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0, compute_2nd_seg_climb = False):
     r"""
     Computes the takeoff field length and optionally the second segment climb gradient for a given vehicle configuration.
 
@@ -39,7 +39,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
         Container with atmosphere and aerodynamic analyses
     altitude : float, optional
         Airport altitude [m], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
     compute_2nd_seg_climb : bool, optional
         Flag to compute second segment climb gradient, default False
@@ -111,7 +111,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
     # ==============================================
     # Computing atmospheric conditions
     # ==============================================
-    atmo_values       = atmo.compute_values(altitude,delta_isa) 
+    atmo_values       = atmo.compute_values(altitude,delta_ISA) 
     p                 = atmo_values.pressure
     T                 = atmo_values.temperature
     rho               = atmo_values.density
@@ -196,7 +196,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
     segment = RCAIDE.Framework.Mission.Segments.Segment()
     segment.hybrid_power_split_ratio             = None
     segment.battery_fuel_cell_power_split_ratio  = None
-    segment.temperature_deviation                = delta_isa
+    segment.temperature_deviation                = delta_ISA
     segment.initial_battery_conditions           = Data()
     segment.initial_battery_conditions.state_of_charge      = 1.0
     segment.initial_battery_conditions.cell_temperature      = None

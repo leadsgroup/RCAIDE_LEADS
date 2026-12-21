@@ -20,7 +20,7 @@ import numpy as np
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Compute a V-n diagram
 # ---------------------------------------------------------------------------------------------------------------------- 
-def compute_V_n_diagram(analyses=None,altitude = 0,delta_isa = 0):
+def compute_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
     
     """
     Computes a V-n (velocity-load factor) diagram for an aircraft according to FAR requirements.
@@ -53,7 +53,7 @@ def compute_V_n_diagram(analyses=None,altitude = 0,delta_isa = 0):
         Container with atmosphere and aerodynamic analyses
     altitude : float
         Analysis altitude [m]
-    delta_isa : float
+    delta_ISA : float
         Temperature offset from ISA conditions [K]
 
     Returns
@@ -82,7 +82,7 @@ def compute_V_n_diagram(analyses=None,altitude = 0,delta_isa = 0):
         * Quasi-steady aerodynamics
         * Linear lift curve slope
         * Rigid aircraft structure
-        * Standard atmosphere modified by altitude and delta_isa
+        * Standard atmosphere modified by altitude and delta_ISA
 
     **Theory**
     Load factor limits are determined by:
@@ -128,8 +128,8 @@ def compute_V_n_diagram(analyses=None,altitude = 0,delta_isa = 0):
     # ----------------------------------------------
     # Computing atmospheric conditions
     # ----------------------------------------------
-    atmo_values       = atmo.compute_values(altitude,delta_isa)
-    SL_atmo_values    = atmo.compute_values(0,delta_isa) 
+    atmo_values       = atmo.compute_values(altitude,delta_ISA)
+    SL_atmo_values    = atmo.compute_values(0,delta_ISA) 
     rho               = atmo_values.density
     sea_level_rho     = SL_atmo_values.density
     sea_level_gravity = atmo.planet.sea_level_gravity

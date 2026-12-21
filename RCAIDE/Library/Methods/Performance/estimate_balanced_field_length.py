@@ -19,7 +19,7 @@ from scipy.optimize import brentq
 # ----------------------------------------------------------------------
 #  Compute balanced field length
 # ----------------------------------------------------------------------
-def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obstacle_height=35.*Units.ft,
+def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obstacle_height=35.*Units.ft,
                                     rolling_friction_coefficient=0.025, braking_friction_coefficient=0.4,
                                     recognition_time=2.0, lift_off_speed_ratio=1.1, time_step=0.1):
     """
@@ -33,7 +33,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
         Container with atmosphere and aerodynamic analyses
     altitude : float, optional
         Airport altitude [m], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
     obstacle_height : float, optional
         Screen height that must be cleared on a continued (one-engine-inoperative) takeoff [m],
@@ -129,7 +129,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
     # Atmosphere at the airport
     # ==============================================
     atmo       = analyses.atmosphere
-    atmo_values = atmo.compute_values(altitude, delta_isa)
+    atmo_values = atmo.compute_values(altitude, delta_ISA)
     rho         = float(np.ravel(atmo_values.density)[0])
     a           = float(np.ravel(atmo_values.speed_of_sound)[0])
 
@@ -174,7 +174,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
 
     # Sample all-engines-operating thrust versus speed (full throttle) and build an interpolant
     speed_samples  = np.linspace(0.5, v_lift_off * 1.05, 12)
-    thrust_samples = np.array([static_thrust(vehicle, altitude, delta_isa, v, a) for v in speed_samples])
+    thrust_samples = np.array([static_thrust(vehicle, altitude, delta_ISA, v, a) for v in speed_samples])
 
     def T_AEO(v):
         return np.interp(v, speed_samples, thrust_samples)
@@ -186,7 +186,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
     # OEI second-segment climb gradient (airborne portion of accelerate-go)
     # ==============================================
     _, second_seg_clb_grad = estimate_take_off_field_length(
-        analyses=analyses, altitude=altitude, delta_isa=delta_isa, compute_2nd_seg_climb=True
+        analyses=analyses, altitude=altitude, delta_ISA=delta_ISA, compute_2nd_seg_climb=True
     )
     if second_seg_clb_grad <= 0:
         raise ValueError("Non-positive OEI second-segment climb gradient; cannot clear obstacle.")
@@ -262,14 +262,14 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
     return balanced_field_length, decision_speed
 
 
-def static_thrust(vehicle, altitude, delta_isa, velocity, speed_of_sound):
+def static_thrust(vehicle, altitude, delta_ISA, velocity, speed_of_sound):
     """Evaluates all-engines-operating, full-throttle thrust at a given ground-roll speed and
     altitude by building a throwaway single-point mission segment (mirrors the static-thrust
     evaluation used in estimate_take_off_field_length, sampled at a nonzero speed)."""
 
     planet          = RCAIDE.Library.Attributes.Planets.Earth()
     atmosphere      = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    atmo_data       = atmosphere.compute_values(altitude, delta_isa)
+    atmo_data       = atmosphere.compute_values(altitude, delta_ISA)
 
     mach = velocity / speed_of_sound
 
@@ -300,7 +300,7 @@ def static_thrust(vehicle, altitude, delta_isa, velocity, speed_of_sound):
     segment = RCAIDE.Framework.Mission.Segments.Segment()
     segment.hybrid_power_split_ratio            = None
     segment.battery_fuel_cell_power_split_ratio = None
-    segment.temperature_deviation                = delta_isa
+    segment.temperature_deviation                = delta_ISA
     segment.initial_battery_conditions            = Data()
     segment.initial_battery_conditions.state_of_charge       = 1.0
     segment.initial_battery_conditions.cell_temperature       = None

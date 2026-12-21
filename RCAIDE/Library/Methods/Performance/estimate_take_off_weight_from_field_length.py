@@ -13,7 +13,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Find Takeoff Weight Given TOFL
 # ----------------------------------------------------------------------
-def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,altitude = 0, delta_isa = 0):
+def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,altitude = 0, delta_ISA = 0):
     r"""
     Estimates the maximum allowable takeoff weight for a given takeoff field length requirement.
 
@@ -31,7 +31,7 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
         Target takeoff field length(s) [m]
     altitude : float, optional
         Airport altitude [m], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
 
     Returns
@@ -88,7 +88,7 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
 
     for id,tow in enumerate(tow_vec):
         vehicle.mass_properties.takeoff = tow
-        tofl[id], _ = estimate_take_off_field_length(analyses,altitude = 0, delta_isa = 0)
+        tofl[id], _ = estimate_take_off_field_length(analyses,altitude = 0, delta_ISA = 0)
 
     target_tofl = np.atleast_1d(target_tofl)
     max_tow     = np.zeros_like(target_tofl)

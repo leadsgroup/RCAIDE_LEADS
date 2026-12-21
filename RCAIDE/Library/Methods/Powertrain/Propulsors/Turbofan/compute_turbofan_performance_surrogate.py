@@ -48,7 +48,7 @@ def compute_turbofan_performance_surrogate(turbofan, state, network=None, center
     velocity = conditions.freestream.velocity[:, 0]
     gravity  = conditions.freestream.gravity[:, 0] if hasattr(conditions.freestream, 'gravity') \
                else 9.80665 * np.ones_like(mach)
-    isa_dev  = conditions.freestream.delta_isa[:, 0] if hasattr(conditions.freestream, 'delta_isa') \
+    isa_dev  = conditions.freestream.delta_ISA[:, 0] if hasattr(conditions.freestream, 'delta_ISA') \
                else np.zeros_like(mach)
     throttle    = turbofan_conditions.throttle[:, 0] * turbofan.rated_takeoff_temperature_ratio  # takeoff-rating fraction to design-point fraction
     rating_code = turbofan_conditions.rating_code
