@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Mission.Common import Results
 from .Evaluation import Evaluation
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_limit_loads import evaluate_limit_loads, evaluate_moved_limit_loads
 
@@ -40,17 +40,19 @@ class Limit_Loads(Evaluation):
     design : Data
         The numbers of the design last evaluated, and its gradients once a derivative asked for them.
 
-    Results
-    -------
-    cases            the load cases, as load_cases gave them
-    utilization      smooth aggregate of load over allowable in strength and buckling, at each case   (n_cases,)
-    tip_deflection   vertical deflection of the wing tip at each case [m]                             (n_cases,)
-    converged        True where the coupled solve of the case converged                               (n_cases,)
+    Results, one row for each load case
+    -----------------------------------
+    freestream.mach_number, dynamic_pressure, density, gravity   the flight condition of the case
+    weights.vehicle.mass                                         mass of the aircraft in the case [kg]
+    performance.load_factor                                      load factor of the case
+    aerostructures[wing_tag].utilization      smooth aggregate of load over allowable in strength and buckling
+    aerostructures[wing_tag].tip_deflection   vertical deflection of the wing tip [m]
+    aerostructures.convergence.converged      True where the coupled solve of the case converged
     """
     def __defaults__(self):
         self.tag                = 'limit_loads'
         self.analyses           = None
-        self.results            = Data()
+        self.results            = Results()
         self.load_cases         = None
         self.configuration      = None
         self.wing_tag           = 'main_wing'

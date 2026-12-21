@@ -54,8 +54,8 @@ def main():
         mach_number = mach_number,
         weight      = weight,
     )
-    rate_of_climb = climb.rate_of_climb
-    excess_power  = climb.excess_power
+    rate_of_climb = climb.performance.rate_of_climb[0, 0]
+    excess_power  = climb.performance.excess_power[0, 0]
 
     print('Weight (kg): ', weight)
     print('Altitude (ft): ', altitude / Units.ft)

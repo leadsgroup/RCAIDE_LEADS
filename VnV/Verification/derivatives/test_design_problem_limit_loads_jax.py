@@ -52,7 +52,7 @@ def check_outputs_and_derivatives(problem):
     for variable in problem.variables:
         design[variable[0]] = variable[1]
     result = evaluate_design(problem, design)
-    assert np.all(problem.performance.limit_loads.results.converged)
+    assert np.all(problem.performance.limit_loads.results.aerostructures.convergence.converged)
 
     # the same problem with the cases solved at the two moved designs of each variable
     problem.derivative_method = 'finite_difference'
@@ -151,10 +151,10 @@ def define_problem(with_flap=False):
 def wing_outputs(vehicle, missions, performance):
     # the span, and the utilization and tip deflection of the wing at each of the three load cases
     outputs = {'span': vehicle.wings.main_wing.spans.projected}
-    results = performance.limit_loads.results
+    wing    = performance.limit_loads.results.aerostructures.main_wing
     for c in range(3):
-        outputs[f'limit_load_utilization_{c}']    = results.utilization[c]
-        outputs[f'limit_load_tip_deflection_{c}'] = results.tip_deflection[c]
+        outputs[f'limit_load_utilization_{c}']    = wing.utilization[c, 0]
+        outputs[f'limit_load_tip_deflection_{c}'] = wing.tip_deflection[c, 0]
     return outputs
 
 

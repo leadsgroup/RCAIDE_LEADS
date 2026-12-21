@@ -12,6 +12,7 @@
 import  RCAIDE
 from   RCAIDE.Framework.Core import Data, Units
 from   RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
+from   RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
 
 import numpy as np
@@ -44,9 +45,12 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
 
     Returns
     -------
-    results : Data
-        field_length : float
+    results : Results
+        One row: the airport, the aircraft at its reference landing speed, and
+        performance.field_length : ndarray
             Required landing field length [m]
+        performance.stall_speed, performance.maximum_lift_coefficient : ndarray
+            Stall speed [m/s] and maximum lift coefficient of the configuration
 
     Notes
     -----
@@ -112,7 +116,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     #------------------------------------------------------------------------ 
     # Determining vehicle maximum lift coefficient
     #------------------------------------------------------------------------ 
-    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
+    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).performance.maximum_lift_coefficient
 
     #------------------------------------------------------------------------ 
     # Computing speeds (Vs, Vref)
@@ -137,6 +141,10 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
         landing_field_length += constant * Vref**idx
     
     # return
-    results              = Data()
-    results.field_length = landing_field_length[0][0]
+    results                                      = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.freestream.velocity                  = Vref
+    results.weights.vehicle.mass                 = np.array([[weight]]) * 1.0
+    results.performance.field_length             = landing_field_length
+    results.performance.stall_speed              = stall_speed
+    results.performance.maximum_lift_coefficient = maximum_lift_coefficient
     return results

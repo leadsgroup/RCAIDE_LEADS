@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Core                                                                      import Data
+from RCAIDE.Framework.Mission.Common                                                            import Results, Conditions
 from RCAIDE.Library.Mission.Common.Pre_Process                                                  import geometry_preprocess_routine, apply_configuration
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, limit_load_case_arrays
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import compute_limit_load_response, compute_limit_load_gradients
@@ -103,8 +104,8 @@ def evaluate_limit_loads(limit_loads):
 
     Returns
     -------
-    results : Data
-        cases, utilization, tip_deflection and converged; see Limit_Loads.
+    results : Results
+        One row for each load case; see Limit_Loads.
     """
     vehicle = limit_loads.analyses.vehicle
     numbers = limit_load_numbers(limit_loads, vehicle)
@@ -114,11 +115,24 @@ def evaluate_limit_loads(limit_loads):
 
     utilization, tip_deflection, change = limit_loads.compiled.response(numbers.values, numbers.case_values, numbers.fuel_values)
 
-    results                = Data()
-    results.cases          = limit_loads.load_cases(vehicle)
-    results.utilization    = np.asarray(utilization)
-    results.tip_deflection = np.asarray(tip_deflection)
-    results.converged      = np.asarray(change) < limit_loads.tolerance
+    # one row for each load case: its flight condition, its mass and load factor, and the wing structure
+    n_cases = len(numbers.case_values)
+    results = Results()
+    results.expand_rows(n_cases)
+    results.freestream.mach_number      = numbers.case_values[:, 0:1]
+    results.freestream.dynamic_pressure = numbers.case_values[:, 1:2]
+    results.freestream.density          = numbers.case_values[:, 2:3]
+    results.freestream.gravity          = numbers.case_values[:, 3:4]
+    results.performance.load_factor     = numbers.case_values[:, 4:5]
+    results.weights.vehicle.mass        = numbers.case_values[:, 5:6]
+
+    wing                               = Conditions()
+    wing.utilization                   = np.reshape(np.asarray(utilization), (n_cases, 1))
+    wing.tip_deflection                = np.reshape(np.asarray(tip_deflection), (n_cases, 1))
+    convergence                        = Conditions()
+    convergence.converged              = np.reshape(np.asarray(change) < limit_loads.tolerance, (n_cases, 1))
+    results.aerostructures[limit_loads.wing_tag] = wing
+    results.aerostructures.convergence           = convergence
 
     # the design last evaluated; its gradients are taken when a derivative asks for them
     design              = Data()
@@ -154,8 +168,8 @@ def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, s
 
     Returns
     -------
-    plus_results, minus_results : Data
-        utilization and tip_deflection at the two moved designs; cases and converged are those of the design.
+    plus_results, minus_results : Results
+        The results of the design with the utilization and the tip deflection of the wing at the two moved designs.
     """
     design      = limit_loads.design
     plus        = limit_load_numbers(limit_loads, plus_vehicle)
@@ -163,15 +177,17 @@ def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, s
     check_same_structure(limit_loads, plus)
     check_same_structure(limit_loads, minus)
 
-    plus_results  = Data(design.results)
-    minus_results = Data(design.results)
+    n_cases       = len(design.numbers.case_values)
+    wing_tag      = limit_loads.wing_tag
+    plus_results  = copy.deepcopy(design.results)
+    minus_results = copy.deepcopy(design.results)
     if solve:
         utilization_plus, tip_deflection_plus, change_plus    = limit_loads.compiled.response(plus.values, plus.case_values, plus.fuel_values)
         utilization_minus, tip_deflection_minus, change_minus = limit_loads.compiled.response(minus.values, minus.case_values, minus.fuel_values)
-        plus_results.utilization     = np.asarray(utilization_plus)
-        plus_results.tip_deflection  = np.asarray(tip_deflection_plus)
-        minus_results.utilization    = np.asarray(utilization_minus)
-        minus_results.tip_deflection = np.asarray(tip_deflection_minus)
+        plus_results.aerostructures[wing_tag].utilization     = np.reshape(np.asarray(utilization_plus), (n_cases, 1))
+        plus_results.aerostructures[wing_tag].tip_deflection  = np.reshape(np.asarray(tip_deflection_plus), (n_cases, 1))
+        minus_results.aerostructures[wing_tag].utilization    = np.reshape(np.asarray(utilization_minus), (n_cases, 1))
+        minus_results.aerostructures[wing_tag].tip_deflection = np.reshape(np.asarray(tip_deflection_minus), (n_cases, 1))
         return plus_results, minus_results
 
     if design.gradients is None:
@@ -188,13 +204,14 @@ def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, s
     case_change   = (plus.case_values - minus.case_values) / (2 * step)
     fuel_change   = (plus.fuel_values - minus.fuel_values) / (2 * step)
 
-    utilization_derivative    = chain_rule(utilization_gradients, value_changes, case_change, fuel_change)
-    tip_deflection_derivative = chain_rule(tip_deflection_gradients, value_changes, case_change, fuel_change)
+    utilization_derivative    = np.reshape(chain_rule(utilization_gradients, value_changes, case_change, fuel_change), (n_cases, 1))
+    tip_deflection_derivative = np.reshape(chain_rule(tip_deflection_gradients, value_changes, case_change, fuel_change), (n_cases, 1))
 
-    plus_results.utilization     = design.results.utilization    + step * utilization_derivative
-    plus_results.tip_deflection  = design.results.tip_deflection + step * tip_deflection_derivative
-    minus_results.utilization    = design.results.utilization    - step * utilization_derivative
-    minus_results.tip_deflection = design.results.tip_deflection - step * tip_deflection_derivative
+    wing = design.results.aerostructures[wing_tag]
+    plus_results.aerostructures[wing_tag].utilization     = wing.utilization    + step * utilization_derivative
+    plus_results.aerostructures[wing_tag].tip_deflection  = wing.tip_deflection + step * tip_deflection_derivative
+    minus_results.aerostructures[wing_tag].utilization    = wing.utilization    - step * utilization_derivative
+    minus_results.aerostructures[wing_tag].tip_deflection = wing.tip_deflection - step * tip_deflection_derivative
     return plus_results, minus_results
 
 

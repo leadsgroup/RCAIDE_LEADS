@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Mission.Common import Results
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Evaluation
@@ -24,14 +25,15 @@ class Evaluation(Data):
     configuration : Data, optional
         The configuration the aircraft is evaluated in, as a mission segment holds it (segment.configuration).
         None leaves the vehicle as it is.
-    results : Data
-        What the last evaluate() found, with the fields the class of the evaluation documents.
+    results : Results
+        What the last evaluate() found, in the structure of a mission segment's conditions with one row for each
+        case of the evaluation: the flight condition of the case, and its answers under results.performance.
     """
     def __defaults__(self):
         self.tag           = 'evaluation'
         self.analyses      = None
         self.configuration = None
-        self.results       = Data()
+        self.results       = Results()
 
     def evaluate(self):
         """Answers the question, stores the answer in self.results and returns the evaluation."""

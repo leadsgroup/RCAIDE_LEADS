@@ -115,7 +115,7 @@ def mission_outputs(vehicle, missions, performance):
     return {'fuel_burn':            fuel_burn,
             'fuel_margin':          (max_fuel - fuel_burn) / max_fuel,
             'span':                 vehicle.wings.main_wing.spans.projected,
-            'takeoff_field_length': performance.takeoff.results.field_length}
+            'takeoff_field_length': performance.takeoff.results.performance.field_length[0, 0]}
 
 if __name__ == '__main__':
     main()
