@@ -307,50 +307,22 @@ def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, veh
     mass_conditions          conditions holding weights.components.mass at the same n control points             [-]
     tolerance                largest change of deflection over span between iterations                           [-]
     maximum_iterations       iteration limit                                                                     [-]
-    lattice_layouts          lattice layout of each wing by its tag (wing_lattice_layout), needed on JAX         [-]
-
-    On JAX each control point is converged by converge_aeroelastic_jax, which does not keep the iterations:
-    convergence then holds converged and delta, the change of deflection over span in one more pass, (n_cpts, 1).
+    lattice_layouts          lattice layout of each wing by its tag (wing_lattice_layout)                        [-]
 
     Outputs:
     VLM_results              vortex lattice results on the deformed wings, stacked over the control points
     structural_results       beam results by wing tag, stacked over the control points
     convergence.converged    True where the iteration converged                                 (n_cpts, 1)
-    convergence.iterations   iterations taken                                                    (n_cpts, 1)
-    convergence.delta        change of deflection over span at each iteration, zero past the last (n_cpts, maximum_iterations)
+    convergence.iterations   iterations taken (NumPy only)                                       (n_cpts, 1)
+    convergence.delta        change of deflection over span at each iteration, zero past the last (n_cpts, maximum_iterations);
+                             on JAX the change in one more pass at the solution                  (n_cpts, 1)
     """
     number_of_control_points = len(aerodynamic_conditions.aerodynamics.angles.alpha)
     xp                       = array_namespace(aerodynamic_conditions.aerodynamics.angles.alpha, aerodynamic_conditions.freestream.velocity,
                                                vehicle.reference_span)
     if xp is not np:
-        import jax
-
-        # one control point is traced, and jax.vmap runs it over the rows of every array that has one row for each
-        merged         = Data(aerodynamic_conditions)
-        merged.weights = mass_conditions.weights
-        rows           = control_point_arrays(merged, number_of_control_points)
-        first          = control_point_conditions(merged, 0, number_of_control_points)
-        first.aerostructures = Data()
-        jig_VD         = generate_vortex_distribution(first, settings, vehicle, lattice_layouts)
-        traced         = {}
-
-        def one_control_point(*values):
-            conditions = control_point_conditions(merged, 0, number_of_control_points)
-            for (container_path, key), value in zip(rows, values):
-                container = conditions
-                for name in container_path:
-                    container = container[name]
-                container[key] = value[None]
-            conditions.aerostructures = Data()
-            lattice, structure, alpha, delta = converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analyses, jig_VD, tolerance, maximum_iterations)
-            traced['lattice'], traced['structure'] = lattice, structure
-            return [lattice_value for path, lattice_value in traced_arrays(lattice)], [structure_value for path, structure_value in traced_arrays(structure)], delta
-
-        lattice_values, structure_values, deltas = jax.vmap(one_control_point)(*[read_path(merged, path, key) for path, key in rows])
-        convergence           = Data()
-        convergence.delta     = deltas[:, None]
-        convergence.converged = convergence.delta < tolerance
-        return (stacked_control_points(traced['lattice'], lattice_values), stacked_control_points(traced['structure'], structure_values), convergence)
+        return converge_aeroelastic_at_control_points_jax(aerodynamic_conditions, settings, vehicle, aerostructural_analyses, mass_conditions,
+                                                          tolerance, maximum_iterations, lattice_layouts)
 
     convergence              = Data()
     convergence.converged    = np.zeros((number_of_control_points, 1), dtype=bool)
@@ -369,7 +341,7 @@ def converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, veh
 
         # the undeformed mesh does not depend on the control point
         if jig_VD is None:
-            jig_VD = generate_vortex_distribution(conditions, settings, vehicle)
+            jig_VD = generate_vortex_distribution(conditions, settings, vehicle, lattice_layouts)
 
         lattice, structure, history = converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses, jig_VD, tolerance, maximum_iterations)
         convergence.converged[i, 0]         = history[-1] < tolerance
@@ -391,7 +363,7 @@ def control_point_conditions(conditions, i, number_of_control_points):
     for key, value in conditions.items():
         if isinstance(value, dict):
             single[key] = control_point_conditions(value, i, number_of_control_points)
-        elif hasattr(value, 'ndim') and hasattr(value, 'shape') and value.ndim > 0 and value.shape[0] == number_of_control_points:
+        elif has_rows(value, number_of_control_points):
             single[key] = value[i:i + 1]
         else:
             single[key] = value
@@ -408,24 +380,72 @@ def stack_control_points(rows):
     for key, value in rows[0].items():
         if isinstance(value, dict):
             stacked[key] = stack_control_points([row[key] for row in rows])
-        elif hasattr(value, 'ndim') and hasattr(value, 'shape') and value.ndim > 0 and value.shape[0] == 1:
-            stacked[key] = array_namespace(*[row[key] for row in rows]).concatenate([row[key] for row in rows], axis=0)
+        elif has_rows(value, 1):
+            values       = [row[key] for row in rows]
+            stacked[key] = array_namespace(*values).concatenate(values, axis=0)
         else:
             stacked[key] = value
     return stacked
 
 
+def has_rows(value, number_of_rows):
+    """True for an array whose first dimension has number_of_rows entries."""
+    return hasattr(value, 'ndim') and hasattr(value, 'shape') and value.ndim > 0 and value.shape[0] == number_of_rows
+
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  Batched control points on JAX
+#  converge_aeroelastic_at_control_points_jax
 # ----------------------------------------------------------------------------------------------------------------------
+def converge_aeroelastic_at_control_points_jax(aerodynamic_conditions, settings, vehicle, aerostructural_analyses, mass_conditions,
+                                               tolerance, maximum_iterations, lattice_layouts):
+    """converge_aeroelastic_at_control_points on JAX: one control point is traced with converge_aeroelastic_jax and
+    jax.vmap runs it over the rows of every array of the conditions that has one row for each control point.
+    Inputs and outputs are those of converge_aeroelastic_at_control_points."""
+    import jax
+
+    number_of_control_points = len(aerodynamic_conditions.aerodynamics.angles.alpha)
+    merged                   = Data(aerodynamic_conditions)
+    merged.weights           = mass_conditions.weights
+    first                    = control_point_conditions(merged, 0, number_of_control_points)
+    first.aerostructures     = Data()
+    jig_VD                   = generate_vortex_distribution(first, settings, vehicle, lattice_layouts)
+
+    # the arrays with one row for each control point, which jax.vmap takes row by row
+    places     = control_point_arrays(merged, number_of_control_points)
+    row_arrays = []
+    for path, key in places:
+        row_arrays.append(read_path(merged, path, key))
+
+    # jax.vmap returns arrays only, so the results of the traced control point are kept here for everything else
+    # they hold (the tags, the integers of the mesh)
+    traced = Data()
+
+    def one_control_point(*rows):
+        conditions = control_point_conditions(merged, 0, number_of_control_points)
+        for i in range(len(places)):
+            path, key = places[i]
+            write_path(conditions, path, key, rows[i][None])
+        conditions.aerostructures = Data()
+        lattice, structure, alpha, delta = converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analyses, jig_VD, tolerance, maximum_iterations)
+        traced.lattice   = lattice
+        traced.structure = structure
+        return traced_values(lattice), traced_values(structure), delta
+
+    lattice_values, structure_values, deltas = jax.vmap(one_control_point)(*row_arrays)
+
+    convergence           = Data()
+    convergence.delta     = deltas[:, None]
+    convergence.converged = convergence.delta < tolerance
+    return stacked_control_points(traced.lattice, lattice_values), stacked_control_points(traced.structure, structure_values), convergence
+
+
 def control_point_arrays(conditions, number_of_control_points, path=()):
     """(path, key) of every array of the conditions with one row for each control point."""
     found = []
     for key, value in conditions.items():
         if isinstance(value, dict):
             found += control_point_arrays(value, number_of_control_points, path + (key,))
-        elif hasattr(value, 'ndim') and hasattr(value, 'shape') and value.ndim > 0 and value.shape[0] == number_of_control_points:
+        elif has_rows(value, number_of_control_points):
             found.append((path, key))
     return found
 
@@ -436,6 +456,15 @@ def read_path(conditions, path, key):
     for name in path:
         container = container[name]
     return container[key]
+
+
+def write_path(conditions, path, key, value):
+    """Sets the value at a (path, key) of control_point_arrays."""
+    container = conditions
+    for name in path:
+        container = container[name]
+    container[key] = value
+    return
 
 
 def traced_arrays(results, path=()):
@@ -450,17 +479,35 @@ def traced_arrays(results, path=()):
     return found
 
 
+def traced_values(results):
+    """The JAX arrays of the results of one control point, in the order of traced_arrays."""
+    values = []
+    for path, value in traced_arrays(results):
+        values.append(value)
+    return values
+
+
 def stacked_control_points(one, values):
     """The results of one traced control point with each JAX array replaced by its batch over the control points:
     an array with one row gets a row for each control point, and any other array (the mesh, the beam nodes) is that
     of the first control point, as in stack_control_points."""
+    # a copy of the containers, so that the traced results are not written into
     stacked = Data()
     for key, value in one.items():
-        stacked[key] = stacked_control_points(value, []) if isinstance(value, dict) else value
-    for (path, single), batch in zip(traced_arrays(one), values):
-        container = stacked
+        if isinstance(value, dict):
+            stacked[key] = stacked_control_points(value, [])
+        else:
+            stacked[key] = value
+
+    places = traced_arrays(one)
+    for i in range(len(values)):
+        path, single = places[i]
+        batch        = values[i]
+        container    = stacked
         for name in path[:-1]:
             container = container[name]
-        one_row             = single.ndim > 0 and single.shape[0] == 1
-        container[path[-1]] = batch.reshape((batch.shape[0],) + single.shape[1:]) if one_row else batch[0]
+        if has_rows(single, 1):
+            container[path[-1]] = batch.reshape((batch.shape[0],) + single.shape[1:])
+        else:
+            container[path[-1]] = batch[0]
     return stacked
