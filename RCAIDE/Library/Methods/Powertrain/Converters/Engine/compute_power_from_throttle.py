@@ -32,7 +32,7 @@ def compute_power_from_throttle(engine,conditions):
         Flight conditions with:
             - freestream.altitude : numpy.ndarray
                 Current altitude [m]
-            - freestream.delta_ISA : numpy.ndarray
+            - freestream.delta_isa : numpy.ndarray
                 Temperature offset from standard atmosphere [K]
             - energy.converters[engine.tag] : RCAIDE.Framework.Mission.Common.Conditions
                 Engine operating conditions, with:
@@ -81,7 +81,7 @@ def compute_power_from_throttle(engine,conditions):
 
     # Unpack
     altitude          = conditions.freestream.altitude
-    delta_isa         = conditions.freestream.delta_ISA 
+    delta_isa         = conditions.freestream.delta_isa 
     engine_conditions = conditions.energy.converters[engine.tag] 
     omega             = engine_conditions.omega
     PSFC              = engine.power_specific_fuel_consumption  

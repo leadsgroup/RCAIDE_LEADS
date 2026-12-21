@@ -1,4 +1,4 @@
-# RCAIDE/Methods/Performance/aircraft_aerodynamic_analysis.py
+# RCAIDE/Methods/Performance/compute_aircraft_aerodynamic_polars.py
 # 
 # 
 # Created:  Dec 2024, M. Clarke
@@ -19,9 +19,9 @@ import numpy as np
 import os, sys 
 
 #------------------------------------------------------------------------------
-# aircraft_aerodynamic_analysis
+# compute_aircraft_aerodynamic_polars
 #------------------------------------------------------------------------------  
-def aircraft_aerodynamic_analysis(analyses                         = None, 
+def compute_aircraft_aerodynamic_polars(analyses                         = None, 
                                   angle_of_attacks                 = None,
                                   mach_numbers                     = None,
                                   non_dimensional_reynolds_numbers = None,

@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Performance/estimate_take_off_weight_given_TOFL.py
+# RCAIDE/Library/Methods/Performance/estimate_take_off_weight_from_field_length.py
 
 # Created: Apr 2025, M. Clarke  
 # ----------------------------------------------------------------------
@@ -13,7 +13,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Find Takeoff Weight Given TOFL
 # ----------------------------------------------------------------------
-def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude = 0, delta_isa = 0):
+def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,altitude = 0, delta_isa = 0):
     r"""
     Estimates the maximum allowable takeoff weight for a given takeoff field length requirement.
 

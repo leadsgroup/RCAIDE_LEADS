@@ -11,7 +11,7 @@ import numpy as np
 # ------------------------------------------------------------------------------
 #   Propeller Analysis
 # ------------------------------------------------------------------------------ 
-def propeller_aerodynamic_analysis(propeller,
+def compute_propeller_performance(propeller,
                            velocity_range,
                            angular_velocity = 2500*Units.rpm,
                            angle_of_attack = 0): 

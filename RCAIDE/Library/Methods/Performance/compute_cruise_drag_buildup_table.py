@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Performance/generate_cruise_drag_buildup_table.py
+# RCAIDE/Library/Methods/Performance/compute_cruise_drag_buildup_table.py
 # 
 # 
 # Created:  Feb 2026, S. Shekar
@@ -21,7 +21,7 @@ import pandas as pd
 # ----------------------------------------------------------------------
 #  Calculate vehicle Payload Range Diagram
 # ----------------------------------------------------------------------  
-def generate_cruise_drag_buildup_table(mission = None, cruise_segment_tag = "cruise", save_filepath = None,
+def compute_cruise_drag_buildup_table(mission = None, cruise_segment_tag = "cruise", save_filepath = None,
                              width = 11, height = 7):
 
     if mission == None:

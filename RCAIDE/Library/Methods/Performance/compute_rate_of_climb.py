@@ -1,4 +1,4 @@
-# estimate_rate_of_climb.py
+# compute_rate_of_climb.py
 #
 # Created: Aug 2026, M. Clarke
 # ----------------------------------------------------------------------
@@ -12,7 +12,7 @@ from RCAIDE.Framework.Core import Units
 # ----------------------------------------------------------------------
 #  Compute rate of climb capability at a flight condition
 # ----------------------------------------------------------------------
-def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=None, delta_isa=0., rating='maximum_climb'):
+def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=None, delta_isa=0., rating='maximum_climb'):
     """
     Computes the instantaneous rate-of-climb (ROC) capability of a vehicle at a specified
     altitude, Mach number, and weight.

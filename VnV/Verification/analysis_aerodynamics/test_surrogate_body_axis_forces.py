@@ -11,7 +11,7 @@ import numpy as np
 
 import RCAIDE
 from RCAIDE.Framework.Core import Units
-from RCAIDE.Library.Methods.Performance import aircraft_aerodynamic_analysis
+from RCAIDE.Library.Methods.Performance import compute_aircraft_aerodynamic_polars
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_high_lift_induced_drag import build_wing_vehicle
@@ -68,7 +68,7 @@ def body_axis_forces(flap, slat, angles, use_surrogate):
     analyses.append(aerodynamics)
     analyses.append(RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976())
 
-    results = aircraft_aerodynamic_analysis(analyses=analyses, angle_of_attacks=angles, mach_numbers=0.2 * np.ones_like(angles), altitude=0.)
+    results = compute_aircraft_aerodynamic_polars(analyses=analyses, angle_of_attacks=angles, mach_numbers=0.2 * np.ones_like(angles), altitude=0.)
     forces  = RCAIDE.Framework.Core.Data()
     forces.X = results.static_stability.coefficients.X[:, 0]
     forces.Z = results.static_stability.coefficients.Z[:, 0]

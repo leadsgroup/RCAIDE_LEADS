@@ -16,7 +16,7 @@ Date   : Feb 18th, 2026
 import RCAIDE
 from RCAIDE.Framework.Core   import Data,Units 
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan                  import design_turbofan  
-from RCAIDE.Library.Methods.Performance.estimate_take_off_weight_given_TOFL import estimate_take_off_weight_given_TOFL
+from RCAIDE.Library.Methods.Performance.estimate_take_off_weight_from_field_length import estimate_take_off_weight_from_field_length
 
 # package imports
 import numpy as np
@@ -44,7 +44,7 @@ def main():
     target_tofl= 1500
  
     # Compute take off weight given tofl
-    MTOW = estimate_take_off_weight_given_TOFL(analyses = analyses.takeoff, 
+    MTOW = estimate_take_off_weight_from_field_length(analyses = analyses.takeoff, 
                                                target_tofl= target_tofl )
     
     print('MTOW for Target TOFL of ', target_tofl, 'is ', MTOW, 'kg')

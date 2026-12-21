@@ -12,7 +12,7 @@ from copy import deepcopy
 import numpy as np
 
 from RCAIDE.Framework.Core import Units
-from RCAIDE.Library.Methods.Performance.rotor_aerodynamic_analysis import rotor_aerodynamic_analysis
+from RCAIDE.Library.Methods.Performance.compute_rotor_performance import compute_rotor_performance
 from RCAIDE.Library.Methods.Powertrain.Converters.Rotor import rotor_conditions_schema
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Vehicles"))
@@ -36,7 +36,7 @@ def main():
 def check_method_fills_the_schema(method):
     # run the Cessna 172 propeller with this method at two speeds
     rotor   = propeller(method)
-    results = rotor_aerodynamic_analysis(rotor, np.array([30., 50.]), angular_velocity=2400 * Units.rpm)
+    results = compute_rotor_performance(rotor, np.array([30., 50.]), angular_velocity=2400 * Units.rpm)
     schema  = rotor_conditions_schema(rotor)
 
     # every schema field exists with its shape, for 2 control points

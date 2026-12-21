@@ -1,4 +1,4 @@
-# RCAIDE/Methods/Performance/estimate_stall_speed.py
+# RCAIDE/Methods/Performance/compute_stall_speed.py
 # 
 # 
 # Created:  Jul 2023, M. Clarke
@@ -16,7 +16,7 @@ import numpy as np
 #------------------------------------------------------------------------------
 # Stall Speed Estimation
 #------------------------------------------------------------------------------ 
-def estimate_stall_speed(vehicle_mass,reference_area,altitude,maximum_lift_coefficient): 
+def compute_stall_speed(vehicle_mass,reference_area,altitude,maximum_lift_coefficient): 
     r"""
     Calculates the stall speed of an aircraft at a given altitude and maximum lift coefficient.
 

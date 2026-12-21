@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core              import Data
-from RCAIDE.Library.Methods.Performance import generate_V_n_diagram
+from RCAIDE.Library.Methods.Performance import compute_V_n_diagram
 
 import numpy as np
 import sys
@@ -95,7 +95,7 @@ def check_part_23_normal():
     configs  = GA_configs_setup(vehicle)
     analyses = GA_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
     truth.Vs1_pos             = 37.98585717834934
@@ -138,7 +138,7 @@ def check_part_23_utility():
     configs  = GA_configs_setup(vehicle)
     analyses = GA_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
     truth.Vs1_pos             = 37.98585717834934
@@ -181,7 +181,7 @@ def check_part_23_acrobatic():
     configs  = GA_configs_setup(vehicle)
     analyses = GA_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
     truth.Vs1_pos             = 37.98585717834934
@@ -221,7 +221,7 @@ def check_part_25():
     configs  = Transport_configs_setup(vehicle)
     analyses = Transport_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
     truth.Vs1_pos             = 113.20236642595314
