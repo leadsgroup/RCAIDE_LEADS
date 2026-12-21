@@ -220,13 +220,6 @@ def evaluate_no_surrogate(state,settings,vehicle):
 
     # unpack
     conditions    = state.conditions
-    aerodynamics  = state.analyses.aerodynamics
-    n_cpts        = len(conditions.aerodynamics.angles.alpha)
-    alt           =  conditions.freestream.altitude
-    g             =  conditions.freestream.gravity
-    V             =  conditions.freestream.velocity
-    MAC           = vehicle.reference_chord
-    b             =  vehicle.reference_span
 
     # every lattice solve below is on the rigid wing, or on the converged deformed wing when the mission flies the
     # exact flexible wing; the beams then carry the masses of the flight conditions
