@@ -44,8 +44,9 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
 
     Returns
     -------
-    landing_field_length : float
-      Required landing field length [m]
+    results : Data
+        field_length : float
+            Required landing field length [m]
 
     Notes
     -----
@@ -146,4 +147,6 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
         landing_field_length += constant * Vref**idx
     
     # return
-    return landing_field_length[0][0]
+    results              = Data()
+    results.field_length = landing_field_length[0][0]
+    return results

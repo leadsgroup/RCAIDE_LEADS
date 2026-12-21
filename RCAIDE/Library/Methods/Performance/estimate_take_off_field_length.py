@@ -19,9 +19,9 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for takeoff
 # ----------------------------------------------------------------------
-def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0, compute_2nd_seg_climb = False):
+def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     r"""
-    Computes the takeoff field length and optionally the second segment climb gradient for a given vehicle configuration.
+    Computes the takeoff field length and the second segment climb gradient for a given vehicle configuration.
 
     Parameters
     ----------
@@ -41,15 +41,14 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0, co
         Airport altitude [m], default 0
     delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
-    compute_2nd_seg_climb : bool, optional
-        Flag to compute second segment climb gradient, default False
 
     Returns
     -------
-    takeoff_field_length : float
-        Required takeoff field length [m]
-    second_seg_climb_gradient : float, optional
-        Second segment climb gradient [unitless], only if compute_2nd_seg_climb=True
+    results : Data
+        field_length : float
+            Required takeoff field length [m]
+        second_segment_climb_gradient : float
+            Climb gradient with one engine out [unitless]
 
     Notes
     -----
@@ -271,48 +270,46 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0, co
         takeoff_field_length += constant * takeoff_index**idx
     takeoff_field_length = takeoff_field_length * Units.ft
 
-    # calculating second segment climb gradient, if required by user input
-    if compute_2nd_seg_climb:
+    # second segment climb gradient, with one engine out
 
-        # Getting engine thrust at V2 (update only speed related conditions)
-        state.conditions.freestream.dynamic_pressure  = np.array(np.atleast_1d(0.5 * rho * V2_speed**2))
-        state.conditions.freestream.velocity          = np.array(np.atleast_1d(V2_speed))
-        state.conditions.freestream.mach_number       = np.array(np.atleast_1d(V2_speed/ a))
-        state.conditions.freestream.dynamic_viscosity = np.array(np.atleast_1d(mu))
-        state.conditions.freestream.density           =  np.array(np.atleast_1d(rho))
+    # Getting engine thrust at V2 (update only speed related conditions)
+    state.conditions.freestream.dynamic_pressure  = np.array(np.atleast_1d(0.5 * rho * V2_speed**2))
+    state.conditions.freestream.velocity          = np.array(np.atleast_1d(V2_speed))
+    state.conditions.freestream.mach_number       = np.array(np.atleast_1d(V2_speed/ a))
+    state.conditions.freestream.dynamic_viscosity = np.array(np.atleast_1d(mu))
+    state.conditions.freestream.density           =  np.array(np.atleast_1d(rho))
 
-        # engine condition
-        num_propulsors =  0
-        for network in vehicle.networks:
-            num_propulsors += len(network.propulsors) 
-            for propulsor in  network.propulsors: 
-                engine_out_location = propulsor.origin[0][1] 
-        thrust  = thrust * (num_propulsors -1 )/num_propulsors
-        single_engine_thrust =  np.linalg.norm(thrust /num_propulsors)
+    # engine condition
+    num_propulsors =  0
+    for network in vehicle.networks:
+        num_propulsors += len(network.propulsors) 
+        for propulsor in  network.propulsors: 
+            engine_out_location = propulsor.origin[0][1] 
+    thrust  = thrust * (num_propulsors -1 )/num_propulsors
+    single_engine_thrust =  np.linalg.norm(thrust /num_propulsors)
 
-        # Compute windmilling drag
-        windmilling_drag_coefficient = windmilling_drag(vehicle,state)
+    # Compute windmilling drag
+    windmilling_drag_coefficient = windmilling_drag(vehicle,state)
 
-        # Compute asymmetry drag   
-        asymmetry_drag_coefficient = asymmetry_drag(state, vehicle,engine_out_location, single_engine_thrust, windmilling_drag_coefficient)
+    # Compute asymmetry drag   
+    asymmetry_drag_coefficient = asymmetry_drag(state, vehicle,engine_out_location, single_engine_thrust, windmilling_drag_coefficient)
 
-        # Compute l over d ratio for takeoff condition, NO engine failure
-        l_over_d = estimate_2ndseg_lift_drag_ratio(state,settings,vehicle) 
+    # Compute l over d ratio for takeoff condition, NO engine failure
+    l_over_d = estimate_2ndseg_lift_drag_ratio(state,settings,vehicle) 
 
-        # Compute L over D ratio for takeoff condition, WITH engine failure
-        clv2            = maximum_lift_coefficient / (V2_VS_ratio) **2
-        cdv2_all_engine = clv2 / l_over_d
-        cdv2            = cdv2_all_engine + asymmetry_drag_coefficient + windmilling_drag_coefficient
-        l_over_d_v2     = clv2 / cdv2
+    # Compute L over D ratio for takeoff condition, WITH engine failure
+    clv2            = maximum_lift_coefficient / (V2_VS_ratio) **2
+    cdv2_all_engine = clv2 / l_over_d
+    cdv2            = cdv2_all_engine + asymmetry_drag_coefficient + windmilling_drag_coefficient
+    l_over_d_v2     = clv2 / cdv2
 
-        # Compute 2nd segment climb gradient
-        second_seg_climb_gradient = thrust / (weight*sea_level_gravity) - 1. / l_over_d_v2
+    # Compute 2nd segment climb gradient
+    second_seg_climb_gradient = thrust / (weight*sea_level_gravity) - 1. / l_over_d_v2
 
-        return takeoff_field_length[0][0], second_seg_climb_gradient[0][0]
-
-    else:
-        # return only takeoff_field_length
-        return takeoff_field_length[0][0],0
+    results                               = Data()
+    results.field_length                  = takeoff_field_length[0][0]
+    results.second_segment_climb_gradient = second_seg_climb_gradient[0][0]
+    return results
     
     
 def estimate_2ndseg_lift_drag_ratio(state,settings,geometry):

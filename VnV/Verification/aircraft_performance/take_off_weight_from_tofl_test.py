@@ -52,7 +52,7 @@ def main():
  
     # Compute take off weight given tofl
     MTOW = estimate_take_off_weight_from_field_length(analyses = analyses.takeoff,
-                                               target_tofl =target_tofl)
+                                               target_tofl =target_tofl).takeoff_weight
                                                
 
     truth_max_tow = 51667

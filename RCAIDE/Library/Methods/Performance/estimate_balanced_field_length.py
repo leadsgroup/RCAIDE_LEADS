@@ -52,10 +52,11 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
 
     Returns
     -------
-    balanced_field_length : float
-        Balanced field length [m]
-    decision_speed : float
-        Balanced V1 (decision speed) [m/s]
+    results : Data
+        field_length : float
+            Balanced field length [m]
+        decision_speed : float
+            Balanced V1 (decision speed) [m/s]
 
     Notes
     -----
@@ -185,9 +186,8 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     # ==============================================
     # OEI second-segment climb gradient (airborne portion of accelerate-go)
     # ==============================================
-    _, second_seg_clb_grad = estimate_take_off_field_length(
-        analyses=analyses, altitude=altitude, delta_ISA=delta_ISA, compute_2nd_seg_climb=True
-    )
+    takeoff             = estimate_take_off_field_length(analyses=analyses, altitude=altitude, delta_ISA=delta_ISA)
+    second_seg_clb_grad = takeoff.second_segment_climb_gradient
     if second_seg_clb_grad <= 0:
         raise ValueError("Non-positive OEI second-segment climb gradient; cannot clear obstacle.")
     climb_out_distance = obstacle_height / second_seg_clb_grad
@@ -259,7 +259,10 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     decision_speed = brentq(balance_residual, v1_low, v1_high, xtol=1e-2)
     balanced_field_length = accelerate_go_distance(decision_speed)
 
-    return balanced_field_length, decision_speed
+    results                = Data()
+    results.field_length   = balanced_field_length
+    results.decision_speed = decision_speed
+    return results
 
 
 def static_thrust(vehicle, altitude, delta_ISA, velocity, speed_of_sound):

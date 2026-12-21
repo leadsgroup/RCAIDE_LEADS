@@ -43,8 +43,9 @@ def main():
     # create analyses
     analyses = analyses_setup(configs) 
             
-    takeoff_field_length ,second_seg_clb_grad  =  estimate_take_off_field_length(analyses= analyses.takeoff,
-                                                                                 compute_2nd_seg_climb = True)
+    takeoff              = estimate_take_off_field_length(analyses = analyses.takeoff)
+    takeoff_field_length = takeoff.field_length
+    second_seg_clb_grad  = takeoff.second_segment_climb_gradient
  
     takeoff_weight=vehicle.mass_properties.takeoff             
     print('Weight (kg): ',takeoff_weight)
