@@ -159,9 +159,10 @@ class Vortex_Lattice_Method(Aerodynamics):
         compute.drag.form                                           = Common.Drag.form_drag   
         compute.drag.trim                                           = Common.Drag.trim_drag 
         compute.drag.total                                          = Common.Drag.total_drag
-        compute.longitudinal_derivatives                            = compute_longitudinal_derivatives
-        compute.lateral_derivatives                                 = compute_lateral_derivatives
         self.process.compute                                        = compute
+
+        # the steps taken once on the converged segment, set by initialize
+        self.process.post_process                                   = Process()
         
 
     def initialize(self, vehicle, aerostructural_analyses = None): 
@@ -219,17 +220,17 @@ class Vortex_Lattice_Method(Aerodynamics):
     
         # build the evaluation process
         compute   =  self.process.compute                  
+        # the stability derivatives are completed once on the converged segment: no residual reads them
+        post_process = Process()
         if use_surrogate == True: 
-            compute.lift.inviscid_wings  = evaluate_surrogate
-            self.process.post_process    = Process()
+            compute.lift.inviscid_wings        = evaluate_surrogate
         else:
-            compute.lift.inviscid_wings  = evaluate_no_surrogate
-            # slopes by perturbed lattice solves: taken once on the converged segment, no residual reads them
-            post_process                          = Process()
-            post_process.stability_derivatives    = evaluate_no_surrogate_stability_derivatives
-            post_process.longitudinal_derivatives = compute_longitudinal_derivatives
-            post_process.lateral_derivatives      = compute_lateral_derivatives
-            self.process.post_process             = post_process
+            compute.lift.inviscid_wings        = evaluate_no_surrogate
+            # without surrogates the slopes are taken by perturbed lattice solves
+            post_process.stability_derivatives = evaluate_no_surrogate_stability_derivatives
+        post_process.longitudinal_derivatives  = compute_longitudinal_derivatives
+        post_process.lateral_derivatives       = compute_lateral_derivatives
+        self.process.post_process              = post_process
         return 
     
          
