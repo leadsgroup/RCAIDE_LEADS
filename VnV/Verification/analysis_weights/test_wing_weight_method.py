@@ -86,18 +86,18 @@ def set_up_mission(wing_weight_method):
     structure.bottom_skin.stringer_smeared_thickness = 0.0
     structure.front_spar.web_thickness               = 0.0005
     structure.rear_spar.web_thickness                = 0.0005
-    configuration     = RCAIDE.Library.Components.Configs.Config(vehicle)
-    configuration.tag = 'base'
+    configuration                                      = RCAIDE.Library.Components.Configs.Config(vehicle)
+    configuration.tag                                  = 'base'
 
-    analyses         = RCAIDE.Framework.Analyses.Vehicle()
-    analyses.vehicle = configuration
+    analyses                                           = RCAIDE.Framework.Analyses.Vehicle()
+    analyses.vehicle                                   = configuration
     analyses.append(RCAIDE.Framework.Analyses.Geometry.Geometry())
-    weights          = RCAIDE.Framework.Analyses.Weights.Conventional_General_Aviation()
-    weights.method   = 'Raymer'
-    weights.print_weight_analysis_report = False
-    weights.settings.wing_weight_method  = wing_weight_method
+    weights                                            = RCAIDE.Framework.Analyses.Weights.Conventional_General_Aviation()
+    weights.method                                     = 'Raymer'
+    weights.print_weight_analysis_report               = False
+    weights.settings.wing_weight_method                = wing_weight_method
     analyses.append(weights)
-    aerodynamics     = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
+    aerodynamics                                       = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method()
     aerodynamics.settings.number_of_spanwise_vortices  = 6
     aerodynamics.settings.number_of_chordwise_vortices = 2
     analyses.append(aerodynamics)

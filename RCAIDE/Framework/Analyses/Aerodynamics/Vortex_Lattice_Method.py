@@ -228,7 +228,6 @@ class Vortex_Lattice_Method(Aerodynamics):
             compute.lift.inviscid_wings        = evaluate_surrogate
         else:
             compute.lift.inviscid_wings        = evaluate_no_surrogate
-            # without surrogates the slopes are taken by perturbed lattice solves
             post_process.stability_derivatives = evaluate_no_surrogate_stability_derivatives
         post_process.longitudinal_derivatives  = compute_longitudinal_derivatives
         post_process.lateral_derivatives       = compute_lateral_derivatives
