@@ -21,10 +21,9 @@ def main():
     # A design problem whose outputs include the wing structure at limit loads. The straight wing of test_size_wingbox
     # is the vehicle, without missions. The variables are the span, the upper skin thickness and the takeoff mass,
     # which is the mass of every load case, so the three ways a variable reaches the cases are covered: through the
-    # geometry, through the gauges and through the numbers of the cases. The derivatives (the gradients of the cases
-    # times the change of the setup) must equal those of the same problem with the cases solved at the moved designs,
-    # and stored values. derivative_method 'reverse' must give the same, and so must a problem that is evaluated
-    # without derivatives first.
+    # geometry, through the gauges and through the numbers of the cases. The derivatives must equal those of the same
+    # problem with the cases solved at the moved designs. derivative_method 'reverse' must give the same, and so must
+    # a problem that is evaluated without derivatives first.
     try:
         import jax
     except ImportError:
@@ -36,7 +35,7 @@ def main():
     sys.path.insert(0, os.path.join(vnv_folder, "Verification", "analysis_aerostructures"))
 
     problem = define_problem()
-    first = check_outputs_and_derivatives(problem, tolerance=1e-5)
+    first   = check_outputs_and_derivatives(problem)
     check_reverse_method(problem, first)
     check_design_evaluated_first(first)
     check_configuration_of_the_cases()
@@ -47,8 +46,10 @@ def main():
 # ----------------------------------------------------------------------------------------------------------------------
 #  Checks
 # ----------------------------------------------------------------------------------------------------------------------
-def check_outputs_and_derivatives(problem, tolerance):
-    design = {variable[0]: variable[1] for variable in problem.variables}
+def check_outputs_and_derivatives(problem):
+    design = {}
+    for variable in problem.variables:
+        design[variable[0]] = variable[1]
     result = evaluate_design(problem, design)
     assert np.all(problem.limit_loads.design.converged)
 
@@ -57,28 +58,19 @@ def check_outputs_and_derivatives(problem, tolerance):
     solved_again              = evaluate_design(problem, design)
     problem.derivative_method = 'mission_derivative'
 
-    names = [f'limit_load_{quantity}_{c}' for quantity in ('utilization', 'tip_deflection') for c in range(3)]
-    for name in names:
-        assert result.outputs[name] == solved_again.outputs[name]
-        difference = np.max(np.abs(result.derivatives[name] - solved_again.derivatives[name]) / np.abs(solved_again.derivatives[name]))
-        assert difference <= tolerance, (name, result.derivatives[name], solved_again.derivatives[name])
-    largest = max(np.max(np.abs(result.derivatives[name] - solved_again.derivatives[name]) / np.abs(solved_again.derivatives[name])) for name in names)
+    # the values of these outputs and derivatives are stored in test_limit_load_response_jax, for the same wing and cases
+    largest = 0.0
+    for quantity in ('utilization', 'tip_deflection'):
+        for c in range(3):
+            name       = f'limit_load_{quantity}_{c}'
+            assert result.outputs[name] == solved_again.outputs[name]
+            difference = np.max(np.abs(result.derivatives[name] - solved_again.derivatives[name]) / np.abs(solved_again.derivatives[name]))
+            assert difference <= 1e-5, (name, result.derivatives[name], solved_again.derivatives[name])
+            largest    = max(largest, difference)
     print(f'  limit-load derivatives against the cases solved at the moved designs {largest:.1e}')
 
     # the output of the problem's own function keeps its derivative
     assert np.allclose(result.derivatives['span'], [1.0, 0.0, 0.0], rtol=1e-9, atol=1e-12)
-
-    stored_outputs     = np.array([0.4938388750801706, 0.494412311402396, 0.20673623261180554, 0.33613066394362334, 0.33673378373354546, -0.13461060596056115])
-    stored_derivatives = np.array([[ 0.019124430645366796, -45.728352352204425,  6.688177754291989e-05],
-                                   [ 0.02081481000928687,  -45.91054187543747,   6.505164614179983e-05],
-                                   [ 0.007946420793295878,  -4.4004861131833115, 2.502436356206217e-05],
-                                   [ 0.047152168191283476, -18.857252940698057,  4.691122170186911e-05],
-                                   [ 0.048469414744598226, -19.012840820257285,  4.566036474661264e-05],
-                                   [-0.01932319347425947,    7.574379137661245, -1.827574291860258e-05]])
-    outputs            = np.array([result.outputs[name] for name in names])
-    derivatives        = np.array([result.derivatives[name] for name in names])
-    assert np.max(np.abs(outputs - stored_outputs) / np.abs(stored_outputs)) <= 1e-7, list(outputs)
-    assert np.max(np.abs(derivatives - stored_derivatives) / np.abs(stored_derivatives)) <= 1e-6, [list(row) for row in derivatives]
     return result
 
 
