@@ -80,20 +80,16 @@ def converge_aeroelastic(conditions, settings, vehicle, aerostructural_analyses,
 # ----------------------------------------------------------------------------------------------------------------------
 def converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analyses, jig_vd, tol, max_iter, lift_coefficient=None,
                              lifting_wing_tag='main_wing'):
-    """The converged lattice and beams of converge_aeroelastic on JAX, with derivatives by the implicit function
-    theorem, at the angle of attack of the conditions or at the angle of attack at which one wing carries a given lift.
-
-    The state is the deflection and rotation of every beam node and the angle of attack. One pass, update(state),
-    solves the lattice on the mesh moved by the state and the beams under its loads; with a lift coefficient given
-    it also moves the angle of attack by the lift still missing over the lift-curve slope of the rigid wing. The
-    solution satisfies update(state) = state and is found by accelerated_fixed_point. jax.lax.custom_root then
-    differentiates the converged equation, not the iterations: the linear system (J - I) x = y, with J the
-    derivative of the update, is solved by the same accelerated iteration on x = J x - y, and its transpose the same
-    way.
+    """The converged lattice and beams of converge_aeroelastic on JAX, at the angle of attack of the conditions or at
+    the angle of attack at which one wing carries a given lift. The state is the deflection and rotation of every
+    beam node and the angle of attack, and the solution is the state that one pass returns unchanged.
 
     Assumptions:
     The coupled iteration converges
     With a lift coefficient given, the angle of attack of the conditions is where the iteration starts
+    The derivatives are those of the converged equation, not of the iterations (implicit function theorem)
+    The lift-curve slope that moves the angle of attack is taken over a step of 0.01 rad (a choice; it sets how fast
+    the angle moves, not where it ends)
 
     Source:
     N/A
@@ -121,89 +117,122 @@ def converge_aeroelastic_jax(conditions, settings, vehicle, aerostructural_analy
 
     span               = vehicle.reference_span
     structure_settings = aerostructural_analyses.settings
+    structure_layouts  = aerostructural_analyses.structure_layouts
     start_alpha        = jnp.reshape(jnp.asarray(conditions.aerodynamics.angles.alpha), ())
 
-    def conditions_at(alpha):
-        # FEA writes into conditions.aerostructures, so each pass gets its own
-        local                           = Data(conditions)
-        local.aerodynamics              = Data(conditions.aerodynamics)
-        local.aerodynamics.angles       = Data(conditions.aerodynamics.angles)
-        local.aerodynamics.angles.alpha = jnp.reshape(alpha, (1, 1))
-        local.aerostructures            = Data()
-        return local
-
-    def solve_structure(lattice, alpha):
-        return Data(FEA(conditions_at(alpha), lattice, lattice.VD, structure_settings, vehicle, aerostructural_analyses.structure_layouts))
-
-    def wing_lift(lattice):
-        wing = vehicle.wings[lifting_wing_tag]
-        return lattice.CLift_wings[lifting_wing_tag][0, 0] * wing.areas.reference / vehicle.reference_area
-
     # the rigid wing gives the beam nodes and the size of the state
-    rigid_lattice   = VLM(conditions_at(start_alpha), settings, vehicle, VD=jig_vd)
-    rigid_structure = solve_structure(rigid_lattice, start_alpha)
-    tags            = list(rigid_structure.keys())
-    nodes           = [rigid_structure[tag].deflection.shape[1] for tag in tags]
+    rigid_conditions = conditions_at_angle_of_attack(conditions, start_alpha)
+    rigid_lattice    = VLM(rigid_conditions, settings, vehicle, VD=jig_vd)
+    rigid_structure  = Data(FEA(rigid_conditions, rigid_lattice, rigid_lattice.VD, structure_settings, vehicle, structure_layouts))
+    start_state      = pack_state(rigid_structure, start_alpha)
 
-    # lift-curve slope of the rigid wing; it sets how fast the angle of attack moves, not where it ends
+    # lift-curve slope of the rigid wing, held constant in the derivatives
     if lift_coefficient is not None:
-        angle_step = 0.01
-        slope      = jax.lax.stop_gradient((wing_lift(VLM(conditions_at(start_alpha + angle_step), settings, vehicle, VD=jig_vd)) - wing_lift(rigid_lattice)) / angle_step)
-
-    def pack(structure, alpha):
-        return jnp.concatenate([jnp.ravel(structure[tag][name]) for tag in tags for name in ('deflection', 'rotation')] + [jnp.reshape(alpha, (1,))])
-
-    def unpack(state):
-        structure, start = Data(), 0
-        for tag, count in zip(tags, nodes):
-            structure[tag]                      = Data()
-            structure[tag].structural_node_data = rigid_structure[tag].structural_node_data
-            structure[tag].deflection           = state[start            :start + 3 * count].reshape(1, count, 3)
-            structure[tag].rotation             = state[start + 3 * count:start + 6 * count].reshape(1, count, 3)
-            start += 6 * count
-        return structure, state[-1]
+        angle_step    = 0.01
+        moved_lattice = VLM(conditions_at_angle_of_attack(conditions, start_alpha + angle_step), settings, vehicle, VD=jig_vd)
+        rigid_lift    = wing_lift_coefficient(rigid_lattice, vehicle, lifting_wing_tag)
+        moved_lift    = wing_lift_coefficient(moved_lattice, vehicle, lifting_wing_tag)
+        slope         = jax.lax.stop_gradient((moved_lift - rigid_lift) / angle_step)
 
     def one_pass(state):
-        structure, alpha = unpack(state)
-        lattice          = VLM(conditions_at(alpha), settings, vehicle, VD=deform_vortex_distribution(jig_vd, vehicle, structure, ti=0))
-        # without a lift coefficient the angle of attack returns to that of the conditions
-        moved_alpha      = start_alpha if lift_coefficient is None else alpha + (lift_coefficient - wing_lift(lattice)) / slope
-        return lattice, solve_structure(lattice, alpha), moved_alpha
+        # the lattice on the mesh moved by the state, then the beams under its loads
+        structure, alpha = unpack_state(state, rigid_structure)
+        pass_conditions  = conditions_at_angle_of_attack(conditions, alpha)
+        lattice          = VLM(pass_conditions, settings, vehicle, VD=deform_vortex_distribution(jig_vd, vehicle, structure, ti=0))
+        new_structure    = Data(FEA(pass_conditions, lattice, lattice.VD, structure_settings, vehicle, structure_layouts))
+        if lift_coefficient is None:
+            new_alpha = start_alpha   # the angle of attack is held
+        else:
+            # the angle of attack moves by the lift still missing over the lift-curve slope
+            new_alpha = alpha + (lift_coefficient - wing_lift_coefficient(lattice, vehicle, lifting_wing_tag)) / slope
+        return lattice, new_structure, new_alpha
 
+    # the four functions jax.lax.custom_root takes: the residual, its solve, and the solve of its linear system
     def residual(state):
         lattice, structure, alpha = one_pass(state)
-        return pack(structure, alpha) - state
+        return pack_state(structure, alpha) - state
 
     def solve(function, guess):
-        return accelerated_fixed_point(lambda state: function(state) + state, guess, tol * span, max_iter)
+        def next_state(state):
+            return function(state) + state
+        return accelerated_fixed_point(next_state, guess, tol * span, max_iter)
 
     def linear_solve(operator, right_hand_side):
-        # operator(x) = (J - I) x = y  is  x = J x - y = operator(x) + x - y
+        # operator(x) = (J - I) x = y, with J the derivative of one pass, is the fixed point x = operator(x) + x - y
+        def next_solution(x):
+            return operator(x) + x - right_hand_side
+        # the floor keeps a zero right-hand side, already solved, from iterating to the limit
         scale = jnp.maximum(jnp.max(jnp.abs(right_hand_side)), 1e-300)
-        return accelerated_fixed_point(lambda x: operator(x) + x - right_hand_side, -right_hand_side, tol * scale, max_iter)
+        return accelerated_fixed_point(next_solution, -right_hand_side, tol * scale, max_iter)
 
     def tangent_solve(linearized_residual, right_hand_side):
         return jax.lax.custom_linear_solve(linearized_residual, right_hand_side, linear_solve, transpose_solve=linear_solve)
 
-    state                                    = jax.lax.custom_root(residual, pack(rigid_structure, start_alpha), solve, tangent_solve)
-    VLM_results, structural_results, alpha   = one_pass(state)
-    delta                                    = jnp.max(jnp.abs(pack(structural_results, alpha) - state)) / span
+    state                                  = jax.lax.custom_root(residual, start_state, solve, tangent_solve)
+    VLM_results, structural_results, alpha = one_pass(state)
+    delta                                  = jnp.max(jnp.abs(pack_state(structural_results, alpha) - state)) / span
     return VLM_results, structural_results, state[-1], delta
+
+
+def conditions_at_angle_of_attack(conditions, alpha):
+    """A copy of the conditions of one case at another angle of attack, with its own aerostructures to write into."""
+    import jax.numpy as jnp
+
+    local                           = Data(conditions)
+    local.aerodynamics              = Data(conditions.aerodynamics)
+    local.aerodynamics.angles       = Data(conditions.aerodynamics.angles)
+    local.aerodynamics.angles.alpha = jnp.reshape(alpha, (1, 1))
+    local.aerostructures            = Data()
+    return local
+
+
+def wing_lift_coefficient(lattice, vehicle, wing_tag):
+    """Lift coefficient of one wing in a lattice solution of one case, on the vehicle's reference area."""
+    wing = vehicle.wings[wing_tag]
+    return lattice.CLift_wings[wing_tag][0, 0] * wing.areas.reference / vehicle.reference_area
+
+
+def pack_state(structure, alpha):
+    """The state of the coupled iteration as one vector: the deflection and rotation of the nodes of each wing, then
+    the angle of attack."""
+    import jax.numpy as jnp
+
+    parts = []
+    for tag in structure.keys():
+        parts.append(jnp.ravel(structure[tag].deflection))
+        parts.append(jnp.ravel(structure[tag].rotation))
+    parts.append(jnp.reshape(alpha, (1,)))
+    return jnp.concatenate(parts)
+
+
+def unpack_state(state, rigid_structure):
+    """The beam results by wing tag and the angle of attack held by a state vector (pack_state). The nodes are those
+    of rigid_structure."""
+    structure = Data()
+    start     = 0
+    for tag in rigid_structure.keys():
+        n_nodes                             = rigid_structure[tag].deflection.shape[1]
+        deflection_end                      = start + 3 * n_nodes
+        rotation_end                        = start + 6 * n_nodes
+        structure[tag]                      = Data()
+        structure[tag].structural_node_data = rigid_structure[tag].structural_node_data
+        structure[tag].deflection           = state[start:deflection_end].reshape(1, n_nodes, 3)
+        structure[tag].rotation             = state[deflection_end:rotation_end].reshape(1, n_nodes, 3)
+        start                               = rotation_end
+    return structure, state[-1]
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  accelerated_fixed_point
 # ----------------------------------------------------------------------------------------------------------------------
 def accelerated_fixed_point(step, start, tolerance, maximum_iterations, depth=8):
-    """The state with step(state) = state, by the fixed-point iteration with Anderson acceleration, on JAX.
-
-    Each pass evaluates step once. The next state is the combination of the last passes that makes their change
-    smallest in the least-squares sense, so the iteration converges in far fewer passes than state <- step(state)
-    and also where that iteration alone would not.
+    """The state with step(state) = state, by the fixed-point iteration with Anderson acceleration, on JAX. Each pass
+    evaluates step once; the next state is the combination of the last passes that makes their change smallest in
+    the least-squares sense.
 
     Assumptions:
-    The first passes, before the history is full, use the passes there are: the empty rows of the history are zero
-    and get no weight in the least-squares solution of smallest norm
+    Before the history is full its empty rows are zero and get no weight in the least-squares solution
+    A depth of 8 passes is a choice, not taken from the source
 
     Source:
     Walker, H. F. and Ni, P., "Anderson Acceleration for Fixed-Point Iterations", SIAM Journal on Numerical Analysis,
@@ -223,20 +252,33 @@ def accelerated_fixed_point(step, start, tolerance, maximum_iterations, depth=8)
     import jax.numpy as jnp
 
     def unfinished(carry):
-        return (carry[1] >= tolerance) & (carry[2] < maximum_iterations)
+        return (carry['change'] >= tolerance) & (carry['count'] < maximum_iterations)
 
     def advance(carry):
-        state, change, count, last_moved, last_difference, moved_history, difference_history = carry
-        moved              = step(state)
-        difference         = moved - state
+        state      = carry['state']
+        count      = carry['count']
+        moved      = step(state)
+        difference = moved - state
+
+        # from the second pass on, the change of this pass against the last goes into the next slot of the history
         slot               = jnp.mod(count - 1, depth)
-        moved_history      = jnp.where(count > 0, moved_history.at[slot].set(moved - last_moved), moved_history)
-        difference_history = jnp.where(count > 0, difference_history.at[slot].set(difference - last_difference), difference_history)
-        weights            = jnp.linalg.lstsq(difference_history.T, difference)[0]
-        return moved - weights @ moved_history, jnp.max(jnp.abs(difference)), count + 1, moved, difference, moved_history, difference_history
+        moved_history      = jnp.where(count > 0, carry['moved_history'].at[slot].set(moved - carry['last_moved']), carry['moved_history'])
+        difference_history = jnp.where(count > 0, carry['difference_history'].at[slot].set(difference - carry['last_difference']), carry['difference_history'])
+
+        # weights of the past passes that make the difference smallest, Walker and Ni (1.1), and the next state (1.2)
+        weights    = jnp.linalg.lstsq(difference_history.T, difference)[0]
+        next_state = moved - weights @ moved_history
+
+        return {'state': next_state, 'change': jnp.max(jnp.abs(difference)), 'count': count + 1,
+                'last_moved': moved, 'last_difference': difference,
+                'moved_history': moved_history, 'difference_history': difference_history}
 
     history = jnp.zeros((depth, start.shape[0]))
-    return jax.lax.while_loop(unfinished, advance, (start, jnp.asarray(jnp.inf), 0, start, start, history, history))[0]
+    carry   = {'state': start, 'change': jnp.asarray(jnp.inf), 'count': 0,
+               'last_moved': start, 'last_difference': start,
+               'moved_history': history, 'difference_history': history}
+    carry   = jax.lax.while_loop(unfinished, advance, carry)
+    return carry['state']
 
 
 # ----------------------------------------------------------------------------------------------------------------------
