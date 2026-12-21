@@ -8,7 +8,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE imports 
-import RCAIDE
+from RCAIDE.Framework.Core import Data
+from RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
  
 # Pacakge imports 
 import numpy as np  
@@ -16,30 +17,32 @@ import numpy as np
 #------------------------------------------------------------------------------
 # Stall Speed Estimation
 #------------------------------------------------------------------------------ 
-def compute_stall_speed(vehicle_mass,reference_area,altitude,maximum_lift_coefficient): 
+def compute_stall_speed(analyses=None, altitude=0., delta_ISA=0., weight=None):
     r"""
-    Calculates the stall speed of an aircraft at a given altitude and maximum lift coefficient.
+    Calculates the stall speed of an aircraft configuration at an altitude, from its estimated maximum lift
+    coefficient (estimate_maximum_lift_coefficient).
 
     Parameters
     ----------
-    vehicle_mass : float
-        Total mass of the vehicle [kg]
-    reference_area : float
-        Wing reference area [m²]
-    altitude : float
-        Flight altitude [m]
-    maximum_lift_coefficient : float
-        Maximum lift coefficient of the aircraft [unitless]
+    analyses : Analyses
+        Analyses of the configuration, with the atmosphere and the aerodynamics. Their vehicle is the configuration.
+    altitude : float, optional
+        Flight altitude [m], default 0
+    delta_ISA : float, optional
+        Temperature offset from ISA conditions [K], default 0
+    weight : float, optional
+        Vehicle mass at which the stall speed is taken [kg]. If None, the vehicle's takeoff mass.
 
     Returns
     -------
-    V_stall : float
-        Stall speed [m/s]
+    results : Data
+        stall_speed : float
+            Stall speed [m/s]
 
     Notes
     -----
     The stall speed is calculated using the standard lift equation solved for velocity:
-    
+
     .. math::
         V_{stall} = \sqrt{\frac{2W}{\rho S C_{L_{max}}}}
 
@@ -52,7 +55,6 @@ def compute_stall_speed(vehicle_mass,reference_area,altitude,maximum_lift_coeffi
     **Major Assumptions**
         * Steady, level flight
         * Incompressible flow
-        * Standard atmospheric conditions
         * No wind or atmospheric disturbances
         * Rigid aircraft structure
 
@@ -62,9 +64,14 @@ def compute_stall_speed(vehicle_mass,reference_area,altitude,maximum_lift_coeffi
     RCAIDE.Library.Methods.Performance.estimate_take_off_field_length
     """
     
-    g       = 9.81 
-    atmo    = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    rho     = atmo.compute_values(altitude,0.).density[0][0] 
-    V_stall = np.sqrt((2.*vehicle_mass*g)/(rho*reference_area*maximum_lift_coefficient)) 
-    
-    return V_stall
+    vehicle    = analyses.vehicle
+    atmosphere = analyses.atmosphere
+    if weight is None:
+        weight = vehicle.mass_properties.takeoff
+    density    = atmosphere.compute_values(altitude, delta_ISA).density[0][0]
+    gravity    = atmosphere.planet.sea_level_gravity
+    CL_max     = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient[0][0]
+
+    results             = Data()
+    results.stall_speed = np.sqrt((2. * weight * gravity) / (density * vehicle.reference_area * CL_max))
+    return results
