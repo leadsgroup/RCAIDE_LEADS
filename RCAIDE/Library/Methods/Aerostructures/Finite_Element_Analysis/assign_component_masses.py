@@ -31,8 +31,8 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
     over the elements there in proportion to the local section area, like the fuel of an integral tank. Without
     them it is a point mass at its centre of gravity.
 
-    Which point components lie on the modelled half fixes the structure of the result. It is found from the
-    present positions on NumPy; on JAX carried_components gives it (carried_components_of_wing on NumPy).
+    Which point components lie on the modeled half fixes the structure of the result: carried_components gives it
+    (carried_components_of_wing), and it is found from the present positions if not given.
 
     Returns:
         Data with
@@ -44,8 +44,6 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
     symmetric = wing.xz_plane_symmetric
     y_origin  = wing.origin[0][1]
     xp        = array_namespace(node_data.Y_elems, y_origin)
-    if carried_components is None and xp is not np:
-        raise ValueError("on JAX the components on this half of the wing are needed: carried_components_of_wing(geometry, wing) on NumPy")
 
     # which point components lie on the modelled half, in the order of point_components
     components = point_components(geometry, wing)

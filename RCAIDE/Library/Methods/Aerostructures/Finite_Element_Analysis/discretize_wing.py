@@ -25,7 +25,7 @@ def discretize_wing(wing, num_elements, layout=None):
     Inputs:
     wing               wing with segments                                       [-]
     num_elements       number of elements along the semispan                    [-]
-    layout             structure layout of the wing (wing_structure_layout), needed on JAX      [-]
+    layout             structure layout of the wing (wing_structure_layout); found from the wing if not given   [-]
 
     Outputs:
     geom           Data with, at the nodes, X_nodes, Y_nodes, Z_nodes, chord_nodes, spar_f_nodes, spar_r_nodes,
@@ -42,8 +42,6 @@ def discretize_wing(wing, num_elements, layout=None):
 
     # the number of elements of each segment fixes the structure of the beam
     if layout is None:
-        if xp is not np:
-            raise ValueError("on JAX the structure layout of the wing is needed: wing_structure_layout(geometry, wing, num_elements) on NumPy")
         segment_elements = wing_beam_layout(wing, num_elements)
     else:
         segment_elements = layout.segment_elements
@@ -153,6 +151,23 @@ def mid_spar_point(wing, segment):
     """Chordwise and spanwise position of the point midway between the spars at the root of a wing segment [m]."""
     mid_spar = (segment.structural.front_spar.percent_chord_location + segment.structural.rear_spar.percent_chord_location) / 2
     return segment.origin[0][0] + mid_spar * segment.root_chord_percent * wing.chords.root, segment.origin[0][1]
+
+
+def vehicle_structure_layouts(geometry, num_elements):
+    """The structure layout of each wing with a beam model, by its tag (wing_structure_layout).
+
+    Inputs:
+    geometry           vehicle                                                  [-]
+    num_elements       number of elements along the semispan                    [-]
+
+    Outputs:
+    layouts            structure layout of each wing that is not vertical, by its tag
+    """
+    layouts = {}
+    for wing in geometry.wings:
+        if not wing.vertical:
+            layouts[wing.tag] = wing_structure_layout(geometry, wing, num_elements)
+    return layouts
 
 
 def wing_structure_layout(geometry, wing, num_elements):

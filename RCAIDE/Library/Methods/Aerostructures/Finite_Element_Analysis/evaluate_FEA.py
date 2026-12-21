@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORTS
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core                                                          import Data, array_namespace
+from RCAIDE.Framework.Core                                                          import Data
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.FEA              import FEA
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model import solve_static_aeroelastic_model, trim_static_aeroelastic_model
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM                  import VLM
@@ -162,14 +162,11 @@ def evaluate_no_surrogate(state, settings, vehicle):
     """
     conditions = state.conditions
 
-    # on NumPy the lattice and the beam model find their structure from the vehicle as it is now; on JAX they take
-    # the layouts of the analyses
+    # the lattice and the beam model take their structure from the layouts of the analyses
     aerodynamics = state.analyses.aerodynamics
-    xp           = array_namespace(conditions.aerodynamics.angles.alpha, conditions.freestream.velocity)
-    traced       = xp is not np
-    VLM_results  = VLM(conditions, aerodynamics.settings, vehicle, layouts=aerodynamics.lattice_layouts if traced else None)
+    VLM_results  = VLM(conditions, aerodynamics.settings, vehicle, layouts=aerodynamics.lattice_layouts)
 
-    conditions.aerostructures = FEA(conditions, VLM_results, VLM_results.VD, settings, vehicle, state.analyses.aerostructures.structure_layouts if traced else None)
+    conditions.aerostructures = FEA(conditions, VLM_results, VLM_results.VD, settings, vehicle, state.analyses.aerostructures.structure_layouts)
     return
 
 

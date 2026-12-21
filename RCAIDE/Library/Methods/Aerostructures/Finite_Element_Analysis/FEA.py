@@ -11,7 +11,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingb
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_3d_transformation_matrix     import compute_3d_transformation_matrix
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_element_stiffness_arrays     import compute_element_stiffness_arrays
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_force_vector                 import compute_force_vector, compute_local_force_vector
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import discretize_wing
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import discretize_wing, vehicle_structure_layouts
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing                      import map_panel_forces_to_fea
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses              import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_buckling_margins             import compute_buckling_margins
@@ -48,7 +48,7 @@ def FEA(conditions,VLM_results,VD,settings,geometry,layouts=None):
     VD             vortex distribution the results were computed on
     settings       aerostructures settings (discretization, load_factor, factor_of_safety, ...)
     geometry       vehicle
-    layouts        structure layout of each wing by its tag (wing_structure_layout), needed on JAX
+    layouts        structure layout of each wing by its tag (vehicle_structure_layouts); found from the vehicle if not given
 
     Outputs:
     structural_results   conditions.aerostructures, one Data per wing tag with, at each control point, the nodal
@@ -69,15 +69,17 @@ def FEA(conditions,VLM_results,VD,settings,geometry,layouts=None):
     structural_results = conditions.aerostructures
     beams              = Data()
     component_masses   = Data()
+    if layouts is None:
+        layouts = vehicle_structure_layouts(geometry, num_elements)
     for wing in geometry.wings.values():
         if wing.vertical:
             continue
-        layout                                            = None if layouts is None else layouts[wing.tag]
+        layout                                            = layouts[wing.tag]
         node_data                                         = discretize_wing(wing, num_elements, layout)
         structural_results[wing.tag]                      = Data()
         structural_results[wing.tag].structural_node_data = node_data
         beams[wing.tag]                                   = assemble_beam(wing, node_data, settings)
-        component_masses[wing.tag]                        = assign_component_masses(geometry, wing, node_data, None if layout is None else layout.carried_components)
+        component_masses[wing.tag]                        = assign_component_masses(geometry, wing, node_data, layout.carried_components)
 
     # response of each wing at each control point
     responses = {tag: [] for tag in beams.keys()}

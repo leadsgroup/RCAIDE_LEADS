@@ -10,7 +10,7 @@ from RCAIDE.Library.Mission.Solver.compiled_residual                            
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution   import generate_vortex_distribution, vehicle_lattice_layouts
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses    import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic_jax
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing            import discretize_wing, wing_structure_layout
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing            import discretize_wing, vehicle_structure_layouts
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model   import aerodynamic_conditions
 
 import numpy as np
@@ -203,7 +203,7 @@ def limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance
 
     # what fixes the structure of the lattice and of the beams, found on the vehicle's own numbers
     lattice_layouts                  = vehicle_lattice_layouts(vehicle, aerodynamics.settings)
-    aerostructures.structure_layouts = {wing.tag: wing_structure_layout(vehicle, wing, settings.discretization) for wing in vehicle.wings if not wing.vertical}
+    aerostructures.structure_layouts = vehicle_structure_layouts(vehicle, settings.discretization)
 
     # where the floats of the vehicle are held now: the setup of a vehicle replaces some of its containers, so the
     # places are not kept from an earlier call
