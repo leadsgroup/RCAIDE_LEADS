@@ -88,6 +88,7 @@ class Vortex_Lattice_Method(Aerodynamics):
         self.training                                               = Data() 
         self.training_vehicle                                       = None  # vehicle the surrogates were trained on
         self.surrogate_inputs                                       = None  # values the surrogates were built from
+        self.structure_trained                                      = False
         self.lattice_layouts                                        = None  # lattice layout of each wing, of the direct path
         self.surrogate_owner                                        = None  # analysis owning shared surrogates, set by the aerodynamics pre-process
         self.training.angle_of_attack                               = np.array([ -2. , 1E-20 , 2.0, 5.0, 8.0, 12., 45.]) * Units.deg   
@@ -168,7 +169,8 @@ class Vortex_Lattice_Method(Aerodynamics):
     def initialize(self, vehicle, aerostructural_analyses = None): 
 
         # the surrogates are kept when nothing they were built from has changed
-        inputs = surrogate_inputs(self, vehicle, structure_trained=aerostructural_analyses is not None)
+        self.structure_trained = aerostructural_analyses is not None
+        inputs = surrogate_inputs(self, vehicle, self.structure_trained)
         if self.settings.use_surrogate and self.settings.train_surrogates and same_surrogate_inputs(inputs, self.surrogate_inputs):
             return
         # surrogates built from a training held for another vehicle are not those of these inputs

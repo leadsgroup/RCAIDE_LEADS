@@ -41,7 +41,9 @@ def surrogate_inputs(aerodynamics, vehicle, structure_trained=False):
     aerodynamics.training are results, not inputs.
     """
     inputs = {}
-    not_read = ('mass_properties', 'deflection', 'secondary_deflection') if structure_trained else ('mass_properties', 'deflection', 'secondary_deflection', 'structural')
+    not_read = ['mass_properties', 'deflection', 'secondary_deflection']
+    if not structure_trained:
+        not_read.append('structural')
     collect_values(vehicle.wings,     'wings',     inputs, skip=not_read)
     collect_values(vehicle.fuselages, 'fuselages', inputs, skip=('mass_properties',))
 

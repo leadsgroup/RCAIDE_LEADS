@@ -166,9 +166,8 @@ def check_table_numbers(owner, moved_owner, tolerance=1e-9):
     rebuilt = copy.deepcopy(owner.training_vehicle)
     write_training_numbers(rebuilt, training_numbers(moved_owner))
     # the wing boxes count when the structure was solved in the training of the design
-    structure_trained = owner.surrogate_inputs is not None and any(path.startswith('wings.') and '.structural.' in path for path in owner.surrogate_inputs)
-    expected = surrogate_inputs(moved_owner, rebuilt, structure_trained)
-    actual   = surrogate_inputs(moved_owner, moved_owner.training_vehicle, structure_trained)
+    expected = surrogate_inputs(moved_owner, rebuilt, owner.structure_trained)
+    actual   = surrogate_inputs(moved_owner, moved_owner.training_vehicle, owner.structure_trained)
     differ   = []
     for path in set(expected) | set(actual):
         a, b = expected.get(path), actual.get(path)
