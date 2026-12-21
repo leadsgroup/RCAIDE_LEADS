@@ -68,8 +68,8 @@ def main():
         print(val)
     
     # Truth values
-    thrust_truth     = 9951.30963935913
-    throttle_truth   = 0.7802108030021533
+    thrust_truth     = 10465.779665234986
+    throttle_truth   = 0.7857379756370763
     
     # Store errors 
     error = Data()
@@ -181,9 +181,7 @@ def mission_setup(analyses):
     
     # VSTALL Calculation  
     vehicle        = analyses.base.vehicle
-    vehicle_mass   = vehicle.mass_properties.max_takeoff
-    reference_area = vehicle.reference_area 
-    Vstall         = compute_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
+    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).stall_speed
     
     # ------------------------------------------------------------------
     #   Fourth Climb Segment: constant speed, constant rate

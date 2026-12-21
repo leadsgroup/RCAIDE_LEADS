@@ -39,7 +39,7 @@ import time
 def main():  
     ti = time.time()
  
-    mdot_H2_true         = [0.01612193816570318, 0.015329689602110256]
+    mdot_H2_true         = [0.014731730355135626, 0.013993203849231155]
     fuel_cell_models     = ['PEM', 'Larminie']
     
     for i in range(2): 
@@ -156,9 +156,7 @@ def mission_setup(analyses):
     
     # VSTALL Calculation  
     vehicle        = analyses.base.vehicle
-    vehicle_mass   = vehicle.mass_properties.max_takeoff
-    reference_area = vehicle.reference_area 
-    Vstall         = compute_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
+    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).stall_speed
     
     # ------------------------------------------------------------------
     #   Departure End of Runway Segment  

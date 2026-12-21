@@ -38,8 +38,8 @@ def main():
          
     battery_types = ['lithium_ion_nmc', 'lithium_ion_lfp']
     btms_types    = ['Liquid_Cooled_Wavy_Channel', 'Air_Cooled', None] 
-    CL_true       = [[ 0.8281926963403539, 0.8281926963397768, 0.8281926963400391],
-                     [ 0.8281926963398154, 0.8281926963398901, 0.8281926963401752]]
+    CL_true       = [[ 0.9362589375148035, 0.9362589375148035, 0.9362589375148035],
+                     [ 0.9362589375147085, 0.9362589375147085, 0.9362589375147085]]
     # vehicle data
     for i , battery_type in enumerate(battery_types):
         for j , btms_type in enumerate(btms_types):
@@ -147,9 +147,7 @@ def mission_setup(analyses):
     
     # VSTALL Calculation  
     vehicle        = analyses.base.vehicle
-    vehicle_mass   = vehicle.mass_properties.max_takeoff
-    reference_area = vehicle.reference_area 
-    Vstall         = compute_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
+    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).stall_speed
     
     # ------------------------------------------------------------------
     #   Departure End of Runway Segment  
