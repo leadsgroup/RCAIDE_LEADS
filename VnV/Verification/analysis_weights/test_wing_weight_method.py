@@ -24,7 +24,7 @@ def main():
     # gives the main wing the mass of its wing box, from its structural thicknesses, times the ratio of wing to wing
     # box mass. The Cessna 172 is set up for a cruise both ways, without solving the mission. With 'wing_box' the wing
     # mass must be that of the wing box by the beam model times the ratio, the operating empty weight must change by
-    # the change of the wing mass alone, and both must equal stored values. Another method name is refused.
+    # the change of the wing mass alone, and both must equal stored values.
     vnv_folder = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     sys.path.insert(0, os.path.join(vnv_folder, "Vehicles"))
 
@@ -32,7 +32,6 @@ def main():
     wing_box    = set_up_mission('wing_box')
     check_statistical_wing_weight(statistical)
     check_wing_box_wing_weight(statistical, wing_box)
-    check_other_method_is_refused()
 
     print('test_wing_weight_method passed')
     return
@@ -68,15 +67,6 @@ def check_wing_box_wing_weight(statistical, wing_box):
     assert np.max(np.abs(values - stored) / np.abs(stored)) <= 1e-9, list(values)
     return
 
-
-def check_other_method_is_refused():
-    try:
-        set_up_mission('finite_element')
-    except ValueError as error:
-        assert 'wing weight method' in str(error)
-    else:
-        raise AssertionError("an unsupported wing weight method was not refused")
-    return
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers

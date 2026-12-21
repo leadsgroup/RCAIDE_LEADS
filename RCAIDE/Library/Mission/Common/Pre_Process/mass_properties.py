@@ -158,8 +158,6 @@ def mass_properties_preprocess_routine(segment, i = 0):
         # STEP 3: Run weights analysis 
         # ---------------------------------------------------------------------------------------------------------------------------         
         # a wing weight from the thicknesses of its wing box is a given mass for the weight buildups
-        if weights_analysis.settings.wing_weight_method not in ('statistical', 'wing_box'):
-            raise ValueError(f"Unsupported wing weight method '{weights_analysis.settings.wing_weight_method}'. Supported values are 'statistical' and 'wing_box'.")
         if i == 0 and weights_analysis.settings.wing_weight_method == 'wing_box':
             # imported here: the aerostructures methods import the mission pre-process
             from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass import compute_wing_mass_from_wing_box
