@@ -44,9 +44,9 @@ def main():
     # create analyses
     analyses = analyses_setup(configs)
 
-    balanced_field_length, decision_speed = estimate_balanced_field_length(
-        analyses = analyses.takeoff,
-    )
+    balanced              = estimate_balanced_field_length(analyses = analyses.takeoff)
+    balanced_field_length = balanced.field_length
+    decision_speed        = balanced.decision_speed
 
     takeoff_weight = vehicle.mass_properties.takeoff
     print('Weight (kg): ', takeoff_weight)
@@ -64,7 +64,7 @@ def main():
     # sanity check: balanced field length must exceed the empirical all-engines TOFL, and V1
     # must lie strictly between stall speed and liftoff speed
     from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
-    takeoff_field_length, _ = estimate_take_off_field_length(analyses=analyses.takeoff, compute_2nd_seg_climb=True)
+    takeoff_field_length = estimate_take_off_field_length(analyses=analyses.takeoff).field_length
     print('(Reference) Empirical AEO Takeoff Field Length (m): ', takeoff_field_length)
     assert (balanced_field_length > takeoff_field_length)
 

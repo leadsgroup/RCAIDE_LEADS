@@ -5,6 +5,7 @@
 #   Imports
 # ----------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine  
 
@@ -36,8 +37,9 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
 
     Returns
     -------
-    max_tow : ndarray
-        Maximum allowable takeoff weight(s) for given field length(s) [kg]
+    results : Data
+        takeoff_weight : ndarray
+            Maximum allowable takeoff weight(s) for given field length(s) [kg]
 
     Notes
     -----
@@ -88,7 +90,7 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
 
     for id,tow in enumerate(tow_vec):
         vehicle.mass_properties.takeoff = tow
-        tofl[id], _ = estimate_take_off_field_length(analyses,altitude = 0, delta_ISA = 0)
+        tofl[id] = estimate_take_off_field_length(analyses,altitude = 0, delta_ISA = 0).field_length
 
     target_tofl = np.atleast_1d(target_tofl)
     max_tow     = np.zeros_like(target_tofl)
@@ -99,4 +101,6 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
     #reset the initial takeoff weight
     vehicle.mass_properties.max_takeoff = tow_ref
 
-    return max_tow
+    results                = Data()
+    results.takeoff_weight = max_tow
+    return results

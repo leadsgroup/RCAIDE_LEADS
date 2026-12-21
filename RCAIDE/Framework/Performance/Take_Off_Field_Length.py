@@ -45,10 +45,5 @@ class Take_Off_Field_Length(Evaluation):
     def evaluate(self):
         """Estimates the field length and the climb gradient; see Results in the class."""
         apply_configuration(self.analyses.vehicle, self.configuration)
-        field_length, climb_gradient = estimate_take_off_field_length(analyses=self.analyses, altitude=self.altitude, delta_ISA=self.delta_ISA,
-                                                                      compute_2nd_seg_climb=True)
-        results                               = Data()
-        results.field_length                  = field_length
-        results.second_segment_climb_gradient = climb_gradient
-        self.results                          = results
+        self.results = estimate_take_off_field_length(analyses=self.analyses, altitude=self.altitude, delta_ISA=self.delta_ISA)
         return self

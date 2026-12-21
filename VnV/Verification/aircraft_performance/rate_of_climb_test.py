@@ -48,12 +48,14 @@ def main():
     mach_number = vehicle.flight_envelope.design_mach_number
     weight      = vehicle.mass_properties.takeoff
 
-    rate_of_climb, excess_power = compute_rate_of_climb(
+    climb         = compute_rate_of_climb(
         analyses    = analyses.cruise,
         altitude    = altitude,
         mach_number = mach_number,
         weight      = weight,
     )
+    rate_of_climb = climb.rate_of_climb
+    excess_power  = climb.excess_power
 
     print('Weight (kg): ', weight)
     print('Altitude (ft): ', altitude / Units.ft)
