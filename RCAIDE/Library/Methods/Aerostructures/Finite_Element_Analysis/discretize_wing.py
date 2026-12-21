@@ -54,7 +54,7 @@ def discretize_wing(wing, num_elements, layout=None):
     x_in, y_in   = mid_spar_point(wing, segments[0])
     x_out, y_out = mid_spar_point(wing, segments[1])
     spar_sweep_0 = xp.arctan((x_out - x_in) / (y_out - y_in))
-    dih_0        = 0.0 if segments[0].dihedral_outboard is None else segments[0].dihedral_outboard
+    dih_0        = segments[0].dihedral_outboard
     del_y        = wing.percent_span_unexposed * semi_span
     X_0 = x_in + del_y * xp.tan(spar_sweep_0)
     Y_0 = y_in + del_y
@@ -76,7 +76,7 @@ def discretize_wing(wing, num_elements, layout=None):
         x_in, y_in   = mid_spar_point(wing, inboard_seg)
         x_out, y_out = mid_spar_point(wing, outboard_seg)
         spar_sweep   = xp.arctan((x_out - x_in) / (y_out - y_in))
-        dihedral     = 0.0 if inboard_seg.dihedral_outboard is None else inboard_seg.dihedral_outboard
+        dihedral     = inboard_seg.dihedral_outboard
         dihedral_rad = xp.arctan(xp.tan(dihedral) * xp.cos(spar_sweep))
 
         chord_in  = inboard_seg.root_chord_percent * wing.chords.root
@@ -180,7 +180,7 @@ def wing_structure_layout(geometry, wing, num_elements):
 
     Outputs:
     layout.segment_elements     number of elements of each wing segment (wing_beam_layout)
-    layout.carried_components   which point components lie on the modelled half (carried_components_of_wing)
+    layout.carried_components   which point components lie on the modeled half (carried_components_of_wing)
     """
     return Data(segment_elements   = wing_beam_layout(wing, num_elements),
                 carried_components = carried_components_of_wing(geometry, wing))
@@ -450,7 +450,7 @@ def deform_vortex_distribution(VD, geometry, structural_results, ti=0):
             panel_sl = slice(int(panel_offsets[g_idx]), int(panel_offsets[g_idx + 1]))
             grid_sl  = slice(int(grid_offsets[g_idx]),  int(grid_offsets[g_idx + 1]))
 
-            # the lattice of a symmetric wing is its modelled half followed by the mirrored half
+            # the lattice of a symmetric wing is its modeled half followed by the mirrored half
             mirrored = g_idx != vd_idx
             deform_point_set(RAW_GRID, grid_sl, n_sw + 1, n_cw + 1, mirrored)
             for prefix in A_FAMILY + B_FAMILY + C_FAMILY:
