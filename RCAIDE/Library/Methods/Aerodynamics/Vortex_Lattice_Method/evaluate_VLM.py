@@ -431,10 +431,6 @@ def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
     # --------------------------------------------------------------------------------------------      
     # U-Velocity Pertubation: central difference about the flight condition, nondimensional u0 dC/du
     # --------------------------------------------------------------------------------------------   
-    # Reproduces the wing that apply_drag_corrections()'s "for wing in vehicle.wings" loop
-    # behind as an ordinary leaked loop variable, before that loop was factored into its own
-    # function scope -- same value, just no longer an accidental side effect.
-    wing = list(vehicle.wings)[-1]
     results_u = []
     V_high, V_low = V + delta_speed, np.maximum(V - delta_speed, 1E-6)
     for speed in (V_high, V_low):
@@ -551,9 +547,7 @@ def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
     return
 
 def apply_drag_corrections(state, settings, vehicle):
-    """Runs the standard parasite/induced/misc drag buildup chain used throughout
-    evaluate_no_surrogate() -- factored out since it's called identically (same
-    functions, same order) on 4 different states there."""
+    """The fuselage lift correction and the drag buildup on a state whose lattice results are already written."""
     RCAIDE.Library.Methods.Aerodynamics.Common.Lift.fuselage_correction(state,settings,vehicle)
     for wing in vehicle.wings:
         RCAIDE.Library.Methods.Aerodynamics.Common.Drag.parasite_drag_wing(state,settings,wing)
@@ -573,12 +567,8 @@ def apply_drag_corrections(state, settings, vehicle):
     RCAIDE.Library.Methods.Aerodynamics.Common.Drag.total_drag(state,settings,vehicle)
 
 def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coefficients, denom):
-    """Computes and stores the CY/CZ/CL/CM/CN stability derivatives for one perturbation
-    (suffix e.g. 'beta', 'p', 'u') -- the part of every perturbation block in
-    evaluate_no_surrogate() that's identical regardless of perturbation type: always the
-    perturbation's own (induced-only) VLM_results against the induced-only baseline.
-    Clift/Cdrag/CX aren't included here since whether their baseline is viscous or
-    induced-only differs by perturbation type -- each call site assigns those 3 directly."""
+    """Stores the CY, CZ, CL, CM and CN derivatives of one perturbation (suffix 'beta', 'p', 'u', ...): the lattice
+    results of the perturbation less the inviscid baseline, over denom. Clift, Cdrag and CX are assigned by the caller."""
     d = conditions.static_stability.derivatives
     d['CY_' + suffix] = (VLM_results.CY - baseline_coefficients['CY']) / denom
     d['CZ_' + suffix] = (VLM_results.CZ - baseline_coefficients['CZ']) / denom
