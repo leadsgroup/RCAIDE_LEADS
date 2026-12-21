@@ -8,7 +8,7 @@
 # RCAIDE Imports
 import RCAIDE
 from RCAIDE.Framework.Core import Data, Units
-from RCAIDE.Library.Methods.Aerodynamics.Common.Lift import compute_max_lift_coeff
+from .estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
 from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
 from .estimate_take_off_field_length import estimate_take_off_field_length
 
@@ -137,14 +137,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     # ==============================================
     # Stall / liftoff speed
     # ==============================================
-    state                                         = RCAIDE.Framework.Mission.Common.State()
-    state.conditions                              = RCAIDE.Framework.Mission.Common.Results()
-    state.conditions.freestream.density           = atmo_values.density
-    state.conditions.freestream.velocity           = np.atleast_1d(90. * Units.knots)
-    state.conditions.freestream.dynamic_viscosity  = atmo_values.dynamic_viscosity
-    settings = analyses.aerodynamics.settings
-
-    maximum_lift_coefficient, _ = compute_max_lift_coeff(state, settings, vehicle)
+    maximum_lift_coefficient    = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
     maximum_lift_coefficient    = float(np.ravel(maximum_lift_coefficient)[0])
 
     stall_speed   = (2. * weight * sea_level_gravity / (rho * reference_area * maximum_lift_coefficient)) ** 0.5
