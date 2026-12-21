@@ -145,6 +145,7 @@ class Untrimmed(Segment):
         post_process.energy             = skip
         post_process.aeroacoustics      = Common.Update.aeroacoustics
         post_process.emissions          = skip
+        post_process.stability_derivatives = Common.Update.stability_derivatives
         post_process.dynamic_stability  = Common.Update.dynamic_stability
         
         return 

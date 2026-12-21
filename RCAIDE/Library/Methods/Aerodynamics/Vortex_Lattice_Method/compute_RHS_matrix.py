@@ -70,11 +70,12 @@ def compute_RHS_matrix(VD,delta,phi,conditions,settings,geometry):
     aoa              = conditions.aerodynamics.angles.alpha 
     PSI, _, _        = rotation_in_VORLAX_axes(conditions)
     num_eval_pts     = len(VD.XC[0])
-    PSI_distribution = np.repeat(PSI,num_eval_pts, axis = 1) 
-    V_distribution   =  np.ones_like(aoa) * conditions.freestream.velocity
+    xp               = array_namespace(aoa, PSI, conditions.freestream.velocity, VD.XC)
+    PSI_distribution = xp.repeat(PSI,num_eval_pts, axis = 1) 
+    V_distribution   =  xp.ones_like(aoa) * conditions.freestream.velocity
     num_ctrl_pts     = len(aoa)  
 
-    rot_V_wake_ind   = np.zeros((num_ctrl_pts,num_eval_pts,3))
+    rot_V_wake_ind   = xp.zeros((num_ctrl_pts,num_eval_pts,3))
     dt               = 0
     if any(network.wing_on_rotor_coupling for network in geometry.networks):
         # rotor slipstream of coupled networks acts on the main wing, or the last wing when there is no main wing 
@@ -151,7 +152,8 @@ def build_RHS(VD, conditions, settings, aoa_distribution, delta, phi, PSI_distri
     Properties Used:
     N/A
     """
-    xp             = array_namespace(VD.XCH, VD.YCH, VD.ZCH, VD.XBAR, VD.ZBAR, VD.chord_lengths, VD.SLOPE, VD.normals, phi)
+    xp             = array_namespace(VD.XCH, VD.YCH, VD.ZCH, VD.XBAR, VD.ZBAR, VD.chord_lengths, VD.SLOPE, VD.normals, phi,
+                                     aoa_distribution, PSI_distribution, conditions.freestream.velocity)
     RNMAX          = VD.panels_per_strip
     leading_edge, strip_of_panel = chordwise_strips(VD)
 
@@ -162,9 +164,9 @@ def build_RHS(VD, conditions, settings, aoa_distribution, delta, phi, PSI_distri
     _, ROLLQ, YAWQ = rotation_in_VORLAX_axes(conditions)
     VINF   = conditions.freestream.velocity
 
-    SINALF = np.sin(ALFA)
-    COSIN  = np.cos(ALFA) * np.sin(PSIRAD)
-    COSCOS = np.cos(ALFA) * np.cos(PSIRAD)
+    SINALF = xp.sin(ALFA)
+    COSIN  = xp.cos(ALFA) * xp.sin(PSIRAD)
+    COSCOS = xp.cos(ALFA) * xp.cos(PSIRAD)
     PITCH  = PITCHQ / VINF
     ROLL   = ROLLQ  / VINF
     YAW    = YAWQ   / VINF
@@ -221,9 +223,9 @@ def build_RHS(VD, conditions, settings, aoa_distribution, delta, phi, PSI_distri
         Vy_rotation       = -YAWQ  *XGIRO + ROLLQ *ZGIRO
         Vz_rotation       = -ROLLQ *YGIRO + PITCHQ*XGIRO
 
-        Vx                = V_distribution*np.cos(aoa_distribution)*np.cos(PSI_distribution) + Vx_rotation + Vx_ind_total
-        Vy                = V_distribution*np.cos(aoa_distribution)*np.sin(PSI_distribution) + Vy_rotation + Vy_ind_total
-        Vz                = V_distribution*np.sin(aoa_distribution)                          + Vz_rotation + Vz_ind_total
+        Vx                = V_distribution*xp.cos(aoa_distribution)*xp.cos(PSI_distribution) + Vx_rotation + Vx_ind_total
+        Vy                = V_distribution*xp.cos(aoa_distribution)*xp.sin(PSI_distribution) + Vy_rotation + Vy_ind_total
+        Vz                = V_distribution*xp.sin(aoa_distribution)                          + Vz_rotation + Vz_ind_total
 
         # compute RHS: dot(v, panel_normals)
         V_unit_vector    = ((xp.array([Vx,Vy,Vz])/V_distribution).T).swapaxes(0,1)[:, :,np.newaxis,:]

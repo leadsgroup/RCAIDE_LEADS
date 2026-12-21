@@ -70,6 +70,11 @@ def aerostructures(mission):
             aerostructures.process.compute.structural = prev_fea.process.compute.structural
             aerostructures.surrogates                 = prev_fea.surrogates
             aerostructures.training                   = prev_fea.training
+            # the structure layouts of the direct solve are those of this segment's vehicle, with its configuration applied
+            if not aerostructures.settings.use_surrogate:
+                wing_structure_layout                 = RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.wing_structure_layout
+                aerostructures.structure_layouts      = {wing.tag: wing_structure_layout(segment.analyses.vehicle, wing, aerostructures.settings.discretization)
+                                                         for wing in segment.analyses.vehicle.wings if not wing.vertical}
 
         else:
             # first segment with this surrogate choice: the vortex lattice has already been trained (structural data included)

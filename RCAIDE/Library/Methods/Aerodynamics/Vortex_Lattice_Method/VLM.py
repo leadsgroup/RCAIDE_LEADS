@@ -26,7 +26,7 @@ LATTICE_FIELDS = ('D','SLOPE','XA1','XA2','XAH','XA_TE','XB1','XB2','XBH','XB_TE
                   'YA_TE','YB1','YB2','YBC','YBH','YB_TE','YC','YCH','Z','ZA1','ZA2','ZAC','ZAH','ZA_TE','ZB1','ZB2','ZBC',
                   'ZBH','ZB_TE','ZC','ZCH','chord_lengths','normals','tangent_incidence_angle','wing_areas')
 
-def VLM(conditions,settings,geometry,VD=None):
+def VLM(conditions,settings,geometry,VD=None,layouts=None):
     """Uses the vortex lattice method to compute the lift, induced drag and moment coefficients.
 
     The user should be forwarned that this will cause very slight differences in results for 0 deflection due to
@@ -131,8 +131,9 @@ def VLM(conditions,settings,geometry,VD=None):
     # Generate Panelization and Vortex Distribution
     # ------------------ --------------------------------------------------------------------
     if VD is None:
-        VD = generate_vortex_distribution(conditions,settings,geometry)
-    xp = array_namespace(*[VD[name] for name in LATTICE_FIELDS], x_m, z_m, S_ref, c_ref, b_ref, conditions.freestream.mach_number)
+        VD = generate_vortex_distribution(conditions,settings,geometry,layouts)
+    xp = array_namespace(*[VD[name] for name in LATTICE_FIELDS], x_m, z_m, S_ref, c_ref, b_ref, conditions.freestream.mach_number,
+                         conditions.aerodynamics.angles.alpha, conditions.aerodynamics.angles.beta, conditions.freestream.velocity)
 
     # unpack conditions--------------------------------------------------------------
     K_SPC    = settings.leading_edge_suction_multiplier
@@ -241,10 +242,10 @@ def VLM(conditions,settings,geometry,VD=None):
 
     # COMPUTE FREE-STREAM AND ONSET FLOW PARAMETERS. Used throughout the remainder of VLM
     B2     = mach_namespace.tile((mach**2 - 1),int(np.ravel(VD.n_cp)[0]))
-    SINALF = np.sin(aoa)
-    COSALF = np.cos(aoa)
-    SINPSI = np.sin(PSI)
-    COPSI  = np.cos(PSI)
+    SINALF = xp.sin(aoa)
+    COSALF = xp.cos(aoa)
+    SINPSI = xp.sin(PSI)
+    COPSI  = xp.cos(PSI)
     COSIN  = COSALF *SINPSI *2.0
     COSINP = COSALF *SINPSI
     COSCOS = COSALF *COPSI
@@ -344,17 +345,15 @@ def VLM(conditions,settings,geometry,VD=None):
     CLE = compute_rotation_effects(VD, settings, EW, GAMMA, X, CHORD, XLE, VD.XBAR, rhs, COSINP, SINALF,COSCOS, PITCH, ROLL, YAW, STB, RNMAX)
 
     # Leading edge suction multiplier (negative integer if used). Defaults to 1.
-    SPC  = K_SPC*np.ones(np.shape(B2_LE))
-
     # Subsonic + vortex lift enabled -> SPC becomes -1
     VL   = np.repeat(VD.vortex_lift,VD.n_sw[0], axis=1)
     m_b  = np.atleast_2d(mach[:,0]<1.) if mach_namespace is np else np.ones((1,len_mach),dtype=bool)   # a JAX Mach number is subsonic
     SPC_cond      = VL*m_b.T
-    SPC[SPC_cond] = -1.
+    SPC           = xp.where(SPC_cond, -1., K_SPC*np.ones(np.shape(B2_LE)))
     SPC           = SPC * exposed_leading_edge_flag
 
-    CLE  = CLE + 0.5* DCP_LE *np.sqrt(XLE[:,leading_edge])
-    CSUC = 0.5*np.pi*np.abs(SPC)*(CLE**2)*STB
+    CLE  = CLE + 0.5* DCP_LE *xp.sqrt(XLE[:,leading_edge])
+    CSUC = 0.5*np.pi*xp.abs(SPC)*(CLE**2)*STB
 
     # TFX/TFZ: leading-edge force vector components along the body x/z axes.
     SLE  = VD.SLOPE[:,leading_edge]
@@ -405,7 +404,7 @@ def VLM(conditions,settings,geometry,VD=None):
     YM     = STRIP *(BMZ *COSALF - (BMX *COPSI + BMY *SINPSI) *SINALF)
 
     # horizontal tail strips see the tail dynamic pressure ratio, q_h/q (Raymer Eq. 16.6)
-    eta_h  = np.repeat(np.where(VD.horizontal_tail[0] == 1, settings.get('horizontal_tail_dynamic_pressure_ratio', 1.0), 1.0), VD.n_sw[0])
+    eta_h  = xp.where(np.repeat(VD.horizontal_tail[0] == 1, VD.n_sw[0]), settings.get('horizontal_tail_dynamic_pressure_ratio', 1.0), 1.0)
     LIFT   = LIFT   * eta_h
     MOMENT = MOMENT * eta_h
     FY     = FY     * eta_h

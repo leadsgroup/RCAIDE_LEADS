@@ -16,6 +16,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis import (
     evaluate_reduced_order_model,
     build_FEA_surrogates,
     build_static_aeroelastic_model,
+    wing_structure_layout,
 )
 
 # package imports
@@ -64,6 +65,7 @@ class Finite_Element_Analysis(Aerostructures):
         self.settings.reduced_order_model.trim_to_mission_lift = True
         self.settings.reduced_order_model.attitude_load_factor = True
         self.static_aeroelastic_model                        = None
+        self.structure_layouts                               = None
 
         # --- Training data (populated by copy_structural_training from VLM) ---
         self.training                     = Data()
@@ -94,6 +96,7 @@ class Finite_Element_Analysis(Aerostructures):
         # the exact flexible wing re-solves the vortex lattice and the beams at every condition, so neither analysis
         # uses its surrogate
         settings = self.settings
+        self.structure_layouts = None
         if settings.aeroelastic_coupling == 'coupled' and settings.use_flexible_wing_aerodynamics and not settings.use_reduced_order_model:
             settings.use_surrogate = False
             if aerodynamics is not None and aerodynamics.settings.use_surrogate:
@@ -128,6 +131,9 @@ class Finite_Element_Analysis(Aerostructures):
             self.process.compute.structural = evaluate_surrogate
         else:
             self.process.compute.structural = evaluate_no_surrogate
+            # what fixes the structure of each beam model, so that a compiled segment builds it from the vehicle
+            self.structure_layouts          = {wing.tag: wing_structure_layout(vehicle, wing, self.settings.discretization)
+                                               for wing in vehicle.wings if not wing.vertical}
         return
 
     def has_structural_training_data(self, aerodynamics):
