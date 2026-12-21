@@ -33,8 +33,12 @@ class Design_Problem(Data):
     update_missions : function, optional
         update_missions(missions), run after update_vehicle: couplings only, such as a climb that ends at the cruise
         altitude. It may only change declared floats of the segments.
+    performance : Data
+        {tag: evaluation}, the performance evaluations of the vehicle run outside the missions (Framework.Performance),
+        such as the takeoff field length; empty for a problem without them.
     outputs : function
-        outputs(vehicle, missions) gives {name: value} from the vehicle and the solved missions.
+        outputs(vehicle, missions, performance) gives {name: value} read from the vehicle, the solved missions and the
+        results of the evaluations (performance.takeoff.results).
     objective : list
         [output name, scale], minimized.
     constraints : list
@@ -56,6 +60,7 @@ class Design_Problem(Data):
     def __defaults__(self):
         self.vehicle         = None
         self.missions        = Data()
+        self.performance     = Data()
         self.variables       = []
         self.update_vehicle  = None
         self.update_missions = None
@@ -82,7 +87,7 @@ def check_design_problem(problem):
     Returns
     -------
     None
-        problem.moved_models holds two copies of the vehicle and missions.
+        problem.moved_models holds two copies of the vehicle, missions and performance evaluations.
 
     Notes
     -----
@@ -106,7 +111,7 @@ def check_design_problem(problem):
                 raise ValueError(f"missions.{tag}.segments.{key}: hp_decomposition splits this segment into pieces; "
                                  f"set state.numerics.hp_decomposition.enabled = False on it")
 
-    model = Data(vehicle=problem.vehicle, missions=problem.missions)
+    model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     for variable in problem.variables:
         if len(variable) != 5:
             raise ValueError(f"{variable}: a variable is [path, initial, lower bound, upper bound, scale]")
@@ -268,7 +273,7 @@ def evaluate_design(problem, design, derivatives=True):
     if first_evaluation:
         check_design_problem(problem)
 
-    model = Data(vehicle=problem.vehicle, missions=problem.missions)
+    model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     set_design(problem, model, design)
 
     # a variable the setup computes is overwritten by it: checked before anything is solved
@@ -281,7 +286,9 @@ def evaluate_design(problem, design, derivatives=True):
 
     for mission in problem.missions.values():
         mission.evaluate()
-    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
+    for evaluation in problem.performance.values():
+        evaluation.evaluate()
+    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions, problem.performance).items()}
     result  = Data(outputs=outputs, derivatives=None)
 
     if derivatives:
@@ -310,9 +317,11 @@ def finite_difference_derivatives(problem, design, outputs, first_evaluation):
             set_design(problem, moved, moved_design)
             for moved_mission in moved.missions.values():
                 moved_mission.evaluate()
+            for moved_evaluation in moved.performance.values():
+                moved_evaluation.evaluate()
 
-        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions).items()}
-        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions).items()}
+        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions, plus.performance).items()}
+        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions, minus.performance).items()}
         changed = False
         for name in outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
