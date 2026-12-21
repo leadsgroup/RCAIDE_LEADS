@@ -139,7 +139,7 @@ def check_output_derivatives(problem, tolerance):
             write_value(model, path, design[path] + move)
             problem.update_missions(missions)
             missions.design.evaluate()
-            moved.append(mission_outputs(vehicle, missions))
+            moved.append(mission_outputs(vehicle, missions, Data()))
         for output in result.outputs:
             computed = result.derivatives[output][index]
             expected = (moved[0][output] - moved[1][output]) / (2 * step)
@@ -420,10 +420,10 @@ def climb_to_cruise_altitude(missions):
 def range_of_first_design():
     vehicle, missions = build_model()
     missions.design.evaluate()
-    return mission_outputs(vehicle, missions)['range']
+    return mission_outputs(vehicle, missions, Data())['range']
 
 
-def mission_outputs(vehicle, missions):
+def mission_outputs(vehicle, missions, performance):
     first = missions.design.segments.climb.conditions
     last  = missions.design.segments.descent.conditions
     # array operations, no float(): a reverse derivative traces this function

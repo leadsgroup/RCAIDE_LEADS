@@ -102,7 +102,7 @@ def define_optimization_problem():
 # ----------------------------------------------------------------------------------------------------------------------
 #   Outputs
 # ----------------------------------------------------------------------------------------------------------------------
-def mission_outputs(vehicle, missions):
+def mission_outputs(vehicle, missions, performance):
     # array operations only (no float()), so a reverse derivative can trace this function
     segments    = missions.base_mission.segments
     fuel_burn   = segments.takeoff_ground_run.conditions.weights.vehicle.mass[0, 0] - segments.landing_roll.conditions.weights.vehicle.mass[-1, 0]

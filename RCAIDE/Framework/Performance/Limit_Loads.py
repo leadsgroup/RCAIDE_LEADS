@@ -1,21 +1,21 @@
-# RCAIDE/Framework/Analyses/Aerostructures/Limit_Loads.py
+# RCAIDE/Framework/Performance/Limit_Loads.py
 #
 # Created:  Dec 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Analyses import Analysis
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_limit_loads import evaluate_limit_loads, limit_load_derivatives
+from RCAIDE.Framework.Core import Data
+from .Evaluation import Evaluation
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_limit_loads import evaluate_limit_loads, evaluate_moved_limit_loads
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Limit_Loads
 # ----------------------------------------------------------------------------------------------------------------------
-class Limit_Loads(Analysis):
+class Limit_Loads(Evaluation):
     """
     The wing structure at limit loads: at each load case the exact flexible wing is solved at the angle of attack at
-    which the wing carries the lift of the case. It is one of the vehicle analyses of a design problem
-    (Design_Problem.vehicle_analyses), which run outside the missions.
+    which the wing carries the lift of the case.
 
     Attributes
     ----------
@@ -40,15 +40,17 @@ class Limit_Loads(Analysis):
     design : Data
         The numbers of the design last evaluated, and its gradients once a derivative asked for them.
 
-    Notes
-    -----
-    Outputs of evaluate, with c the number of the case in the list, from 0:
-        limit_load_utilization_c      smooth aggregate of load over allowable in strength and buckling
-        limit_load_tip_deflection_c   vertical deflection of the wing tip [m]
+    Results
+    -------
+    cases            the load cases, as load_cases gave them
+    utilization      smooth aggregate of load over allowable in strength and buckling, at each case   (n_cases,)
+    tip_deflection   vertical deflection of the wing tip at each case [m]                             (n_cases,)
+    converged        True where the coupled solve of the case converged                               (n_cases,)
     """
     def __defaults__(self):
         self.tag                = 'limit_loads'
         self.analyses           = None
+        self.results            = Data()
         self.load_cases         = None
         self.configuration      = None
         self.wing_tag           = 'main_wing'
@@ -57,11 +59,13 @@ class Limit_Loads(Analysis):
         self.compiled           = None
         self.design             = None
 
-    def evaluate(self, vehicle):
-        """The utilization and the tip deflection of the wing at each load case, {output name: value}."""
-        return evaluate_limit_loads(self, vehicle)
+    def evaluate(self):
+        """Solves the wing at each load case; see Results in the class."""
+        self.results = evaluate_limit_loads(self)
+        return self
 
-    def derivatives(self, plus_vehicle, minus_vehicle, step, finite_difference=False):
-        """The derivative of every output of evaluate with respect to one variable, {output name: derivative}, from
-        the two copies of the vehicle moved up and down by step in that variable."""
-        return limit_load_derivatives(self, plus_vehicle, minus_vehicle, step, finite_difference)
+    def evaluate_moved(self, plus, minus, step, solve):
+        """The results at the two moved designs: those of the design moved along the adjoint gradients of the cases,
+        or with solve the cases solved at the two moved aircraft."""
+        plus.results, minus.results = evaluate_moved_limit_loads(self, plus.analyses.vehicle, minus.analyses.vehicle, step, solve)
+        return

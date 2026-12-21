@@ -33,18 +33,17 @@ class Design_Problem(Data):
     update_missions : function, optional
         update_missions(missions), run after update_vehicle: couplings only, such as a climb that ends at the cruise
         altitude. It may only change declared floats of the segments.
+    performance : Data
+        {tag: evaluation}, the performance evaluations of the vehicle run outside the missions (Framework.Performance),
+        such as the wing structure at limit loads; empty for a problem without them.
     outputs : function
-        outputs(vehicle, missions) gives {name: value} from the vehicle and the solved missions, written with array
-        operations (no float()) so that a reverse derivative can trace it.
+        outputs(vehicle, missions, performance) gives {name: value} read from the vehicle, the solved missions and the
+        results of the evaluations (performance.limit_loads.results), written with array operations (no float()) so
+        that a reverse derivative can trace it.
     objective : list
         [output name, scale], minimized.
     constraints : list
         [output name, sense, edge, scale] per constraint, sense '>', '<' or '='.
-    vehicle_analyses : list
-        Analyses of the vehicle run outside the missions, such as the wing structure at limit loads
-        (Analyses.Aerostructures.Limit_Loads). Each has evaluate(vehicle), whose outputs {name: value} are added to
-        those of the problem, and derivatives(plus_vehicle, minus_vehicle, step, finite_difference), which gives
-        {name: derivative} with respect to one variable from the two moved copies of the vehicle.
     relative_step : float
         Step of the finite differences, relative to each variable's scale.
     relative_steps : dict
@@ -73,13 +72,13 @@ class Design_Problem(Data):
     def __defaults__(self):
         self.vehicle           = None
         self.missions          = Data()
+        self.performance       = Data()
         self.variables         = []
         self.update_vehicle    = None
         self.update_missions   = None
         self.outputs           = None
         self.objective         = None
         self.constraints       = []
-        self.vehicle_analyses  = []
         self.relative_step     = 1e-4
         self.relative_steps    = {}
         self.derivative_method = 'mission_derivative'
@@ -103,7 +102,7 @@ def check_design_problem(problem):
     Returns
     -------
     None
-        problem.moved_models holds two copies of the vehicle and missions.
+        problem.moved_models holds two copies of the vehicle, missions and performance evaluations.
 
     Notes
     -----
@@ -127,7 +126,7 @@ def check_design_problem(problem):
                 raise ValueError(f"missions.{tag}.segments.{key}: hp_decomposition splits this segment into pieces; "
                                  f"set state.numerics.hp_decomposition.enabled = False on it")
 
-    model = Data(vehicle=problem.vehicle, missions=problem.missions)
+    model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     for variable in problem.variables:
         if len(variable) != 5:
             raise ValueError(f"{variable}: a variable is [path, initial, lower bound, upper bound, scale]")
@@ -267,9 +266,10 @@ def evaluate_design(problem, design, derivatives=True):
     """
     The outputs of a design and, when asked, their derivatives with respect to every variable.
 
-    The missions are solved once on the problem's vehicle. For each variable the two moved copies are set up, not
-    solved, at the design moved up and down by one step; mission_derivative gives the change of every segment's
-    converged state between them, and the outputs are read from the moved copies at their moved states. The central
+    The missions are solved and the performance evaluations run once on the problem's vehicle. For each variable the
+    two moved copies are set up, not solved, at the design moved up and down by one step; mission_derivative gives the
+    change of every segment's converged state between them, each evaluation gives its results at the two moved designs
+    (evaluate_moved), and the outputs are read from the moved copies at their moved states and results. The central
     difference of the two is the derivative, so the setup and the output formulas are differenced and the solve is
     not. With problem.derivative_method 'finite_difference' the moved copies are solved instead.
 
@@ -303,7 +303,7 @@ def evaluate_design(problem, design, derivatives=True):
     if first_evaluation:
         check_design_problem(problem)
 
-    model = Data(vehicle=problem.vehicle, missions=problem.missions)
+    model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     set_design(problem, model, design)
 
     # a variable the setup computes is overwritten by it: checked before anything is solved
@@ -316,18 +316,16 @@ def evaluate_design(problem, design, derivatives=True):
 
     for mission in problem.missions.values():
         mission.evaluate()
-    # the vehicle analyses run outside the missions, so the backward sweeps are not asked for their outputs
-    mission_outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
-    outputs         = dict(mission_outputs)
-    for analysis in problem.vehicle_analyses:
-        outputs.update(analysis.evaluate(problem.vehicle))
+    for evaluation in problem.performance.values():
+        evaluation.evaluate()
+    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions, problem.performance).items()}
     result  = Data(outputs=outputs, derivatives=None)
 
     if not derivatives:
         return result
 
     if problem.derivative_method == 'reverse':
-        result.derivatives = reverse_derivatives(problem, design, mission_outputs)
+        result.derivatives = reverse_derivatives(problem, design, outputs)
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
     return result
@@ -422,17 +420,15 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
                         if np.any(np.asarray(array) != 0):
                             changed = True
 
-        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions).items()}
-        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions).items()}
+        # the performance evaluations at the two moved designs
+        solve = problem.derivative_method == 'finite_difference'
+        for tag, evaluation in problem.performance.items():
+            evaluation.evaluate_moved(plus.performance[tag], minus.performance[tag], step, solve)
+
+        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions, plus.performance).items()}
+        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions, minus.performance).items()}
         for name in plus_outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
-
-        # the vehicle analyses give the derivatives of their own outputs from the two moved copies
-        finite_difference = problem.derivative_method == 'finite_difference'
-        for analysis in problem.vehicle_analyses:
-            analysis_derivatives = analysis.derivatives(plus.vehicle, minus.vehicle, step, finite_difference)
-            for name in analysis_derivatives:
-                derivatives[name][index] = analysis_derivatives[name]
 
         for name in outputs:
             if derivatives[name][index] != 0:

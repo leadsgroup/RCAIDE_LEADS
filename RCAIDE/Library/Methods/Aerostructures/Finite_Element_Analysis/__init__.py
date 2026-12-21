@@ -24,4 +24,4 @@ from .converge_aeroelastic             import converge_aeroelastic, converge_aer
 from .static_aeroelastic_model         import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, divergence_dynamic_pressure, update_static_aeroelastic_model_structure
 from .size_wingbox_to_limit_loads      import size_wingbox_to_limit_loads
 from .compute_limit_load_response      import limit_load_inputs, limit_load_case_arrays, compute_limit_load_response, compute_limit_load_gradients
-from .evaluate_limit_loads             import evaluate_limit_loads, limit_load_derivatives
+from .evaluate_limit_loads             import evaluate_limit_loads, evaluate_moved_limit_loads

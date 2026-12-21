@@ -11,4 +11,3 @@
   
 from .Aerostructures           import Aerostructures
 from .Finite_Element_Analysis  import Finite_Element_Analysis
-from .Limit_Loads              import Limit_Loads

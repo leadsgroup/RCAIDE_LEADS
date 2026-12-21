@@ -54,7 +54,7 @@ def reverse_derivatives(problem, design, outputs):
 
     # per variable, the two moved copies set up without training and without solving: the change of each segment's
     # inputs, of the numbers the tables are trained from, and of the outputs read from the vehicle
-    input_changes, number_changes, direct_changes, analysis_derivatives = [], [], [], []
+    input_changes, number_changes, direct_changes = [], [], []
     table_errors = {}
     for variable in problem.variables:
         path, initial, lower, upper, scale = variable
@@ -100,23 +100,21 @@ def reverse_derivatives(problem, design, outputs):
                     table_errors.setdefault(tag, error)
                 numbers[tag] = [(upper - lower) / (2 * step) for upper, lower in zip(both[0], both[1])]
 
-        # outputs that read the moved vehicle directly, at the solved state of the design
+        # the performance evaluations at the two moved designs, from their setup alone
+        for evaluation_tag, evaluation in problem.performance.items():
+            evaluation.evaluate_moved(plus.performance[evaluation_tag], minus.performance[evaluation_tag], step, False)
+
+        # outputs that read the moved vehicle and the moved evaluations directly, at the solved state of the design
         direct = []
         for moved in (plus, minus):
             for tag in tags:
                 for segment, moved_segment in zip(problem.missions[tag].segments.values(), moved.missions[tag].segments.values()):
                     moved_segment.state      = copy_state(segment.state, np.array)
                     moved_segment.conditions = moved_segment.state.conditions
-            direct.append(problem.outputs(moved.vehicle, moved.missions))
+            direct.append(problem.outputs(moved.vehicle, moved.missions, moved.performance))
         input_changes.append(changes)
         number_changes.append(numbers)
         direct_changes.append({name: (float(direct[0][name]) - float(direct[1][name])) / (2 * step) for name in names})
-
-        # the vehicle analyses give the derivatives of their own outputs from the two moved copies
-        of_this_variable = {}
-        for analysis in problem.vehicle_analyses:
-            of_this_variable.update(analysis.derivatives(plus.vehicle, minus.vehicle, step))
-        analysis_derivatives.append(of_this_variable)
 
     # the inputs of each segment the backward sweep is asked for: those a variable moves and the surrogate tables
     input_paths = {}
@@ -185,12 +183,6 @@ def reverse_derivatives(problem, design, outputs):
                         derivatives[name][index] += float(np.sum(np.asarray(weight) * change))
         for name in names:
             derivatives[name][index] += direct_changes[index][name]
-
-    # the outputs of the vehicle analyses, one entry for each variable
-    for name in analysis_derivatives[0]:
-        derivatives[name] = np.zeros(len(problem.variables))
-        for index in range(len(problem.variables)):
-            derivatives[name][index] = analysis_derivatives[index][name]
     return derivatives
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -214,7 +206,7 @@ def output_seeds(problem, names):
         try:
             for (_, _, container, key, _), array in zip(located, arrays):
                 container[key] = array
-            values = problem.outputs(problem.vehicle, problem.missions)
+            values = problem.outputs(problem.vehicle, problem.missions, problem.performance)
             return tuple(jnp.asarray(values[name], dtype=float) for name in names)
         finally:
             for (_, _, container, key, _), array in zip(located, originals):

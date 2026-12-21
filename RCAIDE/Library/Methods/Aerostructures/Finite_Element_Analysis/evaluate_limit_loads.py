@@ -92,22 +92,21 @@ def compile_limit_load_cases(limit_loads, numbers):
 # ----------------------------------------------------------------------------------------------------------------------
 #  evaluate_limit_loads
 # ----------------------------------------------------------------------------------------------------------------------
-def evaluate_limit_loads(limit_loads, vehicle):
+def evaluate_limit_loads(limit_loads):
     """
-    The utilization and the tip deflection of the wing at each load case, of the problem's vehicle. The first call
-    compiles the cases.
+    The utilization and the tip deflection of the wing at each load case, on the vehicle of limit_loads.analyses.
+    The first call compiles the cases.
 
     Parameters
     ----------
     limit_loads : Limit_Loads
-    vehicle : Vehicle
-        The problem's vehicle, which limit_loads.analyses hold.
 
     Returns
     -------
-    outputs : dict
-        {output name: value}, see Limit_Loads.
+    results : Data
+        cases, utilization, tip_deflection and converged; see Limit_Loads.
     """
+    vehicle = limit_loads.analyses.vehicle
     numbers = limit_load_numbers(limit_loads, vehicle)
     if limit_loads.compiled is None:
         limit_loads.compiled = compile_limit_load_cases(limit_loads, numbers)
@@ -115,84 +114,88 @@ def evaluate_limit_loads(limit_loads, vehicle):
 
     utilization, tip_deflection, change = limit_loads.compiled.response(numbers.values, numbers.case_values, numbers.fuel_values)
 
+    results                = Data()
+    results.cases          = limit_loads.load_cases(vehicle)
+    results.utilization    = np.asarray(utilization)
+    results.tip_deflection = np.asarray(tip_deflection)
+    results.converged      = np.asarray(change) < limit_loads.tolerance
+
     # the design last evaluated; its gradients are taken when a derivative asks for them
     design              = Data()
     design.numbers      = numbers
+    design.results      = results
     design.gradients    = None
-    design.converged    = np.asarray(change) < limit_loads.tolerance
     limit_loads.design  = design
-
-    outputs = {}
-    for c in range(len(numbers.case_values)):
-        outputs[f'limit_load_utilization_{c}']    = float(utilization[c])
-        outputs[f'limit_load_tip_deflection_{c}'] = float(tip_deflection[c])
-    return outputs
+    return results
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  limit_load_derivatives
+#  evaluate_moved_limit_loads
 # ----------------------------------------------------------------------------------------------------------------------
-def limit_load_derivatives(limit_loads, plus_vehicle, minus_vehicle, step, finite_difference=False):
+def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, solve):
     """
-    The derivative of every output of evaluate_limit_loads with respect to one variable, at the design last evaluated.
+    The results of evaluate_limit_loads at the design moved up and down by step in one variable.
 
     The gradients of each case with every float of the vehicle and with the numbers of the case are taken once per
     design, in reverse mode. They are multiplied by the change of those floats and numbers between the two moved
-    copies, which are set up here and not solved: the setup is differenced and the solve is not. With
-    finite_difference the cases are solved at the two moved copies instead.
+    vehicles, which are set up here and not solved, and the results of the design are moved along that derivative.
+    With solve the cases are solved at the two moved vehicles instead.
 
     Parameters
     ----------
     limit_loads : Limit_Loads
         Evaluated by evaluate_limit_loads at the design.
     plus_vehicle, minus_vehicle : Vehicle
-        The moved copies of the problem's vehicle, at the design moved up and down by step in one variable.
+        The moved copies of the vehicle, at the design moved up and down by step in one variable.
     step : float
         The move of the variable.
-    finite_difference : bool
-        True solves the cases at the two moved copies.
+    solve : bool
+        True solves the cases at the two moved vehicles.
 
     Returns
     -------
-    derivatives : dict
-        {output name: derivative}
+    plus_results, minus_results : Data
+        utilization and tip_deflection at the two moved designs; cases and converged are those of the design.
     """
     design      = limit_loads.design
     plus        = limit_load_numbers(limit_loads, plus_vehicle)
     minus       = limit_load_numbers(limit_loads, minus_vehicle)
     check_same_structure(limit_loads, plus)
     check_same_structure(limit_loads, minus)
-    n_cases     = len(design.numbers.case_values)
-    derivatives = {}
 
-    if finite_difference:
-        # the cases solved at the two moved copies
+    plus_results  = Data(design.results)
+    minus_results = Data(design.results)
+    if solve:
         utilization_plus, tip_deflection_plus, change_plus    = limit_loads.compiled.response(plus.values, plus.case_values, plus.fuel_values)
         utilization_minus, tip_deflection_minus, change_minus = limit_loads.compiled.response(minus.values, minus.case_values, minus.fuel_values)
-        utilization_derivative    = (np.asarray(utilization_plus) - np.asarray(utilization_minus)) / (2 * step)
-        tip_deflection_derivative = (np.asarray(tip_deflection_plus) - np.asarray(tip_deflection_minus)) / (2 * step)
-    else:
-        if design.gradients is None:
-            # the other outputs may have left the problem's vehicle in another configuration: it is set up for the
-            # cases again before they are traced
-            limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
-            design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
-        utilization_gradients, tip_deflection_gradients = design.gradients
+        plus_results.utilization     = np.asarray(utilization_plus)
+        plus_results.tip_deflection  = np.asarray(tip_deflection_plus)
+        minus_results.utilization    = np.asarray(utilization_minus)
+        minus_results.tip_deflection = np.asarray(tip_deflection_minus)
+        return plus_results, minus_results
 
-        # change of the numbers of the cases with the variable, by central difference of the two setups
-        value_changes = []
-        for i in range(len(plus.values)):
-            value_changes.append((plus.values[i] - minus.values[i]) / (2 * step))
-        case_change   = (plus.case_values - minus.case_values) / (2 * step)
-        fuel_change   = (plus.fuel_values - minus.fuel_values) / (2 * step)
+    if design.gradients is None:
+        # other evaluations may have left the vehicle in another configuration: it is set up for the cases again
+        # before they are traced
+        limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
+        design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
+    utilization_gradients, tip_deflection_gradients = design.gradients
 
-        utilization_derivative    = chain_rule(utilization_gradients, value_changes, case_change, fuel_change)
-        tip_deflection_derivative = chain_rule(tip_deflection_gradients, value_changes, case_change, fuel_change)
+    # change of the numbers of the cases with the variable, by central difference of the two setups
+    value_changes = []
+    for i in range(len(plus.values)):
+        value_changes.append((plus.values[i] - minus.values[i]) / (2 * step))
+    case_change   = (plus.case_values - minus.case_values) / (2 * step)
+    fuel_change   = (plus.fuel_values - minus.fuel_values) / (2 * step)
 
-    for c in range(n_cases):
-        derivatives[f'limit_load_utilization_{c}']    = utilization_derivative[c]
-        derivatives[f'limit_load_tip_deflection_{c}'] = tip_deflection_derivative[c]
-    return derivatives
+    utilization_derivative    = chain_rule(utilization_gradients, value_changes, case_change, fuel_change)
+    tip_deflection_derivative = chain_rule(tip_deflection_gradients, value_changes, case_change, fuel_change)
+
+    plus_results.utilization     = design.results.utilization    + step * utilization_derivative
+    plus_results.tip_deflection  = design.results.tip_deflection + step * tip_deflection_derivative
+    minus_results.utilization    = design.results.utilization    - step * utilization_derivative
+    minus_results.tip_deflection = design.results.tip_deflection - step * tip_deflection_derivative
+    return plus_results, minus_results
 
 
 def chain_rule(gradients, value_changes, case_change, fuel_change):

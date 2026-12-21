@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 from RCAIDE.Framework.Core import Data, Units
-from RCAIDE.Framework.Analyses.Aerostructures import Limit_Loads
+from RCAIDE.Framework.Performance import Limit_Loads
 from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases import compute_maneuver_load_cases
 
@@ -52,7 +52,7 @@ def check_outputs_and_derivatives(problem):
     for variable in problem.variables:
         design[variable[0]] = variable[1]
     result = evaluate_design(problem, design)
-    assert np.all(problem.vehicle_analyses[0].design.converged)
+    assert np.all(problem.performance.limit_loads.results.converged)
 
     # the same problem with the cases solved at the two moved designs of each variable
     problem.derivative_method = 'finite_difference'
@@ -107,14 +107,14 @@ def check_configuration_of_the_cases():
 
     left   = define_problem(with_flap=True)
     left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
-    left.vehicle_analyses[0].configuration = Data(vehicle_values={('wings', 'main_wing', 'control_surfaces', 'flap', 'deflection'): 0.0})
+    left.performance.limit_loads.configuration = Data(vehicle_values={('wings', 'main_wing', 'control_surfaces', 'flap', 'deflection'): 0.0})
     second = evaluate_design(left, design, derivatives=False)
     for name, value in first.outputs.items():
         assert second.outputs[name] == value, (name, second.outputs[name], value)
 
     # without the configuration the cases are those of the deflected flap
     left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
-    left.vehicle_analyses[0].configuration = None
+    left.performance.limit_loads.configuration = None
     third  = evaluate_design(left, design, derivatives=False)
     assert abs(third.outputs['limit_load_utilization_0'] - first.outputs['limit_load_utilization_0']) > 1e-3
     return
@@ -141,15 +141,21 @@ def define_problem(with_flap=False):
                          ['vehicle.mass_properties.takeoff',                          9000.0, 8000.0,     10000.0,  9000.0]]
     problem.objective = ['span', 20.0]
 
-    limit_loads              = Limit_Loads()
-    limit_loads.analyses     = analyses
-    limit_loads.load_cases   = maneuver_cases
-    problem.vehicle_analyses = [limit_loads]
+    limit_loads            = Limit_Loads()
+    limit_loads.analyses   = analyses
+    limit_loads.load_cases = maneuver_cases
+    problem.performance    = Data(limit_loads=limit_loads)
     return problem
 
 
-def wing_outputs(vehicle, missions):
-    return {'span': vehicle.wings.main_wing.spans.projected}
+def wing_outputs(vehicle, missions, performance):
+    # the span, and the utilization and tip deflection of the wing at each of the three load cases
+    outputs = {'span': vehicle.wings.main_wing.spans.projected}
+    results = performance.limit_loads.results
+    for c in range(3):
+        outputs[f'limit_load_utilization_{c}']    = results.utilization[c]
+        outputs[f'limit_load_tip_deflection_{c}'] = results.tip_deflection[c]
+    return outputs
 
 
 def maneuver_cases(vehicle):
