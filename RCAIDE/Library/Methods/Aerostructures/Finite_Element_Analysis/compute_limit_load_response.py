@@ -230,7 +230,7 @@ def limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance
 
         conditions                                 = aerodynamic_conditions(0.0, 0.0)
         conditions.freestream.mach_number          = jnp.reshape(mach, (1, 1))
-        conditions.freestream.velocity             = jnp.reshape(mach * 340.0, (1, 1))   # the loads follow the dynamic pressure
+        conditions.freestream.velocity             = jnp.reshape(jnp.sqrt(2 * dynamic_pressure / density), (1, 1))
         conditions.freestream.dynamic_pressure     = jnp.reshape(dynamic_pressure, (1, 1))
         conditions.freestream.density              = jnp.reshape(density, (1, 1))
         conditions.freestream.gravity              = jnp.reshape(gravity, (1, 1))
