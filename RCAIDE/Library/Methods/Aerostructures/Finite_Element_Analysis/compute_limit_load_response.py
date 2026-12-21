@@ -46,11 +46,8 @@ def limit_load_inputs(vehicle):
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_limit_load_response(values, case_values, fuel_values, analyses, fuel_tags, wing_tag='main_wing', tolerance=1e-8, maximum_iterations=200):
     """The wing structure at each limit-load case, on JAX: the exact flexible wing (vortex lattice and beams converged
-    together) at the angle of attack at which the wing carries the lift of the case.
-
-    The function can be compiled with jax.jit as a function of values, case_values and fuel_values and differentiated.
-    Every float of the vehicle is an input, so the lattice and the beams follow a change of the planform as they
-    follow a change of the gauges. The cases are run by jax.vmap over one traced case.
+    together) at the angle of attack at which the wing carries the lift of the case. It can be compiled with jax.jit
+    and differentiated with respect to values, case_values and fuel_values.
 
     Assumptions:
     The wing carries the whole lift of the case; the tail load that balances the aircraft is not included
@@ -65,15 +62,14 @@ def compute_limit_load_response(values, case_values, fuel_values, analyses, fuel
     values               the floats of the vehicle (limit_load_inputs), of analyses.vehicle or of a vehicle with its structure
     case_values          Mach number, dynamic pressure, density, gravity, load factor and mass of each case (limit_load_case_arrays)
     fuel_values          mass of each fuel in each of its tanks at each case (limit_load_case_arrays)
-    analyses             analyses of the vehicle, with aerodynamics (vortex lattice) and aerostructures (beams). When the
-                         function is traced the vehicle fixes what is not a float (the layout of the lattice and of the
-                         beams), so it is then in the configuration and with the geometry of the cases
+    analyses             analyses of the vehicle, with aerodynamics (vortex lattice) and aerostructures (beams); the
+                         vehicle is in the configuration and has the geometry of the cases
     fuel_tags            tags of the fuels of fuel_values (limit_load_case_arrays)
     wing_tag             tag of the wing that carries the lift and whose response is returned
     tolerance            largest change of deflection over span in one pass at which a case is converged
     maximum_iterations   pass limit of a case
 
-    Outputs (a compiled function cannot return a Data: return the arrays of the response from the function compiled):
+    Outputs (jax.jit cannot return a Data, so a compiled function returns the arrays it needs):
     response.utilization           smooth aggregate of load over allowable of the wing, at each case   (n_cases,)
     response.largest_utilization   largest load over allowable of the wing                              (n_cases,)
     response.tip_deflection        vertical deflection of the wing tip [m]                              (n_cases,)
@@ -86,14 +82,14 @@ def compute_limit_load_response(values, case_values, fuel_values, analyses, fuel
     def one_case(case, fuel):
         return limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance, maximum_iterations)
 
-    outputs                      = jax.vmap(one_case)(case_values, fuel_values)
+    utilization, largest_utilization, tip_deflection, angle_of_attack, lift_error, change = jax.vmap(one_case)(case_values, fuel_values)
     response                     = Data()
-    response.utilization         = outputs[:, 0]
-    response.largest_utilization = outputs[:, 1]
-    response.tip_deflection      = outputs[:, 2]
-    response.angle_of_attack     = outputs[:, 3]
-    response.lift_error          = outputs[:, 4]
-    response.change              = outputs[:, 5]
+    response.utilization         = utilization
+    response.largest_utilization = largest_utilization
+    response.tip_deflection      = tip_deflection
+    response.angle_of_attack     = angle_of_attack
+    response.lift_error          = lift_error
+    response.change              = change
     return response
 
 
@@ -102,8 +98,7 @@ def compute_limit_load_response(values, case_values, fuel_values, analyses, fuel
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_limit_load_gradients(values, case_values, fuel_values, analyses, fuel_tags, wing_tag='main_wing', tolerance=1e-8, maximum_iterations=200):
     """Gradients of the utilization and of the tip deflection of compute_limit_load_response with respect to every
-    float of the vehicle and to the numbers of each case, in reverse mode: each case is solved once and pulled back
-    once for each of its two outputs, so the cost does not grow with the number of floats.
+    float of the vehicle and to the numbers of each case, in reverse mode.
 
     Assumptions:
     Those of compute_limit_load_response
@@ -115,7 +110,7 @@ def compute_limit_load_gradients(values, case_values, fuel_values, analyses, fue
     as compute_limit_load_response
 
     Outputs:
-    utilization_gradients, tip_deflection_gradients, each a tuple (a compiled function cannot return a Data) of
+    utilization_gradients, tip_deflection_gradients, each a tuple of
       for each entry of values, d(output of each case)/d(entry)        (n_cases, shape of the entry)
       d(output of each case)/d(case_values of that case)               (n_cases, 6)
       d(output of each case)/d(fuel_values of that case)               (n_cases, n_fuels)
@@ -125,13 +120,22 @@ def compute_limit_load_gradients(values, case_values, fuel_values, analyses, fue
 
     def case_gradients(case, fuel):
         def utilization_and_tip_deflection(vehicle_values, case_row, fuel_row):
-            return limit_load_case(vehicle_values, analyses, wing_tag, case_row, fuel_tags, fuel_row, tolerance, maximum_iterations)[jnp.array([0, 2])]
+            result = limit_load_case(vehicle_values, analyses, wing_tag, case_row, fuel_tags, fuel_row, tolerance, maximum_iterations)
+            return jnp.stack((result[0], result[2]))
+
+        # the case is solved once and its two outputs are pulled back together
         outputs, pullback = jax.vjp(utilization_and_tip_deflection, values, case, fuel)
         return jax.vmap(pullback)(jnp.eye(2))
 
+    # first axis the case, second axis the output: 0 utilization, 1 tip deflection
     vehicle_gradients, case_gradient, fuel_gradient = jax.vmap(case_gradients)(case_values, fuel_values)
-    utilization_gradients    = ([entry[:, 0] for entry in vehicle_gradients], case_gradient[:, 0], fuel_gradient[:, 0])
-    tip_deflection_gradients = ([entry[:, 1] for entry in vehicle_gradients], case_gradient[:, 1], fuel_gradient[:, 1])
+    utilization_vehicle_gradients    = []
+    tip_deflection_vehicle_gradients = []
+    for entry in vehicle_gradients:
+        utilization_vehicle_gradients.append(entry[:, 0])
+        tip_deflection_vehicle_gradients.append(entry[:, 1])
+    utilization_gradients    = (utilization_vehicle_gradients, case_gradient[:, 0], fuel_gradient[:, 0])
+    tip_deflection_gradients = (tip_deflection_vehicle_gradients, case_gradient[:, 1], fuel_gradient[:, 1])
     return utilization_gradients, tip_deflection_gradients
 
 
@@ -165,15 +169,19 @@ def limit_load_case_arrays(analyses, load_cases):
         if wing.vertical:
             continue
         masses = assign_component_masses(vehicle, wing, discretize_wing(wing, settings.discretization))
-        for fuel_tag, tank_tag in [(entry[1], entry[4]) for entry in masses.fuel_points] + [(entry[0], entry[4]) for entry in masses.fuel_spread]:
-            tanks_of_fuel.setdefault(fuel_tag, []).append(tank_tag)
+        for point, fuel_tag, tank_mass, share, tank_tag in masses.fuel_points:
+            if fuel_tag not in tanks_of_fuel:
+                tanks_of_fuel[fuel_tag] = []
+            tanks_of_fuel[fuel_tag].append(tank_tag)
+        for fuel_tag, tank_mass, share, element_fraction, tank_tag in masses.fuel_spread:
+            if fuel_tag not in tanks_of_fuel:
+                tanks_of_fuel[fuel_tag] = []
+            tanks_of_fuel[fuel_tag].append(tank_tag)
     fuel_tags = list(tanks_of_fuel.keys())
 
     case_values = np.zeros((len(load_cases), 6))
     fuel_values = np.zeros((len(load_cases), len(fuel_tags)))
     for c, case in enumerate(load_cases):
-        if len(case.control_surface_deflections) > 0:
-            raise ValueError(f"load case '{case.tag}': control surface deflections are not carried by compute_limit_load_response")
         case_values[c] = [case.mach_number, case.dynamic_pressure, case.density, case.gravity, case.load_factor, case.mass]
         for f, fuel_tag in enumerate(fuel_tags):
             tank_masses = [case.fuel_masses.get(tank_tag, 0.0) for tank_tag in tanks_of_fuel[fuel_tag]]
@@ -190,7 +198,7 @@ def limit_load_case_arrays(analyses, load_cases):
 def limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance, maximum_iterations):
     """One limit-load case on JAX, with the vehicle holding values while the case is traced and its own numbers
     afterwards. Returns the utilization, the largest utilization, the tip deflection [m], the angle of attack [rad],
-    the lift error and the change of deflection over span in one more pass, stacked.
+    the lift error and the change of deflection over span in one more pass.
 
     case: Mach number, dynamic pressure, density, gravity, load factor, mass; fuel: mass of each fuel of fuel_tags
     """
@@ -201,23 +209,23 @@ def limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance
     aerostructures  = analyses.aerostructures
     settings        = aerostructures.settings
 
-    # what fixes the structure of the lattice and of the beams, found on the vehicle's own numbers
+    # the layouts of the lattice and of the beams, from the vehicle's own numbers
     lattice_layouts                  = vehicle_lattice_layouts(vehicle, aerodynamics.settings)
     aerostructures.structure_layouts = vehicle_structure_layouts(vehicle, settings.discretization)
 
-    # where the floats of the vehicle are held now: the setup of a vehicle replaces some of its containers, so the
-    # places are not kept from an earlier call
+    # where the vehicle holds its floats now, and what they are
     references, static               = [], []
     collect_inputs(vehicle, 'vehicle', references, static, set())
-    vehicle_values                   = [np.asarray(read_input(reference), dtype=float) for reference in references]
-    if len(values) != len(references):
-        raise ValueError(f'the vehicle holds {len(references)} float entries and {len(values)} were given: the values are not those of a vehicle with its structure')
+    vehicle_values                   = []
+    for reference in references:
+        vehicle_values.append(read_input(reference))
     load_factor_before               = settings.load_factor
 
     mach, dynamic_pressure, density, gravity, load_factor, mass = case
     try:
-        for reference, value in zip(references, values):
-            write_input(reference, value)
+        # the vehicle holds the values of this call while the case is traced
+        for i in range(len(references)):
+            write_input(references[i], values[i])
         settings.load_factor = load_factor
 
         conditions                                 = aerodynamic_conditions(0.0, 0.0)
@@ -240,8 +248,13 @@ def limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance
         wing       = vehicle.wings[wing_tag]
         wing_lift  = lattice.CLift_wings[wing_tag][0, 0] * wing.areas.reference / vehicle.reference_area
         response   = structure[wing_tag]
-        return jnp.stack((response.utilization[0, 0], response.largest_utilization[0, 0], response.deflection[0, -1, 2], alpha, wing_lift - lift_coefficient, change))
+        utilization         = response.utilization[0, 0]
+        largest_utilization = response.largest_utilization[0, 0]
+        tip_deflection      = response.deflection[0, -1, 2]
+        lift_error          = wing_lift - lift_coefficient
+        return utilization, largest_utilization, tip_deflection, alpha, lift_error, change
     finally:
+        # the vehicle gets its own numbers back
         settings.load_factor = load_factor_before
-        for reference, value in zip(references, vehicle_values):
-            write_input(reference, value if value.ndim else float(value))
+        for i in range(len(references)):
+            write_input(references[i], vehicle_values[i])

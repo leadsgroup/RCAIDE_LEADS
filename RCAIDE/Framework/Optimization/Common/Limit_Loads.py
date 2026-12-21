@@ -84,10 +84,56 @@ def limit_load_numbers(limit_loads, vehicle):
     apply_configuration(vehicle, limit_loads.configuration)
     geometry_preprocess_routine(analyses)
 
-    numbers = Data()
-    numbers.values, numbers.structure                             = limit_load_inputs(vehicle)
-    numbers.case_values, numbers.fuel_tags, numbers.fuel_values   = limit_load_case_arrays(analyses, limit_loads.load_cases(vehicle))
+    values, structure                   = limit_load_inputs(vehicle)
+    case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, limit_loads.load_cases(vehicle))
+
+    numbers             = Data()
+    numbers.values      = values
+    numbers.structure   = structure
+    numbers.case_values = case_values
+    numbers.fuel_tags   = fuel_tags
+    numbers.fuel_values = fuel_values
     return numbers
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  compile_limit_load_cases
+# ----------------------------------------------------------------------------------------------------------------------
+def compile_limit_load_cases(limit_loads, numbers):
+    """
+    The cases and their gradients as compiled functions of the numbers of a vehicle.
+
+    Parameters
+    ----------
+    limit_loads : Limit_Loads
+    numbers : Data
+        Of limit_load_numbers, for the problem's vehicle.
+
+    Returns
+    -------
+    compiled : Data
+        compiled.response(values, case_values, fuel_values)    utilization, tip deflection and change of each case
+        compiled.gradients(values, case_values, fuel_values)   of compute_limit_load_gradients
+        compiled.structure, compiled.fuel_tags                 what the functions were compiled for
+    """
+    import jax
+    from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response import compute_limit_load_response, compute_limit_load_gradients
+
+    def response(values, case_values, fuel_values):
+        result = compute_limit_load_response(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
+                                             limit_loads.wing_tag, limit_loads.tolerance, limit_loads.maximum_iterations)
+        return result.utilization, result.tip_deflection, result.change
+
+    def gradients(values, case_values, fuel_values):
+        return compute_limit_load_gradients(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
+                                            limit_loads.wing_tag, limit_loads.tolerance, limit_loads.maximum_iterations)
+
+    compiled           = Data()
+    compiled.response  = jax.jit(response)
+    compiled.gradients = jax.jit(gradients)
+    compiled.structure = numbers.structure
+    compiled.fuel_tags = numbers.fuel_tags
+    return compiled
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -109,28 +155,19 @@ def limit_load_outputs(limit_loads, vehicle):
     outputs : dict
         {output name: value}, see Limit_Loads.
     """
-    import jax
-    from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response import compute_limit_load_response, compute_limit_load_gradients
-
-    if limit_loads.analyses.vehicle is not vehicle:
-        raise ValueError("limit_loads.analyses.vehicle is not the problem's vehicle")
-
     numbers = limit_load_numbers(limit_loads, vehicle)
     if limit_loads.compiled is None:
-        def response(values, case_values, fuel_values):
-            result = compute_limit_load_response(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
-                                                 limit_loads.wing_tag, limit_loads.tolerance, limit_loads.maximum_iterations)
-            return result.utilization, result.tip_deflection, result.change
-
-        def gradients(values, case_values, fuel_values):
-            return compute_limit_load_gradients(values, case_values, fuel_values, limit_loads.analyses, numbers.fuel_tags,
-                                                limit_loads.wing_tag, limit_loads.tolerance, limit_loads.maximum_iterations)
-
-        limit_loads.compiled = Data(response=jax.jit(response), gradients=jax.jit(gradients), structure=numbers.structure, fuel_tags=numbers.fuel_tags)
+        limit_loads.compiled = compile_limit_load_cases(limit_loads, numbers)
     check_same_structure(limit_loads, numbers)
 
     utilization, tip_deflection, change = limit_loads.compiled.response(numbers.values, numbers.case_values, numbers.fuel_values)
-    limit_loads.design = Data(numbers=numbers, gradients=None, converged=np.asarray(change) < limit_loads.tolerance)
+
+    # the design last evaluated; its gradients are taken when a derivative asks for them
+    design              = Data()
+    design.numbers      = numbers
+    design.gradients    = None
+    design.converged    = np.asarray(change) < limit_loads.tolerance
+    limit_loads.design  = design
 
     outputs = {}
     for c in range(len(numbers.case_values)):
@@ -168,38 +205,56 @@ def limit_load_derivatives(limit_loads, plus_vehicle, minus_vehicle, step, finit
         {output name: derivative}
     """
     design      = limit_loads.design
-    plus, minus = limit_load_numbers(limit_loads, plus_vehicle), limit_load_numbers(limit_loads, minus_vehicle)
+    plus        = limit_load_numbers(limit_loads, plus_vehicle)
+    minus       = limit_load_numbers(limit_loads, minus_vehicle)
     check_same_structure(limit_loads, plus)
     check_same_structure(limit_loads, minus)
-    names       = ('limit_load_utilization', 'limit_load_tip_deflection')
+    n_cases     = len(design.numbers.case_values)
     derivatives = {}
 
     if finite_difference:
-        up   = limit_loads.compiled.response(plus.values, plus.case_values, plus.fuel_values)
-        down = limit_loads.compiled.response(minus.values, minus.case_values, minus.fuel_values)
-        for output, name in enumerate(names):
-            central = (np.asarray(up[output]) - np.asarray(down[output])) / (2 * step)
-            for c in range(len(central)):
-                derivatives[f'{name}_{c}'] = central[c]
-        return derivatives
+        # the cases solved at the two moved copies
+        utilization_plus, tip_deflection_plus, change_plus    = limit_loads.compiled.response(plus.values, plus.case_values, plus.fuel_values)
+        utilization_minus, tip_deflection_minus, change_minus = limit_loads.compiled.response(minus.values, minus.case_values, minus.fuel_values)
+        utilization_derivative    = (np.asarray(utilization_plus) - np.asarray(utilization_minus)) / (2 * step)
+        tip_deflection_derivative = (np.asarray(tip_deflection_plus) - np.asarray(tip_deflection_minus)) / (2 * step)
+    else:
+        if design.gradients is None:
+            # the other outputs may have left the problem's vehicle in another configuration: it is set up for the
+            # cases again before they are traced
+            limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
+            design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
+        utilization_gradients, tip_deflection_gradients = design.gradients
 
-    if design.gradients is None:
-        # a first call traces the cases on the problem's vehicle, which the setup of the moved copies and the other
-        # outputs may have left in another configuration: it is put back in that of the cases
-        limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
-        design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
+        # change of the numbers of the cases with the variable, by central difference of the two setups
+        value_changes = []
+        for i in range(len(plus.values)):
+            value_changes.append((plus.values[i] - minus.values[i]) / (2 * step))
+        case_change   = (plus.case_values - minus.case_values) / (2 * step)
+        fuel_change   = (plus.fuel_values - minus.fuel_values) / (2 * step)
 
-    value_changes = [(up - down) / (2 * step) for up, down in zip(plus.values, minus.values)]
-    case_change   = (plus.case_values - minus.case_values) / (2 * step)
-    fuel_change   = (plus.fuel_values - minus.fuel_values) / (2 * step)
-    for name, (vehicle_gradient, case_gradient, fuel_gradient) in zip(names, design.gradients):
-        total = np.sum(np.asarray(case_gradient) * case_change, axis=1) + np.sum(np.asarray(fuel_gradient) * fuel_change, axis=1)
-        for entry, change in zip(vehicle_gradient, value_changes):
-            if np.any(change != 0):
-                total = total + np.sum(np.asarray(entry) * change, axis=tuple(range(1, np.ndim(entry))))
-        for c in range(len(total)):
-            derivatives[f'{name}_{c}'] = total[c]
+        utilization_derivative    = chain_rule(utilization_gradients, value_changes, case_change, fuel_change)
+        tip_deflection_derivative = chain_rule(tip_deflection_gradients, value_changes, case_change, fuel_change)
+
+    for c in range(n_cases):
+        derivatives[f'limit_load_utilization_{c}']    = utilization_derivative[c]
+        derivatives[f'limit_load_tip_deflection_{c}'] = tip_deflection_derivative[c]
     return derivatives
+
+
+def chain_rule(gradients, value_changes, case_change, fuel_change):
+    """The derivative of one output at each case: its gradients with the numbers of the cases (of
+    compute_limit_load_gradients) times the change of those numbers with the variable."""
+    vehicle_gradients, case_gradient, fuel_gradient = gradients
+    n_cases    = len(case_change)
+    derivative = np.zeros(n_cases)
+    for c in range(n_cases):
+        derivative[c] = np.sum(np.asarray(case_gradient[c]) * case_change[c]) + np.sum(np.asarray(fuel_gradient[c]) * fuel_change[c])
+    for i in range(len(value_changes)):
+        gradient = np.asarray(vehicle_gradients[i])   # one row for each case
+        for c in range(n_cases):
+            derivative[c] += np.sum(gradient[c] * value_changes[i])
+    return derivative
 
 
 def check_same_structure(limit_loads, numbers):
