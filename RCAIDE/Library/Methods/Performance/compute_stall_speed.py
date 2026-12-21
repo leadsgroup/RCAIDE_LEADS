@@ -8,7 +8,6 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE imports 
-from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
  
 # Pacakge imports 
@@ -35,9 +34,12 @@ def compute_stall_speed(analyses=None, altitude=0., delta_ISA=0., weight=None):
 
     Returns
     -------
-    results : Data
-        stall_speed : float
+    results : Results
+        One row at the altitude, with
+        performance.stall_speed : ndarray
             Stall speed [m/s]
+        performance.maximum_lift_coefficient : ndarray
+            Maximum lift coefficient of the configuration
 
     Notes
     -----
@@ -65,13 +67,15 @@ def compute_stall_speed(analyses=None, altitude=0., delta_ISA=0., weight=None):
     """
     
     vehicle    = analyses.vehicle
-    atmosphere = analyses.atmosphere
     if weight is None:
         weight = vehicle.mass_properties.takeoff
-    density    = atmosphere.compute_values(altitude, delta_ISA).density[0][0]
-    gravity    = atmosphere.planet.sea_level_gravity
-    CL_max     = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient[0][0]
 
-    results             = Data()
-    results.stall_speed = np.sqrt((2. * weight * gravity) / (density * vehicle.reference_area * CL_max))
+    results    = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA)
+    density    = results.freestream.density
+    gravity    = results.freestream.gravity
+    CL_max     = results.performance.maximum_lift_coefficient
+
+    results.weights.vehicle.mass    = np.array([[weight]]) * 1.0
+    results.performance.stall_speed = np.sqrt((2. * weight * gravity) / (density * vehicle.reference_area * CL_max))
+    results.freestream.velocity     = results.performance.stall_speed
     return results

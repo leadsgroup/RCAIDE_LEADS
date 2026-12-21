@@ -18,6 +18,7 @@ RCAIDE.Library.Methods.Aerodynamics
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+from .compute_airport_conditions                    import compute_airport_conditions
 from .compute_aircraft_aerodynamic_polars           import compute_aircraft_aerodynamic_polars
 from .compute_aircraft_aerostructural_polars        import compute_aircraft_aerostructural_polars
 from .compute_load_and_trim_diagram                 import compute_load_and_trim_diagram

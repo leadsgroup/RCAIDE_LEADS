@@ -6,8 +6,11 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Units
+from RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_max_lift_coeff import compute_max_lift_coeff
+
+import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  estimate_maximum_lift_coefficient
@@ -28,8 +31,9 @@ def estimate_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
 
     Returns
     -------
-    results : Data
-        maximum_lift_coefficient : ndarray
+    results : Results
+        One row at the airport, with
+        performance.maximum_lift_coefficient : ndarray
             Maximum lift coefficient of the configuration, on the vehicle's reference area [unitless]
 
     Notes
@@ -38,17 +42,12 @@ def estimate_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
         * The Reynolds number of the estimate is taken at 90 KTAS at the airport (ASSUMED, as the field length
           methods have used it)
     """
-    vehicle     = analyses.vehicle
-    atmo_values = analyses.atmosphere.compute_values(altitude, delta_ISA)
+    results                     = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.freestream.velocity = np.array([[90. * Units.knots]])
 
-    state                                         = RCAIDE.Framework.Mission.Common.State()
-    state.conditions                              = RCAIDE.Framework.Mission.Common.Results()
-    state.conditions.freestream.density           = atmo_values.density
-    state.conditions.freestream.velocity          = 90. * Units.knots
-    state.conditions.freestream.dynamic_viscosity = atmo_values.dynamic_viscosity
+    state                       = RCAIDE.Framework.Mission.Common.State()
+    state.conditions            = results
+    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state, analyses.aerodynamics.settings, analyses.vehicle)
 
-    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state, analyses.aerodynamics.settings, vehicle)
-
-    results                          = Data()
-    results.maximum_lift_coefficient = maximum_lift_coefficient
+    results.performance.maximum_lift_coefficient = maximum_lift_coefficient
     return results

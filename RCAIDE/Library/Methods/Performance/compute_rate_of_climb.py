@@ -7,7 +7,9 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Units
+
+import numpy as np
 
 # ----------------------------------------------------------------------
 #  Compute rate of climb capability at a flight condition
@@ -37,10 +39,11 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
 
     Returns
     -------
-    results : Data
-        rate_of_climb : float
+    results : Results
+        The conditions of the aircraft at the altitude, Mach number and weight, one row, with
+        performance.rate_of_climb : ndarray
             Instantaneous rate of climb capability [m/s]
-        excess_power : float
+        performance.excess_power : ndarray
             Specific excess power available at the evaluated condition [W]
 
     Notes
@@ -157,7 +160,6 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
 
     rate_of_climb = excess_power / (vehicle_mass * gravity)
 
-    results               = Data()
-    results.rate_of_climb = rate_of_climb
-    results.excess_power  = excess_power
-    return results
+    conditions.performance.rate_of_climb = np.array([[rate_of_climb]]) * 1.0
+    conditions.performance.excess_power  = np.array([[excess_power]]) * 1.0
+    return conditions
