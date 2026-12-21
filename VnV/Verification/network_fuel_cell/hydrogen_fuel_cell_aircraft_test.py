@@ -10,7 +10,7 @@
 import RCAIDE  
 from RCAIDE.Framework.Core   import Units   
 from RCAIDE.Library.Plots    import *   
-from RCAIDE.Library.Methods.Performance.estimate_stall_speed  import estimate_stall_speed 
+from RCAIDE.Library.Methods.Performance.compute_stall_speed  import compute_stall_speed 
  
 # package imports  
 import numpy as np
@@ -158,7 +158,7 @@ def mission_setup(analyses):
     vehicle        = analyses.base.vehicle
     vehicle_mass   = vehicle.mass_properties.max_takeoff
     reference_area = vehicle.reference_area 
-    Vstall         = estimate_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
+    Vstall         = compute_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
     
     # ------------------------------------------------------------------
     #   Departure End of Runway Segment  

@@ -1,4 +1,4 @@
-# RCAIDE/Library/Plots/Aerodynamics/plot_aircraft_aerodynamic_analysis.py
+# RCAIDE/Library/Plots/Aerodynamics/plot_aircraft_aerodynamics.py
 # 
 # 
 # Created:  Dec 2024, M. Clarke

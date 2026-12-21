@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Performance/generate_V_n_diagram.py
+# RCAIDE/Library/Methods/Performance/compute_V_n_diagram.py
 #
 # Created:  Nov 2018, S. Karpuk
 # Modified:
@@ -20,7 +20,7 @@ import numpy as np
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  Compute a V-n diagram
 # ---------------------------------------------------------------------------------------------------------------------- 
-def generate_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
+def compute_V_n_diagram(analyses=None,altitude = 0,delta_isa = 0):
     
     """
     Computes a V-n (velocity-load factor) diagram for an aircraft according to FAR requirements.
@@ -53,7 +53,7 @@ def generate_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
         Container with atmosphere and aerodynamic analyses
     altitude : float
         Analysis altitude [m]
-    delta_ISA : float
+    delta_isa : float
         Temperature offset from ISA conditions [K]
 
     Returns
@@ -82,7 +82,7 @@ def generate_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
         * Quasi-steady aerodynamics
         * Linear lift curve slope
         * Rigid aircraft structure
-        * Standard atmosphere modified by altitude and delta_ISA
+        * Standard atmosphere modified by altitude and delta_isa
 
     **Theory**
     Load factor limits are determined by:
@@ -128,8 +128,8 @@ def generate_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
     # ----------------------------------------------
     # Computing atmospheric conditions
     # ----------------------------------------------
-    atmo_values       = atmo.compute_values(altitude,delta_ISA)
-    SL_atmo_values    = atmo.compute_values(0,delta_ISA) 
+    atmo_values       = atmo.compute_values(altitude,delta_isa)
+    SL_atmo_values    = atmo.compute_values(0,delta_isa) 
     rho               = atmo_values.density
     sea_level_rho     = SL_atmo_values.density
     sea_level_gravity = atmo.planet.sea_level_gravity
@@ -138,7 +138,7 @@ def generate_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
     # ------------------------------
     # Computing lift-curve slope
     # ------------------------------ 
-    results =  evalaute_aircraft(analyses,altitude,Vc)
+    results =  evaluate_aircraft(analyses,altitude,Vc)
     CLa     =  results.segments.cruise.conditions.static_stability.derivatives.Clift_alpha[0, 0] 
  
     # -----------------------------------------------------------
@@ -424,7 +424,7 @@ def generate_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
     return V_n_data
 
       
-def evalaute_aircraft(analyses,altitude,Vc): 
+def evaluate_aircraft(analyses,altitude,Vc): 
 
     # mission analyses
     mission  = base_mission_setup(analyses,altitude,Vc) 

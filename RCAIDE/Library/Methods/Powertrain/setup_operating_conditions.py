@@ -140,7 +140,7 @@ def setup_operating_conditions(component,distributor,velocity_range=np.array([10
     conditions.freestream.Cp                          = np.atleast_2d(working_fluid.compute_cp(T,p))
     conditions.freestream.R                           = np.atleast_2d(working_fluid.gas_specific_constant)
     conditions.freestream.speed_of_sound              = np.atleast_2d(a)
-    conditions.freestream.delta_ISA                   = np.atleast_2d(temperature_deviation)
+    conditions.freestream.delta_isa                   = np.atleast_2d(temperature_deviation)
 
     num_ctrl_pts      = len(velocity_range)
     conditions._size  = num_ctrl_pts

@@ -174,7 +174,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
 
     # Sample all-engines-operating thrust versus speed (full throttle) and build an interpolant
     speed_samples  = np.linspace(0.5, v_lift_off * 1.05, 12)
-    thrust_samples = np.array([_static_thrust(vehicle, altitude, delta_isa, v, a) for v in speed_samples])
+    thrust_samples = np.array([static_thrust(vehicle, altitude, delta_isa, v, a) for v in speed_samples])
 
     def T_AEO(v):
         return np.interp(v, speed_samples, thrust_samples)
@@ -262,7 +262,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_isa=0., obs
     return balanced_field_length, decision_speed
 
 
-def _static_thrust(vehicle, altitude, delta_isa, velocity, speed_of_sound):
+def static_thrust(vehicle, altitude, delta_isa, velocity, speed_of_sound):
     """Evaluates all-engines-operating, full-throttle thrust at a given ground-roll speed and
     altitude by building a throwaway single-point mission segment (mirrors the static-thrust
     evaluation used in estimate_take_off_field_length, sampled at a nonzero speed)."""

@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core                                                       import Data, Units
-from RCAIDE.Library.Methods.Performance                                          import aircraft_aerostructural_analysis
+from RCAIDE.Library.Methods.Performance                                          import compute_aircraft_aerostructural_polars
 from RCAIDE.Library.Mission.Common.Pre_Process                                   import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_FEA  import evaluate_surrogate, evaluate_no_surrogate
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model import aerodynamic_conditions
@@ -77,7 +77,7 @@ def trained_analyses(mach):
 
 def direct_solve(mach, alpha, altitude):
     alphas = np.array([[alpha]])
-    return aircraft_aerostructural_analysis(analyses         = build_analyses(mach),
+    return compute_aircraft_aerostructural_polars(analyses         = build_analyses(mach),
                                             angle_of_attacks = alphas,
                                             mach_numbers     = np.ones_like(alphas) * mach,
                                             altitude         = np.ones_like(alphas) * altitude)
