@@ -228,7 +228,7 @@ class Vortex_Lattice_Method(Aerodynamics):
             compute.lift.inviscid_wings        = evaluate_surrogate
         else:
             compute.lift.inviscid_wings        = evaluate_no_surrogate
-            post_process.stability_derivatives = evaluate_no_surrogate_stability_derivatives
+            post_process.stability_derivatives = compute_stability_derivatives_by_perturbation
         post_process.longitudinal_derivatives  = compute_longitudinal_derivatives
         post_process.lateral_derivatives       = compute_lateral_derivatives
         self.process.post_process              = post_process

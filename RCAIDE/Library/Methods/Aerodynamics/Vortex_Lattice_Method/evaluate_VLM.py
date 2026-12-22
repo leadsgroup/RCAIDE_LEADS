@@ -299,7 +299,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     return
 
 
-def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
+def compute_stability_derivatives_by_perturbation(state,settings,vehicle):
     """Slopes of the forces and moments with the flight angles, speeds, rates and control surface deflections, each
     from a lattice solve at a perturbed flight condition, and the pitching moment at zero lift.
 
