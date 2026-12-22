@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Performance/estimate_maximum_lift_coefficient.py
+# RCAIDE/Library/Methods/Performance/compute_maximum_lift_coefficient.py
 #
 # Created:  Dec 2026, M. Clarke
 
@@ -13,9 +13,9 @@ from RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_max_lift_coeff impo
 import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  estimate_maximum_lift_coefficient
+#  compute_maximum_lift_coefficient
 # ----------------------------------------------------------------------------------------------------------------------
-def estimate_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
+def compute_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
     """
     Estimates the maximum lift coefficient of an aircraft configuration at an airport, from its wings and the
     deflections of its slats and flaps (compute_max_lift_coeff).

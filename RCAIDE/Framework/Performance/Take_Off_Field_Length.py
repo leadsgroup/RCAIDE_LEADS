@@ -8,7 +8,7 @@
 from RCAIDE.Framework.Mission.Common import Conditions
 from .Evaluation import Evaluation
 from RCAIDE.Library.Mission.Common.Pre_Process import apply_configuration
-from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
+from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import compute_take_off_field_length
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Take_Off_Field_Length
@@ -16,7 +16,7 @@ from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import es
 class Take_Off_Field_Length(Evaluation):
     """
     The takeoff field length of the aircraft and its second segment climb gradient with one engine out
-    (estimate_take_off_field_length), at an airport altitude and a temperature offset.
+    (compute_take_off_field_length), at an airport altitude and a temperature offset.
 
     Attributes
     ----------
@@ -49,5 +49,5 @@ class Take_Off_Field_Length(Evaluation):
     def evaluate(self):
         """Estimates the field length and the climb gradient; see Results in the class."""
         apply_configuration(self.analyses.vehicle, self.configuration)
-        self.results = estimate_take_off_field_length(analyses=self.analyses, altitude=self.altitude, delta_ISA=self.delta_ISA)
+        self.results = compute_take_off_field_length(analyses=self.analyses, altitude=self.altitude, delta_ISA=self.delta_ISA)
         return self

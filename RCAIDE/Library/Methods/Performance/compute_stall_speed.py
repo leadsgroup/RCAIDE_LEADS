@@ -8,7 +8,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE imports 
-from RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
+from RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
  
 # Pacakge imports 
 import numpy as np  
@@ -19,7 +19,7 @@ import numpy as np
 def compute_stall_speed(analyses=None, altitude=0., delta_ISA=0., weight=None):
     r"""
     Calculates the stall speed of an aircraft configuration at an altitude, from its estimated maximum lift
-    coefficient (estimate_maximum_lift_coefficient).
+    coefficient (compute_maximum_lift_coefficient).
 
     Parameters
     ----------
@@ -63,14 +63,14 @@ def compute_stall_speed(analyses=None, altitude=0., delta_ISA=0., weight=None):
     See Also
     --------
     RCAIDE.Library.Attributes.Atmospheres
-    RCAIDE.Library.Methods.Performance.estimate_take_off_field_length
+    RCAIDE.Library.Methods.Performance.compute_take_off_field_length
     """
     
     vehicle    = analyses.vehicle
     if weight is None:
         weight = vehicle.mass_properties.takeoff
 
-    results    = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA)
+    results    = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA)
     density    = results.freestream.density
     gravity    = results.freestream.gravity
     CL_max     = results.maximum_lift_coefficient

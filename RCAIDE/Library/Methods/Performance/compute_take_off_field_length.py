@@ -1,4 +1,4 @@
-# estimate_take_off_field_length.py 
+# compute_take_off_field_length.py 
 #
 # Created: Apr 2025, M. Clarke  
 # ----------------------------------------------------------------------
@@ -11,7 +11,7 @@ from RCAIDE.Framework.Core            import Data, Units
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag import * 
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift import *
 from RCAIDE.Library.Mission.Common.Pre_Process.energy import energy 
-from RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
+from RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
 from RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
 
@@ -21,7 +21,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for takeoff
 # ----------------------------------------------------------------------
-def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
+def compute_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     r"""
     Computes the takeoff field length and the second segment climb gradient for a given vehicle configuration.
 
@@ -136,7 +136,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
 
     settings = analyses.aerodynamics.settings
 
-    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
+    maximum_lift_coefficient = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
 
     # ==============================================
     # Computing speeds (Vs, V2, 0.7*V2)
@@ -301,7 +301,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     asymmetry_drag_coefficient = asymmetry_drag(state, vehicle,engine_out_location, single_engine_thrust, windmilling_drag_coefficient)
 
     # Compute l over d ratio for takeoff condition, NO engine failure
-    l_over_d = estimate_2ndseg_lift_drag_ratio(state,settings,vehicle) 
+    l_over_d = compute_2ndseg_lift_drag_ratio(state,settings,vehicle) 
 
     # Compute L over D ratio for takeoff condition, WITH engine failure
     clv2            = maximum_lift_coefficient / (V2_VS_ratio) **2
@@ -323,7 +323,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     return results
     
     
-def estimate_2ndseg_lift_drag_ratio(state,settings,geometry):
+def compute_2ndseg_lift_drag_ratio(state,settings,geometry):
     """Estimates the 2nd segment climb lift to drag ratio (all engine operating)
     
     Assumptions:

@@ -1,4 +1,4 @@
-# RCAIDE/Methods/Mass_Properties/estimate_maximum_landing_weight.py
+# RCAIDE/Methods/Mass_Properties/compute_maximum_landing_weight.py
 # 
 # 
 # Created:  Sep 2025, M. Clarke
@@ -6,7 +6,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-def estimate_maximum_landing_weight(MTOW):
+def compute_maximum_landing_weight(MTOW):
     """
     Estimates the maximum landing weight (MLW) based on maximum takeoff weight (MTOW).
 

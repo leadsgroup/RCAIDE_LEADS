@@ -8,7 +8,7 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
+from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import compute_take_off_field_length
 
 # package imports
 import numpy as np
@@ -43,7 +43,7 @@ def main():
     # create analyses
     analyses = analyses_setup(configs) 
             
-    takeoff              = estimate_take_off_field_length(analyses = analyses.takeoff)
+    takeoff              = compute_take_off_field_length(analyses = analyses.takeoff)
     takeoff_field_length = takeoff.field_length[0, 0]
     second_seg_clb_grad  = takeoff.second_segment_climb_gradient[0, 0]
  

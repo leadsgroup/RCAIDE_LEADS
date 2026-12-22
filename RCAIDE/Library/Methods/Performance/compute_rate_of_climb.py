@@ -77,7 +77,7 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
 
     See Also
     --------
-    RCAIDE.Library.Methods.Performance.estimate_take_off_field_length
+    RCAIDE.Library.Methods.Performance.compute_take_off_field_length
     """
     if analyses is None:
         raise AttributeError('RCAIDE analyses must be defined')

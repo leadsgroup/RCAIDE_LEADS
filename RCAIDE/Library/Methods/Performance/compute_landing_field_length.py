@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Performance/estimate_landing_field_length.py
+# RCAIDE/Library/Methods/Performance/compute_landing_field_length.py
 #
 # Created:  Jun 2014, T. Orra, C. Ilario, Celso, 
 # Modified: Apr 2015, M. Vegh 
@@ -11,7 +11,7 @@
 # ----------------------------------------------------------------------
 import  RCAIDE
 from   RCAIDE.Framework.Core import Data, Units
-from   RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
+from   RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
 from   RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
 
@@ -20,7 +20,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for landing
 # ----------------------------------------------------------------------
-def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
+def compute_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     r"""
     Computes the landing field length required for a given vehicle configuration at specified airport conditions.
 
@@ -116,7 +116,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     #------------------------------------------------------------------------ 
     # Determining vehicle maximum lift coefficient
     #------------------------------------------------------------------------ 
-    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
+    maximum_lift_coefficient = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
 
     #------------------------------------------------------------------------ 
     # Computing speeds (Vs, Vref)
