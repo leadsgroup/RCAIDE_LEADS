@@ -40,7 +40,6 @@ def vehicle_setup():
     vehicle.flight_envelope.design_mach_number       = 0.18745866156304694 
     vehicle.flight_envelope.category                 = 'normal'
     vehicle.flight_envelope.FAR_part_number          = '23' 
-    vehicle.flight_envelope.maximum_lift_coefficient = 3
     vehicle.flight_envelope.minimum_lift_coefficient = -1.5
     
     # basic parameters                          
@@ -476,7 +475,6 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'takeoff' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg
-    config.flight_envelope.maximum_lift_coefficient                            = 2.
     
     configs.append(config)
     
@@ -489,7 +487,6 @@ def configs_setup(vehicle):
     config.tag                                                 = 'landing' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg
     config.flight_envelope.Vref_VS_ratio                                       = 1.23
-    config.flight_envelope.maximum_lift_coefficient                            = 2.
                                                                
     configs.append(config)
     
