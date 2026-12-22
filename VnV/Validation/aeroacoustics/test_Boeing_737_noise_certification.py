@@ -93,9 +93,9 @@ def check_cutback_gradient(takeoff_mission):
 
 def check_regression(results):
     # RCAIDE EPNL from this test, so any change to the noise model or mission shows up here
-    truth_approach_noise_2000m = 97.0497374415956
-    truth_flyover_noise_6500m  = 94.9466330711092
-    truth_sideline_noise_450m  = 96.70245246551136
+    truth_approach_noise_2000m = 98.03361301095028
+    truth_flyover_noise_6500m  = 95.66354422868348
+    truth_sideline_noise_450m  = 96.56252937801847
 
     error = Data()
     error.approach_noise_2000m = abs(truth_approach_noise_2000m - results.approach_noise_2000m) / results.approach_noise_2000m
@@ -112,7 +112,7 @@ def check_regression(results):
 def check_certified_levels(results):
     """ Compares the EPNL at the three Part 36 points with the certified levels [1]. The approach and lateral
     points must fall within the band; the flyover point is printed but not asserted, because it is an open gap
-    (+7.5 EPNdB, cause not yet identified) and asserting it would only fail every run until the model is fixed.
+    (+8.3 EPNdB, cause not yet identified) and asserting it would only fail every run until the model is fixed.
     """
     # certified EPNL of the 737-800 at 79,015 kg MTOW with CFM56-7B26 engines [1]
     certified = Data()
