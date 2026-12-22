@@ -357,7 +357,7 @@ def estimate_2ndseg_lift_drag_ratio(state,settings,geometry):
     # ==============================================
     # Determining vehicle maximum lift coefficient
     # ==============================================
-    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state,settings,geometry)
+    maximum_lift_coefficient = compute_max_lift_coeff(state,settings,geometry)
 
     # Compute CL in V2
     lift_coeff = maximum_lift_coefficient / (V2_VS_ratio ** 2)

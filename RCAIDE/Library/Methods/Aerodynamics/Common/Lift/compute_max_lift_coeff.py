@@ -45,16 +45,13 @@ def compute_max_lift_coeff(state,settings,geometry):
                                                
     Outputs:                                   
     Cl_max_ls (maximum CL)                     [Unitless]
-    Cd_ind    (induced drag)                   [Unitless]
 
     Properties Used:
     N/A
     """    
 
 
-    # initializing Cl and CDi
     Cl_max_ls = 0
-    Cd_ind    = 0
     vehicle = geometry
     conditions = state.conditions
 
@@ -119,7 +116,6 @@ def compute_max_lift_coeff(state,settings,geometry):
 
         #results
         Cl_max_ls += (Cl_max_w_eng + dcl_slat + dcl_flap) * Swing / Sref
-        Cd_ind += ( 0.01 ) * Swing / Sref
 
     Cl_max_ls = Cl_max_ls * max_lift_coefficient_factor
-    return Cl_max_ls, Cd_ind
+    return Cl_max_ls
