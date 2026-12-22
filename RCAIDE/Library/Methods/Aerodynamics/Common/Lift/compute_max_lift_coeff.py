@@ -57,6 +57,13 @@ def compute_max_lift_coeff(state,settings,geometry):
 
     #unpack
     max_lift_coefficient_factor = settings.maximum_lift_coefficient_factor
+
+    # engines on the wing interrupt the leading edge and the flap
+    wing_mounted_engines = False
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if propulsor.wing_mounted:
+                wing_mounted_engines = True
     for wing in vehicle.wings:
         
         if not (isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body) or isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing)): continue
@@ -92,7 +99,9 @@ def compute_max_lift_coeff(state,settings,geometry):
         Cl_max_FAA = 1.1 * w_Clmax
 
         #-----------wing mounted engine ----
-        Cl_max_w_eng = Cl_max_FAA - 0.2
+        Cl_max_w_eng = Cl_max_FAA
+        if wing_mounted_engines:
+            Cl_max_w_eng = Cl_max_FAA - 0.2
 
         # Compute CL increment due to Flap
         if 'slat' in wing.control_surfaces.keys():
