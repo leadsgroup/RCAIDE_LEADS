@@ -36,8 +36,8 @@ def check_turboprop_take_off_field_length():
     analyses = reference.analyses_setup(configs)
 
     takeoff        = estimate_take_off_field_length(analyses=analyses.base)
-    field_length   = takeoff.performance.field_length[0, 0]
-    climb_gradient = takeoff.performance.second_segment_climb_gradient[0, 0]
+    field_length   = takeoff.field_length[0, 0]
+    climb_gradient = takeoff.second_segment_climb_gradient[0, 0]
     print('Takeoff field length [m]: ', field_length, ' second segment climb gradient: ', climb_gradient)
 
     brochure_field_length = 1304.0

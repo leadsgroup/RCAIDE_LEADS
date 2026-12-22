@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Mission.Common import Results
+from RCAIDE.Framework.Mission.Common import Conditions
 
 import numpy as np
 
@@ -14,7 +14,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_airport_conditions(analyses=None, altitude=0., delta_ISA=0.):
     """
-    The atmosphere at an airport as one row of results, which the performance methods fill in with their answers.
+    The atmosphere at an airport as one row of results, to which the performance methods add their answers.
 
     Parameters
     ----------
@@ -27,15 +27,17 @@ def compute_airport_conditions(analyses=None, altitude=0., delta_ISA=0.):
 
     Returns
     -------
-    results : Results
+    results : Conditions
         One row, with freestream.altitude, delta_ISA, pressure, temperature, density, speed_of_sound,
-        dynamic_viscosity and gravity set.
+        dynamic_viscosity and gravity, and an empty weights.vehicle. The branches are named as in a mission's conditions.
     """
     atmosphere  = analyses.atmosphere
     atmo_values = atmosphere.compute_values(altitude, delta_ISA)
 
-    results = Results()
-    results.expand_rows(1)
+    results                              = Conditions()
+    results.freestream                   = Conditions()
+    results.weights                      = Conditions()
+    results.weights.vehicle              = Conditions()
     results.freestream.altitude          = np.array([[altitude]]) * 1.0
     results.freestream.delta_ISA         = np.array([[delta_ISA]]) * 1.0
     results.freestream.pressure          = atmo_values.pressure

@@ -6,7 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Core                                                                      import Data
-from RCAIDE.Framework.Mission.Common                                                            import Results, Conditions
+from RCAIDE.Framework.Mission.Common                                                            import Conditions
 from RCAIDE.Library.Mission.Common.Pre_Process                                                  import geometry_preprocess_routine, apply_configuration
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, limit_load_case_arrays
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import compute_limit_load_response, compute_limit_load_gradients
@@ -104,7 +104,7 @@ def evaluate_limit_loads(limit_loads):
 
     Returns
     -------
-    results : Results
+    results : Conditions
         One row for each load case; see Limit_Loads.
     """
     vehicle = limit_loads.analyses.vehicle
@@ -117,20 +117,25 @@ def evaluate_limit_loads(limit_loads):
 
     # one row for each load case: its flight condition, its mass and load factor, and the wing structure
     n_cases = len(numbers.case_values)
-    results = Results()
-    results.expand_rows(n_cases)
-    results.freestream.mach_number      = numbers.case_values[:, 0:1]
-    results.freestream.dynamic_pressure = numbers.case_values[:, 1:2]
-    results.freestream.density          = numbers.case_values[:, 2:3]
-    results.freestream.gravity          = numbers.case_values[:, 3:4]
-    results.performance.load_factor     = numbers.case_values[:, 4:5]
-    results.weights.vehicle.mass        = numbers.case_values[:, 5:6]
+    results                                      = Conditions()
+    results.load_factor                          = numbers.case_values[:, 4:5]
 
-    wing                               = Conditions()
-    wing.utilization                   = np.reshape(np.asarray(utilization), (n_cases, 1))
-    wing.tip_deflection                = np.reshape(np.asarray(tip_deflection), (n_cases, 1))
-    convergence                        = Conditions()
-    convergence.converged              = np.reshape(np.asarray(change) < limit_loads.tolerance, (n_cases, 1))
+    results.freestream                           = Conditions()
+    results.freestream.mach_number               = numbers.case_values[:, 0:1]
+    results.freestream.dynamic_pressure          = numbers.case_values[:, 1:2]
+    results.freestream.density                   = numbers.case_values[:, 2:3]
+    results.freestream.gravity                   = numbers.case_values[:, 3:4]
+
+    results.weights                              = Conditions()
+    results.weights.vehicle                      = Conditions()
+    results.weights.vehicle.mass                 = numbers.case_values[:, 5:6]
+
+    wing                                         = Conditions()
+    wing.utilization                             = np.reshape(np.asarray(utilization), (n_cases, 1))
+    wing.tip_deflection                          = np.reshape(np.asarray(tip_deflection), (n_cases, 1))
+    convergence                                  = Conditions()
+    convergence.converged                        = np.reshape(np.asarray(change) < limit_loads.tolerance, (n_cases, 1))
+    results.aerostructures                       = Conditions()
     results.aerostructures[limit_loads.wing_tag] = wing
     results.aerostructures.convergence           = convergence
 
@@ -168,7 +173,7 @@ def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, s
 
     Returns
     -------
-    plus_results, minus_results : Results
+    plus_results, minus_results : Conditions
         The results of the design with the utilization and the tip deflection of the wing at the two moved designs.
     """
     design      = limit_loads.design

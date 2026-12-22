@@ -37,11 +37,11 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
 
     Returns
     -------
-    results : Results
+    results : Conditions
         One row for each field length asked for: the airport, and
-        performance.takeoff_weight : ndarray
+        takeoff_weight : ndarray
             Maximum allowable takeoff weight for the field length [kg]
-        performance.field_length : ndarray
+        field_length : ndarray
             The field length asked for [m]
 
     Notes
@@ -93,7 +93,7 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
 
     for id,tow in enumerate(tow_vec):
         vehicle.mass_properties.takeoff = tow
-        tofl[id] = estimate_take_off_field_length(analyses,altitude = 0, delta_ISA = 0).performance.field_length[0, 0]
+        tofl[id] = estimate_take_off_field_length(analyses,altitude = 0, delta_ISA = 0).field_length[0, 0]
 
     target_tofl = np.atleast_1d(target_tofl)
     max_tow     = np.zeros_like(target_tofl)
@@ -104,8 +104,8 @@ def estimate_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alt
     #reset the initial takeoff weight
     vehicle.mass_properties.max_takeoff = tow_ref
 
-    results                            = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results                = compute_airport_conditions(analyses, altitude, delta_ISA)
     results.expand_rows(len(target_tofl), override=True)
-    results.performance.takeoff_weight = np.reshape(max_tow, (len(target_tofl), 1))
-    results.performance.field_length   = np.reshape(target_tofl, (len(target_tofl), 1)) * 1.0
+    results.takeoff_weight = np.reshape(max_tow, (len(target_tofl), 1))
+    results.field_length   = np.reshape(target_tofl, (len(target_tofl), 1)) * 1.0
     return results
