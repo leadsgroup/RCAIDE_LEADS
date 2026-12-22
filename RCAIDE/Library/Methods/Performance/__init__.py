@@ -25,12 +25,12 @@ from .compute_load_and_trim_diagram                 import compute_load_and_trim
 from .compute_noise_certification_metrics           import compute_noise_certification_metrics
 from .compute_payload_range_diagram                 import compute_payload_range_diagram
 from .compute_V_n_diagram                           import compute_V_n_diagram
-from .estimate_balanced_field_length                import estimate_balanced_field_length
-from .estimate_maximum_lift_coefficient              import estimate_maximum_lift_coefficient
-from .estimate_landing_field_length                 import estimate_landing_field_length
+from .compute_balanced_field_length                import compute_balanced_field_length
+from .compute_maximum_lift_coefficient              import compute_maximum_lift_coefficient
+from .compute_landing_field_length                 import compute_landing_field_length
 from .compute_rate_of_climb                         import compute_rate_of_climb
 from .compute_stall_speed                           import compute_stall_speed
-from .estimate_take_off_field_length                import estimate_take_off_field_length
-from .estimate_take_off_weight_from_field_length    import estimate_take_off_weight_from_field_length
+from .compute_take_off_field_length                import compute_take_off_field_length
+from .compute_take_off_weight_from_field_length    import compute_take_off_weight_from_field_length
 from .compute_cruise_drag_buildup_table             import compute_cruise_drag_buildup_table
 from .compute_rotor_performance                     import compute_rotor_performance

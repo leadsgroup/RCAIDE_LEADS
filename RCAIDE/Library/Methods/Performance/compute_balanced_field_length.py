@@ -1,4 +1,4 @@
-# estimate_balanced_field_length.py
+# compute_balanced_field_length.py
 #
 # Created: Aug 2026, M. Clarke
 # ----------------------------------------------------------------------
@@ -8,10 +8,10 @@
 # RCAIDE Imports
 import RCAIDE
 from RCAIDE.Framework.Core import Data, Units
-from .estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
+from .compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
 from .compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
-from .estimate_take_off_field_length import estimate_take_off_field_length
+from .compute_take_off_field_length import compute_take_off_field_length
 
 # package imports
 import numpy as np
@@ -20,7 +20,7 @@ from scipy.optimize import brentq
 # ----------------------------------------------------------------------
 #  Compute balanced field length
 # ----------------------------------------------------------------------
-def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obstacle_height=35.*Units.ft,
+def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obstacle_height=35.*Units.ft,
                                     rolling_friction_coefficient=0.025, braking_friction_coefficient=0.4,
                                     recognition_time=2.0, lift_off_speed_ratio=1.1, time_step=0.1):
     """
@@ -64,7 +64,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
 
     Notes
     -----
-    Distinct from ``estimate_take_off_field_length``, which is a purely empirical (all-engines
+    Distinct from ``compute_take_off_field_length``, which is a purely empirical (all-engines
     correlation + static second-segment climb-gradient check) estimate that never actually
     accounts for engine-failure ground dynamics. This function instead time-marches the point-mass
     ground-roll equations of motion through three flight phases and root-finds V1:
@@ -72,7 +72,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     1. All-engines-operating (AEO) ground roll from a standstill to V1.
     2. **Accelerate-go**: one engine fails at V1; ground roll continues on one-engine-inoperative
        (OEI) thrust to liftoff speed, followed by a straight-line OEI climb-out (using the
-       second-segment climb gradient from ``estimate_take_off_field_length``) to clear the
+       second-segment climb gradient from ``compute_take_off_field_length``) to clear the
        obstacle.
     3. **Accelerate-stop**: one engine fails at V1; speed is held for ``recognition_time`` before
        maximum braking is applied, decelerating the aircraft to a stop.
@@ -88,7 +88,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
           (:math:`C_{L,ground} = W / (0.5 \\rho V_{LOF}^2 S)`)
         * Takeoff-configuration lift-to-drag ratio during the ground roll follows the same
           empirical correlation used for the second-segment climb check (Obert's chart, as in
-          ``estimate_take_off_field_length``)
+          ``compute_take_off_field_length``)
         * One-engine-inoperative ground thrust is the remaining engines' share of all-engines
           thrust at the same speed, i.e. :math:`T_{OEI} = T_{AEO} \\cdot (N-1)/N`
         * No reverse thrust credit during the accelerate-stop braking phase (brakes/spoilers only)
@@ -116,7 +116,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
 
     See Also
     --------
-    RCAIDE.Library.Methods.Performance.estimate_take_off_field_length
+    RCAIDE.Library.Methods.Performance.compute_take_off_field_length
     """
     if analyses is None:
         raise AttributeError('RCAIDE analyses must be defined')
@@ -127,7 +127,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     sea_level_gravity = RCAIDE.Library.Attributes.Planets.Earth().sea_level_gravity
 
     # geometry must be preprocessed before CLmax/L-D correlations are evaluated below (mirrors
-    # the first step of estimate_take_off_field_length, which this function also calls)
+    # the first step of compute_take_off_field_length, which this function also calls)
     geometry_preprocess_routine(analyses)
 
     # ==============================================
@@ -141,7 +141,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     # ==============================================
     # Stall / liftoff speed
     # ==============================================
-    maximum_lift_coefficient    = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
+    maximum_lift_coefficient    = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
     maximum_lift_coefficient    = float(np.ravel(maximum_lift_coefficient)[0])
 
     stall_speed   = (2. * weight * sea_level_gravity / (rho * reference_area * maximum_lift_coefficient)) ** 0.5
@@ -151,7 +151,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     cl_ground = weight * sea_level_gravity / (0.5 * rho * v_lift_off ** 2 * reference_area)
 
     # Takeoff-configuration lift-to-drag ratio correlation (Obert), same source used for the
-    # second-segment climb gradient in estimate_take_off_field_length
+    # second-segment climb gradient in compute_take_off_field_length
     aspect_ratio = None
     for wing in vehicle.wings:
         if not (isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or
@@ -183,7 +183,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     # ==============================================
     # OEI second-segment climb gradient (airborne portion of accelerate-go)
     # ==============================================
-    takeoff             = estimate_take_off_field_length(analyses=analyses, altitude=altitude, delta_ISA=delta_ISA)
+    takeoff             = compute_take_off_field_length(analyses=analyses, altitude=altitude, delta_ISA=delta_ISA)
     second_seg_clb_grad = takeoff.second_segment_climb_gradient[0, 0]
     if second_seg_clb_grad <= 0:
         raise ValueError("Non-positive OEI second-segment climb gradient; cannot clear obstacle.")
@@ -268,7 +268,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
 def static_thrust(vehicle, altitude, delta_ISA, velocity, speed_of_sound):
     """Evaluates all-engines-operating, full-throttle thrust at a given ground-roll speed and
     altitude by building a throwaway single-point mission segment (mirrors the static-thrust
-    evaluation used in estimate_take_off_field_length, sampled at a nonzero speed)."""
+    evaluation used in compute_take_off_field_length, sampled at a nonzero speed)."""
 
     planet          = RCAIDE.Library.Attributes.Planets.Earth()
     atmosphere      = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()

@@ -630,7 +630,7 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     turbofan_conditions  = conditions.energy.propulsors[turbofan.tag]
     noise_conditions      = conditions.aeroacoustics.propulsors[turbofan.tag]
 
-    # freestream quantities may be column vectors or 1-D arrays (e.g. estimate_take_off_field_length),
+    # freestream quantities may be column vectors or 1-D arrays (e.g. compute_take_off_field_length),
     # and may hold a single value for all control points -- broadcast each onto the throttle rows
     # throttle is a fraction of the takeoff rating; the solver runs on the fraction of the design-point Tt4
     throttle            = np.ravel(turbofan_conditions.throttle) * turbofan.rated_takeoff_temperature_ratio

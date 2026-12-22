@@ -15,7 +15,7 @@ Date   : Feb 18th, 2026
 import RCAIDE
 from RCAIDE.Framework.Core   import Data,Units 
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan                  import design_turbofan 
-from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length      import estimate_take_off_field_length 
+from RCAIDE.Library.Methods.Performance.compute_take_off_field_length      import compute_take_off_field_length 
 
 # package imports
 import numpy as np
@@ -40,7 +40,7 @@ def main():
     analyses = analyses_setup(configs) 
 
     takeoff_weight=vehicle.mass_properties.takeoff                
-    takeoff              = estimate_take_off_field_length(analyses = analyses.takeoff)
+    takeoff              = compute_take_off_field_length(analyses = analyses.takeoff)
     takeoff_field_length = takeoff.field_length[0, 0]
     second_seg_clb_grad  = takeoff.second_segment_climb_gradient[0, 0]
          

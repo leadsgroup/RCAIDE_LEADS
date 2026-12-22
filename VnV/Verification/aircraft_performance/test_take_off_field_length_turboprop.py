@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
+from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import compute_take_off_field_length
 
 import os
 import sys
@@ -35,7 +35,7 @@ def check_turboprop_take_off_field_length():
     configs  = configs_setup(vehicle)
     analyses = reference.analyses_setup(configs)
 
-    takeoff        = estimate_take_off_field_length(analyses=analyses.base)
+    takeoff        = compute_take_off_field_length(analyses=analyses.base)
     field_length   = takeoff.field_length[0, 0]
     climb_gradient = takeoff.second_segment_climb_gradient[0, 0]
     print('Takeoff field length [m]: ', field_length, ' second segment climb gradient: ', climb_gradient)
