@@ -12,7 +12,7 @@ import numpy as np
 
 from RCAIDE.Framework.Core import Data, Units
 from RCAIDE.Framework.Performance import Limit_Loads
-from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design
+from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design, solve_design_problem
 from RCAIDE.Library.Methods.Aerostructures.Common.compute_maneuver_load_cases import compute_maneuver_load_cases
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -24,7 +24,8 @@ def main():
     # which is the mass of every load case, so the three ways a variable reaches the cases are covered: through the
     # geometry, through the gauges and through the numbers of the cases. The derivatives must equal those of the same
     # problem with the cases solved at the moved designs. derivative_method 'reverse' must give the same, and so must
-    # a problem that is evaluated without derivatives first.
+    # a problem that is evaluated without derivatives first. The utilization and the tip deflection are array outputs,
+    # one entry for each load case, and a constraint on such an output must hold at every case.
     try:
         import jax
     except ImportError:
@@ -40,6 +41,7 @@ def main():
     check_reverse_method(problem, first)
     check_design_evaluated_first(first)
     check_configuration_of_the_cases()
+    check_constraint_on_each_entry()
 
     print('test_design_problem_limit_loads_jax passed')
     return
@@ -63,7 +65,7 @@ def check_outputs_and_derivatives(problem):
     largest = 0.0
     for quantity in ('utilization', 'tip_deflection'):
         for c in range(3):
-            name       = f'limit_load_{quantity}_{c}'
+            name       = f'limit_load_{quantity}[{c}]'
             assert result.outputs[name] == solved_again.outputs[name]
             difference = np.max(np.abs(result.derivatives[name] - solved_again.derivatives[name]) / np.abs(solved_again.derivatives[name]))
             assert difference <= 1e-5, (name, result.derivatives[name], solved_again.derivatives[name])
@@ -116,7 +118,23 @@ def check_configuration_of_the_cases():
     left.vehicle.wings.main_wing.control_surfaces.flap.deflection = 20.0 * Units.degrees
     left.performance.limit_loads.configuration = None
     third  = evaluate_design(left, design, derivatives=False)
-    assert abs(third.outputs['limit_load_utilization_0'] - first.outputs['limit_load_utilization_0']) > 1e-3
+    assert abs(third.outputs['limit_load_utilization[0]'] - first.outputs['limit_load_utilization[0]']) > 1e-3
+    return
+
+def check_constraint_on_each_entry():
+    # the longest span with the utilization of the wing no larger than 0.35 at every load case: one constraint on the
+    # array output. The second case, not the first, must end on the limit, with the others below it.
+    problem             = define_problem()
+    problem.objective   = ['span', -20.0]
+    problem.constraints = [['limit_load_utilization', '<', 0.35, 1.0]]
+    solution            = solve_design_problem(problem, optimizer='SLSQP', iterations=20, tolerance=1e-8)
+
+    utilization = np.array([solution.outputs[f'limit_load_utilization[{c}]'] for c in range(3)])
+    assert np.all(utilization <= 0.35 + 1e-6), utilization
+    assert abs(utilization[1] - 0.35) <= 1e-6, utilization
+    stored = np.array([20.35084166980706, 0.3486931928101162, 0.35000000032679746, 0.167104736603645])
+    values = np.append(solution.outputs['span'], utilization)
+    assert np.max(np.abs(values - stored) / stored) <= 1e-6, list(values)
     return
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -149,12 +167,11 @@ def define_problem(with_flap=False):
 
 
 def wing_outputs(vehicle, missions, performance):
-    # the span, and the utilization and tip deflection of the wing at each of the three load cases
-    outputs = {'span': vehicle.wings.main_wing.spans.projected}
+    # the span, and the utilization and tip deflection of the wing at the three load cases, as arrays
     wing    = performance.limit_loads.results.aerostructures.main_wing
-    for c in range(3):
-        outputs[f'limit_load_utilization_{c}']    = wing.utilization[c, 0]
-        outputs[f'limit_load_tip_deflection_{c}'] = wing.tip_deflection[c, 0]
+    outputs = {'span'                     : vehicle.wings.main_wing.spans.projected,
+               'limit_load_utilization'   : wing.utilization[:, 0],
+               'limit_load_tip_deflection': wing.tip_deflection[:, 0]}
     return outputs
 
 

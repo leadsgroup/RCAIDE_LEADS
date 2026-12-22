@@ -8,7 +8,7 @@
 import copy
 import numpy as np
 
-from RCAIDE.Framework.Optimization.Common.Design_Problem import set_design
+from RCAIDE.Framework.Optimization.Common.Design_Problem import set_design, output_entries
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (
     training_analysis, hold_training, is_table_path, table_cotangents, training_numbers, table_number_cotangents,
     check_table_numbers)
@@ -111,7 +111,7 @@ def reverse_derivatives(problem, design, outputs):
                 for segment, moved_segment in zip(problem.missions[tag].segments.values(), moved.missions[tag].segments.values()):
                     moved_segment.state      = copy_state(segment.state, np.array)
                     moved_segment.conditions = moved_segment.state.conditions
-            direct.append(problem.outputs(moved.vehicle, moved.missions, moved.performance))
+            direct.append(output_entries(problem.outputs(moved.vehicle, moved.missions, moved.performance)))
         input_changes.append(changes)
         number_changes.append(numbers)
         direct_changes.append({name: (float(direct[0][name]) - float(direct[1][name])) / (2 * step) for name in names})
@@ -206,7 +206,7 @@ def output_seeds(problem, names):
         try:
             for (_, _, container, key, _), array in zip(located, arrays):
                 container[key] = array
-            values = problem.outputs(problem.vehicle, problem.missions, problem.performance)
+            values = output_entries(problem.outputs(problem.vehicle, problem.missions, problem.performance))
             return tuple(jnp.asarray(values[name], dtype=float) for name in names)
         finally:
             for (_, _, container, key, _), array in zip(located, originals):
