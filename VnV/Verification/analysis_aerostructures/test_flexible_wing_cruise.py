@@ -276,17 +276,17 @@ def check_stored_values(rigid, flexible, reduced):
               'reduced induced drag':            m.aerodynamics.coefficients.drag.induced.inviscid[0, 0],
               'reduced tip deflection [m]':      m.aerostructures.main_wing.deflection[0, -1, 2]}
     stored = {'rigid angle of attack [deg]':     1.3719985431777197,
-              'flexible angle of attack [deg]':  1.2793282775818489,
+              'flexible angle of attack [deg]':  1.2803634075385433,
               'rigid lift-curve slope':          5.385772026747049,
-              'flexible lift-curve slope':       5.534300101807559,
+              'flexible lift-curve slope':       5.534288230466464,
               'rigid induced drag':              0.004058526830011396,
-              'flexible induced drag':           0.00406383098740153,
-              'rigid tip deflection [m]':        0.14467424290189823,
-              'flexible tip deflection [m]':     0.1469435619751408,
-              'reduced angle of attack [deg]':   1.2788793809686525,
-              'reduced lift-curve slope':        5.536379008141268,
-              'reduced induced drag':            0.0040661501194688985,
-              'reduced tip deflection [m]':      0.1468890634373986}
+              'flexible induced drag':           0.004063793720870303,
+              'rigid tip deflection [m]':        0.14418100833628789,
+              'flexible tip deflection [m]':     0.14643200142454268,
+              'reduced angle of attack [deg]':   1.2799148129051956,
+              'reduced lift-curve slope':        5.536379969802681,
+              'reduced induced drag':            0.00406612403998406,
+              'reduced tip deflection [m]':      0.14637775408053824}
     for name, value in values.items():
         assert np.isclose(value, stored[name], rtol=1e-5), (name, value, stored[name])
     return

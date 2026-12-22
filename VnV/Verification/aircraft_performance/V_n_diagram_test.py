@@ -98,9 +98,9 @@ def check_part_23_normal():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 57.913612246163325
+    truth.Vs1_pos             = 53.888580140318616
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 112.89441366567276
+    truth.Va_pos              = 105.0481816322884
     truth.Va_neg              = 66.23060508967755
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 176.86318499594594
@@ -141,9 +141,9 @@ def check_part_23_utility():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 57.913612246163325
+    truth.Vs1_pos             = 53.888580140318616
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 121.48061790654268
+    truth.Va_pos              = 113.03763933298494
     truth.Va_neg              = 71.26778526389269
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 189.49626963851352
@@ -184,11 +184,11 @@ def check_part_23_acrobatic():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 57.913612246163325
+    truth.Vs1_pos             = 53.888580140318616
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 141.8587991644993
+    truth.Va_pos              = 131.99952430685968
     truth.Va_neg              = 93.04596752919348
-    truth.Vc                  = 163.13761903917418
+    truth.Vc                  = 151.79945295288863
     truth.Vd                  = 213.61397668341527
     truth.limit_load_pos      = 6.0
     truth.limit_load_neg      = -3.0
