@@ -1,4 +1,4 @@
-# estimate_take_off_field_length.py 
+# compute_take_off_field_length.py 
 #
 # Created: Apr 2025, M. Clarke  
 # ----------------------------------------------------------------------
@@ -11,6 +11,8 @@ from RCAIDE.Framework.Core            import Data, Units
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag import * 
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift import *
 from RCAIDE.Library.Mission.Common.Pre_Process.energy import energy 
+from RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
+from RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
 
 # package imports
@@ -19,9 +21,9 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for takeoff
 # ----------------------------------------------------------------------
-def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, compute_2nd_seg_climb = False):
+def compute_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     r"""
-    Computes the takeoff field length and optionally the second segment climb gradient for a given vehicle configuration.
+    Computes the takeoff field length and the second segment climb gradient for a given vehicle configuration.
 
     Parameters
     ----------
@@ -32,24 +34,27 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
             - reference_area : float
                 Wing reference area [m²]
             - V2_VS_ratio : float, optional
-                Ratio of V2 to stall speed, default 1.20
+                Ratio of V2 to the 1-g reference stall speed; 1.13 by default, the minimum of
+                14 CFR 25.107(b)(1) for two- and three-engine airplanes
             - networks.*.number_of_engines : int
                 Number of engines per network
     analyses : Analyses
         Container with atmosphere and aerodynamic analyses
     altitude : float, optional
         Airport altitude [m], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
-    compute_2nd_seg_climb : bool, optional
-        Flag to compute second segment climb gradient, default False
 
     Returns
     -------
-    takeoff_field_length : float
-        Required takeoff field length [m]
-    second_seg_climb_gradient : float, optional
-        Second segment climb gradient [unitless], only if compute_2nd_seg_climb=True
+    results : Conditions
+        One row: the airport, the aircraft at its takeoff safety speed V2, and
+        field_length : ndarray
+            Required takeoff field length [m]
+        second_segment_climb_gradient : ndarray
+            Climb gradient with one engine out [unitless]
+        stall_speed, maximum_lift_coefficient : ndarray
+            Stall speed [m/s] and maximum lift coefficient of the configuration
 
     Notes
     -----
@@ -111,7 +116,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
     # ==============================================
     # Computing atmospheric conditions
     # ==============================================
-    atmo_values       = atmo.compute_values(altitude,delta_isa) 
+    atmo_values       = atmo.compute_values(altitude,delta_ISA) 
     p                 = atmo_values.pressure
     T                 = atmo_values.temperature
     rho               = atmo_values.density
@@ -131,7 +136,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
 
     settings = analyses.aerodynamics.settings
 
-    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state,settings,vehicle)
+    maximum_lift_coefficient = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
 
     # ==============================================
     # Computing speeds (Vs, V2, 0.7*V2)
@@ -196,7 +201,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
     segment = RCAIDE.Framework.Mission.Segments.Segment()
     segment.hybrid_power_split_ratio             = None
     segment.battery_fuel_cell_power_split_ratio  = None
-    segment.temperature_deviation                = delta_isa
+    segment.temperature_deviation                = delta_ISA
     segment.initial_battery_conditions           = Data()
     segment.initial_battery_conditions.state_of_charge      = 1.0
     segment.initial_battery_conditions.cell_temperature      = None
@@ -271,51 +276,54 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_isa = 0, co
         takeoff_field_length += constant * takeoff_index**idx
     takeoff_field_length = takeoff_field_length * Units.ft
 
-    # calculating second segment climb gradient, if required by user input
-    if compute_2nd_seg_climb:
+    # second segment climb gradient, with one engine out
 
-        # Getting engine thrust at V2 (update only speed related conditions)
-        state.conditions.freestream.dynamic_pressure  = np.array(np.atleast_1d(0.5 * rho * V2_speed**2))
-        state.conditions.freestream.velocity          = np.array(np.atleast_1d(V2_speed))
-        state.conditions.freestream.mach_number       = np.array(np.atleast_1d(V2_speed/ a))
-        state.conditions.freestream.dynamic_viscosity = np.array(np.atleast_1d(mu))
-        state.conditions.freestream.density           =  np.array(np.atleast_1d(rho))
+    # Getting engine thrust at V2 (update only speed related conditions)
+    state.conditions.freestream.dynamic_pressure  = np.array(np.atleast_1d(0.5 * rho * V2_speed**2))
+    state.conditions.freestream.velocity          = np.array(np.atleast_1d(V2_speed))
+    state.conditions.freestream.mach_number       = np.array(np.atleast_1d(V2_speed/ a))
+    state.conditions.freestream.dynamic_viscosity = np.array(np.atleast_1d(mu))
+    state.conditions.freestream.density           =  np.array(np.atleast_1d(rho))
 
-        # engine condition
-        num_propulsors =  0
-        for network in vehicle.networks:
-            num_propulsors += len(network.propulsors) 
-            for propulsor in  network.propulsors: 
-                engine_out_location = propulsor.origin[0][1] 
-        thrust  = thrust * (num_propulsors -1 )/num_propulsors
-        single_engine_thrust =  np.linalg.norm(thrust /num_propulsors)
+    # engine condition
+    num_propulsors =  0
+    for network in vehicle.networks:
+        num_propulsors += len(network.propulsors) 
+        for propulsor in  network.propulsors: 
+            engine_out_location = propulsor.origin[0][1] 
+    thrust  = thrust * (num_propulsors -1 )/num_propulsors
+    single_engine_thrust =  np.linalg.norm(thrust /num_propulsors)
 
-        # Compute windmilling drag
-        windmilling_drag_coefficient = windmilling_drag(vehicle,state)
+    # Compute windmilling drag
+    windmilling_drag_coefficient = windmilling_drag(vehicle,state)
 
-        # Compute asymmetry drag   
-        asymmetry_drag_coefficient = asymmetry_drag(state, vehicle,engine_out_location, single_engine_thrust, windmilling_drag_coefficient)
+    # Compute asymmetry drag   
+    asymmetry_drag_coefficient = asymmetry_drag(state, vehicle,engine_out_location, single_engine_thrust, windmilling_drag_coefficient)
 
-        # Compute l over d ratio for takeoff condition, NO engine failure
-        l_over_d = estimate_2ndseg_lift_drag_ratio(state,settings,vehicle) 
+    # Compute l over d ratio for takeoff condition, NO engine failure
+    l_over_d = compute_2ndseg_lift_drag_ratio(state,settings,vehicle) 
 
-        # Compute L over D ratio for takeoff condition, WITH engine failure
-        clv2            = maximum_lift_coefficient / (V2_VS_ratio) **2
-        cdv2_all_engine = clv2 / l_over_d
-        cdv2            = cdv2_all_engine + asymmetry_drag_coefficient + windmilling_drag_coefficient
-        l_over_d_v2     = clv2 / cdv2
+    # Compute L over D ratio for takeoff condition, WITH engine failure
+    clv2            = maximum_lift_coefficient / (V2_VS_ratio) **2
+    cdv2_all_engine = clv2 / l_over_d
+    cdv2            = cdv2_all_engine + asymmetry_drag_coefficient + windmilling_drag_coefficient
+    l_over_d_v2     = clv2 / cdv2
 
-        # Compute 2nd segment climb gradient
-        second_seg_climb_gradient = thrust / (weight*sea_level_gravity) - 1. / l_over_d_v2
+    # Compute 2nd segment climb gradient
+    # thrust is a force vector; its x component is the thrust along the flight path
+    second_seg_climb_gradient = thrust[:, 0:1] / (weight*sea_level_gravity) - 1. / l_over_d_v2
 
-        return takeoff_field_length[0][0], second_seg_climb_gradient[0][0]
-
-    else:
-        # return only takeoff_field_length
-        return takeoff_field_length[0][0],0
+    results                               = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.freestream.velocity           = V2_speed
+    results.weights.vehicle.mass          = np.array([[weight]]) * 1.0
+    results.field_length                  = takeoff_field_length
+    results.second_segment_climb_gradient = second_seg_climb_gradient
+    results.stall_speed                   = stall_speed
+    results.maximum_lift_coefficient      = maximum_lift_coefficient
+    return results
     
     
-def estimate_2ndseg_lift_drag_ratio(state,settings,geometry):
+def compute_2ndseg_lift_drag_ratio(state,settings,geometry):
     """Estimates the 2nd segment climb lift to drag ratio (all engine operating)
     
     Assumptions:
@@ -350,7 +358,7 @@ def estimate_2ndseg_lift_drag_ratio(state,settings,geometry):
     # ==============================================
     # Determining vehicle maximum lift coefficient
     # ==============================================
-    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state,settings,geometry)
+    maximum_lift_coefficient = compute_max_lift_coeff(state,settings,geometry)
 
     # Compute CL in V2
     lift_coeff = maximum_lift_coefficient / (V2_VS_ratio ** 2)

@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 from RCAIDE.Framework.Core import Units
-from RCAIDE.Library.Methods.Performance import rotor_aerodynamic_analysis
+from RCAIDE.Library.Methods.Performance import compute_rotor_performance
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Vehicles', 'Rotors'))
 from Test_Propeller import Test_Propeller
@@ -105,7 +105,7 @@ def rotor_results(trailing_slope, inclination, two_dimensional=True):
     propeller.orientation_euler_angles = [0., inclination, 0.]
     c                                  = np.asarray(propeller.chord_distribution)
     propeller.mid_chord_alignment      = trailing_slope[0] * np.asarray(propeller.radius_distribution) + c/4 - c[0]/4
-    return rotor_aerodynamic_analysis(propeller, np.array([[49.1744]]), angular_velocity=207.16, blade_pitch_command=0,
+    return compute_rotor_performance(propeller, np.array([[49.1744]]), angular_velocity=207.16, blade_pitch_command=0,
                                       angle_of_attack=0, altitude=0)
 
 

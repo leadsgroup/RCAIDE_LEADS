@@ -220,13 +220,6 @@ def evaluate_no_surrogate(state,settings,vehicle):
 
     # unpack
     conditions    = state.conditions
-    aerodynamics  = state.analyses.aerodynamics
-    n_cpts        = len(conditions.aerodynamics.angles.alpha)
-    alt           =  conditions.freestream.altitude
-    g             =  conditions.freestream.gravity
-    V             =  conditions.freestream.velocity
-    MAC           = vehicle.reference_chord
-    b             =  vehicle.reference_span
 
     # every lattice solve below is on the rigid wing, or on the converged deformed wing when the mission flies the
     # exact flexible wing; the beams then carry the masses of the flight conditions
@@ -306,7 +299,7 @@ def evaluate_no_surrogate(state,settings,vehicle):
     return
 
 
-def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
+def compute_stability_derivatives_by_perturbation(state,settings,vehicle):
     """Slopes of the forces and moments with the flight angles, speeds, rates and control surface deflections, each
     from a lattice solve at a perturbed flight condition, and the pitching moment at zero lift.
 
@@ -438,10 +431,6 @@ def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
     # --------------------------------------------------------------------------------------------      
     # U-Velocity Pertubation: central difference about the flight condition, nondimensional u0 dC/du
     # --------------------------------------------------------------------------------------------   
-    # Reproduces the wing that apply_drag_corrections()'s "for wing in vehicle.wings" loop
-    # behind as an ordinary leaked loop variable, before that loop was factored into its own
-    # function scope -- same value, just no longer an accidental side effect.
-    wing = list(vehicle.wings)[-1]
     results_u = []
     V_high, V_low = V + delta_speed, np.maximum(V - delta_speed, 1E-6)
     for speed in (V_high, V_low):
@@ -558,9 +547,7 @@ def evaluate_no_surrogate_stability_derivatives(state,settings,vehicle):
     return
 
 def apply_drag_corrections(state, settings, vehicle):
-    """Runs the standard parasite/induced/misc drag buildup chain used throughout
-    evaluate_no_surrogate() -- factored out since it's called identically (same
-    functions, same order) on 4 different states there."""
+    """The fuselage lift correction and the drag buildup on a state whose lattice results are already written."""
     RCAIDE.Library.Methods.Aerodynamics.Common.Lift.fuselage_correction(state,settings,vehicle)
     for wing in vehicle.wings:
         RCAIDE.Library.Methods.Aerodynamics.Common.Drag.parasite_drag_wing(state,settings,wing)
@@ -580,12 +567,8 @@ def apply_drag_corrections(state, settings, vehicle):
     RCAIDE.Library.Methods.Aerodynamics.Common.Drag.total_drag(state,settings,vehicle)
 
 def assign_moment_derivatives(conditions, suffix, VLM_results, baseline_coefficients, denom):
-    """Computes and stores the CY/CZ/CL/CM/CN stability derivatives for one perturbation
-    (suffix e.g. 'beta', 'p', 'u') -- the part of every perturbation block in
-    evaluate_no_surrogate() that's identical regardless of perturbation type: always the
-    perturbation's own (induced-only) VLM_results against the induced-only baseline.
-    Clift/Cdrag/CX aren't included here since whether their baseline is viscous or
-    induced-only differs by perturbation type -- each call site assigns those 3 directly."""
+    """Stores the CY, CZ, CL, CM and CN derivatives of one perturbation (suffix 'beta', 'p', 'u', ...): the lattice
+    results of the perturbation less the inviscid baseline, over denom. Clift, Cdrag and CX are assigned by the caller."""
     d = conditions.static_stability.derivatives
     d['CY_' + suffix] = (VLM_results.CY - baseline_coefficients['CY']) / denom
     d['CZ_' + suffix] = (VLM_results.CZ - baseline_coefficients['CZ']) / denom
@@ -635,10 +618,7 @@ def lattice_solution(aerodynamic_conditions, settings, vehicle, analyses, mass_c
     if exact_flexible_wing_is_flown(analyses):
         return converge_aeroelastic_at_control_points(aerodynamic_conditions, settings, vehicle, analyses.aerostructures, mass_conditions,
                                                       lattice_layouts=analyses.aerodynamics.lattice_layouts)
-    # on NumPy the lattice structure is found from the vehicle as it is now; on JAX it is the layout of the analysis
-    xp      = array_namespace(aerodynamic_conditions.aerodynamics.angles.alpha, aerodynamic_conditions.freestream.velocity)
-    layouts = None if xp is np else analyses.aerodynamics.lattice_layouts
-    return VLM(aerodynamic_conditions, settings, vehicle, layouts=layouts), None, None
+    return VLM(aerodynamic_conditions, settings, vehicle, layouts=analyses.aerodynamics.lattice_layouts), None, None
 
 
 def create_conditions(n_cpts,altitude,g,V,MAC,energy_conditions):

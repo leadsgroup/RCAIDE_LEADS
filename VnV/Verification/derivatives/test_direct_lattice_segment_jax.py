@@ -45,7 +45,7 @@ def main():
 
     structure = build_mission({}, 'compiled', structure='decoupled')
     structure.evaluate()
-    check_structure_in_compiled_segment(structure, 'decoupled', stored=[0.14467424290189823, 25.237407719189616], tolerance=1e-9)
+    check_structure_in_compiled_segment(structure, 'decoupled', stored=[0.14418100833628744, 14.546061184161989], tolerance=1e-9)
     # the ribs are smeared along the beam, so the structure is smooth in the span as well: with whole ribs, each
     # carried by the element it stood in, the solved-again tip deflection jumped as ribs changed element
     check_structure_derivative(structure, 'decoupled', 'wing_twist',        step=1e-4, tolerance=1e-6)
@@ -55,7 +55,7 @@ def main():
     # the exact flexible wing: the lattice and the beams converged at each control point inside the residual
     flexible = build_mission({}, 'compiled', structure='coupled')
     flexible.evaluate()
-    check_structure_in_compiled_segment(flexible, 'coupled', stored=[0.1469435619751415, 25.25580640309307], tolerance=1e-9)
+    check_structure_in_compiled_segment(flexible, 'coupled', stored=[0.14643200142454252, 14.56449159538673], tolerance=1e-9)
     check_structure_derivative(flexible, 'coupled', 'wing_twist',     step=1e-4, tolerance=1e-6)
     check_structure_derivative(flexible, 'coupled', 'skin_thickness', step=1e-4, tolerance=1e-6)
     check_structure_derivative(flexible, 'coupled', 'wing_aspect_ratio', step=1e-4, tolerance=1e-6)

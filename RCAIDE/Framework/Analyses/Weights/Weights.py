@@ -55,6 +55,14 @@ class Weights(Analysis):
             Significantly increases computational cost; leave ``False``
             for most optimizations.
 
+        ``wing_weight_method`` (default ``'statistical'``)
+            ``'statistical'`` keeps the wing weight of the weight buildup.
+            ``'wing_box'`` gives each main wing (not a blended wing body) the
+            mass of its wing box, from its structural thicknesses, times
+            ``wing_to_wing_box_mass_ratio`` (1.74, Ardema et al., NASA
+            TM-110392). The box is summed over ``wing_box_elements`` beam
+            elements. See compute_wing_mass_from_wing_box.
+
         ``run_center_of_gravity_analysis`` (default ``False``)
             Compute and store the vehicle CG after the weight buildup.
 
@@ -87,6 +95,9 @@ class Weights(Analysis):
         self.settings.write_mass_properties                         = False
         self.settings.iterate_mtow                                  = False
         self.settings.mtow_capacity_fraction                        = None
+        self.settings.wing_weight_method                            = 'statistical'
+        self.settings.wing_to_wing_box_mass_ratio                   = 1.74
+        self.settings.wing_box_elements                             = 40
     
         self.settings.weight_correction_factors                     = Data()
         self.settings.weight_correction_factors.empty               = Data()

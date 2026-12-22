@@ -42,9 +42,9 @@ BANNED = [
      "use 'from RCAIDE.Input_Output import export'"),
     ("from RCAIDE.import_rcaide_data import",
      "use 'from RCAIDE.Input_Output import import_data'"),
-    # Case-sensitivity bug — file on disk is _tofl (lowercase)
+    # Renamed in 2.6.0
     ("from RCAIDE.Library.Methods.Performance.estimate_take_off_weight_given_TOFL import",
-     "use '...estimate_take_off_weight_given_tofl' (lowercase tofl)"),
+     "use '...compute_take_off_weight_from_field_length'"),
 ]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

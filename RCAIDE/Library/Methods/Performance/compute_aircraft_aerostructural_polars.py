@@ -1,4 +1,4 @@
-# RCAIDE/Methods/Performance/aircraft_aerostructural_analysis.py
+# RCAIDE/Methods/Performance/compute_aircraft_aerostructural_polars.py
 # 
 # 
 # Created:  Apr 2025, M. Clarke
@@ -20,9 +20,9 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aero
 import numpy as np   
 
 #------------------------------------------------------------------------------
-# aircraft_aerostructural_analysis
+# compute_aircraft_aerostructural_polars
 #------------------------------------------------------------------------------  
-def aircraft_aerostructural_analysis(analyses                         = None, 
+def compute_aircraft_aerostructural_polars(analyses                         = None, 
                                      angle_of_attacks                 = None,
                                      mach_numbers                     = None,
                                      non_dimensional_reynolds_numbers = None,

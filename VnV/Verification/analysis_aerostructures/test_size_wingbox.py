@@ -42,9 +42,10 @@ def base_gauges(wing):
                 front_web=np.full(3, structure.front_spar.web_thickness), rear_web=np.full(3, structure.rear_spar.web_thickness))
 
 
-def build_analyses(with_flap=False):
+def build_analyses(with_flap=False, span=20.0):
     """A rectangular, unswept wing of three segment stations, with its vortex lattice and beam analyses, and, if
-    with_flap, a flap of 25% of the chord from 10% to 60% of the semispan, not deflected. Semispan 10 m, chord 2 m."""
+    with_flap, a flap of 25% of the chord from 10% to 60% of the semispan, not deflected. Span 20 m unless given,
+    chord 2 m. The reference area of the vehicle is that of the 20 m wing."""
     vehicle                             = RCAIDE.Vehicle()
     vehicle.tag                         = 'straight_wing'
     vehicle.reference_area              = 40.0
@@ -52,13 +53,13 @@ def build_analyses(with_flap=False):
 
     wing                         = RCAIDE.Library.Components.Wings.Main_Wing()
     wing.tag                     = 'main_wing'
-    wing.spans.projected         = 20.0
+    wing.spans.projected         = span
     wing.chords.root             = 2.0
     wing.chords.tip              = 2.0
     wing.chords.mean_aerodynamic = 2.0
     wing.taper                   = 1.0
-    wing.areas.reference         = 40.0
-    wing.aspect_ratio            = 10.0
+    wing.areas.reference         = 2.0 * span
+    wing.aspect_ratio            = span / 2.0
     wing.thickness_to_chord      = 0.15
     wing.sweeps.quarter_chord    = 0.0
     wing.xz_plane_symmetric      = True

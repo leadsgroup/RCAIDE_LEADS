@@ -9,7 +9,7 @@
 # RCAIDE Imports
 import RCAIDE
 from RCAIDE.Framework.Core import Data, Units
-from RCAIDE.Library.Methods.Performance.estimate_balanced_field_length import estimate_balanced_field_length
+from RCAIDE.Library.Methods.Performance.compute_balanced_field_length import compute_balanced_field_length
 
 # package imports
 import numpy as np
@@ -44,27 +44,27 @@ def main():
     # create analyses
     analyses = analyses_setup(configs)
 
-    balanced_field_length, decision_speed = estimate_balanced_field_length(
-        analyses = analyses.takeoff,
-    )
+    balanced              = compute_balanced_field_length(analyses = analyses.takeoff)
+    balanced_field_length = balanced.field_length[0, 0]
+    decision_speed        = balanced.decision_speed[0, 0]
 
     takeoff_weight = vehicle.mass_properties.takeoff
     print('Weight (kg): ', takeoff_weight)
     print('Balanced Field Length (m): ', balanced_field_length)
     print('Decision Speed V1 (m/s): ', decision_speed)
 
-    truth_BFL = 1962.1011048137022
+    truth_BFL = 1948.4051105072435
     BFL_error = np.max(np.abs(balanced_field_length - truth_BFL))
     assert (BFL_error < 1e-6)
 
-    truth_V1 = 64.2397283312091
+    truth_V1 = 64.71867760794163
     V1_error = np.max(np.abs(decision_speed - truth_V1))
     assert (V1_error < 1e-6)
 
     # sanity check: balanced field length must exceed the empirical all-engines TOFL, and V1
     # must lie strictly between stall speed and liftoff speed
-    from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
-    takeoff_field_length, _ = estimate_take_off_field_length(analyses=analyses.takeoff, compute_2nd_seg_climb=True)
+    from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import compute_take_off_field_length
+    takeoff_field_length = compute_take_off_field_length(analyses=analyses.takeoff).field_length[0, 0]
     print('(Reference) Empirical AEO Takeoff Field Length (m): ', takeoff_field_length)
     assert (balanced_field_length > takeoff_field_length)
 

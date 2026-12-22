@@ -5,8 +5,6 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units, Data, base_vehicle
 from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design, solve_design_problem
-from RCAIDE.Library.Methods.Performance import estimate_take_off_field_length
-from RCAIDE.Library.Mission.Common.Pre_Process import apply_configuration
 
 # local file imports
 import Vehicles     # defines aircraft
@@ -24,7 +22,7 @@ jax.config.update("jax_enable_x64", True)
 #  Main Script
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
-    # The wing of a Boeing 737-800 that burns the least fuel on a 1500 nmi mission flown at a fixed cruise altitude and
+    # The wing of an Embraer E190 that burns the least fuel on a 1500 nmi mission flown at a fixed cruise altitude and
     # speed, without a span wider than the gates the aircraft uses or a longer runway than the original wing needs.
 
     # define optimization problem
@@ -70,6 +68,13 @@ def define_optimization_problem():
     for segment in problem.missions.base_mission.segments.values():
         segment.state.numerics.mission_solver.tolerance = 1e-10
 
+    # the takeoff field length, with the takeoff flaps and slats, is evaluated outside the mission
+    takeoff_segment       = problem.missions.base_mission.segments.takeoff_ground_run
+    takeoff               = RCAIDE.Framework.Performance.Take_Off_Field_Length()
+    takeoff.analyses      = takeoff_segment.analyses
+    takeoff.configuration = takeoff_segment.configuration
+    problem.performance   = Data(takeoff=takeoff)
+
     # -------------------------------------------------------------------
     # Variables: paths to floats of the vehicle
     # -------------------------------------------------------------------
@@ -102,20 +107,15 @@ def define_optimization_problem():
 # ----------------------------------------------------------------------------------------------------------------------
 #   Outputs
 # ----------------------------------------------------------------------------------------------------------------------
-def mission_outputs(vehicle, missions):
+def mission_outputs(vehicle, missions, performance):
     # array operations only (no float()), so a reverse derivative can trace this function
     segments    = missions.base_mission.segments
     fuel_burn   = segments.takeoff_ground_run.conditions.weights.vehicle.mass[0, 0] - segments.landing_roll.conditions.weights.vehicle.mass[-1, 0]
     max_fuel    = vehicle.mass_properties.max_fuel
-
-    # the takeoff field length with the takeoff flaps and slats
-    takeoff = segments.takeoff_ground_run
-    apply_configuration(vehicle, takeoff.configuration)
-    takeoff_field_length, second_segment_climb_gradient = estimate_take_off_field_length(analyses=takeoff.analyses)
     return {'fuel_burn':            fuel_burn,
             'fuel_margin':          (max_fuel - fuel_burn) / max_fuel,
             'span':                 vehicle.wings.main_wing.spans.projected,
-            'takeoff_field_length': takeoff_field_length}
+            'takeoff_field_length': performance.takeoff.results.field_length[0, 0]}
 
 if __name__ == '__main__':
     main()

@@ -8,7 +8,7 @@ from RCAIDE.Library.Methods.Powertrain                  import setup_operating_c
 # ------------------------------------------------------------------------------
 #   Rotor Analysis
 # ------------------------------------------------------------------------------ 
-def rotor_aerodynamic_analysis(rotor,
+def compute_rotor_performance(rotor,
                            velocity_range,
                            angular_velocity = 2500*Units.rpm,
                            blade_pitch_command = 0, 

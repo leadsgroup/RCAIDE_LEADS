@@ -126,7 +126,9 @@ class Compiled_Segment:
         self.program_key = (tuple((path, np.shape(value)) for path, value in zip(self.paths, used_values)), tuple(located), setup)
         def program_outputs(x, used_values):
             residual, state_paths, arrays = evaluate_segment(segment, x, self.paths, used_values, setup)
-            return residual, [jnp.asarray(array, dtype=float) for array in arrays]
+            # the state arrays the program computes. Those it leaves as they are (results of the post-process, such
+            # as the stability derivatives) stay NumPy arrays of this segment and are no part of the program
+            return residual, [jnp.asarray(array, dtype=float) for array in arrays if not isinstance(array, np.ndarray)]
         self.program_trace = (program_outputs, jnp.asarray(x), used_values)
         self.parts         = None
 

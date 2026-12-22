@@ -33,13 +33,19 @@ class Design_Problem(Data):
     update_missions : function, optional
         update_missions(missions), run after update_vehicle: couplings only, such as a climb that ends at the cruise
         altitude. It may only change declared floats of the segments.
+    performance : Data
+        {tag: evaluation}, the performance evaluations of the vehicle run outside the missions (Framework.Performance),
+        such as the wing structure at limit loads; empty for a problem without them.
     outputs : function
-        outputs(vehicle, missions) gives {name: value} from the vehicle and the solved missions, written with array
-        operations (no float()) so that a reverse derivative can trace it.
+        outputs(vehicle, missions, performance) gives {name: value} read from the vehicle, the solved missions and the
+        results of the evaluations (performance.limit_loads.results), written with array operations (no float()) so
+        that a reverse derivative can trace it. A value may be a one-dimensional array, such as the utilization of
+        a wing at every load case: its entries are then the outputs name[0], name[1], ...
     objective : list
         [output name, scale], minimized.
     constraints : list
-        [output name, sense, edge, scale] per constraint, sense '>', '<' or '='.
+        [output name, sense, edge, scale] per constraint, sense '>', '<' or '='. A constraint on an output that is
+        an array applies to each of its entries.
     relative_step : float
         Step of the finite differences, relative to each variable's scale.
     relative_steps : dict
@@ -68,6 +74,7 @@ class Design_Problem(Data):
     def __defaults__(self):
         self.vehicle           = None
         self.missions          = Data()
+        self.performance       = Data()
         self.variables         = []
         self.update_vehicle    = None
         self.update_missions   = None
@@ -97,7 +104,7 @@ def check_design_problem(problem):
     Returns
     -------
     None
-        problem.moved_models holds two copies of the vehicle and missions.
+        problem.moved_models holds two copies of the vehicle, missions and performance evaluations.
 
     Notes
     -----
@@ -121,7 +128,7 @@ def check_design_problem(problem):
                 raise ValueError(f"missions.{tag}.segments.{key}: hp_decomposition splits this segment into pieces; "
                                  f"set state.numerics.hp_decomposition.enabled = False on it")
 
-    model = Data(vehicle=problem.vehicle, missions=problem.missions)
+    model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     for variable in problem.variables:
         if len(variable) != 5:
             raise ValueError(f"{variable}: a variable is [path, initial, lower bound, upper bound, scale]")
@@ -261,9 +268,10 @@ def evaluate_design(problem, design, derivatives=True):
     """
     The outputs of a design and, when asked, their derivatives with respect to every variable.
 
-    The missions are solved once on the problem's vehicle. For each variable the two moved copies are set up, not
-    solved, at the design moved up and down by one step; mission_derivative gives the change of every segment's
-    converged state between them, and the outputs are read from the moved copies at their moved states. The central
+    The missions are solved and the performance evaluations run once on the problem's vehicle. For each variable the
+    two moved copies are set up, not solved, at the design moved up and down by one step; mission_derivative gives the
+    change of every segment's converged state between them, each evaluation gives its results at the two moved designs
+    (evaluate_moved), and the outputs are read from the moved copies at their moved states and results. The central
     difference of the two is the derivative, so the setup and the output formulas are differenced and the solve is
     not. With problem.derivative_method 'finite_difference' the moved copies are solved instead.
 
@@ -297,7 +305,7 @@ def evaluate_design(problem, design, derivatives=True):
     if first_evaluation:
         check_design_problem(problem)
 
-    model = Data(vehicle=problem.vehicle, missions=problem.missions)
+    model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     set_design(problem, model, design)
 
     # a variable the setup computes is overwritten by it: checked before anything is solved
@@ -310,7 +318,9 @@ def evaluate_design(problem, design, derivatives=True):
 
     for mission in problem.missions.values():
         mission.evaluate()
-    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions).items()}
+    for evaluation in problem.performance.values():
+        evaluation.evaluate()
+    outputs = {name: float(value) for name, value in output_entries(problem.outputs(problem.vehicle, problem.missions, problem.performance)).items()}
     result  = Data(outputs=outputs, derivatives=None)
 
     if not derivatives:
@@ -321,6 +331,18 @@ def evaluate_design(problem, design, derivatives=True):
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
     return result
+
+
+def output_entries(values):
+    """{name: value} with one value per name: an output that is a one-dimensional array gives name[0], name[1], ..."""
+    entries = {}
+    for name, value in values.items():
+        if np.ndim(value) == 0:
+            entries[name] = value
+        else:
+            for k in range(len(value)):
+                entries[f'{name}[{k}]'] = value[k]
+    return entries
 
 
 def set_compile_cache(folder):
@@ -412,10 +434,17 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
                         if np.any(np.asarray(array) != 0):
                             changed = True
 
-        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions).items()}
-        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions).items()}
-        for name in outputs:
+        # the performance evaluations at the two moved designs
+        solve = problem.derivative_method == 'finite_difference'
+        for tag, evaluation in problem.performance.items():
+            evaluation.evaluate_moved(plus.performance[tag], minus.performance[tag], step, solve)
+
+        plus_outputs  = {name: float(value) for name, value in output_entries(problem.outputs(plus.vehicle, plus.missions, plus.performance)).items()}
+        minus_outputs = {name: float(value) for name, value in output_entries(problem.outputs(minus.vehicle, minus.missions, minus.performance)).items()}
+        for name in plus_outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
+
+        for name in outputs:
             if derivatives[name][index] != 0:
                 changed = True
 
@@ -516,17 +545,23 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
     def objective_gradient(x):
         return evaluate(x).derivatives[objective_name] * scales / objective_scale
 
-    # SciPy inequality constraints are satisfied when positive
+    # SciPy inequality constraints are satisfied when positive. A constraint on an output that is an array is one
+    # constraint on each of its entries, named at the starting design
+    entry_names = list(evaluate(x0).outputs.keys())
     constraints = []
-    for name, sense, edge, scale in problem.constraints:
+    for output_name, sense, edge, scale in problem.constraints:
         if sense not in ('>', '<', '='):
-            raise ValueError(f"Unsupported constraint sense '{sense}' for {name}. Supported values are '>', '<', '='.")
-        sign = -1. if sense == '<' else 1.
-        def value(x, name=name, edge=edge, scale=scale, sign=sign):
-            return sign * (evaluate(x).outputs[name] - edge) / scale
-        def gradient(x, name=name, scale=scale, sign=sign):
-            return sign * evaluate(x).derivatives[name] * scales / scale
-        constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
+            raise ValueError(f"Unsupported constraint sense '{sense}' for {output_name}. Supported values are '>', '<', '='.")
+        sign    = -1. if sense == '<' else 1.
+        entries = [name for name in entry_names if name == output_name or name.startswith(output_name + '[')]
+        if len(entries) == 0:
+            raise ValueError(f"Constraint on '{output_name}', which is not an output of the problem")
+        for name in entries:
+            def value(x, name=name, edge=edge, scale=scale, sign=sign):
+                return sign * (evaluate(x).outputs[name] - edge) / scale
+            def gradient(x, name=name, scale=scale, sign=sign):
+                return sign * evaluate(x).derivatives[name] * scales / scale
+            constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
 
     result = minimize(objective, x0, bounds, constraints, objective_gradient=objective_gradient, package=package,
                       method=optimizer, iterations=iterations, tolerance=tolerance)

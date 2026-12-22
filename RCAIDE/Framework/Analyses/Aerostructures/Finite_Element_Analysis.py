@@ -16,7 +16,7 @@ from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis import (
     evaluate_reduced_order_model,
     build_FEA_surrogates,
     build_static_aeroelastic_model,
-    wing_structure_layout,
+    vehicle_structure_layouts,
 )
 
 # package imports
@@ -132,8 +132,7 @@ class Finite_Element_Analysis(Aerostructures):
         else:
             self.process.compute.structural = evaluate_no_surrogate
             # what fixes the structure of each beam model, so that a compiled segment builds it from the vehicle
-            self.structure_layouts          = {wing.tag: wing_structure_layout(vehicle, wing, self.settings.discretization)
-                                               for wing in vehicle.wings if not wing.vertical}
+            self.structure_layouts          = vehicle_structure_layouts(vehicle, self.settings.discretization)
         return
 
     def has_structural_training_data(self, aerodynamics):

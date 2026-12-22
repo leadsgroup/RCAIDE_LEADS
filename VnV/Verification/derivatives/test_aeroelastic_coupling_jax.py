@@ -27,6 +27,8 @@ def main():
     # the two must agree and equal stored values, one compilation must serve a second angle of attack, and the
     # derivatives of the tip deflection and the lift coefficient with respect to the angle of attack and to the
     # skin thickness are compared between forward and reverse mode and with central differences of the NumPy solve.
+    # Given the lift the wing carries in place of the angle of attack, the solve must find the angle of attack of the
+    # NumPy solve that gave that lift.
     try:
         import jax
     except ImportError:
@@ -45,6 +47,7 @@ def main():
     check_compiled_once(analyses, jig_lattice)
     check_angle_of_attack_derivatives(analyses, jig_lattice, tolerance=1e-7)
     check_skin_thickness_derivatives(analyses, jig_lattice, tolerance=1e-6)
+    check_trimmed_to_wing_lift(analyses, jig_lattice, tolerance=1e-7)
 
     os.chdir(start_folder)
     print('test_aeroelastic_coupling_jax passed')
@@ -144,6 +147,46 @@ def check_skin_thickness_derivatives(analyses, jig_lattice, tolerance):
     assert np.max(np.abs(forward - stored_derivatives) / np.abs(stored_derivatives)) <= 1e-7, list(forward)
     return
 
+def check_trimmed_to_wing_lift(analyses, jig_lattice, tolerance):
+    # the wing lift of the NumPy solve at 4 degrees is given to the JAX solve started at 3 degrees: it must return
+    # 4 degrees and the same tip deflection. d(angle of attack)/d(wing lift) is compared between forward and reverse
+    # mode and with the inverse of the central difference of the NumPy wing lift with angle of attack.
+    import jax
+    import jax.numpy as jnp
+
+    alpha      = 4.0 * Units.degrees
+    vehicle    = analyses.vehicle
+    area_ratio = vehicle.wings.main_wing.areas.reference / vehicle.reference_area
+
+    def numpy_wing_lift(angle):
+        lattice, structure, history = converge_aeroelastic(flight_conditions(vehicle, angle), analyses.aerodynamics.settings, vehicle, analyses.aerostructures, jig_lattice, 1e-12, 200)
+        return lattice.CLift_wings['main_wing'][0, 0] * area_ratio, structure.main_wing.deflection[0, -1, 2]
+
+    def trimmed(lift):
+        conditions = flight_conditions(vehicle, jnp.asarray(3.0 * Units.degrees))
+        lattice, structure, angle, delta = converge_aeroelastic_jax(conditions, analyses.aerodynamics.settings, vehicle, analyses.aerostructures, jig_lattice, 1e-12, 200,
+                                                                    lift_coefficient=lift, lifting_wing_tag='main_wing')
+        return jnp.stack((angle, structure.main_wing.deflection[0, -1, 2], delta))
+
+    lift, tip = numpy_wing_lift(alpha)
+    values    = np.asarray(jax.jit(trimmed)(jnp.asarray(lift)))
+    assert abs(values[0] - alpha) / alpha <= tolerance, (values[0], alpha)
+    assert abs(values[1] - tip) / abs(tip) <= tolerance, (values[1], tip)
+    assert values[2] <= 1e-10, f"the trimmed JAX iteration is not converged: {values[2]}"
+
+    forward = float(jax.jacfwd(lambda value: trimmed(value)[0])(jnp.asarray(lift)))
+    reverse = float(jax.grad(lambda value: trimmed(value)[0])(jnp.asarray(lift)))
+    step    = 1e-4
+    central = 2 * step / (numpy_wing_lift(alpha + step)[0] - numpy_wing_lift(alpha - step)[0])
+    print(f'  wing lift: angle of attack against NumPy {abs(values[0] - alpha) / alpha:.1e}, forward against reverse {abs(forward - reverse) / abs(forward):.1e}, '
+          f'forward against central differences {abs(forward - central) / abs(central):.1e}')
+    assert abs(forward - reverse) / abs(forward) <= 1e-10
+    assert abs(forward - central) / abs(central) <= tolerance
+
+    stored_derivative = 0.2016791813123125
+    assert abs(forward - stored_derivative) / abs(stored_derivative) <= 1e-7, forward
+    return
+
 # ----------------------------------------------------------------------------------------------------------------------
 #  Helpers
 # ----------------------------------------------------------------------------------------------------------------------
@@ -184,7 +227,7 @@ def jax_solution(analyses, jig_lattice, alpha):
     import jax.numpy as jnp
 
     conditions = flight_conditions(analyses.vehicle, alpha)
-    lattice, structure, delta = converge_aeroelastic_jax(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_lattice, 1e-12, 200)
+    lattice, structure, angle, delta = converge_aeroelastic_jax(conditions, analyses.aerodynamics.settings, analyses.vehicle, analyses.aerostructures, jig_lattice, 1e-12, 200)
     return jnp.stack((structure.main_wing.deflection[0, -1, 2], lattice.CLift[0, 0], delta))
 
 

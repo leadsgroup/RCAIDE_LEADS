@@ -31,8 +31,8 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
     over the elements there in proportion to the local section area, like the fuel of an integral tank. Without
     them it is a point mass at its centre of gravity.
 
-    Which point components lie on the modelled half fixes the structure of the result. It is found from the
-    present positions on NumPy; on JAX carried_components gives it (carried_components_of_wing on NumPy).
+    Which point components lie on the modeled half fixes the structure of the result: carried_components gives it
+    (carried_components_of_wing), and it is found from the present positions if not given.
 
     Returns:
         Data with
@@ -44,10 +44,8 @@ def assign_component_masses(geometry, wing, node_data, carried_components=None):
     symmetric = wing.xz_plane_symmetric
     y_origin  = wing.origin[0][1]
     xp        = array_namespace(node_data.Y_elems, y_origin)
-    if carried_components is None and xp is not np:
-        raise ValueError("on JAX the components on this half of the wing are needed: carried_components_of_wing(geometry, wing) on NumPy")
 
-    # which point components lie on the modelled half, in the order of point_components
+    # which point components lie on the modeled half, in the order of point_components
     components = point_components(geometry, wing)
     if carried_components is None:
         carried_components = [on_this_half(component_point(component), symmetric, y_origin) for component in components]
@@ -120,7 +118,7 @@ def component_point(component):
 
 
 def point_components(geometry, wing):
-    """The components that assign_component_masses places on a wing as point masses if they lie on its modelled
+    """The components that assign_component_masses places on a wing as point masses if they lie on its modeled
     half, in a fixed order: the tanks that are not integral and the battery modules assigned to the wing, and for
     a main wing the wing-mounted propulsors."""
     components = []
@@ -137,12 +135,12 @@ def point_components(geometry, wing):
 
 
 def carried_components_of_wing(geometry, wing):
-    """For each component of point_components, True if it lies on the modelled half of the wing (NumPy only)."""
+    """For each component of point_components, True if it lies on the modeled half of the wing (NumPy only)."""
     return [on_this_half(component_point(component), wing.xz_plane_symmetric, wing.origin[0][1]) for component in point_components(geometry, wing)]
 
 
 def on_this_half(point, symmetric, y_origin):
-    """True if a component at point is carried by the modelled half of the wing."""
+    """True if a component at point is carried by the modeled half of the wing."""
     return (not symmetric) or (point[1] - y_origin >= 0.0)
 
 

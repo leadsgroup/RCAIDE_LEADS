@@ -7,6 +7,8 @@
 # ----------------------------------------------------------------------
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_mass_distribution
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import compute_wingbox_properties
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import discretize_wing
 
 import numpy as np
 
@@ -56,3 +58,33 @@ def compute_wingbox_mass(wing, node_data, beam):
     mass.ribs      = sides * float(np.sum(rib_masses))
     mass.total     = mass.skins + mass.stringers + mass.spars + mass.ribs
     return mass
+
+
+# ----------------------------------------------------------------------
+#  compute_wing_mass_from_wing_box
+# ----------------------------------------------------------------------
+def compute_wing_mass_from_wing_box(wing, number_of_elements, wing_to_wing_box_mass_ratio):
+    """
+    Mass of a wing from the thicknesses of its wing box: the mass of the box (compute_wingbox_mass) times the ratio of
+    wing mass to wing box mass, which adds what lies outside the box (leading and trailing edges, control surfaces,
+    high-lift devices, joints and fasteners).
+
+    Assumptions:
+        The spars have no cutouts.
+
+    Source:
+        Ardema, M. D., et al., "Analytical Fuselage and Wing Weight Estimation of Transport Aircraft", NASA TM-110392,
+        1996: the ratio of wing to wing box weight regressed from transport aircraft is 1.7372.
+
+    Args:
+        wing                        : wing with its geometry set up (geometry_preprocess_routine) and structural thicknesses
+        number_of_elements          : beam elements along the semispan over which the box is summed
+        wing_to_wing_box_mass_ratio : mass of the wing over that of its wing box
+
+    Returns:
+        mass of the wing [kg]
+    """
+    node_data = discretize_wing(wing, number_of_elements)
+    section   = compute_wingbox_properties(wing, node_data, False)
+    box       = compute_wingbox_mass(wing, node_data, Data(section=section, A=section.A, enclosed_area=section.enclosed_area))
+    return wing_to_wing_box_mass_ratio * box.total

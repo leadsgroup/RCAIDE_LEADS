@@ -10,7 +10,7 @@
 import RCAIDE
 from   RCAIDE.Framework.Core                                   import Units , Data 
 from   RCAIDE.Library.Plots                                    import *
-from   RCAIDE.Library.Methods.Performance.estimate_stall_speed import estimate_stall_speed  
+from   RCAIDE.Library.Methods.Performance.compute_stall_speed import compute_stall_speed  
 from RCAIDE.Library            import Components
 
 # python imports     
@@ -68,8 +68,8 @@ def main():
         print(val)
     
     # Truth values
-    thrust_truth     = 9951.30963935913
-    throttle_truth   = 0.7802108030021533
+    thrust_truth     = 9747.347733831906
+    throttle_truth   = 0.7782530704436204
     
     # Store errors 
     error = Data()
@@ -181,9 +181,7 @@ def mission_setup(analyses):
     
     # VSTALL Calculation  
     vehicle        = analyses.base.vehicle
-    vehicle_mass   = vehicle.mass_properties.max_takeoff
-    reference_area = vehicle.reference_area 
-    Vstall         = estimate_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
+    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).stall_speed[0, 0]
     
     # ------------------------------------------------------------------
     #   Fourth Climb Segment: constant speed, constant rate

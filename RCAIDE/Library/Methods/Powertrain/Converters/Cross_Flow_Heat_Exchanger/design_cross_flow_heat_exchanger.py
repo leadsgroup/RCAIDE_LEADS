@@ -143,7 +143,7 @@ def cross_flow_heat_exchanger_design_problem(HEX):
     return problem
 
 
-def cross_flow_heat_exchanger_design_outputs(HEX, missions):
+def cross_flow_heat_exchanger_design_outputs(HEX, missions, performance):
     """The objective and constraints of the heat exchanger design: power and mass, stack dimensions, heat residual."""
     results = size_cross_flow_heat_exchanger(HEX)
 

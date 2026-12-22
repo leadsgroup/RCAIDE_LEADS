@@ -116,7 +116,7 @@ def optimization_setup(rotor, number_of_stations, print_iterations):
     # Objective and constraints
     # -------------------------------------------------------------------
     problem.update_vehicle = update_blade_geometry
-    problem.outputs        = lambda rotor, missions: rotor_design_outputs(rotor, print_iterations)
+    problem.outputs        = lambda rotor, missions, performance: rotor_design_outputs(rotor, print_iterations)
     problem.objective      = [ 'objective', 1.0 ]
     #   [ output                          , sense, edge , scale ]
     problem.constraints = [

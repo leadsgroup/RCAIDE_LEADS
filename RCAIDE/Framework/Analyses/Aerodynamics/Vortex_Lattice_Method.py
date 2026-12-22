@@ -88,6 +88,7 @@ class Vortex_Lattice_Method(Aerodynamics):
         self.training                                               = Data() 
         self.training_vehicle                                       = None  # vehicle the surrogates were trained on
         self.surrogate_inputs                                       = None  # values the surrogates were built from
+        self.structure_trained                                      = False
         self.lattice_layouts                                        = None  # lattice layout of each wing, of the direct path
         self.surrogate_owner                                        = None  # analysis owning shared surrogates, set by the aerodynamics pre-process
         self.training.angle_of_attack                               = np.array([ -2. , 1E-20 , 2.0, 5.0, 8.0, 12., 45.]) * Units.deg   
@@ -159,15 +160,17 @@ class Vortex_Lattice_Method(Aerodynamics):
         compute.drag.form                                           = Common.Drag.form_drag   
         compute.drag.trim                                           = Common.Drag.trim_drag 
         compute.drag.total                                          = Common.Drag.total_drag
-        compute.longitudinal_derivatives                            = compute_longitudinal_derivatives
-        compute.lateral_derivatives                                 = compute_lateral_derivatives
         self.process.compute                                        = compute
+
+        # the steps taken once on the converged segment, set by initialize
+        self.process.post_process                                   = Process()
         
 
     def initialize(self, vehicle, aerostructural_analyses = None): 
 
         # the surrogates are kept when nothing they were built from has changed
-        inputs = surrogate_inputs(self, vehicle)
+        self.structure_trained = aerostructural_analyses is not None
+        inputs = surrogate_inputs(self, vehicle, self.structure_trained)
         if self.settings.use_surrogate and self.settings.train_surrogates and same_surrogate_inputs(inputs, self.surrogate_inputs):
             return
         # surrogates built from a training held for another vehicle are not those of these inputs
@@ -219,17 +222,16 @@ class Vortex_Lattice_Method(Aerodynamics):
     
         # build the evaluation process
         compute   =  self.process.compute                  
+        # the stability derivatives are completed once on the converged segment: no residual reads them
+        post_process = Process()
         if use_surrogate == True: 
-            compute.lift.inviscid_wings  = evaluate_surrogate
-            self.process.post_process    = Process()
+            compute.lift.inviscid_wings        = evaluate_surrogate
         else:
-            compute.lift.inviscid_wings  = evaluate_no_surrogate
-            # slopes by perturbed lattice solves: taken once on the converged segment, no residual reads them
-            post_process                          = Process()
-            post_process.stability_derivatives    = evaluate_no_surrogate_stability_derivatives
-            post_process.longitudinal_derivatives = compute_longitudinal_derivatives
-            post_process.lateral_derivatives      = compute_lateral_derivatives
-            self.process.post_process             = post_process
+            compute.lift.inviscid_wings        = evaluate_no_surrogate
+            post_process.stability_derivatives = compute_stability_derivatives_by_perturbation
+        post_process.longitudinal_derivatives  = compute_longitudinal_derivatives
+        post_process.lateral_derivatives       = compute_lateral_derivatives
+        self.process.post_process              = post_process
         return 
     
          

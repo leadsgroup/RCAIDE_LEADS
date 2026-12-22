@@ -157,6 +157,15 @@ def mass_properties_preprocess_routine(segment, i = 0):
         # ---------------------------------------------------------------------------------------------------------------------------
         # STEP 3: Run weights analysis 
         # ---------------------------------------------------------------------------------------------------------------------------         
+        # a wing weight from the thicknesses of its wing box is a given mass for the weight buildups
+        if i == 0 and weights_analysis.settings.wing_weight_method == 'wing_box':
+            # imported here: the aerostructures methods import the mission pre-process
+            from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass import compute_wing_mass_from_wing_box
+            for wing in analyses.vehicle.wings:
+                if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) and not isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
+                    wing.mass_properties.mass            = compute_wing_mass_from_wing_box(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_to_wing_box_mass_ratio)
+                    wing.mass_properties.calculated_flag = False
+
         # Read before the weight buildups, which may overwrite it with full tanks
         prescribed_takeoff = analyses.vehicle.mass_properties.takeoff
         if i == 0 and analyses.vehicle.mass_properties.payload > analyses.vehicle.mass_properties.max_payload:

@@ -1,4 +1,4 @@
-# RCAIDE/Library/Methods/Performance/estimate_landing_field_length.py
+# RCAIDE/Library/Methods/Performance/compute_landing_field_length.py
 #
 # Created:  Jun 2014, T. Orra, C. Ilario, Celso, 
 # Modified: Apr 2015, M. Vegh 
@@ -11,7 +11,8 @@
 # ----------------------------------------------------------------------
 import  RCAIDE
 from   RCAIDE.Framework.Core import Data, Units
-from   RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_max_lift_coeff import compute_max_lift_coeff
+from   RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
+from   RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
 
 import numpy as np
@@ -19,7 +20,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Compute field length required for landing
 # ----------------------------------------------------------------------
-def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
+def compute_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     r"""
     Computes the landing field length required for a given vehicle configuration at specified airport conditions.
 
@@ -39,13 +40,17 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
         Container with aerodynamic analyses for computing maximum lift coefficient
     altitude : float, optional
         Airport altitude [ft], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
 
     Returns
     -------
-    landing_field_length : float
-      Required landing field length [m]
+    results : Conditions
+        One row: the airport, the aircraft at its reference landing speed, and
+        field_length : ndarray
+            Required landing field length [m]
+        stall_speed, maximum_lift_coefficient : ndarray
+            Stall speed [m/s] and maximum lift coefficient of the configuration
 
     Notes
     -----
@@ -90,7 +95,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     #------------------------------------------------------------------------ 
     # Unpack
     #------------------------------------------------------------------------ 
-    delta_isa       = delta_isa
+    delta_ISA       = delta_ISA
     vehicle         = analyses.vehicle
     weight          = vehicle.mass_properties.landing
     reference_area  = vehicle.reference_area
@@ -100,7 +105,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     # Computing atmospheric conditions
     #------------------------------------------------------------------------ 
     atmo              = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    atmo_values       = atmo.compute_values(altitude,delta_isa) 
+    atmo_values       = atmo.compute_values(altitude,delta_ISA) 
     p                 = atmo_values.pressure
     T                 = atmo_values.temperature
     rho               = atmo_values.density
@@ -111,17 +116,7 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
     #------------------------------------------------------------------------ 
     # Determining vehicle maximum lift coefficient
     #------------------------------------------------------------------------ 
-    # Condition to CLmax calculation: 90KTAS @ airport
-    state = Data()
-    state.conditions =  RCAIDE.Framework.Mission.Common.Results() 
-    state.conditions.freestream = Data()
-    state.conditions.freestream.density           = rho
-    state.conditions.freestream.velocity          = 90. * Units.knots
-    state.conditions.freestream.dynamic_viscosity = mu
-    
-    settings = analyses.aerodynamics.settings
-
-    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state,settings,vehicle)
+    maximum_lift_coefficient = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
 
     #------------------------------------------------------------------------ 
     # Computing speeds (Vs, Vref)
@@ -146,4 +141,10 @@ def estimate_landing_field_length(analyses = None, altitude=0, delta_isa=0):
         landing_field_length += constant * Vref**idx
     
     # return
-    return landing_field_length[0][0]
+    results                          = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.freestream.velocity      = Vref
+    results.weights.vehicle.mass     = np.array([[weight]]) * 1.0
+    results.field_length             = landing_field_length
+    results.stall_speed              = stall_speed
+    results.maximum_lift_coefficient = maximum_lift_coefficient
+    return results

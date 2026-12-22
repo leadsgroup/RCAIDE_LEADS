@@ -1,11 +1,12 @@
-# RCAIDE/Library/Methods/Performance/estimate_take_off_weight_given_TOFL.py
+# RCAIDE/Library/Methods/Performance/compute_take_off_weight_from_field_length.py
 
 # Created: Apr 2025, M. Clarke  
 # ----------------------------------------------------------------------
 #   Imports
 # ----------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import estimate_take_off_field_length
+from RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
+from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import compute_take_off_field_length
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine  
 
 import numpy as np
@@ -13,7 +14,7 @@ import numpy as np
 # ----------------------------------------------------------------------
 #  Find Takeoff Weight Given TOFL
 # ----------------------------------------------------------------------
-def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude = 0, delta_isa = 0):
+def compute_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,altitude = 0, delta_ISA = 0):
     r"""
     Estimates the maximum allowable takeoff weight for a given takeoff field length requirement.
 
@@ -31,13 +32,17 @@ def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude =
         Target takeoff field length(s) [m]
     altitude : float, optional
         Airport altitude [m], default 0
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
 
     Returns
     -------
-    max_tow : ndarray
-        Maximum allowable takeoff weight(s) for given field length(s) [kg]
+    results : Conditions
+        One row for each field length asked for: the airport, and
+        takeoff_weight : ndarray
+            Maximum allowable takeoff weight for the field length [kg]
+        field_length : ndarray
+            The field length asked for [m]
 
     Notes
     -----
@@ -49,7 +54,7 @@ def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude =
     **Major Assumptions**
         * Linear interpolation between computed points is valid
         * Target TOFL is within achievable range
-        * Meets assumptions from estimate_take_off_field_length
+        * Meets assumptions from compute_take_off_field_length
 
     **Theory**
     Takeoff field length varies approximately with W/T where:
@@ -61,7 +66,7 @@ def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude =
 
     See Also
     --------
-    RCAIDE.Library.Methods.Performance.estimate_take_off_field_length
+    RCAIDE.Library.Methods.Performance.compute_take_off_field_length
     """       
  
     if not isinstance(analyses, RCAIDE.Framework.Analyses.Analysis.Container):
@@ -88,7 +93,7 @@ def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude =
 
     for id,tow in enumerate(tow_vec):
         vehicle.mass_properties.takeoff = tow
-        tofl[id], _ = estimate_take_off_field_length(analyses,altitude = 0, delta_isa = 0)
+        tofl[id] = compute_take_off_field_length(analyses,altitude = 0, delta_ISA = 0).field_length[0, 0]
 
     target_tofl = np.atleast_1d(target_tofl)
     max_tow     = np.zeros_like(target_tofl)
@@ -99,4 +104,8 @@ def estimate_take_off_weight_given_TOFL(analyses=None,target_tofl=0.0,altitude =
     #reset the initial takeoff weight
     vehicle.mass_properties.max_takeoff = tow_ref
 
-    return max_tow
+    results                = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.expand_rows(len(target_tofl), override=True)
+    results.takeoff_weight = np.reshape(max_tow, (len(target_tofl), 1))
+    results.field_length   = np.reshape(target_tofl, (len(target_tofl), 1)) * 1.0
+    return results

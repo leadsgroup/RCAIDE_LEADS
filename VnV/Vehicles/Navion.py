@@ -400,6 +400,7 @@ def vehicle_setup():
     # Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
     ice_prop                                   = RCAIDE.Library.Components.Powertrain.Propulsors.Internal_Combustion_Engine()      
+    ice_prop.wing_mounted = False
                                                      
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()
@@ -476,7 +477,6 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'takeoff' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg 
-    config.flight_envelope.maximum_lift_coefficient                            = 2.
     
     configs.append(config)
     
@@ -489,7 +489,6 @@ def configs_setup(vehicle):
     config.tag                                                 = 'landing' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg
     config.flight_envelope.Vref_VS_ratio                                       = 1.23
-    config.flight_envelope.maximum_lift_coefficient                            = 2.
                                                                
     configs.append(config) 
      

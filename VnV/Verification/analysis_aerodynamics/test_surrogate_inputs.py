@@ -16,7 +16,8 @@ from RCAIDE.Framework.Core import Data, DataOrdered, Units
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
     # The aerodynamic surrogates are the expensive part of a mission setup. They are kept when the setup is repeated
-    # and nothing they were built from has changed (surrogate_inputs), and built again when the wing changes.
+    # and nothing they were built from has changed (surrogate_inputs), also when only the wing box changes, which
+    # the rigid lattice does not read, and built again when the wing changes.
     # Checked on the Boeing 737 mission of the turbofan network test with a coarse mesh and few training points.
     vnv_folder   = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     start_folder = os.getcwd()
@@ -28,6 +29,7 @@ def main():
     check_reads_are_declared(mission)
     check_kept_when_nothing_changed(mission)
     check_kept_when_the_mission_changes(mission)
+    check_kept_when_the_wing_box_changes(mission)
     check_built_again_when_the_wing_changes(mission)
 
     os.chdir(start_folder)
@@ -66,6 +68,17 @@ def check_kept_when_the_mission_changes(mission):
     mission.process.initialize(mission)
     assert trained_tables(mission) is tables, "the surrogates were built again for a change of cruise distance"
     print("  cruise distance changed: surrogates kept")
+    return
+
+
+def check_kept_when_the_wing_box_changes(mission):
+    # the rigid lattice does not read the thicknesses of the wing box
+    tables  = trained_tables(mission)
+    vehicle = first_segment(mission).analyses.vehicle
+    vehicle.wings.main_wing.structural.top_skin.thickness *= 1.1
+    mission.process.initialize(mission)
+    assert trained_tables(mission) is tables, "the surrogates were built again for a change of skin thickness"
+    print("  skin thickness changed: surrogates kept")
     return
 
 

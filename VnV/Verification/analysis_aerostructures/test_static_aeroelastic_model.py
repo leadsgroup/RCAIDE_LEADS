@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core                                                                   import Units, Data
-from RCAIDE.Library.Methods.Performance                                                      import aircraft_aerostructural_analysis
+from RCAIDE.Library.Methods.Performance                                                      import compute_aircraft_aerostructural_polars
 from RCAIDE.Library.Mission.Common.Pre_Process                                               import geometry_preprocess_routine
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.static_aeroelastic_model  import build_static_aeroelastic_model, solve_static_aeroelastic_model, trim_static_aeroelastic_model, aerodynamic_conditions, divergence_dynamic_pressure
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic, converge_aeroelastic_at_control_points
@@ -121,7 +121,7 @@ def build_model(flight):
 
 def direct_solve(coupled, flight):
     alpha = np.array([[flight.alpha]])
-    return aircraft_aerostructural_analysis(analyses         = build_analyses(coupled, flight),
+    return compute_aircraft_aerostructural_polars(analyses         = build_analyses(coupled, flight),
                                             angle_of_attacks = alpha,
                                             mach_numbers     = np.ones_like(alpha) * flight.mach,
                                             altitude         = np.ones_like(alpha) * flight.altitude)

@@ -16,7 +16,7 @@ Date   : Feb 18th, 2026
 import RCAIDE
 from RCAIDE.Framework.Core   import Data , Units 
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan                   import design_turbofan 
-from RCAIDE.Library.Methods.Performance.estimate_landing_field_length import estimate_landing_field_length 
+from RCAIDE.Library.Methods.Performance.compute_landing_field_length import compute_landing_field_length 
 
 # python imports      
 import os
@@ -41,7 +41,7 @@ def main():
     # create analyses
     analyses = analyses_setup(configs)
     
-    landing_field_length = estimate_landing_field_length( analyses = analyses.landing) 
+    landing_field_length = compute_landing_field_length( analyses = analyses.landing).field_length[0, 0]
     
     print('Weight (kg): ', vehicle.mass_properties.landing)
     print('Landing Field Length (m): ',landing_field_length)
@@ -702,7 +702,7 @@ def configs_setup(vehicle):
     config.tag = 'takeoff'
     config.wings['main_wing'].control_surfaces.flap.deflection   = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection   = 25. * Units.deg  
-    config.flight_envelope.V2_VS_ratio                                           = 1.21
+    config.flight_envelope.V2_VS_ratio                                           = 1.13
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)
