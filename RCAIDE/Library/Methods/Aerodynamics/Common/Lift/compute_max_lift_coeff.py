@@ -38,7 +38,8 @@ def compute_max_lift_coeff(state,settings,geometry):
 
     Notes
     -----
-    Main wings and blended wing bodies are counted; other surfaces are not.
+    Main wings and blended wing bodies are counted; other surfaces are not. The coefficient is that of 1-g flight,
+    the basis of the reference stall speed of 14 CFR 25.103.
 
     **Source**
     Inherited from SUAVE (2014). The source of its correlations is not identified, so every number below is
@@ -46,7 +47,6 @@ def compute_max_lift_coeff(state,settings,geometry):
         * section maximum lift from the thickness ratio (cubic in t/c), at a Reynolds number of 9 million
         * Reynolds number effect, (Re / 9e6) ** 0.1
         * wing over section maximum lift, a polynomial in taper and quarter-chord sweep
-        * factor 1.1 from the 1-g maximum lift to that of the stall speed measured in a stall maneuver
         * 0.2 subtracted when engines are mounted on the wing
     The slat and flap increments are those of compute_slat_lift and compute_flap_lift.
     """    
@@ -95,14 +95,10 @@ def compute_max_lift_coeff(state,settings,geometry):
                              -0.279166666666676*taper**3 +  0.002300000000000*taper**2*sweep_deg + \
                               0.000049982142857*taper*sweep_deg**2  -0.000000280000000* sweep_deg**3)
 
-        #---FAR stall speed effect---------------
-        #should be optional based on aircraft being modelled
-        Cl_max_FAA = 1.1 * w_Clmax
-
         #-----------wing mounted engine ----
-        Cl_max_w_eng = Cl_max_FAA
+        Cl_max_w_eng = w_Clmax
         if wing_mounted_engines:
-            Cl_max_w_eng = Cl_max_FAA - 0.2
+            Cl_max_w_eng = w_Clmax - 0.2
 
         # Compute CL increment due to Flap
         if 'slat' in wing.control_surfaces.keys():
