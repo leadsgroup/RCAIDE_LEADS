@@ -13,6 +13,7 @@ from RCAIDE.Framework.Core import Data, Units
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag import * 
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift import *
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
+from RCAIDE.Library.Methods.Performance.estimate_maximum_lift_coefficient import estimate_maximum_lift_coefficient
 
 # package imports
 import numpy as np 
@@ -31,14 +32,12 @@ def compute_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
         The vehicle instance containing:
             - reference_area : float
                 Wing reference area [m²]
-            - maximum_lift_coefficient : float
-                Maximum lift coefficient
-            - minimum_lift_coefficient : float
-                Minimum lift coefficient
             - chords.mean_aerodynamic : float
                 Mean aerodynamic chord [m]
             - flight_envelope : Data
                 Container with:
+                    - minimum_lift_coefficient : float
+                        Lift coefficient of the negative stall
                     - FAR_part_number : str
                         '23' or '25' for certification category
                     - category : str
@@ -79,6 +78,7 @@ def compute_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
         * Vd: Design diving speed
 
     **Major Assumptions**
+        * The maximum lift coefficient is that of the configuration given, by estimate_maximum_lift_coefficient
         * Quasi-steady aerodynamics
         * Linear lift curve slope
         * Rigid aircraft structure
@@ -144,15 +144,9 @@ def compute_V_n_diagram(analyses=None,altitude = 0,delta_ISA = 0):
     # -----------------------------------------------------------
     # Determining vehicle minimum and maximum lift coefficients
     # -----------------------------------------------------------
-    if vehicle.flight_envelope.maximum_lift_coefficient != None:
-        maximum_lift_coefficient = vehicle.flight_envelope.maximum_lift_coefficient
-    else:
-        raise ValueError("Maximum lift coefficient not specified.")
-
-    if vehicle.flight_envelope.minimum_lift_coefficient != None:
-        minimum_lift_coefficient = vehicle.flight_envelope.minimum_lift_coefficient
-    else: 
-        raise ValueError("Minimum lift coefficient not specified.")
+    # the maximum is estimated for the configuration; there is no estimate for the negative side, which the
+    # flight envelope gives
+    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient[0, 0]
     
     # -----------------------------------------------------------------------------
     # Convert all terms to English (Used for FAR) and remove elements from arrays
