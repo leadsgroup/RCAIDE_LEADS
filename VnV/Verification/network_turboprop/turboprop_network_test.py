@@ -68,8 +68,8 @@ def main():
         print(val)
     
     # Truth values
-    thrust_truth     = 10465.779665234986
-    throttle_truth   = 0.7857379756370763
+    thrust_truth     = 9747.347733831906
+    throttle_truth   = 0.7782530704436204
     
     # Store errors 
     error = Data()

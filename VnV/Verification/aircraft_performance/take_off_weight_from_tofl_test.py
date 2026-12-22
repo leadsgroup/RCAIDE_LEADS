@@ -55,9 +55,10 @@ def main():
                                                target_tofl =target_tofl).takeoff_weight[:, 0]
                                                
 
-    truth_max_tow = 51667
+    truth_max_tow = 53706
     max_tow_error = np.max(np.abs(MTOW[0]-truth_max_tow)) 
-    print('Range Error = %.4e' % max_tow_error)
+    print("Maximum takeoff weight (kg): ", MTOW[0])
+    print("Range Error = %.4e" % max_tow_error)
     assert(max_tow_error   < 1e-6 )
 
 

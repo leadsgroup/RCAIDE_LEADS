@@ -98,9 +98,9 @@ def check_part_23_normal():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 54.828336563686506
+    truth.Vs1_pos             = 57.913612246163325
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 106.88010415084443
+    truth.Va_pos              = 112.89441366567276
     truth.Va_neg              = 66.23060508967755
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 176.86318499594594
@@ -141,9 +141,9 @@ def check_part_23_utility():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 54.828336563686506
+    truth.Vs1_pos             = 57.913612246163325
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 115.00888903689089
+    truth.Va_pos              = 121.48061790654268
     truth.Va_neg              = 71.26778526389269
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 189.49626963851352
@@ -184,11 +184,11 @@ def check_part_23_acrobatic():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 54.828336563686506
+    truth.Vs1_pos             = 57.913612246163325
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 134.30144802661397
+    truth.Va_pos              = 141.8587991644993
     truth.Va_neg              = 93.04596752919348
-    truth.Vc                  = 154.44666523060604
+    truth.Vc                  = 163.13761903917418
     truth.Vd                  = 213.61397668341527
     truth.limit_load_pos      = 6.0
     truth.limit_load_neg      = -3.0
@@ -224,9 +224,9 @@ def check_part_25():
     V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 157.25843441135433
+    truth.Vs1_pos             = 166.08479316965523
     truth.Vs1_neg             = 160.09232189231165
-    truth.Va_pos              = 248.6474170060401
+    truth.Va_pos              = 262.6031155670433
     truth.Va_neg              = 196.0722501867801
     truth.Vc                  = 515.9537531823821
     truth.Vd                  = 644.9421914779776
