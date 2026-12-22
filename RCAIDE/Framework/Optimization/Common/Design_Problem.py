@@ -38,11 +38,13 @@ class Design_Problem(Data):
         such as the takeoff field length; empty for a problem without them.
     outputs : function
         outputs(vehicle, missions, performance) gives {name: value} read from the vehicle, the solved missions and the
-        results of the evaluations (performance.takeoff.results).
+        results of the evaluations (performance.takeoff.results). A value may be a one-dimensional array: its
+        entries are then the outputs name[0], name[1], ...
     objective : list
         [output name, scale], minimized.
     constraints : list
-        [output name, sense, edge, scale] per constraint, sense '>', '<' or '='.
+        [output name, sense, edge, scale] per constraint, sense '>', '<' or '='. A constraint on an output that is
+        an array applies to each of its entries.
     relative_step : float
         Step of the finite differences, relative to each variable's scale.
     relative_steps : dict
@@ -288,12 +290,24 @@ def evaluate_design(problem, design, derivatives=True):
         mission.evaluate()
     for evaluation in problem.performance.values():
         evaluation.evaluate()
-    outputs = {name: float(value) for name, value in problem.outputs(problem.vehicle, problem.missions, problem.performance).items()}
+    outputs = {name: float(value) for name, value in output_entries(problem.outputs(problem.vehicle, problem.missions, problem.performance)).items()}
     result  = Data(outputs=outputs, derivatives=None)
 
     if derivatives:
         result.derivatives = finite_difference_derivatives(problem, design, outputs, first_evaluation)
     return result
+
+
+def output_entries(values):
+    """{name: value} with one value per name: an output that is a one-dimensional array gives name[0], name[1], ..."""
+    entries = {}
+    for name, value in values.items():
+        if np.ndim(value) == 0:
+            entries[name] = value
+        else:
+            for k in range(len(value)):
+                entries[f'{name}[{k}]'] = value[k]
+    return entries
 
 
 def finite_difference_derivatives(problem, design, outputs, first_evaluation):
@@ -320,8 +334,8 @@ def finite_difference_derivatives(problem, design, outputs, first_evaluation):
             for moved_evaluation in moved.performance.values():
                 moved_evaluation.evaluate()
 
-        plus_outputs  = {name: float(value) for name, value in problem.outputs(plus.vehicle, plus.missions, plus.performance).items()}
-        minus_outputs = {name: float(value) for name, value in problem.outputs(minus.vehicle, minus.missions, minus.performance).items()}
+        plus_outputs  = {name: float(value) for name, value in output_entries(problem.outputs(plus.vehicle, plus.missions, plus.performance)).items()}
+        minus_outputs = {name: float(value) for name, value in output_entries(problem.outputs(minus.vehicle, minus.missions, minus.performance)).items()}
         changed = False
         for name in outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
@@ -425,17 +439,23 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
     def objective_gradient(x):
         return evaluate(x).derivatives[objective_name] * scales / objective_scale
 
-    # SciPy inequality constraints are satisfied when positive
+    # SciPy inequality constraints are satisfied when positive. A constraint on an output that is an array is one
+    # constraint on each of its entries, named at the starting design
+    entry_names = list(evaluate(x0).outputs.keys())
     constraints = []
-    for name, sense, edge, scale in problem.constraints:
+    for output_name, sense, edge, scale in problem.constraints:
         if sense not in ('>', '<', '='):
-            raise ValueError(f"Unsupported constraint sense '{sense}' for {name}. Supported values are '>', '<', '='.")
-        sign = -1. if sense == '<' else 1.
-        def value(x, name=name, edge=edge, scale=scale, sign=sign):
-            return sign * (evaluate(x).outputs[name] - edge) / scale
-        def gradient(x, name=name, scale=scale, sign=sign):
-            return sign * evaluate(x).derivatives[name] * scales / scale
-        constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
+            raise ValueError(f"Unsupported constraint sense '{sense}' for {output_name}. Supported values are '>', '<', '='.")
+        sign    = -1. if sense == '<' else 1.
+        entries = [name for name in entry_names if name == output_name or name.startswith(output_name + '[')]
+        if len(entries) == 0:
+            raise ValueError(f"Constraint on '{output_name}', which is not an output of the problem")
+        for name in entries:
+            def value(x, name=name, edge=edge, scale=scale, sign=sign):
+                return sign * (evaluate(x).outputs[name] - edge) / scale
+            def gradient(x, name=name, scale=scale, sign=sign):
+                return sign * evaluate(x).derivatives[name] * scales / scale
+            constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
 
     result = minimize(objective, x0, bounds, constraints, objective_gradient=objective_gradient, package=package,
                       method=optimizer, iterations=iterations, tolerance=tolerance)
