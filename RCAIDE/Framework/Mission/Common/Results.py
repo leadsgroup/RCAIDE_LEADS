@@ -550,20 +550,6 @@ class Results(Conditions):
         self.aerostructures                                           = Conditions()
 
         # ----------------------------------------------------------------------------------------------------------------------
-        # Performance
-        # ----------------------------------------------------------------------------------------------------------------------
-        self.performance                                              = Conditions()
-        self.performance.field_length                                 = ones_1col * 0
-        self.performance.second_segment_climb_gradient                = ones_1col * 0
-        self.performance.decision_speed                               = ones_1col * 0
-        self.performance.stall_speed                                  = ones_1col * 0
-        self.performance.maximum_lift_coefficient                     = ones_1col * 0
-        self.performance.takeoff_weight                               = ones_1col * 0
-        self.performance.rate_of_climb                                = ones_1col * 0
-        self.performance.excess_power                                 = ones_1col * 0
-        self.performance.load_factor                                  = ones_1col * 0
-
-        # ----------------------------------------------------------------------------------------------------------------------
         # Energy
         # ---------------------------------------------------------------------------------------------------------------------- 
 

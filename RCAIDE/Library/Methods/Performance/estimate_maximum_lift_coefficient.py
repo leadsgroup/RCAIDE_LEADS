@@ -31,9 +31,9 @@ def estimate_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
 
     Returns
     -------
-    results : Results
+    results : Conditions
         One row at the airport, with
-        performance.maximum_lift_coefficient : ndarray
+        maximum_lift_coefficient : ndarray
             Maximum lift coefficient of the configuration, on the vehicle's reference area [unitless]
 
     Notes
@@ -49,5 +49,5 @@ def estimate_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
     state.conditions            = results
     maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state, analyses.aerodynamics.settings, analyses.vehicle)
 
-    results.performance.maximum_lift_coefficient = maximum_lift_coefficient
+    results.maximum_lift_coefficient = maximum_lift_coefficient
     return results

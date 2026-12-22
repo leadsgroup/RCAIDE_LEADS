@@ -41,7 +41,7 @@ def main():
     # create analyses
     analyses = analyses_setup(configs)
     
-    landing_field_length = estimate_landing_field_length( analyses = analyses.landing).performance.field_length[0, 0]
+    landing_field_length = estimate_landing_field_length( analyses = analyses.landing).field_length[0, 0]
     
     print('Weight (kg): ', vehicle.mass_properties.landing)
     print('Landing Field Length (m): ',landing_field_length)

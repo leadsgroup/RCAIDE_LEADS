@@ -46,13 +46,13 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
 
     Returns
     -------
-    results : Results
+    results : Conditions
         One row: the airport, the aircraft at its takeoff safety speed V2, and
-        performance.field_length : ndarray
+        field_length : ndarray
             Required takeoff field length [m]
-        performance.second_segment_climb_gradient : ndarray
+        second_segment_climb_gradient : ndarray
             Climb gradient with one engine out [unitless]
-        performance.stall_speed, performance.maximum_lift_coefficient : ndarray
+        stall_speed, maximum_lift_coefficient : ndarray
             Stall speed [m/s] and maximum lift coefficient of the configuration
 
     Notes
@@ -135,7 +135,7 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
 
     settings = analyses.aerodynamics.settings
 
-    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).performance.maximum_lift_coefficient
+    maximum_lift_coefficient = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
 
     # ==============================================
     # Computing speeds (Vs, V2, 0.7*V2)
@@ -309,15 +309,16 @@ def estimate_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     l_over_d_v2     = clv2 / cdv2
 
     # Compute 2nd segment climb gradient
-    second_seg_climb_gradient = thrust / (weight*sea_level_gravity) - 1. / l_over_d_v2
+    # thrust is a force vector; its x component is the thrust along the flight path
+    second_seg_climb_gradient = thrust[:, 0:1] / (weight*sea_level_gravity) - 1. / l_over_d_v2
 
-    results                                           = compute_airport_conditions(analyses, altitude, delta_ISA)
-    results.freestream.velocity                       = V2_speed
-    results.weights.vehicle.mass                      = np.array([[weight]]) * 1.0
-    results.performance.field_length                  = takeoff_field_length
-    results.performance.second_segment_climb_gradient = second_seg_climb_gradient
-    results.performance.stall_speed                   = stall_speed
-    results.performance.maximum_lift_coefficient      = maximum_lift_coefficient
+    results                               = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.freestream.velocity           = V2_speed
+    results.weights.vehicle.mass          = np.array([[weight]]) * 1.0
+    results.field_length                  = takeoff_field_length
+    results.second_segment_climb_gradient = second_seg_climb_gradient
+    results.stall_speed                   = stall_speed
+    results.maximum_lift_coefficient      = maximum_lift_coefficient
     return results
     
     

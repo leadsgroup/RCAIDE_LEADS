@@ -41,9 +41,9 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
     -------
     results : Results
         The conditions of the aircraft at the altitude, Mach number and weight, one row, with
-        performance.rate_of_climb : ndarray
+        rate_of_climb : ndarray
             Instantaneous rate of climb capability [m/s]
-        performance.excess_power : ndarray
+        excess_power : ndarray
             Specific excess power available at the evaluated condition [W]
 
     Notes
@@ -160,6 +160,6 @@ def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=Non
 
     rate_of_climb = excess_power / (vehicle_mass * gravity)
 
-    conditions.performance.rate_of_climb = np.array([[rate_of_climb]]) * 1.0
-    conditions.performance.excess_power  = np.array([[excess_power]]) * 1.0
+    conditions.rate_of_climb = np.array([[rate_of_climb]]) * 1.0
+    conditions.excess_power  = np.array([[excess_power]]) * 1.0
     return conditions

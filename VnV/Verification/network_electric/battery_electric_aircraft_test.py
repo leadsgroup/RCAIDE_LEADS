@@ -147,7 +147,7 @@ def mission_setup(analyses):
     
     # VSTALL Calculation  
     vehicle        = analyses.base.vehicle
-    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).performance.stall_speed[0, 0]
+    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).stall_speed[0, 0]
     
     # ------------------------------------------------------------------
     #   Departure End of Runway Segment  

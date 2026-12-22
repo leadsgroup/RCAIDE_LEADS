@@ -53,13 +53,13 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
 
     Returns
     -------
-    results : Results
+    results : Conditions
         One row: the airport, and
-        performance.field_length : ndarray
+        field_length : ndarray
             Balanced field length [m]
-        performance.decision_speed : ndarray
+        decision_speed : ndarray
             Balanced V1 (decision speed) [m/s]
-        performance.stall_speed, performance.maximum_lift_coefficient : ndarray
+        stall_speed, maximum_lift_coefficient : ndarray
             Stall speed [m/s] and maximum lift coefficient of the configuration
 
     Notes
@@ -141,7 +141,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     # ==============================================
     # Stall / liftoff speed
     # ==============================================
-    maximum_lift_coefficient    = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).performance.maximum_lift_coefficient
+    maximum_lift_coefficient    = estimate_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
     maximum_lift_coefficient    = float(np.ravel(maximum_lift_coefficient)[0])
 
     stall_speed   = (2. * weight * sea_level_gravity / (rho * reference_area * maximum_lift_coefficient)) ** 0.5
@@ -184,7 +184,7 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     # OEI second-segment climb gradient (airborne portion of accelerate-go)
     # ==============================================
     takeoff             = estimate_take_off_field_length(analyses=analyses, altitude=altitude, delta_ISA=delta_ISA)
-    second_seg_clb_grad = takeoff.performance.second_segment_climb_gradient[0, 0]
+    second_seg_clb_grad = takeoff.second_segment_climb_gradient[0, 0]
     if second_seg_clb_grad <= 0:
         raise ValueError("Non-positive OEI second-segment climb gradient; cannot clear obstacle.")
     climb_out_distance = obstacle_height / second_seg_clb_grad
@@ -256,12 +256,12 @@ def estimate_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obs
     decision_speed = brentq(balance_residual, v1_low, v1_high, xtol=1e-2)
     balanced_field_length = accelerate_go_distance(decision_speed)
 
-    results                                      = compute_airport_conditions(analyses, altitude, delta_ISA)
-    results.weights.vehicle.mass                 = np.array([[weight]]) * 1.0
-    results.performance.field_length             = np.array([[balanced_field_length]])
-    results.performance.decision_speed           = np.array([[decision_speed]])
-    results.performance.stall_speed              = np.array([[stall_speed]])
-    results.performance.maximum_lift_coefficient = np.array([[maximum_lift_coefficient]])
+    results                          = compute_airport_conditions(analyses, altitude, delta_ISA)
+    results.weights.vehicle.mass     = np.array([[weight]]) * 1.0
+    results.field_length             = np.array([[balanced_field_length]])
+    results.decision_speed           = np.array([[decision_speed]])
+    results.stall_speed              = np.array([[stall_speed]])
+    results.maximum_lift_coefficient = np.array([[maximum_lift_coefficient]])
     return results
 
 
