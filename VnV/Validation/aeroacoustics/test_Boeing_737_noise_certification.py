@@ -147,7 +147,7 @@ def stall_speed(analyses):
     state.conditions.freestream.density           = air.density
     state.conditions.freestream.velocity          = 90. * Units.knots
     state.conditions.freestream.dynamic_viscosity = air.dynamic_viscosity
-    CL_max, _ = compute_max_lift_coeff(state, analyses.aerodynamics.settings, vehicle)
+    CL_max = compute_max_lift_coeff(state, analyses.aerodynamics.settings, vehicle)
 
     weight = vehicle.mass_properties.takeoff * analyses.planet.sea_level_gravity
     return float(np.sqrt(2 * weight / (air.density[0, 0] * vehicle.reference_area * float(np.ravel(CL_max)[0]))))

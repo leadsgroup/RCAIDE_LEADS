@@ -47,7 +47,7 @@ def estimate_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
 
     state                       = RCAIDE.Framework.Mission.Common.State()
     state.conditions            = results
-    maximum_lift_coefficient, induced_drag_high_lift = compute_max_lift_coeff(state, analyses.aerodynamics.settings, analyses.vehicle)
+    maximum_lift_coefficient = compute_max_lift_coeff(state, analyses.aerodynamics.settings, analyses.vehicle)
 
     results.maximum_lift_coefficient = maximum_lift_coefficient
     return results
