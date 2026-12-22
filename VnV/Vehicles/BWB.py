@@ -47,7 +47,6 @@ def vehicle_setup(vehicle_name = 'BWB', passengers = 248) :
     vehicle.flight_envelope.negative_limit_load       = -1.0
     vehicle.flight_envelope.category                  = 'transport'
     vehicle.flight_envelope.minimum_lift_coefficient  = -1.0
-    vehicle.flight_envelope.maximum_lift_coefficient  = 1.5
     vehicle.reference_area                            = 296
     vehicle.number_of_passengers                      = 150
     vehicle.systems.control                           = "fully powered" 

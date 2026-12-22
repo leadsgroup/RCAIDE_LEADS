@@ -51,7 +51,6 @@ def vehicle_setup():
     vehicle.flight_envelope.design_dynamic_pressure   = 2755 # max speed at 10 k feet  
     vehicle.flight_envelope.category                  = 'normal'
     vehicle.flight_envelope.FAR_part_number           = '23' 
-    vehicle.flight_envelope.maximum_lift_coefficient  = 3
     vehicle.flight_envelope.minimum_lift_coefficient  = -1.5 
               
     # basic parameters              
