@@ -50,7 +50,7 @@ class Design_Problem(Data):
     relative_steps : dict
         {variable path: relative step} for variables that need their own step (see sweep_relative_steps).
     moved_models : Data
-        Two copies of the vehicle and missions solved at the moved designs, made by check_design_problem.
+        Two copies of the vehicle, missions and performance evaluations solved at the moved designs, made by check_design_problem.
 
     Notes
     -----
@@ -220,7 +220,7 @@ def collect_values(node, path, values, seen, skip=()):
 
 
 def value_at(model, path):
-    """The value at a path from the model (vehicle and missions)."""
+    """The value at a path from the model (vehicle, missions and performance)."""
     node = model
     for key in path.split('.'):
         node = node[key]
@@ -377,7 +377,7 @@ def sweep_relative_steps(problem, design, relative_steps):
 
 
 def set_design(problem, model, design):
-    """Writes the design onto a model (vehicle and missions) and runs update_vehicle and update_missions."""
+    """Writes the design onto a model (vehicle, missions and performance) and runs update_vehicle and update_missions."""
     for path, value in design.items():
         write_value(model, path, value)
     if problem.update_vehicle is not None:
