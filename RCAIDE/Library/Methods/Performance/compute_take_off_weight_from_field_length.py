@@ -85,24 +85,23 @@ def compute_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alti
     tow_lower = vehicle.mass_properties.operating_empty
     tow_upper = 1.10 * vehicle.mass_properties.max_takeoff
 
-    #saving initial reference takeoff weight
-    tow_ref = vehicle.mass_properties.max_takeoff
+    # the takeoff mass of the vehicle, put back after the sweep
+    takeoff_mass = vehicle.mass_properties.takeoff
 
     tow_vec = np.linspace(tow_lower,tow_upper,50)
     tofl    = np.zeros_like(tow_vec)
 
     for id,tow in enumerate(tow_vec):
         vehicle.mass_properties.takeoff = tow
-        tofl[id] = compute_take_off_field_length(analyses,altitude = 0, delta_ISA = 0).field_length[0, 0]
+        tofl[id] = compute_take_off_field_length(analyses, altitude, delta_ISA).field_length[0, 0]
 
-    target_tofl = np.atleast_1d(target_tofl)
+    target_tofl = np.atleast_1d(target_tofl) * 1.0
     max_tow     = np.zeros_like(target_tofl)
 
     for id,toflid in enumerate(target_tofl):
         max_tow[id] = np.interp(toflid,tofl,tow_vec)
 
-    #reset the initial takeoff weight
-    vehicle.mass_properties.max_takeoff = tow_ref
+    vehicle.mass_properties.takeoff = takeoff_mass
 
     results                = compute_airport_conditions(analyses, altitude, delta_ISA)
     results.expand_rows(len(target_tofl), override=True)
