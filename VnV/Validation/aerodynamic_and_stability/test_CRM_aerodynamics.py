@@ -8,7 +8,7 @@
 
 import RCAIDE
 from RCAIDE.Framework.Core                                            import Units
-from RCAIDE.Library.Methods.Performance                               import aircraft_aerodynamic_analysis
+from RCAIDE.Library.Methods.Performance                               import compute_aircraft_aerodynamic_polars
 from RCAIDE.Library.Plots   import plot_aircraft_aerodynamics
 
 from io     import StringIO
@@ -244,7 +244,7 @@ def run_aero_analysis(vehicle):
     Non_Dim_Res = RE_refs / Cref
 
     # Run VLM 
-    results = aircraft_aerodynamic_analysis(
+    results = compute_aircraft_aerodynamic_polars(
         analyses                         = analyses,
         angle_of_attacks                 = AoAs,
         mach_numbers                     = Machs,

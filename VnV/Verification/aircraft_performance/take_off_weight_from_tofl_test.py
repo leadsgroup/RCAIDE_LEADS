@@ -9,7 +9,7 @@
 # SUave Imports
 import RCAIDE
 from RCAIDE.Framework.Core  import Data,Units 
-from RCAIDE.Library.Methods.Performance.estimate_take_off_weight_given_TOFL import estimate_take_off_weight_given_TOFL
+from RCAIDE.Library.Methods.Performance.compute_take_off_weight_from_field_length import compute_take_off_weight_from_field_length
 
 # package imports
 import numpy as np
@@ -51,14 +51,23 @@ def main():
     target_tofl= 1500
  
     # Compute take off weight given tofl
-    MTOW = estimate_take_off_weight_given_TOFL(analyses = analyses.takeoff,
-                                               target_tofl =target_tofl)
+    MTOW = compute_take_off_weight_from_field_length(analyses = analyses.takeoff,
+                                                     target_tofl =target_tofl).takeoff_weight[:, 0]
                                                
 
-    truth_max_tow = 51667
+    truth_max_tow = 50696.72891363709
     max_tow_error = np.max(np.abs(MTOW[0]-truth_max_tow)) 
-    print('Range Error = %.4e' % max_tow_error)
+    print("Maximum takeoff weight (kg): ", MTOW[0])
+    print("Range Error = %.4e" % max_tow_error)
     assert(max_tow_error   < 1e-6 )
+
+    # a high, hot airport allows less weight, and the vehicle keeps its takeoff mass
+    takeoff_mass  = analyses.takeoff.vehicle.mass_properties.takeoff
+    MTOW_high_hot = compute_take_off_weight_from_field_length(analyses = analyses.takeoff, target_tofl = target_tofl,
+                                                              altitude = 2000., delta_ISA = 20.).takeoff_weight[0, 0]
+    print("Maximum takeoff weight at 2000 m, ISA + 20 K (kg): ", MTOW_high_hot)
+    assert(np.abs(MTOW_high_hot - 37815.33148080717) < 1e-6)
+    assert(analyses.takeoff.vehicle.mass_properties.takeoff == takeoff_mass)
 
 
     elapsed_time = time.time() - ti

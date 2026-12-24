@@ -3,8 +3,8 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Plots import *
-from RCAIDE.Library.Methods.Performance                                    import aircraft_aerodynamic_analysis
-from RCAIDE.Library.Methods.Performance.generate_cruise_drag_buildup_table import generate_cruise_drag_buildup_table
+from RCAIDE.Library.Methods.Performance                                    import compute_aircraft_aerodynamic_polars
+from RCAIDE.Library.Methods.Performance.compute_cruise_drag_buildup_table import compute_cruise_drag_buildup_table
 from RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks               import Cryogenic_Tank
 import numpy as np
 import sys
@@ -58,7 +58,7 @@ def surrogate_test():
 
 def cruise_drag_build_up_test():
     mission = mission_setup(analyses_setup(configs_setup(vehicle_setup())))
-    generate_cruise_drag_buildup_table(mission = mission, cruise_segment_tag = "cruise", save_filepath = base_dir)
+    compute_cruise_drag_buildup_table(mission = mission, cruise_segment_tag = "cruise", save_filepath = base_dir)
     for filename in ("cruise_drag_buildup_parasite_zoom.png", "cruise_drag_buildup.xlsx", "cruise_drag_buildup_pie.png", "cruise_drag_buildup.png"):
         file_path = os.path.join(base_dir, filename)
         if os.path.exists(file_path):
@@ -69,11 +69,11 @@ def non_surrogate_test():
     """Direct VLM evaluation over an angle-of-attack sweep and its pressure coefficient plots."""
     analyses = analyses_setup(configs_setup(vehicle_setup()), use_surrogate = False)
     alpha    = np.atleast_2d(np.linspace(-5, 15, 3)).T * Units.degrees
-    results  = aircraft_aerodynamic_analysis(analyses                         = analyses.cruise,
-                                             angle_of_attacks                 = alpha,
-                                             non_dimensional_reynolds_numbers = np.ones_like(alpha) * 1E7,
-                                             temperatures                     = np.ones_like(alpha) * 340,
-                                             mach_numbers                     = np.ones_like(alpha) * 0.78)
+    results  = compute_aircraft_aerodynamic_polars(analyses                         = analyses.cruise,
+                                                   angle_of_attacks                 = alpha,
+                                                   non_dimensional_reynolds_numbers = np.ones_like(alpha) * 1E7,
+                                                   temperatures                     = np.ones_like(alpha) * 340,
+                                                   mach_numbers                     = np.ones_like(alpha) * 0.78)
 
     save_path = os.path.join(base_dir, "Pressure_Coefficient_Distribution")
     plot_pressure_coefficient_distribution(results, save_figure = True, save_filename = save_path)

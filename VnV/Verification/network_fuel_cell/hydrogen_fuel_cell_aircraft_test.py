@@ -10,7 +10,7 @@
 import RCAIDE  
 from RCAIDE.Framework.Core   import Units   
 from RCAIDE.Library.Plots    import *   
-from RCAIDE.Library.Methods.Performance.estimate_stall_speed  import estimate_stall_speed 
+from RCAIDE.Library.Methods.Performance.compute_stall_speed  import compute_stall_speed 
  
 # package imports  
 import numpy as np
@@ -39,7 +39,7 @@ import time
 def main():  
     ti = time.time()
  
-    mdot_H2_true         = [0.01612193816570318, 0.015329689602110256]
+    mdot_H2_true         = [0.0157999708660321, 0.015019760755548454]
     fuel_cell_models     = ['PEM', 'Larminie']
     
     for i in range(2): 
@@ -156,9 +156,7 @@ def mission_setup(analyses):
     
     # VSTALL Calculation  
     vehicle        = analyses.base.vehicle
-    vehicle_mass   = vehicle.mass_properties.max_takeoff
-    reference_area = vehicle.reference_area 
-    Vstall         = estimate_stall_speed(vehicle_mass,reference_area,altitude = 0.0,maximum_lift_coefficient = 1.2)
+    Vstall         = compute_stall_speed(analyses.base, altitude = 0.0, weight = vehicle.mass_properties.max_takeoff).stall_speed[0, 0]
     
     # ------------------------------------------------------------------
     #   Departure End of Runway Segment  

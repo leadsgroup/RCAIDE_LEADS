@@ -14,7 +14,7 @@ Date   : Feb 18th, 2026
 import RCAIDE
 from RCAIDE.Framework.Core import Units , Data   
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan         import design_turbofan  
-from RCAIDE.Library.Methods.Performance                            import aircraft_aerodynamic_analysis 
+from RCAIDE.Library.Methods.Performance                            import compute_aircraft_aerodynamic_polars 
 from RCAIDE.Library.Plots                                          import *
 
 # python imports      
@@ -39,11 +39,11 @@ def main():
     temperatures                          = np.ones_like(angle_of_attack_range) * 340
     non_dimensional_reynolds_numbers      = np.ones_like(angle_of_attack_range) * 1E7 
 
-    results                               = aircraft_aerodynamic_analysis(analyses                         = analyses.base,
-                                                                          angle_of_attacks                 = angle_of_attack_range,
-                                                                          non_dimensional_reynolds_numbers = non_dimensional_reynolds_numbers,
-                                                                          temperatures                     = temperatures,
-                                                                          mach_numbers                     = Mach_number_range)
+    results                               = compute_aircraft_aerodynamic_polars(analyses                         = analyses.base,
+                                                                                angle_of_attacks                 = angle_of_attack_range,
+                                                                                non_dimensional_reynolds_numbers = non_dimensional_reynolds_numbers,
+                                                                                temperatures                     = temperatures,
+                                                                                mach_numbers                     = Mach_number_range)
  
 
     # plot results
@@ -796,7 +796,6 @@ def configs_setup(vehicle):
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 30. * Units.deg 
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
-    config.V2_VS_ratio = 1.21
     configs.append(config) 
 
     # ------------------------------------------------------------------
@@ -832,7 +831,6 @@ def configs_setup(vehicle):
     config.wings['main_wing'].control_surfaces.slat.deflection                     = 25. * Units.deg
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True
-    config.V2_VS_ratio = 1.21 
     configs.append(config)
 
     # ------------------------------------------------------------------

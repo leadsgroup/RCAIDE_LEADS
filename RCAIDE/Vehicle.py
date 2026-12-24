@@ -90,11 +90,10 @@ class Vehicle(Data):
         self.flight_envelope.alt_vc                                        = 0.0
         self.flight_envelope.alt_gust                                      = 0.0
         self.flight_envelope.max_ceiling                                   = 0.0
-        self.flight_envelope.V2_VS_ratio                                   = 1.21
+        self.flight_envelope.V2_VS_ratio                                   = 1.13
         self.flight_envelope.Vref_VS_ratio                                 = 1.23
         self.flight_envelope.maximum_dynamic_pressure                      = 0.0
         self.flight_envelope.maximum_mach_operational                      = 0.0
-        self.flight_envelope.maximum_lift_coefficient                      = None
         self.flight_envelope.minimum_lift_coefficient                      = -1.5
 
         self.flight_envelope.maneuver                                      = Data()

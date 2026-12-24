@@ -42,9 +42,31 @@ BANNED = [
      "use 'from RCAIDE.Input_Output import export'"),
     ("from RCAIDE.import_rcaide_data import",
      "use 'from RCAIDE.Input_Output import import_data'"),
-    # Case-sensitivity bug — file on disk is _tofl (lowercase)
+    # Renamed in 2.5.9
     ("from RCAIDE.Library.Methods.Performance.estimate_take_off_weight_given_TOFL import",
-     "use '...estimate_take_off_weight_given_tofl' (lowercase tofl)"),
+     "use '...compute_take_off_weight_from_field_length'"),
+    ("from RCAIDE.Library.Methods.Performance.estimate_take_off_field_length import",
+     "use '...compute_take_off_field_length'"),
+    ("from RCAIDE.Library.Methods.Performance.estimate_landing_field_length import",
+     "use '...compute_landing_field_length'"),
+    ("from RCAIDE.Library.Methods.Performance.estimate_balanced_field_length import",
+     "use '...compute_balanced_field_length'"),
+    ("from RCAIDE.Library.Methods.Performance.estimate_rate_of_climb import",
+     "use '...compute_rate_of_climb'"),
+    ("from RCAIDE.Library.Methods.Performance.estimate_stall_speed import",
+     "use '...compute_stall_speed'"),
+    ("from RCAIDE.Library.Methods.Performance.generate_V_n_diagram import",
+     "use '...compute_V_n_diagram'"),
+    ("from RCAIDE.Library.Methods.Performance.generate_cruise_drag_buildup_table import",
+     "use '...compute_cruise_drag_buildup_table'"),
+    ("from RCAIDE.Library.Methods.Performance.aircraft_aerodynamic_analysis import",
+     "use '...compute_aircraft_aerodynamic_polars'"),
+    ("from RCAIDE.Library.Methods.Performance.aircraft_aerostructural_analysis import",
+     "use '...compute_aircraft_aerostructural_polars'"),
+    ("from RCAIDE.Library.Methods.Performance.propeller_aerodynamic_analysis import",
+     "use '...compute_propeller_performance'"),
+    ("from RCAIDE.Library.Methods.Performance.rotor_aerodynamic_analysis import",
+     "use '...compute_rotor_performance'"),
 ]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

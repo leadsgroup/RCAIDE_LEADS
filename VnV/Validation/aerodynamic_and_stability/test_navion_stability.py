@@ -9,7 +9,7 @@ The script below documents how to set up and plot the results of polar analysis 
 # ---------------------------------------------------------------------- 
 import RCAIDE
 from RCAIDE.Framework.Core import Units , Data   
-from RCAIDE.Library.Methods.Performance                            import aircraft_aerodynamic_analysis 
+from RCAIDE.Library.Methods.Performance                            import compute_aircraft_aerodynamic_polars 
 from RCAIDE.Library.Plots                                          import *   
 import numpy as np
 import matplotlib.pyplot  as plt
@@ -60,10 +60,10 @@ def main():
  
     angle_of_attack_range                 = np.array([[2 * Units.degree]])
     Mach_number_range                     = np.ones_like(angle_of_attack_range) * 0.15 
-    results                               = aircraft_aerodynamic_analysis(analyses          = analyses.base,
-                                                                          angle_of_attacks  = angle_of_attack_range,
-                                                                          mach_numbers      = Mach_number_range, 
-                                                                          altitude          =  1000. * Units.feet ) 
+    results                               = compute_aircraft_aerodynamic_polars(analyses          = analyses.base,
+                                                                                angle_of_attacks  = angle_of_attack_range,
+                                                                                mach_numbers      = Mach_number_range, 
+                                                                                altitude          =  1000. * Units.feet ) 
  
     SSD = results.static_stability.derivatives
   

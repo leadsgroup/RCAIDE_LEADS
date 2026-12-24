@@ -46,8 +46,8 @@ def base_analysis(vehicle):
     #  Aerodynamics Analysis 
     aerodynamics          = RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method() 
     aerodynamics.training.Mach                      = np.array([0.1  , 0.3,  0.5,  0.65 , 0.85 , 0.9])    
-    aerodynamics.settings.number_of_spanwise_panels = 5
-    aerodynamics.settings.number_of_chordwise_panels = 2
+    aerodynamics.settings.number_of_spanwise_vortices  = 15
+    aerodynamics.settings.number_of_chordwise_vortices = 5
     analyses.append(aerodynamics)   
 
     # ------------------------------------------------------------------

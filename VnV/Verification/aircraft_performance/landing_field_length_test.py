@@ -11,7 +11,7 @@
 # RCAIDE Imports
 import RCAIDE
 from RCAIDE.Framework.Core   import Data , Units 
-from RCAIDE.Library.Methods.Performance.estimate_landing_field_length import estimate_landing_field_length
+from RCAIDE.Library.Methods.Performance.compute_landing_field_length import compute_landing_field_length
 from RCAIDE.Library.Methods.Geometry.Planform import wing_planform
 
 import numpy as np
@@ -44,9 +44,9 @@ def main():
     # create analyses
     analyses = analyses_setup(configs) 
     
-    landing_field_length = estimate_landing_field_length( analyses = analyses.landing) 
+    landing_field_length = compute_landing_field_length( analyses = analyses.landing).field_length[0, 0]
     
-    truth_LFL =  1090.1166539622702
+    truth_LFL =  1138.2150751157558
     print('Weight (kg): ', vehicle.mass_properties.landing)
     print('Landing Field Length (m): ',landing_field_length) 
     LFL_error = np.max(np.abs(landing_field_length-truth_LFL))

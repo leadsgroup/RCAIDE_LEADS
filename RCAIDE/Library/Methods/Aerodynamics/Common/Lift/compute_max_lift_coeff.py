@@ -16,50 +16,55 @@ from RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_flap_lift import co
 # ----------------------------------------------------------------------
 
 def compute_max_lift_coeff(state,settings,geometry):
-    """Computes the maximum lift coefficient associated with an aircraft high lift system
+    """
+    Estimates the maximum lift coefficient of a configuration from the geometry of its main wings and the
+    deflections of their slats and flaps.
 
-    Assumptions:
-    None
+    Parameters
+    ----------
+    state : State
+        conditions.freestream.velocity, density and dynamic_viscosity, for the Reynolds number
+    settings : Data
+        maximum_lift_coefficient_factor, which multiplies the estimate
+    geometry : Vehicle
+        The configuration: reference_area, its main wings (thickness_to_chord, chords.mean_aerodynamic,
+        sweeps.quarter_chord, taper, areas.reference, areas.affected, slat and flap), and its propulsors
+        (wing_mounted)
 
-    Source:
-    Unknown
+    Returns
+    -------
+    Cl_max_ls : ndarray
+        Maximum lift coefficient on the vehicle's reference area [unitless]
 
-    Inputs:
-    analyses.max_lift_coefficient_factor       [Unitless]
-    vehicle.reference_area                     [m^2]
-    vehicle.wings.                             
-      areas.reference                          [m^2]
-      thickness_to_chord                       [Unitless]
-      chords.mean_aerodynamic                  [m]
-      sweeps.quarter_chord                     [radians]
-      taper                                    [Unitless]
-      flaps.chord                              [m]
-     control_surfaces.flap.deflection          [radians]
-     control_surfaces.slat.deflection          [radians]
-      areas.affected                           [m^2]
-      control_surfaces.flap.configuration_type [string]
-    conditions.freestream.                     
-      velocity                                 [m/s]
-      density                                  [kg/m^3]
-      dynamic_viscosity                        [N s/m^2]
-                                               
-    Outputs:                                   
-    Cl_max_ls (maximum CL)                     [Unitless]
-    Cd_ind    (induced drag)                   [Unitless]
+    Notes
+    -----
+    Main wings and blended wing bodies are counted; other surfaces are not. The coefficient is that of 1-g flight,
+    the basis of the reference stall speed of 14 CFR 25.103.
 
-    Properties Used:
-    N/A
+    **Source**
+    Inherited from SUAVE (2014). The source of its correlations is not identified, so every number below is
+    ASSUMED and unverified against a reference:
+        * section maximum lift from the thickness ratio (cubic in t/c), at a Reynolds number of 9 million
+        * Reynolds number effect, (Re / 9e6) ** 0.1
+        * wing over section maximum lift, a polynomial in taper and quarter-chord sweep
+        * 0.2 subtracted when engines are mounted on the wing
+    The slat and flap increments are those of compute_slat_lift and compute_flap_lift.
     """    
 
 
-    # initializing Cl and CDi
     Cl_max_ls = 0
-    Cd_ind    = 0
     vehicle = geometry
     conditions = state.conditions
 
     #unpack
     max_lift_coefficient_factor = settings.maximum_lift_coefficient_factor
+
+    # engines on the wing interrupt the leading edge and the flap
+    wing_mounted_engines = False
+    for network in vehicle.networks:
+        for propulsor in network.propulsors:
+            if propulsor.wing_mounted:
+                wing_mounted_engines = True
     for wing in vehicle.wings:
         
         if not (isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body) or isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing)): continue
@@ -90,12 +95,10 @@ def compute_max_lift_coeff(state,settings,geometry):
                              -0.279166666666676*taper**3 +  0.002300000000000*taper**2*sweep_deg + \
                               0.000049982142857*taper*sweep_deg**2  -0.000000280000000* sweep_deg**3)
 
-        #---FAR stall speed effect---------------
-        #should be optional based on aircraft being modelled
-        Cl_max_FAA = 1.1 * w_Clmax
-
         #-----------wing mounted engine ----
-        Cl_max_w_eng = Cl_max_FAA - 0.2
+        Cl_max_w_eng = w_Clmax
+        if wing_mounted_engines:
+            Cl_max_w_eng = w_Clmax - 0.2
 
         # Compute CL increment due to Flap
         if 'slat' in wing.control_surfaces.keys():
@@ -119,7 +122,6 @@ def compute_max_lift_coeff(state,settings,geometry):
 
         #results
         Cl_max_ls += (Cl_max_w_eng + dcl_slat + dcl_flap) * Swing / Sref
-        Cd_ind += ( 0.01 ) * Swing / Sref
 
     Cl_max_ls = Cl_max_ls * max_lift_coefficient_factor
-    return Cl_max_ls, Cd_ind
+    return Cl_max_ls
