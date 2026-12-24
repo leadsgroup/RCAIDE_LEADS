@@ -106,7 +106,7 @@ def rotor_results(trailing_slope, inclination, two_dimensional=True):
     c                                  = np.asarray(propeller.chord_distribution)
     propeller.mid_chord_alignment      = trailing_slope[0] * np.asarray(propeller.radius_distribution) + c/4 - c[0]/4
     return compute_rotor_performance(propeller, np.array([[49.1744]]), angular_velocity=207.16, blade_pitch_command=0,
-                                      angle_of_attack=0, altitude=0)
+                                     angle_of_attack=0, altitude=0)
 
 
 def thrust_and_torque(trailing_slope, inclination, two_dimensional=True):

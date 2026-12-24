@@ -53,7 +53,7 @@ def thrust_and_torque(inclination, use_2d_analysis, nonuniform_freestream):
         propeller.tangential_velocities_2d = np.zeros(stations)
         propeller.radial_velocities_2d     = np.zeros(stations)
     results = compute_rotor_performance(propeller, np.array([[49.1744]]), angular_velocity=207.16, blade_pitch_command=0,
-                                         angle_of_attack=0, altitude=0)
+                                        angle_of_attack=0, altitude=0)
     return np.concatenate([np.linalg.norm(results.thrust, axis=1), np.ravel(results.torque)])
 
 

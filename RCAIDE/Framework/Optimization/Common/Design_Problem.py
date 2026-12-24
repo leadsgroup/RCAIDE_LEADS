@@ -305,10 +305,12 @@ def evaluate_design(problem, design, derivatives=True):
 
     # set before the check and the setup: a segment with compiled derivatives is solved whole, not split
     set_mission_jacobian(problem)
+    # Step 1: on the first evaluation, check the problem and make the two copies used for the derivatives
     first_evaluation = problem.moved_models is None
     if first_evaluation:
         check_design_problem(problem)
 
+    # Step 2: write the design onto the vehicle and the missions
     model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
     set_design(problem, model, design)
 
@@ -320,13 +322,16 @@ def evaluate_design(problem, design, derivatives=True):
             if value_at(model, path) != value:
                 raise ValueError(f"{path}: the setup computes this value ({value} written, {value_at(model, path)} after the setup)")
 
+    # Step 3: solve the missions, then run the performance evaluations in the order they were appended
     for mission in problem.missions.values():
         mission.evaluate()
-    for evaluation in problem.performance.values():
-        evaluation.evaluate()
-    outputs = {name: float(value) for name, value in output_entries(problem.outputs(problem.vehicle, problem.missions, problem.performance)).items()}
+    problem.performance.evaluate()
+
+    # Step 4: read the outputs from the vehicle, the solved missions and the results of the evaluations
+    outputs = read_outputs(problem, model)
     result  = Data(outputs=outputs, derivatives=None)
 
+    # Step 5: the derivative of every output with respect to every variable
     if not derivatives:
         return result
 
@@ -335,6 +340,15 @@ def evaluate_design(problem, design, derivatives=True):
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
     return result
+
+
+def read_outputs(problem, model):
+    """{output name: float} of a model (vehicle, missions and performance) that has been solved and evaluated."""
+    values  = problem.outputs(model.vehicle, model.missions, model.performance)
+    outputs = {}
+    for name, value in output_entries(values).items():
+        outputs[name] = float(value)
+    return outputs
 
 
 def output_entries(values):
@@ -443,8 +457,8 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
         for tag, evaluation in problem.performance.items():
             evaluation.evaluate_moved(plus.performance[tag], minus.performance[tag], step, solve)
 
-        plus_outputs  = {name: float(value) for name, value in output_entries(problem.outputs(plus.vehicle, plus.missions, plus.performance)).items()}
-        minus_outputs = {name: float(value) for name, value in output_entries(problem.outputs(minus.vehicle, minus.missions, minus.performance)).items()}
+        plus_outputs  = read_outputs(problem, plus)
+        minus_outputs = read_outputs(problem, minus)
         for name in plus_outputs:
             derivatives[name][index] = (plus_outputs[name] - minus_outputs[name]) / (2 * step)
 
@@ -524,17 +538,29 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
         solution.history     one Data(design, outputs) per design evaluated, in order
         solution.optimizer   the optimizer's result (see minimize)
     """
-    paths   = [path for path, initial, lower, upper, scale in problem.variables]
-    scales  = np.array([scale for path, initial, lower, upper, scale in problem.variables], dtype=float)
-    x0      = np.array([initial for path, initial, lower, upper, scale in problem.variables], dtype=float) / scales
-    bounds  = [(lower / scale, upper / scale) for path, initial, lower, upper, scale in problem.variables]
+    # Step 1: the variables as the optimizer sees them, each divided by its scale
+    paths  = []
+    scales = []
+    x0     = []
+    bounds = []
+    for path, initial, lower, upper, scale in problem.variables:
+        paths.append(path)
+        scales.append(scale)
+        x0.append(initial / scale)
+        bounds.append((lower / scale, upper / scale))
+    scales = np.array(scales, dtype=float)
+    x0     = np.array(x0, dtype=float)
+
+    # Step 2: one evaluation per design. The optimizer asks for the objective, each constraint and their gradients
+    # in separate calls at the same design, so the last evaluation is kept and given back until the design changes
     history = []
     last    = Data(x=None, result=None)
 
-    # the optimizer asks for the objective, the constraints and their gradients separately at the same design
     def evaluate(x):
         if last.x is None or not np.array_equal(x, last.x):
-            design      = {path: float(value) for path, value in zip(paths, x * scales)}
+            design = {}
+            for path, value in zip(paths, x * scales):
+                design[path] = float(value)
             last.result = evaluate_design(problem, design)
             last.x      = np.array(x)
             history.append(Data(design=design, outputs=last.result.outputs))
@@ -542,33 +568,88 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
             print("     " + ", ".join(f"{name} = {value:.6g}" for name, value in last.result.outputs.items()))
         return last.result
 
+    # Step 3: the objective and its gradient, divided by the objective's scale. The gradient is with respect to
+    # the scaled variables, so each entry is multiplied by its variable's scale
     objective_name, objective_scale = problem.objective
+
     def objective(x):
         return evaluate(x).outputs[objective_name] / objective_scale
 
     def objective_gradient(x):
         return evaluate(x).derivatives[objective_name] * scales / objective_scale
 
-    # SciPy inequality constraints are satisfied when positive. A constraint on an output that is an array is one
-    # constraint on each of its entries, named at the starting design
-    entry_names = list(evaluate(x0).outputs.keys())
-    constraints = []
+    # Step 4: the constraints. The starting design is evaluated to learn the names of the outputs, since a
+    # constraint on an output that is an array becomes one constraint on each of its entries
+    output_names = list(evaluate(x0).outputs.keys())
+    constraints  = []
     for output_name, sense, edge, scale in problem.constraints:
-        if sense not in ('>', '<', '='):
-            raise ValueError(f"Unsupported constraint sense '{sense}' for {output_name}. Supported values are '>', '<', '='.")
-        sign    = -1. if sense == '<' else 1.
-        entries = [name for name in entry_names if name == output_name or name.startswith(output_name + '[')]
-        if len(entries) == 0:
-            raise ValueError(f"Constraint on '{output_name}', which is not an output of the problem")
-        for name in entries:
-            def value(x, name=name, edge=edge, scale=scale, sign=sign):
-                return sign * (evaluate(x).outputs[name] - edge) / scale
-            def gradient(x, name=name, scale=scale, sign=sign):
-                return sign * evaluate(x).derivatives[name] * scales / scale
-            constraints.append({'type': 'eq' if sense == '=' else 'ineq', 'fun': value, 'jac': gradient})
+        for name in constrained_entries(output_name, sense, output_names):
+            constraints.append(optimizer_constraint(evaluate, name, sense, edge, scale, scales))
 
+    # Step 5: minimize, then evaluate the design the optimizer returns
     result = minimize(objective, x0, bounds, constraints, objective_gradient=objective_gradient, package=package,
                       method=optimizer, iterations=iterations, tolerance=tolerance)
     final  = evaluate(result.x)
-    return Data(design={path: float(value) for path, value in zip(paths, result.x * scales)}, outputs=final.outputs,
-                history=history, optimizer=result)
+
+    optimum = {}
+    for path, value in zip(paths, result.x * scales):
+        optimum[path] = float(value)
+    return Data(design=optimum, outputs=final.outputs, history=history, optimizer=result)
+
+
+def constrained_entries(output_name, sense, output_names):
+    """
+    The names of the outputs a constraint applies to: the output itself, or each entry name[0], name[1], ... of an
+    output that is an array. Raises a ValueError for a sense other than '>', '<' or '=' and for a name that is not
+    an output.
+    """
+    if sense not in ('>', '<', '='):
+        raise ValueError(f"Unsupported constraint sense '{sense}' for {output_name}. Supported values are '>', '<', '='.")
+
+    entries = []
+    for name in output_names:
+        if name == output_name or name.startswith(output_name + '['):
+            entries.append(name)
+    if len(entries) == 0:
+        raise ValueError(f"Constraint on '{output_name}', which is not an output of the problem")
+    return entries
+
+
+def optimizer_constraint(evaluate, name, sense, edge, scale, scales):
+    """
+    One constraint in the form the optimizer takes: a value that is positive when the constraint is met (zero for
+    an equality) and its gradient with respect to the scaled variables.
+
+    Parameters
+    ----------
+    evaluate : function
+        evaluate(x) gives the outputs and derivatives of the design at the scaled variables x.
+    name : str
+        Output the constraint is on.
+    sense : str
+        '>' (output above the edge), '<' (output below the edge) or '=' (output at the edge).
+    edge, scale : float
+        The edge of the constraint and the scale its distance from the edge is divided by.
+    scales : ndarray
+        Scales of the variables.
+
+    Returns
+    -------
+    constraint : dict
+        'type' ('ineq' or 'eq'), 'fun' and 'jac', as scipy.optimize.minimize takes them.
+    """
+    # 'output < edge' is written as 'edge - output > 0'
+    sign = 1.
+    if sense == '<':
+        sign = -1.
+
+    def value(x):
+        return sign * (evaluate(x).outputs[name] - edge) / scale
+
+    def gradient(x):
+        return sign * evaluate(x).derivatives[name] * scales / scale
+
+    kind = 'ineq'
+    if sense == '=':
+        kind = 'eq'
+    return {'type': kind, 'fun': value, 'jac': gradient}
