@@ -111,29 +111,11 @@ def compute_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     V2_speed                 = V2_VS_ratio * results.stall_speed
 
     # ----------------------------------------------
-    # Number of engines
-    # ----------------------------------------------
-    engine_number = 0
-    for network in vehicle.networks:
-        engine_number += len(network.propulsors)
-    if engine_number == 0:
-        raise ValueError("No engine found in the vehicle")
-
-    # ----------------------------------------------
     # Takeoff field length, from the thrust of all engines at 0.7 V2 at the airport
     # ----------------------------------------------
-    thrust = compute_full_throttle_thrust(analyses, altitude, delta_ISA, 0.7 * V2_speed[0, 0])
-
-    if engine_number == 3:
-        takeoff_constants = [667.9, 2.343, 0.000093]
-    elif engine_number >= 4:
-        takeoff_constants = [486.7, 2.282, 0.0000705]
-        if engine_number > 4:
-            print('The vehicle has more than 4 engines. Using 4 engine correlation. Result may not be correct.')
-    else:
-        takeoff_constants = [857.4, 2.476, 0.00014]
-        if engine_number != 2:
-            print('Incorrect number of engines: {0:.1f}. Using twin engine correlation.'.format(engine_number))
+    engine_number     = number_of_engines(vehicle)
+    takeoff_constants = take_off_correlation_constants(engine_number)
+    thrust            = compute_full_throttle_thrust(analyses, altitude, delta_ISA, 0.7 * V2_speed[0, 0])
 
     # takeoff index, V2^2 / (T/W)
     takeoff_index        = V2_speed**2. / (thrust[0, 0] / weight)
@@ -168,6 +150,34 @@ def compute_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
     results.field_length                  = takeoff_field_length
     results.second_segment_climb_gradient = thrust_one_engine_out / (weight * gravity) - 1. / l_over_d_v2
     return results
+
+
+def number_of_engines(vehicle):
+    """The number of propulsors of the vehicle's networks."""
+    engine_number = 0
+    for network in vehicle.networks:
+        engine_number += len(network.propulsors)
+    if engine_number == 0:
+        raise ValueError("No engine found in the vehicle")
+    return engine_number
+
+
+def take_off_correlation_constants(engine_number):
+    """
+    The constants k0, k1, k2 of the takeoff field length correlation, TOFL [ft] = k0 + k1 index + k2 index^2 with
+    index = V2^2 / (T/W), for the number of engines of the aircraft.
+    """
+    if engine_number == 3:
+        takeoff_constants = [667.9, 2.343, 0.000093]
+    elif engine_number >= 4:
+        takeoff_constants = [486.7, 2.282, 0.0000705]
+        if engine_number > 4:
+            print('The vehicle has more than 4 engines. Using 4 engine correlation. Result may not be correct.')
+    else:
+        takeoff_constants = [857.4, 2.476, 0.00014]
+        if engine_number != 2:
+            print('Incorrect number of engines: {0:.1f}. Using twin engine correlation.'.format(engine_number))
+    return takeoff_constants
 
 
 def compute_2ndseg_lift_drag_ratio(maximum_lift_coefficient, vehicle):
