@@ -25,6 +25,7 @@ from .compute_load_and_trim_diagram                 import compute_load_and_trim
 from .compute_noise_certification_metrics           import compute_noise_certification_metrics
 from .compute_payload_range_diagram                 import compute_payload_range_diagram
 from .compute_V_n_diagram                           import compute_V_n_diagram
+from .compute_full_throttle_thrust                  import compute_full_throttle_thrust
 from .compute_balanced_field_length                import compute_balanced_field_length
 from .compute_maximum_lift_coefficient              import compute_maximum_lift_coefficient
 from .compute_landing_field_length                 import compute_landing_field_length
