@@ -11,7 +11,6 @@
 # ----------------------------------------------------------------------
 import  RCAIDE
 from   RCAIDE.Library.Methods.Performance.compute_stall_speed import compute_stall_speed
-from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
 
 # ----------------------------------------------------------------------
 #  Compute field length required for landing
@@ -83,11 +82,6 @@ def compute_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
 
     if not isinstance(analyses, RCAIDE.Framework.Analyses.Analysis.Container):
         raise AttributeError('RCAIDE analyses must be defined')
-    #------------------------------------------------------------------------   
-    # Preprocess Geometry 
-    #------------------------------------------------------------------------ 
-    geometry_preprocess_routine(analyses) 
-   
     #------------------------------------------------------------------------ 
     # Stall speed at the landing mass
     #------------------------------------------------------------------------ 

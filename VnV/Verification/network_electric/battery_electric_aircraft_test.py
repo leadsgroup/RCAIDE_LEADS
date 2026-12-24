@@ -38,8 +38,8 @@ def main():
          
     battery_types = ['lithium_ion_nmc', 'lithium_ion_lfp']
     btms_types    = ['Liquid_Cooled_Wavy_Channel', 'Air_Cooled', None] 
-    CL_true       = [[ 0.8408752455357403, 0.8408752455357403, 0.8408752455357403],
-                     [ 0.8408752455357403, 0.8408752455357403, 0.8408752455357403]]
+    CL_true       = [[ 0.8513778857127979, 0.8513778857127979, 0.8513778857127979],
+                     [ 0.8513778857127979, 0.8513778857127979, 0.8513778857127979]]
     # vehicle data
     for i , battery_type in enumerate(battery_types):
         for j , btms_type in enumerate(btms_types):
