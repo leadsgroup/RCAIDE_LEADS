@@ -5,11 +5,10 @@
 #   Imports
 # ----------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
-from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import compute_take_off_field_length
-from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine  
-
-import numpy as np
+from RCAIDE.Framework.Core import Units, array_namespace
+from RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
+from RCAIDE.Library.Methods.Performance.compute_full_throttle_thrust import compute_full_throttle_thrust
+from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import number_of_engines, take_off_correlation_constants
 
 # ----------------------------------------------------------------------
 #  Find Takeoff Weight Given TOFL
@@ -20,14 +19,9 @@ def compute_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alti
 
     Parameters
     ----------
-    vehicle : Vehicle
-        The vehicle instance containing:
-            - mass_properties.operating_empty : float
-                Operating empty weight [kg]
-            - mass_properties.max_takeoff : float
-                Maximum takeoff weight [kg]
     analyses : Analyses
-        Container with atmosphere and aerodynamic analyses
+        Analyses of the takeoff configuration, with the atmosphere and the aerodynamics. Their vehicle's maximum
+        takeoff mass starts the iteration.
     target_tofl : float or ndarray
         Target takeoff field length(s) [m]
     altitude : float, optional
@@ -46,65 +40,54 @@ def compute_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alti
 
     Notes
     -----
-    Uses an interpolation approach by:
-        1. Creating array of possible takeoff weights between OEW and 110% MTOW
-        2. Computing TOFL for each weight
-        3. Interpolating to find weight that gives target TOFL
+    The takeoff field length correlation of compute_take_off_field_length is inverted:
+        1. The index of the correlation at the field length is the root of its quadratic
+        2. With V2^2 proportional to the weight, index = c W^2 / T, where T is the thrust of all engines at 0.7 V2
+        3. W = sqrt(index T / c) is iterated from the maximum takeoff weight; the thrust changes little with the
+           weight, so ten passes converge to round-off
+
+    converged is False where the weight still moves by more than 1e-8 in the last pass, or the field length is
+    shorter than the correlation gives at any weight.
 
     **Major Assumptions**
-        * Linear interpolation between computed points is valid
-        * Target TOFL is within achievable range
         * Meets assumptions from compute_take_off_field_length
-
-    **Theory**
-    Takeoff field length varies approximately with W/T where:
-        * W = aircraft weight
-        * T = available thrust
-
-    .. math::
-        TOFL \propto \frac{W}{T}
 
     See Also
     --------
     RCAIDE.Library.Methods.Performance.compute_take_off_field_length
-    """       
- 
+    """
+
     if not isinstance(analyses, RCAIDE.Framework.Analyses.Analysis.Container):
         raise AttributeError('RCAIDE analyses must be defined')
-    
-    if target_tofl ==0.0:
-        raise AttributeError('Takeoff field length must be greater than zero')
 
-    # ---------------------------------------------- 
-    # Preprocess Geometry 
-    # ---------------------------------------------- 
-    geometry_preprocess_routine(analyses)
-            
-    #unpack
-    vehicle   = analyses.vehicle
-    tow_lower = vehicle.mass_properties.operating_empty
-    tow_upper = 1.10 * vehicle.mass_properties.max_takeoff
+    xp      = array_namespace(target_tofl, altitude, delta_ISA)
+    targets = xp.reshape(xp.asarray(target_tofl, dtype=float), (-1,))
+    vehicle = analyses.vehicle
 
-    # the takeoff mass of the vehicle, put back after the sweep
-    takeoff_mass = vehicle.mass_properties.takeoff
+    # V2^2 = speed_factor * weight, at the airport
+    results      = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA)
+    density      = results.freestream.density[0, 0]
+    gravity      = results.freestream.gravity[0, 0]
+    speed_factor = vehicle.flight_envelope.V2_VS_ratio**2 * 2. * gravity / (density * vehicle.reference_area * results.maximum_lift_coefficient[0, 0])
 
-    tow_vec = np.linspace(tow_lower,tow_upper,50)
-    tofl    = np.zeros_like(tow_vec)
+    # index of the correlation at each field length
+    k0, k1, k2 = take_off_correlation_constants(number_of_engines(vehicle))
+    indices    = (-k1 + xp.sqrt(k1**2 - 4. * k2 * (k0 - targets / Units.ft))) / (2. * k2)
 
-    for id,tow in enumerate(tow_vec):
-        vehicle.mass_properties.takeoff = tow
-        tofl[id] = compute_take_off_field_length(analyses, altitude, delta_ISA).field_length[0, 0]
+    weights = []
+    changes = []
+    for k in range(targets.shape[0]):
+        weight = vehicle.mass_properties.max_takeoff * 1.0
+        for iteration in range(10):
+            V2       = xp.sqrt(speed_factor * weight)
+            thrust   = compute_full_throttle_thrust(analyses, altitude, delta_ISA, 0.7 * V2)[0, 0]
+            previous = weight
+            weight   = xp.sqrt(indices[k] * thrust / speed_factor)
+        weights.append(weight)
+        changes.append(xp.abs(weight / previous - 1.))
 
-    target_tofl = np.atleast_1d(target_tofl) * 1.0
-    max_tow     = np.zeros_like(target_tofl)
-
-    for id,toflid in enumerate(target_tofl):
-        max_tow[id] = np.interp(toflid,tofl,tow_vec)
-
-    vehicle.mass_properties.takeoff = takeoff_mass
-
-    results                = compute_airport_conditions(analyses, altitude, delta_ISA)
-    results.expand_rows(len(target_tofl), override=True)
-    results.takeoff_weight = np.reshape(max_tow, (len(target_tofl), 1))
-    results.field_length   = np.reshape(target_tofl, (len(target_tofl), 1)) * 1.0
+    results.expand_rows(targets.shape[0], override=True)
+    results.takeoff_weight = xp.reshape(xp.stack(weights), (-1, 1))
+    results.field_length   = xp.reshape(targets, (-1, 1))
+    results.converged      = xp.reshape(xp.stack(changes), (-1, 1)) < 1e-8
     return results
