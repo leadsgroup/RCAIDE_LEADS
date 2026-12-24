@@ -489,7 +489,6 @@ def configs_setup(vehicle):
     config                                                     = RCAIDE.Library.Components.Configs.Config(base_config)
     config.tag                                                 = 'landing' 
     config.wings['main_wing'].control_surfaces.flap.deflection = 20. * Units.deg
-    config.flight_envelope.Vref_VS_ratio                                       = 1.23
                                                                
     configs.append(config) 
      

@@ -32,8 +32,10 @@ def compute_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
             - reference_area : float
                 Wing reference area [m²]
             - V2_VS_ratio : float, optional
-                Ratio of V2 to the 1-g reference stall speed; 1.13 by default, the minimum of
-                14 CFR 25.107(b)(1) for two- and three-engine airplanes
+                Ratio of V2 to the 1-g reference stall speed; 1.13 by default, the minimum of 14 CFR 25.107(b)(1)
+                for two- and three-engine turbopropeller and reciprocating airplanes and for turbojet airplanes
+                without provisions that reduce the power-on stall speed with one engine out ((b)(2) gives 1.08 for
+                the others)
             - networks.*.number_of_engines : int
                 Number of engines per network
     analyses : Analyses

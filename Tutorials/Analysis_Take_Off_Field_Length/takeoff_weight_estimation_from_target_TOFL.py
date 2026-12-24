@@ -44,8 +44,8 @@ def main():
     target_tofl= 1500
  
     # Compute take off weight given tofl
-    MTOW = compute_take_off_weight_from_field_length(analyses = analyses.takeoff, 
-                                               target_tofl= target_tofl ).takeoff_weight[:, 0]
+    results = compute_take_off_weight_from_field_length(analyses = analyses.takeoff, target_tofl = target_tofl)
+    MTOW    = results.takeoff_weight[:, 0]
     
     print('MTOW for Target TOFL of ', target_tofl, 'is ', MTOW, 'kg')
     return  
@@ -704,7 +704,6 @@ def configs_setup(vehicle):
     config.tag = 'takeoff'
     config.wings['main_wing'].control_surfaces.flap.deflection   = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection   = 25. * Units.deg  
-    config.flight_envelope.V2_VS_ratio                                           = 1.13
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)

@@ -122,9 +122,9 @@ def build_model(flight):
 def direct_solve(coupled, flight):
     alpha = np.array([[flight.alpha]])
     return compute_aircraft_aerostructural_polars(analyses         = build_analyses(coupled, flight),
-                                            angle_of_attacks = alpha,
-                                            mach_numbers     = np.ones_like(alpha) * flight.mach,
-                                            altitude         = np.ones_like(alpha) * flight.altitude)
+                                                  angle_of_attacks = alpha,
+                                                  mach_numbers     = np.ones_like(alpha) * flight.mach,
+                                                  altitude         = np.ones_like(alpha) * flight.altitude)
 
 
 def dynamic_pressure(flight):

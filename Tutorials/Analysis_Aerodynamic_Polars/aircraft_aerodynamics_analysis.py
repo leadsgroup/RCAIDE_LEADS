@@ -40,10 +40,10 @@ def main():
     non_dimensional_reynolds_numbers      = np.ones_like(angle_of_attack_range) * 1E7 
 
     results                               = compute_aircraft_aerodynamic_polars(analyses                         = analyses.base,
-                                                                          angle_of_attacks                 = angle_of_attack_range,
-                                                                          non_dimensional_reynolds_numbers = non_dimensional_reynolds_numbers,
-                                                                          temperatures                     = temperatures,
-                                                                          mach_numbers                     = Mach_number_range)
+                                                                                angle_of_attacks                 = angle_of_attack_range,
+                                                                                non_dimensional_reynolds_numbers = non_dimensional_reynolds_numbers,
+                                                                                temperatures                     = temperatures,
+                                                                                mach_numbers                     = Mach_number_range)
  
 
     # plot results
@@ -798,7 +798,6 @@ def configs_setup(vehicle):
     config.wings['main_wing'].control_surfaces.slat.deflection                       = 30. * Units.deg 
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
-    config.flight_envelope.V2_VS_ratio = 1.13
     configs.append(config) 
 
     # ------------------------------------------------------------------
@@ -834,7 +833,6 @@ def configs_setup(vehicle):
     config.wings['main_wing'].control_surfaces.slat.deflection                     = 25. * Units.deg
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True
-    config.flight_envelope.V2_VS_ratio = 1.13 
     configs.append(config)
 
     # ------------------------------------------------------------------

@@ -70,10 +70,10 @@ def non_surrogate_test():
     analyses = analyses_setup(configs_setup(vehicle_setup()), use_surrogate = False)
     alpha    = np.atleast_2d(np.linspace(-5, 15, 3)).T * Units.degrees
     results  = compute_aircraft_aerodynamic_polars(analyses                         = analyses.cruise,
-                                             angle_of_attacks                 = alpha,
-                                             non_dimensional_reynolds_numbers = np.ones_like(alpha) * 1E7,
-                                             temperatures                     = np.ones_like(alpha) * 340,
-                                             mach_numbers                     = np.ones_like(alpha) * 0.78)
+                                                   angle_of_attacks                 = alpha,
+                                                   non_dimensional_reynolds_numbers = np.ones_like(alpha) * 1E7,
+                                                   temperatures                     = np.ones_like(alpha) * 340,
+                                                   mach_numbers                     = np.ones_like(alpha) * 0.78)
 
     save_path = os.path.join(base_dir, "Pressure_Coefficient_Distribution")
     plot_pressure_coefficient_distribution(results, save_figure = True, save_filename = save_path)
