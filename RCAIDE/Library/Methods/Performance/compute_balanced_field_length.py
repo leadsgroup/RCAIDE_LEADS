@@ -7,7 +7,7 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Units, array_namespace
+from RCAIDE.Framework.Core import Units
 from .compute_take_off_field_length import compute_take_off_field_length, number_of_engines
 from .compute_full_throttle_thrust import compute_full_throttle_thrust
 
@@ -125,7 +125,6 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
     # ==============================================
     vehicle        = analyses.vehicle
     results        = compute_take_off_field_length(analyses, altitude, delta_ISA)
-    xp             = array_namespace(results.stall_speed, results.second_segment_climb_gradient)
     mass           = results.weights.vehicle.mass[0, 0]
     density        = results.freestream.density[0, 0]
     gravity        = results.freestream.gravity[0, 0]
@@ -149,8 +148,8 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
     # Thrust of all engines against speed, sampled at full throttle
     # ==============================================
     engine_number  = number_of_engines(vehicle)
-    speed_samples  = xp.linspace(0.5, v_lift_off * 1.05, 12)
-    thrust_samples = xp.stack([xp.linalg.norm(compute_full_throttle_thrust(analyses, altitude, delta_ISA, speed_samples[k])) for k in range(12)])
+    speed_samples  = np.linspace(0.5, v_lift_off * 1.05, 12)
+    thrust_samples = np.stack([np.linalg.norm(compute_full_throttle_thrust(analyses, altitude, delta_ISA, speed_samples[k])) for k in range(12)])
 
     # ==============================================
     # Ground roll: acceleration at a speed, and distance as the integral of v / a over speed
@@ -158,14 +157,14 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
     nodes, weights = np.polynomial.legendre.leggauss(24)
 
     def acceleration(v, engines_operating, friction_coefficient):
-        thrust = xp.interp(v, speed_samples, thrust_samples) * engines_operating / engine_number
+        thrust = np.interp(v, speed_samples, thrust_samples) * engines_operating / engine_number
         drag   = drag_area_ground * 0.5 * density * v ** 2
         normal = mass * gravity * (1. - (v / v_lift_off) ** 2)
         return (thrust - drag - friction_coefficient * normal) / mass
 
     def distance(v_start, v_end, engines_operating, friction_coefficient):
         v = 0.5 * (v_start + v_end) + 0.5 * (v_end - v_start) * nodes
-        return 0.5 * (v_end - v_start) * xp.sum(weights * v / acceleration(v, engines_operating, friction_coefficient))
+        return 0.5 * (v_end - v_start) * np.sum(weights * v / acceleration(v, engines_operating, friction_coefficient))
 
     # ==============================================
     # Decision speed: accelerate-go distance equals accelerate-stop distance
@@ -179,14 +178,14 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
         residual           = go_after_failure - stop_after_failure
         slope              = -decision_speed / acceleration(decision_speed, engine_number - 1, rolling_friction_coefficient) \
                              - recognition_time + decision_speed / acceleration(decision_speed, 0, braking_friction_coefficient)
-        decision_speed     = xp.clip(decision_speed - residual / slope, 0.01 * v_lift_off, v_lift_off)
+        decision_speed     = np.clip(decision_speed - residual / slope, 0.01 * v_lift_off, v_lift_off)
 
     go_after_failure   = distance(decision_speed, v_lift_off, engine_number - 1, rolling_friction_coefficient) + climb_out_distance
     stop_after_failure = decision_speed * recognition_time + distance(decision_speed, 0., 0, braking_friction_coefficient)
     roll_to_decision   = distance(0., decision_speed, engine_number, rolling_friction_coefficient)
 
     # without a balance the decision speed is at an end of its range and the longer distance is the field length
-    results.field_length   = xp.reshape(roll_to_decision + xp.maximum(go_after_failure, stop_after_failure), (1, 1))
-    results.decision_speed = xp.reshape(decision_speed, (1, 1))
-    results.converged      = xp.reshape((xp.abs(go_after_failure - stop_after_failure) < 1e-6) & (climb_gradient > 0), (1, 1))
+    results.field_length   = np.reshape(roll_to_decision + np.maximum(go_after_failure, stop_after_failure), (1, 1))
+    results.decision_speed = np.reshape(decision_speed, (1, 1))
+    results.converged      = np.reshape((np.abs(go_after_failure - stop_after_failure) < 1e-6) & (climb_gradient > 0), (1, 1))
     return results

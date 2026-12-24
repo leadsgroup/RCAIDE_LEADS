@@ -6,7 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Data, array_namespace
+from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Mission.Common.Pre_Process.energy import energy
 
 import numpy as np
@@ -39,15 +39,14 @@ def compute_full_throttle_thrust(analyses=None, altitude=0., delta_ISA=0., veloc
     The networks are evaluated at one control point of a segment that is not flown. The fuel tanks are empty and a
     battery is full.
     """
-    xp          = array_namespace(altitude, delta_ISA, velocity)
     vehicle     = analyses.vehicle
     atmosphere  = analyses.atmosphere
     atmo_values = atmosphere.compute_values(altitude, delta_ISA)
     density     = atmo_values.density
 
     conditions                                            = RCAIDE.Framework.Mission.Common.Results()
-    conditions.freestream.altitude                        = xp.reshape(xp.asarray(altitude, dtype=float), (1, 1))
-    conditions.freestream.velocity                        = xp.reshape(xp.asarray(velocity, dtype=float), (1, 1))
+    conditions.freestream.altitude                        = np.array([[altitude]]) * 1.0
+    conditions.freestream.velocity                        = np.array([[velocity]]) * 1.0
     conditions.freestream.mach_number                     = velocity / atmo_values.speed_of_sound
     conditions.freestream.dynamic_pressure                = 0.5 * density * velocity ** 2
     conditions.freestream.pressure                        = atmo_values.pressure
@@ -61,7 +60,7 @@ def compute_full_throttle_thrust(analyses=None, altitude=0., delta_ISA=0., veloc
     conditions.freestream.constant_pressure_specific_heat = atmo_values.constant_pressure_specific_heat
     conditions.freestream.specific_heat                   = atmo_values.specific_heat
     conditions.freestream.gravity                         = np.array([[atmosphere.planet.sea_level_gravity]])
-    conditions.frames.inertial.position_vector            = xp.reshape(xp.stack([0. * altitude, 0. * altitude, -1. * altitude]), (1, 3))
+    conditions.frames.inertial.position_vector            = np.array([[0., 0., -altitude]])
 
     # a segment of one control point that holds the conditions; it is not flown
     energy_analyses         = RCAIDE.Framework.Analyses.Vehicle()

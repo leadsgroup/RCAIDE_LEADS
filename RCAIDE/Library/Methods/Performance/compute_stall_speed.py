@@ -8,8 +8,9 @@
 # ----------------------------------------------------------------------------------------------------------------------
 
 # RCAIDE imports 
-from RCAIDE.Framework.Core import array_namespace
 from RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
+
+import numpy as np
 
 #------------------------------------------------------------------------------
 # Stall Speed Estimation
@@ -73,8 +74,7 @@ def compute_stall_speed(analyses=None, altitude=0., delta_ISA=0., weight=None):
     gravity    = results.freestream.gravity
     CL_max     = results.maximum_lift_coefficient
 
-    xp                           = array_namespace(weight, density, CL_max, vehicle.reference_area)
-    results.weights.vehicle.mass = xp.reshape(xp.asarray(weight, dtype=float), (1, 1))
-    results.stall_speed          = xp.sqrt((2. * weight * gravity) / (density * vehicle.reference_area * CL_max))
+    results.weights.vehicle.mass = np.array([[weight]]) * 1.0
+    results.stall_speed          = np.sqrt((2. * weight * gravity) / (density * vehicle.reference_area * CL_max))
     results.freestream.velocity  = results.stall_speed
     return results

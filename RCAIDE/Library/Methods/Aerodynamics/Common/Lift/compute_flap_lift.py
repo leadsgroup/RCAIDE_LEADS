@@ -8,7 +8,8 @@
 #  Imports
 # ---------------------------------------------------------------------------------------------------------------------- 
 from   RCAIDE import  * 
-from   RCAIDE.Framework.Core import Units, array_namespace
+from   RCAIDE.Framework.Core import Units
+import numpy  as np
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 #  compute_flap_lift
@@ -39,7 +40,6 @@ def compute_flap_lift(t_c,flap_type,flap_chord,flap_angle,sweep,wing_Sref,wing_a
     """          
 
     #unpack
-    xp    = array_namespace(t_c, flap_chord, flap_angle, sweep, wing_Sref, wing_affected_area)
     tc_r  = t_c
     fc    = flap_chord * 100.
     fa    = flap_angle / Units.deg
@@ -64,7 +64,7 @@ def compute_flap_lift(t_c,flap_type,flap_chord,flap_angle,sweep,wing_Sref,wing_a
     Kd = -1.7857E-04*fa**2 + 2.9214E-02*fa - 1.4000E-02
 
     # Sweep correction
-    Ksw = (1 - 0.08 * (xp.cos(sweep))**2) * (xp.cos(sweep)) ** 0.75
+    Ksw = (1 - 0.08 * (np.cos(sweep))**2) * (np.cos(sweep)) ** 0.75
 
     # Applying corrections
     dmax_flaps = Kc * Kd * Ksw * dmax_ref

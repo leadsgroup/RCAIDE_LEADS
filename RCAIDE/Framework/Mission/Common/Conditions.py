@@ -7,7 +7,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE imports 
-from RCAIDE.Framework.Core                    import Data, array_namespace
+from RCAIDE.Framework.Core                    import Data 
 
 # python imports 
 import numpy as np 
@@ -144,7 +144,7 @@ class Conditions(Data):
             elif rank >= 2:
                 #Check if it's already expanded
                 if v.shape[0]<=1 or override:
-                    self[k] = array_namespace(v).resize(v,(rows,) + v.shape[1:])
+                    self[k] = np.resize(v,(rows,) + v.shape[1:])
 
         return
 

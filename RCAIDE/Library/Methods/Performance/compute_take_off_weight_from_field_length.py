@@ -5,10 +5,12 @@
 #   Imports
 # ----------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Units, array_namespace
+from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
 from RCAIDE.Library.Methods.Performance.compute_full_throttle_thrust import compute_full_throttle_thrust
 from RCAIDE.Library.Methods.Performance.compute_take_off_field_length import number_of_engines, take_off_correlation_constants
+
+import numpy as np
 
 # ----------------------------------------------------------------------
 #  Find Takeoff Weight Given TOFL
@@ -60,8 +62,7 @@ def compute_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alti
     if not isinstance(analyses, RCAIDE.Framework.Analyses.Analysis.Container):
         raise AttributeError('RCAIDE analyses must be defined')
 
-    xp      = array_namespace(target_tofl, altitude, delta_ISA)
-    targets = xp.reshape(xp.asarray(target_tofl, dtype=float), (-1,))
+    targets = np.reshape(np.asarray(target_tofl, dtype=float), (-1,))
     vehicle = analyses.vehicle
 
     # V2^2 = speed_factor * weight, at the airport
@@ -72,22 +73,22 @@ def compute_take_off_weight_from_field_length(analyses=None,target_tofl=0.0,alti
 
     # index of the correlation at each field length
     k0, k1, k2 = take_off_correlation_constants(number_of_engines(vehicle))
-    indices    = (-k1 + xp.sqrt(k1**2 - 4. * k2 * (k0 - targets / Units.ft))) / (2. * k2)
+    indices    = (-k1 + np.sqrt(k1**2 - 4. * k2 * (k0 - targets / Units.ft))) / (2. * k2)
 
     weights = []
     changes = []
     for k in range(targets.shape[0]):
         weight = vehicle.mass_properties.max_takeoff * 1.0
         for iteration in range(10):
-            V2       = xp.sqrt(speed_factor * weight)
+            V2       = np.sqrt(speed_factor * weight)
             thrust   = compute_full_throttle_thrust(analyses, altitude, delta_ISA, 0.7 * V2)[0, 0]
             previous = weight
-            weight   = xp.sqrt(indices[k] * thrust / speed_factor)
+            weight   = np.sqrt(indices[k] * thrust / speed_factor)
         weights.append(weight)
-        changes.append(xp.abs(weight / previous - 1.))
+        changes.append(np.abs(weight / previous - 1.))
 
     results.expand_rows(targets.shape[0], override=True)
-    results.takeoff_weight = xp.reshape(xp.stack(weights), (-1, 1))
-    results.field_length   = xp.reshape(targets, (-1, 1))
-    results.converged      = xp.reshape(xp.stack(changes), (-1, 1)) < 1e-8
+    results.takeoff_weight = np.reshape(np.stack(weights), (-1, 1))
+    results.field_length   = np.reshape(targets, (-1, 1))
+    results.converged      = np.reshape(np.stack(changes), (-1, 1)) < 1e-8
     return results
