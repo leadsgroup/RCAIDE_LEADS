@@ -95,7 +95,6 @@ def compute_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     #------------------------------------------------------------------------ 
     # Unpack
     #------------------------------------------------------------------------ 
-    delta_ISA       = delta_ISA
     vehicle         = analyses.vehicle
     weight          = vehicle.mass_properties.landing
     reference_area  = vehicle.reference_area
