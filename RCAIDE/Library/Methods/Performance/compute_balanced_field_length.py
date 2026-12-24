@@ -7,11 +7,12 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Data, Units
+from RCAIDE.Framework.Core import Units
 from .compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
 from .compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
 from .compute_take_off_field_length import compute_take_off_field_length
+from .compute_full_throttle_thrust import compute_full_throttle_thrust
 
 # package imports
 import numpy as np
@@ -172,7 +173,7 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
 
     # Sample all-engines-operating thrust versus speed (full throttle) and build an interpolant
     speed_samples  = np.linspace(0.5, v_lift_off * 1.05, 12)
-    thrust_samples = np.array([static_thrust(vehicle, altitude, delta_ISA, v, a) for v in speed_samples])
+    thrust_samples = np.array([np.linalg.norm(compute_full_throttle_thrust(analyses, altitude, delta_ISA, v)) for v in speed_samples])
 
     def T_AEO(v):
         return np.interp(v, speed_samples, thrust_samples)
@@ -264,76 +265,3 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
     results.maximum_lift_coefficient = np.array([[maximum_lift_coefficient]])
     return results
 
-
-def static_thrust(vehicle, altitude, delta_ISA, velocity, speed_of_sound):
-    """Evaluates all-engines-operating, full-throttle thrust at a given ground-roll speed and
-    altitude by building a throwaway single-point mission segment (mirrors the static-thrust
-    evaluation used in compute_take_off_field_length, sampled at a nonzero speed)."""
-
-    planet          = RCAIDE.Library.Attributes.Planets.Earth()
-    atmosphere      = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    atmo_data       = atmosphere.compute_values(altitude, delta_ISA)
-
-    mach = velocity / speed_of_sound
-
-    conditions                                             = RCAIDE.Framework.Mission.Common.Results()
-    conditions.freestream.altitude                         = np.atleast_1d(altitude)
-    conditions.freestream.mach_number                      = np.atleast_1d(mach)
-    conditions.freestream.pressure                         = atmo_data.pressure
-    conditions.freestream.temperature                      = atmo_data.temperature
-    conditions.freestream.density                          = atmo_data.density
-    conditions.freestream.dynamic_viscosity                = atmo_data.dynamic_viscosity
-    conditions.freestream.kinematic_viscosity               = atmo_data.kinematic_viscosity
-    conditions.freestream.thermal_conductivity              = atmo_data.thermal_conductivity
-    conditions.freestream.prandtl_number                    = atmo_data.prandtl_number
-    conditions.freestream.gravity                           = np.atleast_2d(planet.sea_level_gravity)
-    conditions.freestream.speed_of_sound                    = np.atleast_1d(speed_of_sound)
-    conditions.freestream.velocity                          = np.atleast_1d(velocity)
-    conditions.freestream.dynamic_pressure                  = np.atleast_1d(0.5 * atmo_data.density[0] * velocity ** 2)
-    conditions.freestream.constant_pressure_specific_heat   = atmo_data.constant_pressure_specific_heat
-    conditions.freestream.specific_heat                     = atmo_data.specific_heat
-    conditions.frames.inertial.position_vector              = np.array([[0, 0, -altitude]])
-
-    analysis           = RCAIDE.Framework.Analyses.Vehicle()
-    analysis.vehicle    = vehicle
-    energy_analysis     = RCAIDE.Framework.Analyses.Energy.Energy()
-    analysis.append(energy_analysis)
-
-    mission = RCAIDE.Framework.Mission.Sequential_Segments()
-    segment = RCAIDE.Framework.Mission.Segments.Segment()
-    segment.hybrid_power_split_ratio            = None
-    segment.battery_fuel_cell_power_split_ratio = None
-    segment.temperature_deviation                = delta_ISA
-    segment.initial_battery_conditions            = Data()
-    segment.initial_battery_conditions.state_of_charge       = 1.0
-    segment.initial_battery_conditions.cell_temperature       = None
-    segment.initial_battery_conditions.charge_throughput      = None
-    segment.initial_battery_conditions.increment_battery_age  = False
-    segment.analyses.extend(analysis)
-    segment.state.conditions  = conditions
-    segment.conditions        = segment.state.conditions
-    segment.state.numerics.time.control_points = np.array([[0.0]])
-    segment.state.numerics.time.differentiate  = np.zeros((1, 1))
-    segment.state.numerics.time.integrate      = np.zeros((1, 1))
-    mission.append_segment(segment)
-
-    from RCAIDE.Library.Mission.Common.Pre_Process.energy import energy
-    energy(mission)
-
-    for network in vehicle.networks:
-        for source in network.sources:
-            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Batteries.Battery_Pack):
-                source.append_unknowns_and_residuals(segment)
-
-    thrust = np.array([[0.0, 0.0, 0.0]])
-    for network in vehicle.networks:
-        for propulsor in network.propulsors:
-            segment.state.conditions.energy.propulsors[propulsor.tag].throttle = np.array([[1.0]])  # takeoff rating
-        for source in network.sources:
-            if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank):
-                fuel = source.fuel
-                segment.state.conditions.weights.components.mass[fuel.tag] = np.array([[0]])
-        network.evaluate(segment.state, vehicle)
-        thrust = thrust + conditions.energy.total_force_vector
-
-    return float(np.linalg.norm(thrust[0]))
