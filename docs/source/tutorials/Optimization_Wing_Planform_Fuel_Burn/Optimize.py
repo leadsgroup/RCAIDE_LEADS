@@ -5,6 +5,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units, Data, base_vehicle
 from RCAIDE.Framework.Optimization.Common import Design_Problem, evaluate_design, solve_design_problem
+from RCAIDE.Library.Methods.Performance   import compute_take_off_field_length
 
 # local file imports
 import Vehicles     # defines aircraft
@@ -63,12 +64,14 @@ def define_optimization_problem():
     for segment in problem.missions.base_mission.segments.values():
         segment.state.numerics.mission_solver.tolerance = 1e-10
 
-    # the takeoff field length, with the takeoff flaps and slats, is evaluated outside the mission
+    # the takeoff field length, with the takeoff flaps and slats, is evaluated after the mission
     takeoff_segment       = problem.missions.base_mission.segments.takeoff_ground_run
-    takeoff               = RCAIDE.Framework.Performance.Take_Off_Field_Length()
+    takeoff               = RCAIDE.Framework.Performance.Evaluation()
+    takeoff.tag           = 'takeoff'
+    takeoff.method        = compute_take_off_field_length
     takeoff.analyses      = takeoff_segment.analyses
     takeoff.configuration = takeoff_segment.configuration
-    problem.performance   = Data(takeoff=takeoff)
+    problem.performance.append(takeoff)
 
     # -------------------------------------------------------------------
     # Variables: paths to floats of the vehicle

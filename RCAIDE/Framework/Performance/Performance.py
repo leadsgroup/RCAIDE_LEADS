@@ -12,11 +12,13 @@ from RCAIDE.Framework.Core import Container
 # ----------------------------------------------------------------------------------------------------------------------
 class Performance(Container):
     """
-    The performance evaluations of an aircraft, by their tags. evaluate() runs each, as mission.evaluate() runs the
-    segments of a mission, and each evaluation keeps its answer in its results.
+    A set of performance evaluations of an aircraft, appended by tag as segments are appended to a mission.
+    evaluate() runs them in order and each keeps what its method returned in its results, so that
+    performance.takeoff.results holds those of the evaluation tagged 'takeoff'. A design problem runs its set after
+    it solves its missions.
     """
     def evaluate(self):
-        """Runs every evaluation and returns the set, so that results.takeoff.results holds those of 'takeoff'."""
+        """Runs every evaluation in the order appended and returns the set."""
         for evaluation in self.values():
             evaluation.evaluate()
         return self
