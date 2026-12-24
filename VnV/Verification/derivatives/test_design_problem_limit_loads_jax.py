@@ -162,7 +162,7 @@ def define_problem(with_flap=False):
     limit_loads            = Limit_Loads()
     limit_loads.analyses   = analyses
     limit_loads.load_cases = maneuver_cases
-    problem.performance    = Data(limit_loads=limit_loads)
+    problem.performance.append(limit_loads)
     return problem
 
 

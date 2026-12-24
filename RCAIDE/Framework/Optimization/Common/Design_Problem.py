@@ -33,9 +33,10 @@ class Design_Problem(Data):
     update_missions : function, optional
         update_missions(missions), run after update_vehicle: couplings only, such as a climb that ends at the cruise
         altitude. It may only change declared floats of the segments.
-    performance : Data
-        {tag: evaluation}, the performance evaluations of the vehicle run outside the missions (Framework.Performance),
-        such as the wing structure at limit loads; empty for a problem without them.
+    performance : Performance
+        The performance evaluations of the vehicle (Framework.Performance), appended by tag and run in order after
+        the missions, such as the takeoff field length or the wing structure at limit loads; empty for a problem
+        without them.
     outputs : function
         outputs(vehicle, missions, performance) gives {name: value} read from the vehicle, the solved missions and the
         results of the evaluations (performance.limit_loads.results), written with array operations (no float()) so
@@ -72,9 +73,12 @@ class Design_Problem(Data):
     'mission_derivative' and 'finite_difference' take one pass per variable; 'reverse' takes one pass per output.
     """
     def __defaults__(self):
+        # imported here: the performance package imports the mission package, which imports this one
+        from RCAIDE.Framework.Performance import Performance
+
         self.vehicle           = None
         self.missions          = Data()
-        self.performance       = Data()
+        self.performance       = Performance()
         self.variables         = []
         self.update_vehicle    = None
         self.update_missions   = None
