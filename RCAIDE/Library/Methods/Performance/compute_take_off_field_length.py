@@ -7,14 +7,12 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Units
+from RCAIDE.Framework.Core import Units, array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag.windmilling_drag import windmilling_drag
 from RCAIDE.Library.Methods.Aerodynamics.Common.Drag.asymmetry_drag import asymmetry_drag
 from RCAIDE.Library.Methods.Performance.compute_stall_speed import compute_stall_speed
 from RCAIDE.Library.Methods.Performance.compute_full_throttle_thrust import compute_full_throttle_thrust
 
-# package imports
-import numpy as np
 
 # ----------------------------------------------------------------------
 #  Compute field length required for takeoff
@@ -153,7 +151,8 @@ def compute_take_off_field_length(analyses=None,altitude = 0, delta_ISA = 0):
             engine_out_location = propulsor.origin[0][1]
 
     thrust_at_V2          = compute_full_throttle_thrust(analyses, altitude, delta_ISA, V2_speed[0, 0])
-    single_engine_thrust  = np.linalg.norm(thrust_at_V2) / engine_number
+    xp                    = array_namespace(thrust_at_V2)
+    single_engine_thrust  = xp.linalg.norm(thrust_at_V2) / engine_number
     thrust_one_engine_out = thrust_at_V2[:, 0:1] * (engine_number - 1) / engine_number
 
     windmilling_drag_coefficient = windmilling_drag(vehicle, state)
