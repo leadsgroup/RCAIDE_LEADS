@@ -55,11 +55,19 @@ def main():
                                                target_tofl =target_tofl).takeoff_weight[:, 0]
                                                
 
-    truth_max_tow = 53706
+    truth_max_tow = 53706.66099723975
     max_tow_error = np.max(np.abs(MTOW[0]-truth_max_tow)) 
     print("Maximum takeoff weight (kg): ", MTOW[0])
     print("Range Error = %.4e" % max_tow_error)
     assert(max_tow_error   < 1e-6 )
+
+    # a high, hot airport allows less weight, and the vehicle keeps its takeoff mass
+    takeoff_mass  = analyses.takeoff.vehicle.mass_properties.takeoff
+    MTOW_high_hot = compute_take_off_weight_from_field_length(analyses = analyses.takeoff, target_tofl = target_tofl,
+                                                              altitude = 2000., delta_ISA = 20.).takeoff_weight[0, 0]
+    print("Maximum takeoff weight at 2000 m, ISA + 20 K (kg): ", MTOW_high_hot)
+    assert(np.abs(MTOW_high_hot - 46598.69250291739) < 1e-6)
+    assert(analyses.takeoff.vehicle.mass_properties.takeoff == takeoff_mass)
 
 
     elapsed_time = time.time() - ti
