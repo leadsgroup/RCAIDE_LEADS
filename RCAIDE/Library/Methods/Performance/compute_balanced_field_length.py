@@ -7,23 +7,19 @@
 
 # RCAIDE Imports
 import RCAIDE
-from RCAIDE.Framework.Core import Units
-from .compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
-from .compute_airport_conditions import compute_airport_conditions
-from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
-from .compute_take_off_field_length import compute_take_off_field_length
+from RCAIDE.Framework.Core import Units, array_namespace
+from .compute_take_off_field_length import compute_take_off_field_length, number_of_engines
 from .compute_full_throttle_thrust import compute_full_throttle_thrust
 
 # package imports
 import numpy as np
-from scipy.optimize import brentq
 
 # ----------------------------------------------------------------------
 #  Compute balanced field length
 # ----------------------------------------------------------------------
 def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obstacle_height=35.*Units.ft,
                                     rolling_friction_coefficient=0.025, braking_friction_coefficient=0.4,
-                                    recognition_time=2.0, lift_off_speed_ratio=1.1, time_step=0.1):
+                                    recognition_time=2.0, lift_off_speed_ratio=1.1):
     """
     Computes the true balanced field length (BFL): the runway length required to take off and
     clear a specified obstacle when one engine fails at the decision speed V1, where V1 is chosen
@@ -49,8 +45,6 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
         accelerate-stop, default 2.0 s per FAR 25.109(f)
     lift_off_speed_ratio : float, optional
         Ratio of liftoff speed to stall speed (V_LOF/Vs), default 1.1
-    time_step : float, optional
-        Time-marching integration step [s] used for the ground-roll simulation, default 0.1 s
 
     Returns
     -------
@@ -60,15 +54,19 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
             Balanced field length [m]
         decision_speed : ndarray
             Balanced V1 (decision speed) [m/s]
-        stall_speed, maximum_lift_coefficient : ndarray
-            Stall speed [m/s] and maximum lift coefficient of the configuration
+        stall_speed, maximum_lift_coefficient, second_segment_climb_gradient : ndarray
+            As compute_take_off_field_length gives them
+        converged : ndarray
+            False where no decision speed up to the liftoff speed balances the two distances (the decision speed
+            is then at an end of its range and the field length is the longer of the two distances), or the climb
+            gradient with one engine out is not positive
 
     Notes
     -----
     Distinct from ``compute_take_off_field_length``, which is a purely empirical (all-engines
     correlation + static second-segment climb-gradient check) estimate that never actually
-    accounts for engine-failure ground dynamics. This function instead time-marches the point-mass
-    ground-roll equations of motion through three flight phases and root-finds V1:
+    accounts for engine-failure ground dynamics. This function instead integrates the point-mass
+    ground-roll equations of motion through three flight phases and solves for V1:
 
     1. All-engines-operating (AEO) ground roll from a standstill to V1.
     2. **Accelerate-go**: one engine fails at V1; ground roll continues on one-engine-inoperative
@@ -78,10 +76,10 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
     3. **Accelerate-stop**: one engine fails at V1; speed is held for ``recognition_time`` before
        maximum braking is applied, decelerating the aircraft to a stop.
 
-    V1 is found via bisection such that the accelerate-go distance equals the accelerate-stop
+    V1 is found by Newton's method such that the accelerate-go distance equals the accelerate-stop
     distance (both phases start from the identical AEO ground roll, so this is a monotonic,
     well-posed root-finding problem: accelerate-go distance decreases with V1, accelerate-stop
-    distance increases with V1).
+    distance increases with V1). The slope of the balance with V1 is exact, -V1/a at the two ends.
 
     **Major Assumptions**
         * 1-DOF point-mass ground roll; lift and drag scale with V^2 at a constant ground-attitude
@@ -104,7 +102,7 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
         m \\frac{dV}{dt} = T(V) - D(V) - \\mu (W - L(V))
 
     with :math:`\\mu = \\mu_{roll}` while accelerating and :math:`\\mu = \\mu_{brake}` while braking.
-    Distance is accumulated by time-marching this ODE (explicit midpoint integration) from V=0.
+    Distance is the integral of V / (dV/dt) over speed, by Gauss-Legendre quadrature with 24 points.
 
     References
     ----------
@@ -122,146 +120,73 @@ def compute_balanced_field_length(analyses=None, altitude=0., delta_ISA=0., obst
     if analyses is None:
         raise AttributeError('RCAIDE analyses must be defined')
 
+    # ==============================================
+    # Stall speed, liftoff speed and second segment climb gradient at the airport
+    # ==============================================
     vehicle        = analyses.vehicle
-    weight         = vehicle.mass_properties.takeoff
+    results        = compute_take_off_field_length(analyses, altitude, delta_ISA)
+    xp             = array_namespace(results.stall_speed, results.second_segment_climb_gradient)
+    mass           = results.weights.vehicle.mass[0, 0]
+    density        = results.freestream.density[0, 0]
+    gravity        = results.freestream.gravity[0, 0]
+    climb_gradient = results.second_segment_climb_gradient[0, 0]
     reference_area = vehicle.reference_area
-    sea_level_gravity = RCAIDE.Library.Attributes.Planets.Earth().sea_level_gravity
+    v_lift_off     = lift_off_speed_ratio * results.stall_speed[0, 0]
 
-    # geometry must be preprocessed before CLmax/L-D correlations are evaluated below (mirrors
-    # the first step of compute_take_off_field_length, which this function also calls)
-    geometry_preprocess_routine(analyses)
+    # ground-attitude lift coefficient: lift equals weight at liftoff
+    cl_ground = mass * gravity / (0.5 * density * v_lift_off ** 2 * reference_area)
 
-    # ==============================================
-    # Atmosphere at the airport
-    # ==============================================
-    atmo       = analyses.atmosphere
-    atmo_values = atmo.compute_values(altitude, delta_ISA)
-    rho         = float(np.ravel(atmo_values.density)[0])
-    a           = float(np.ravel(atmo_values.speed_of_sound)[0])
-
-    # ==============================================
-    # Stall / liftoff speed
-    # ==============================================
-    maximum_lift_coefficient    = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
-    maximum_lift_coefficient    = float(np.ravel(maximum_lift_coefficient)[0])
-
-    stall_speed   = (2. * weight * sea_level_gravity / (rho * reference_area * maximum_lift_coefficient)) ** 0.5
-    v_lift_off    = lift_off_speed_ratio * stall_speed
-
-    # Representative ground-attitude lift coefficient: lift equals weight exactly at liftoff
-    cl_ground = weight * sea_level_gravity / (0.5 * rho * v_lift_off ** 2 * reference_area)
-
-    # Takeoff-configuration lift-to-drag ratio correlation (Obert), same source used for the
-    # second-segment climb gradient in compute_take_off_field_length
-    aspect_ratio = None
+    # lift to drag ratio of the takeoff configuration (Obert), as in the second segment climb gradient
     for wing in vehicle.wings:
         if not (isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or
                 isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body)):
             continue
         aspect_ratio = wing.aspect_ratio
     lift_drag_ratio_ground = -6.464 * cl_ground + 7.264 * aspect_ratio ** 0.5
-    drag_area_ground       = cl_ground * reference_area / lift_drag_ratio_ground  # D = drag_area_ground * q
+    drag_area_ground       = cl_ground * reference_area / lift_drag_ratio_ground
 
     # ==============================================
-    # Number of engines and AEO static thrust
+    # Thrust of all engines against speed, sampled at full throttle
     # ==============================================
-    engine_number = 0.
-    for network in vehicle.networks:
-        engine_number += len(network.propulsors)
-    if engine_number == 0:
-        raise ValueError("No engine found in the vehicle")
-
-    # Sample all-engines-operating thrust versus speed (full throttle) and build an interpolant
-    speed_samples  = np.linspace(0.5, v_lift_off * 1.05, 12)
-    thrust_samples = np.array([np.linalg.norm(compute_full_throttle_thrust(analyses, altitude, delta_ISA, v)) for v in speed_samples])
-
-    def T_AEO(v):
-        return np.interp(v, speed_samples, thrust_samples)
-
-    def T_OEI(v):
-        return T_AEO(v) * (engine_number - 1.) / engine_number
+    engine_number  = number_of_engines(vehicle)
+    speed_samples  = xp.linspace(0.5, v_lift_off * 1.05, 12)
+    thrust_samples = xp.stack([xp.linalg.norm(compute_full_throttle_thrust(analyses, altitude, delta_ISA, speed_samples[k])) for k in range(12)])
 
     # ==============================================
-    # OEI second-segment climb gradient (airborne portion of accelerate-go)
+    # Ground roll: acceleration at a speed, and distance as the integral of v / a over speed
     # ==============================================
-    takeoff             = compute_take_off_field_length(analyses=analyses, altitude=altitude, delta_ISA=delta_ISA)
-    second_seg_clb_grad = takeoff.second_segment_climb_gradient[0, 0]
-    if second_seg_clb_grad <= 0:
-        raise ValueError("Non-positive OEI second-segment climb gradient; cannot clear obstacle.")
-    climb_out_distance = obstacle_height / second_seg_clb_grad
+    nodes, weights = np.polynomial.legendre.leggauss(24)
+
+    def acceleration(v, engines_operating, friction_coefficient):
+        thrust = xp.interp(v, speed_samples, thrust_samples) * engines_operating / engine_number
+        drag   = drag_area_ground * 0.5 * density * v ** 2
+        normal = mass * gravity * (1. - (v / v_lift_off) ** 2)
+        return (thrust - drag - friction_coefficient * normal) / mass
+
+    def distance(v_start, v_end, engines_operating, friction_coefficient):
+        v = 0.5 * (v_start + v_end) + 0.5 * (v_end - v_start) * nodes
+        return 0.5 * (v_end - v_start) * xp.sum(weights * v / acceleration(v, engines_operating, friction_coefficient))
 
     # ==============================================
-    # Ground-roll integration
+    # Decision speed: accelerate-go distance equals accelerate-stop distance
     # ==============================================
-    def acceleration(v, thrust_func, mu):
-        lift  = cl_ground * 0.5 * rho * v ** 2 * reference_area
-        drag  = drag_area_ground * 0.5 * rho * v ** 2
-        force = thrust_func(v) - drag - mu * max(weight * sea_level_gravity - lift, 0.)
-        return force / weight
+    # the roll to V1 on all engines is in both distances, so the balance is of what follows the failure
+    climb_out_distance = obstacle_height / climb_gradient
+    decision_speed     = 0.9 * v_lift_off
+    for iteration in range(15):
+        go_after_failure   = distance(decision_speed, v_lift_off, engine_number - 1, rolling_friction_coefficient) + climb_out_distance
+        stop_after_failure = decision_speed * recognition_time + distance(decision_speed, 0., 0, braking_friction_coefficient)
+        residual           = go_after_failure - stop_after_failure
+        slope              = -decision_speed / acceleration(decision_speed, engine_number - 1, rolling_friction_coefficient) \
+                             - recognition_time + decision_speed / acceleration(decision_speed, 0, braking_friction_coefficient)
+        decision_speed     = xp.clip(decision_speed - residual / slope, 0.01 * v_lift_off, v_lift_off)
 
-    def integrate(v_start, v_end, thrust_func, mu, dt=time_step):
-        """Time-march from v_start to v_end (v_end may be below v_start for braking). Returns
-        (time, distance) using explicit midpoint (RK2) integration."""
-        v = v_start
-        t = 0.
-        s = 0.
-        direction = 1. if v_end >= v_start else -1.
-        max_steps = int(600. / dt)
-        for _ in range(max_steps):
-            if (direction > 0 and v >= v_end) or (direction < 0 and v <= v_end):
-                break
-            a_now  = acceleration(v, thrust_func, mu)
-            v_mid  = v + 0.5 * dt * a_now
-            a_mid  = acceleration(v_mid, thrust_func, mu)
-            v_next = v + dt * a_mid
-            if direction > 0 and v_next > v_end:
-                frac   = (v_end - v) / (v_next - v) if v_next != v else 1.0
-                s     += 0.5 * (v + v_end) * dt * frac
-                t     += dt * frac
-                v      = v_end
-                break
-            if direction < 0 and v_next < v_end:
-                frac   = (v_end - v) / (v_next - v) if v_next != v else 1.0
-                s     += 0.5 * (v + v_end) * dt * frac
-                t     += dt * frac
-                v      = v_end
-                break
-            s += 0.5 * (v + v_next) * dt
-            t += dt
-            v  = v_next
-        return t, s
+    go_after_failure   = distance(decision_speed, v_lift_off, engine_number - 1, rolling_friction_coefficient) + climb_out_distance
+    stop_after_failure = decision_speed * recognition_time + distance(decision_speed, 0., 0, braking_friction_coefficient)
+    roll_to_decision   = distance(0., decision_speed, engine_number, rolling_friction_coefficient)
 
-    def accelerate_go_distance(v1):
-        _, s_aeo   = integrate(0., v1, T_AEO, rolling_friction_coefficient)
-        _, s_oei   = integrate(v1, v_lift_off, T_OEI, rolling_friction_coefficient)
-        return s_aeo + s_oei + climb_out_distance
-
-    def accelerate_stop_distance(v1):
-        _, s_aeo     = integrate(0., v1, T_AEO, rolling_friction_coefficient)
-        s_reaction   = v1 * recognition_time
-        _, s_braking = integrate(v1, 0., lambda v: 0., braking_friction_coefficient)
-        return s_aeo + s_reaction + s_braking
-
-    def balance_residual(v1):
-        return accelerate_go_distance(v1) - accelerate_stop_distance(v1)
-
-    v1_low  = 0.85 * stall_speed
-    v1_high = v_lift_off
-
-    if balance_residual(v1_low) < 0 or balance_residual(v1_high) > 0:
-        raise ValueError(
-            "Balanced field length did not bracket a valid V1 between 0.85*Vstall and V_LOF; "
-            "check vehicle thrust/weight ratio and friction assumptions."
-        )
-
-    decision_speed = brentq(balance_residual, v1_low, v1_high, xtol=1e-2)
-    balanced_field_length = accelerate_go_distance(decision_speed)
-
-    results                          = compute_airport_conditions(analyses, altitude, delta_ISA)
-    results.weights.vehicle.mass     = np.array([[weight]]) * 1.0
-    results.field_length             = np.array([[balanced_field_length]])
-    results.decision_speed           = np.array([[decision_speed]])
-    results.stall_speed              = np.array([[stall_speed]])
-    results.maximum_lift_coefficient = np.array([[maximum_lift_coefficient]])
+    # without a balance the decision speed is at an end of its range and the longer distance is the field length
+    results.field_length   = xp.reshape(roll_to_decision + xp.maximum(go_after_failure, stop_after_failure), (1, 1))
+    results.decision_speed = xp.reshape(decision_speed, (1, 1))
+    results.converged      = xp.reshape((xp.abs(go_after_failure - stop_after_failure) < 1e-6) & (climb_gradient > 0), (1, 1))
     return results
-
