@@ -3,8 +3,7 @@
 #  Imports
 # ----------------------------------------------------------------------
 from   RCAIDE import  * 
-from   RCAIDE.Framework.Core import Units
-import numpy as np
+from   RCAIDE.Framework.Core import Units, array_namespace
 
 # ----------------------------------------------------------------------
 #  compute_slat_lift
@@ -31,11 +30,12 @@ def compute_slat_lift(slat_angle,sweep_angle):
     """     
 
     # unpack
+    xp = array_namespace(slat_angle, sweep_angle)
     sa = slat_angle  / Units.deg
     sw = sweep_angle
 
     # AA241 Method from adg.stanford.edu
-    dcl_slat = (sa/23.)*(np.cos(sw))**1.4 * np.cos(sa * Units.deg)**2
+    dcl_slat = (sa/23.)*(xp.cos(sw))**1.4 * xp.cos(sa * Units.deg)**2
 
     #returning dcl_slat
     return dcl_slat

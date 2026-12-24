@@ -10,12 +10,8 @@
 #  Imports
 # ----------------------------------------------------------------------
 import  RCAIDE
-from   RCAIDE.Framework.Core import Data, Units
-from   RCAIDE.Library.Methods.Performance.compute_maximum_lift_coefficient import compute_maximum_lift_coefficient
-from   RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
+from   RCAIDE.Library.Methods.Performance.compute_stall_speed import compute_stall_speed
 from RCAIDE.Library.Mission.Common.Pre_Process  import geometry_preprocess_routine 
-
-import numpy as np
 
 # ----------------------------------------------------------------------
 #  Compute field length required for landing
@@ -93,57 +89,18 @@ def compute_landing_field_length(analyses = None, altitude=0, delta_ISA=0):
     geometry_preprocess_routine(analyses) 
    
     #------------------------------------------------------------------------ 
-    # Unpack
+    # Stall speed at the landing mass
     #------------------------------------------------------------------------ 
-    vehicle         = analyses.vehicle
-    weight          = vehicle.mass_properties.landing
-    reference_area  = vehicle.reference_area
-    Vref_VS_ratio   = vehicle.flight_envelope.Vref_VS_ratio
-        
-    #------------------------------------------------------------------------ 
-    # Computing atmospheric conditions
-    #------------------------------------------------------------------------ 
-    atmo              = RCAIDE.Framework.Analyses.Atmospheric.US_Standard_1976()
-    atmo_values       = atmo.compute_values(altitude,delta_ISA) 
-    p                 = atmo_values.pressure
-    T                 = atmo_values.temperature
-    rho               = atmo_values.density
-    a                 = atmo_values.speed_of_sound
-    mu                = atmo_values.dynamic_viscosity
-    sea_level_gravity = atmo.planet.sea_level_gravity
-   
-    #------------------------------------------------------------------------ 
-    # Determining vehicle maximum lift coefficient
-    #------------------------------------------------------------------------ 
-    maximum_lift_coefficient = compute_maximum_lift_coefficient(analyses, altitude, delta_ISA).maximum_lift_coefficient
+    vehicle = analyses.vehicle
+    results = compute_stall_speed(analyses, altitude, delta_ISA, vehicle.mass_properties.landing)
 
     #------------------------------------------------------------------------ 
-    # Computing speeds (Vs, Vref)
+    # Landing distance, according to Torenbeek equation: Landing Field Length = k1 + k2 * Vref**2
     #------------------------------------------------------------------------ 
-    stall_speed  = (2 * weight * sea_level_gravity / (rho * reference_area * maximum_lift_coefficient)) ** 0.5
-    Vref         = stall_speed * Vref_VS_ratio
-    
-    #------------------------------------------------------------------------ 
-    # Computing landing distance, according to Torenbeek equation
-    #     Landing Field Length = k1 + k2 * Vref**2
-    #------------------------------------------------------------------------ 
+    Vref = results.stall_speed * vehicle.flight_envelope.Vref_VS_ratio
+    k1   = 250.
+    k2   = 2.485 / results.freestream.gravity  # Two-wheels truck : [ (1.56 / 0.40 + 1.07) / (2*sea_level_gravity) ]
 
-    # Defining landing distance equation coefficients 
-    landing_constants    = np.zeros(3)
-    landing_constants[0] = 250.
-    landing_constants[1] =   0.
-    landing_constants[2] =  2.485  / sea_level_gravity  # Two-wheels truck : [ (1.56 / 0.40 + 1.07) / (2*sea_level_gravity) ]
-    
-    # Calculating landing field length
-    landing_field_length = 0.
-    for idx,constant in enumerate(landing_constants):
-        landing_field_length += constant * Vref**idx
-    
-    # return
-    results                          = compute_airport_conditions(analyses, altitude, delta_ISA)
-    results.freestream.velocity      = Vref
-    results.weights.vehicle.mass     = np.array([[weight]]) * 1.0
-    results.field_length             = landing_field_length
-    results.stall_speed              = stall_speed
-    results.maximum_lift_coefficient = maximum_lift_coefficient
+    results.freestream.velocity = Vref
+    results.field_length        = k1 + k2 * Vref**2
     return results
