@@ -8,7 +8,7 @@
 import numpy as np
 
 from RCAIDE.Framework.Core import Data
-from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, set_up_segment, copy_state
+from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, set_up_segment, copy_state, moved_segment_inputs
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  mission_adjoint
@@ -188,15 +188,13 @@ def setup_transpose(compiled, x, input_bars, link):
     return carried
 
 
-def inputs_after_setup(segment, initials, x, compiled):
+def inputs_after_setup(segment, initials, x, compiled, check_structure=True):
     """The inputs of a segment set up from the given end state of the segment before it, at the unknowns x; None
-    when the setup gives a segment of another structure."""
+    when the setup gives a segment of another structure. Without check_structure the inputs are read by their paths
+    and the segment is not walked (moved_segment_inputs)."""
     segment.state.initials = initials
     set_up_segment(segment, x)
-    other, values = compile_segment(segment)
-    if other is not compiled:
-        return None
-    return [np.asarray(value, dtype=float) for value in values]
+    return moved_segment_inputs(segment, compiled, check_structure)
 
 
 def output_fuel_burned(mission):

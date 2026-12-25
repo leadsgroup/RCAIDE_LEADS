@@ -60,6 +60,12 @@ class Design_Problem(Data):
         Folder where JAX keeps the compiled programs of the problem, so a later session reads them instead of
         compiling. None compiles in every session. Share the folder only with users you trust: JAX runs what it
         reads from it.
+    check_structure_every_design : bool
+        The derivatives are exact only while a moved design has the structure of the design (the same components,
+        array sizes, flags and methods). On the first design every moved segment is walked to check it. On later
+        designs the inputs of the moved segments are read by their paths and the segments are not walked, which is
+        about half the time of a design with its gradient at 46 variables; True walks them on every design, to
+        confirm a result.
     moved_models : Data
         Two copies of the vehicle, missions and performance evaluations for the setup at the moved designs, made by check_design_problem.
     compiled_lattice_cases : dict
@@ -89,6 +95,7 @@ class Design_Problem(Data):
         self.relative_steps    = {}
         self.derivative_method = 'mission_derivative'
         self.compile_cache_folder = None
+        self.check_structure_every_design = False
         self.moved_models      = None
         self.compiled_lattice_cases = None
 
@@ -335,10 +342,11 @@ def evaluate_design(problem, design, derivatives=True):
     if not derivatives:
         return result
 
+    check_structure = first_evaluation or problem.check_structure_every_design
     if problem.derivative_method == 'reverse':
-        result.derivatives = reverse_derivatives(problem, design, outputs)
+        result.derivatives = reverse_derivatives(problem, design, outputs, check_structure)
     else:
-        result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation)
+        result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation, check_structure)
     return result
 
 
@@ -401,7 +409,7 @@ def set_mission_jacobian(problem):
     return
 
 
-def forward_derivatives(problem, design, outputs, first_evaluation):
+def forward_derivatives(problem, design, outputs, first_evaluation, check_structure=True):
     """
     Derivatives of every output with respect to every variable, one central difference per variable: the two moved
     copies set up at the design moved up and down by one step, then moved along the mission derivative of every
@@ -414,6 +422,7 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
     """
     # imported here: the mission solver itself imports the optimization package
     from RCAIDE.Library.Mission.Solver.mission_derivative import mission_derivative, moved_state
+    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import training_analysis
 
     # the moved copies train their own surrogates (a reverse derivative may have left them holding the design's)
@@ -425,6 +434,12 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
 
     derivatives = {name: np.zeros(len(problem.variables)) for name in outputs}
     plus, minus = problem.moved_models.plus, problem.moved_models.minus
+
+    # the compiled residual and the inputs of each segment of the design, the same for every variable
+    compiled_segments = {}
+    if problem.derivative_method == 'mission_derivative':
+        for tag, mission in problem.missions.items():
+            compiled_segments[tag] = [compile_segment(segment) for segment in mission.segments.values()]
     for index, variable in enumerate(problem.variables):
         path, initial, lower, upper, scale = variable
         step = problem.relative_steps.get(path, problem.relative_step) * scale
@@ -442,7 +457,7 @@ def forward_derivatives(problem, design, outputs, first_evaluation):
         else:
             # each moved copy at its moved converged state: the solved state moved along its derivative
             for tag, mission in problem.missions.items():
-                states = mission_derivative(mission, plus.missions[tag], step, minus.missions[tag])
+                states = mission_derivative(mission, plus.missions[tag], step, minus.missions[tag], check_structure, compiled_segments[tag])
                 for moved, move in ((plus, +step), (minus, -step)):
                     for segment, moved_segment, derivative in zip(mission.segments.values(), moved.missions[tag].segments.values(), states):
                         moved_segment.state      = moved_state(segment.state, derivative.state, move)

@@ -17,7 +17,7 @@ from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_d
 # ----------------------------------------------------------------------------------------------------------------------
 #  reverse_derivatives
 # ----------------------------------------------------------------------------------------------------------------------
-def reverse_derivatives(problem, design, outputs):
+def reverse_derivatives(problem, design, outputs, check_structure=True):
     """
     Derivatives of every output of a solved design problem with respect to every variable, in reverse mode.
 
@@ -29,6 +29,9 @@ def reverse_derivatives(problem, design, outputs):
         {variable path: value}
     outputs : dict
         {output name: value} at the design.
+    check_structure : bool
+        False reads the inputs of the moved segments by their paths without walking the segments
+        (moved_segment_inputs).
 
     Returns
     -------
@@ -51,6 +54,9 @@ def reverse_derivatives(problem, design, outputs):
     names        = list(outputs.keys())
     plus, minus  = problem.moved_models.plus, problem.moved_models.minus
     tags         = list(problem.missions.keys())
+
+    # the compiled residual of each segment of the design, the same for every variable
+    compiled_segments = {tag: [compile_segment(segment)[0] for segment in problem.missions[tag].segments.values()] for tag in tags}
 
     # per variable, the two moved copies set up without training and without solving: the change of each segment's
     # inputs, of the numbers the tables are trained from, and of the outputs read from the vehicle
@@ -75,12 +81,12 @@ def reverse_derivatives(problem, design, outputs):
             # {input path: change} of each segment, set up at the moved designs from the solved segment before it
             changes[tag] = []
             for k, segment in enumerate(segments):
-                compiled, _ = compile_segment(segment)
-                sides       = []
+                compiled = compiled_segments[tag][k]
+                sides    = []
                 for moved in (plus, minus):
                     moved_segment = list(moved.missions[tag].segments.values())[k]
                     initials      = segments[k - 1].state if k > 0 else moved_segment.state.initials
-                    values        = inputs_after_setup(moved_segment, initials, unknowns_vector(segment.state.unknowns), compiled)
+                    values        = inputs_after_setup(moved_segment, initials, unknowns_vector(segment.state.unknowns), compiled, check_structure)
                     if values is None:
                         raise ValueError(f"{path}: the moved setup of segment {segment.tag} has another structure "
                                          f"({signature_difference(segment, moved_segment)})")
@@ -121,8 +127,8 @@ def reverse_derivatives(problem, design, outputs):
     for tag in tags:
         input_paths[tag] = {}
         for k, segment in enumerate(problem.missions[tag].segments.values()):
-            compiled, _ = compile_segment(segment)
-            asked       = {input_path for input_path in compiled.paths if is_table_path(input_path)}
+            compiled = compiled_segments[tag][k]
+            asked    = {input_path for input_path in compiled.paths if is_table_path(input_path)}
             for changes in input_changes:
                 asked.update(changes[tag][k].keys())
             input_paths[tag][segment.tag] = asked

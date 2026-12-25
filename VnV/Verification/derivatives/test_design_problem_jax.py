@@ -41,6 +41,7 @@ def main():
     check_finite_difference_method(problem, tolerance=1e-5)
     check_reverse_method(problem, tolerance=1e-5)
     check_repeated_design(problem, tolerance=1e-9)
+    check_moved_inputs_by_path()
     check_mission_jacobian(tolerance=1e-7)
     check_optimization(define_problem())
     check_compile_cache(tolerance=1e-12)
@@ -336,6 +337,31 @@ def check_repeated_design(problem, tolerance):
         error = abs(again[name] - first[name]) / abs(first[name])
         print(f"  {name}: {first[name]:.12g}, after another design {again[name]:.12g}, relative difference {error:.1e}")
         assert error <= tolerance, f"{name} changed after another design: {first[name]} against {again[name]}"
+    return
+
+
+def check_moved_inputs_by_path():
+    # after the first design the inputs of the moved segments are read by their paths and the segments are not walked;
+    # the derivatives of a later design must be those with every moved segment walked, to the last digit. Two
+    # problems are taken through the same two designs, since a mission solved again from its own solution differs in
+    # its last digits.
+    import numpy as np
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+
+    for method in ('mission_derivative', 'reverse'):
+        derivatives = []
+        for every_design in (False, True):
+            problem = define_problem()
+            problem.derivative_method            = method
+            problem.check_structure_every_design = every_design
+            first  = {variable[0]: variable[1] for variable in problem.variables}
+            second = {variable[0]: variable[1] + 0.05 * variable[4] for variable in problem.variables}
+            evaluate_design(problem, first)
+            derivatives.append(evaluate_design(problem, second).derivatives)
+        by_path, walked = derivatives
+        difference = max(float(np.max(np.abs(by_path[name] - walked[name]))) for name in walked)
+        print(f"  {method}: derivatives with the moved inputs read by path against the moved segments walked, largest difference {difference:.1e}")
+        assert difference == 0, f"{method}: reading the moved inputs by path changes a derivative by {difference}"
     return
 
 

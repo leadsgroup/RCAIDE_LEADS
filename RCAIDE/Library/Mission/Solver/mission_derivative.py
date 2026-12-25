@@ -9,12 +9,12 @@ import numpy as np
 
 from RCAIDE.Framework.Core import Data
 from RCAIDE.Library.Mission.Solver.compiled_residual import (compile_segment, unknowns_vector, set_up_segment, copy_state,
-                                                             state_arrays, signature_difference)
+                                                             state_arrays, signature_difference, moved_segment_inputs)
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  mission_derivative
 # ----------------------------------------------------------------------------------------------------------------------
-def mission_derivative(mission, moved_mission, step, opposite_mission=None):
+def mission_derivative(mission, moved_mission, step, opposite_mission=None, check_structure=True, compiled_segments=None):
     """
     Derivative of every segment's converged state along a design change, without solving the mission again.
 
@@ -33,6 +33,10 @@ def mission_derivative(mission, moved_mission, step, opposite_mission=None):
        moved_mission      the same mission built at the design moved by +step along the change, not solved
        step               size of the move                                                              [design units]
        opposite_mission   optional, the same mission built at the design moved by -step, not solved
+       check_structure    False reads the inputs of the moved segments by their paths without walking the segments
+                          (moved_segment_inputs)
+       compiled_segments  optional, compile_segment(segment) of each segment of the mission, when the caller has
+                          them: they are the same for every design change
 
     Outputs:
        derivatives     one Data per segment, per unit of step:
@@ -57,22 +61,22 @@ def mission_derivative(mission, moved_mission, step, opposite_mission=None):
 
         # the inputs of each moved segment at the converged unknowns, started from the moved end state of the segment
         # before it
-        moved_inputs = []
+        compiled, inputs = compiled_segments[index] if compiled_segments is not None else compile_segment(segment)
+        moved_inputs     = []
         for side, move in sides:
             moved = list(side.segments.values())[index]
             if index > 0:
                 moved.state.initials = moved_state(previous.state, derivatives[-1].state, move)
             set_up_segment(moved, x)
-            moved_inputs.append((moved,) + compile_segment(moved))
-
-        compiled, inputs = compile_segment(segment)
-        for moved, compiled_moved, values in moved_inputs:
-            if compiled_moved is not compiled:
+            values = moved_segment_inputs(moved, compiled, check_structure)
+            if values is None:
                 raise ValueError(f"{segment.tag}: a moved mission has a different structure ({signature_difference(segment, moved)})")
+            moved_inputs.append(values)
+
         if opposite_mission is None:
-            direction = tuple((value - original) / step for value, original in zip(moved_inputs[0][2], inputs))
+            direction = tuple((value - original) / step for value, original in zip(moved_inputs[0], inputs))
         else:
-            direction = tuple((value - opposite) / (2 * step) for value, opposite in zip(moved_inputs[0][2], moved_inputs[1][2]))
+            direction = tuple((value - opposite) / (2 * step) for value, opposite in zip(moved_inputs[0], moved_inputs[1]))
 
         # change of the unknowns that keeps the residual at zero
         jacobian     = np.asarray(compiled.jacobian(x, inputs))

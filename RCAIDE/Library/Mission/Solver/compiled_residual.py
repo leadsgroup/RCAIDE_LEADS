@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import copy
+import re
 import types
 import numpy as np
 
@@ -57,6 +58,8 @@ def compile_segment(segment, setup=False):
     compiled.segment = segment
     by_path  = {path: (container, key, kind, path) for container, key, kind, path in references}
     inputs   = tuple(np.asarray(read_input(by_path[path]), dtype=float) for path in compiled.paths)
+    if compiled.input_shapes is None:
+        compiled.input_shapes = tuple(np.shape(value) for value in inputs)
     return compiled, inputs
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -99,6 +102,9 @@ class Compiled_Segment:
         self.segment = segment
         self.setup   = setup
         self.traces  = 0
+        # the shape of each input and the steps of its path, set when the inputs are first read
+        self.input_shapes = None
+        self.input_steps  = None
         # set by the root finder once the compiled residual has reproduced the NumPy residual of a segment
         self.checked_for_root_finder = False
 
@@ -548,6 +554,82 @@ def describe(value, seen=None):
         return (type(value).__qualname__, describe(vars(value), seen))
     # anything else is identified by itself, so a segment holding one never shares a compiled residual wrongly
     return (type(value).__qualname__, id(value))
+
+
+def moved_segment_inputs(segment, compiled, check_structure=True):
+    """
+    The inputs of a segment set up at a moved design, for the compiled residual of the design's segment.
+
+    With check_structure the segment is walked (compile_segment), which compares its whole structure with that of the
+    design's segment, and the inputs read by their paths are compared with those of the walk. Without it the inputs
+    are read by their paths alone: the values the residual reads and not every value of the segment. An input that
+    no longer resolves to a finite float of the shape the residual was compiled for sends the segment to the walk.
+
+    Inputs:
+       segment           a segment set up at a moved design (set_up_segment)
+       compiled          Compiled_Segment of the design's segment
+       check_structure   True to walk the segment
+
+    Outputs:
+       inputs    list of arrays, one per compiled.paths; None when the segment has another structure
+    """
+    apply_configuration(segment.analyses.vehicle, segment.configuration)
+    values = read_inputs_by_path(segment, compiled)
+    if values is not None and not check_structure:
+        return values
+
+    other, walked = compile_segment(segment)
+    if other is not compiled:
+        return None
+    walked = [np.asarray(value, dtype=float) for value in walked]
+    if values is not None:
+        for path, value, expected in zip(compiled.paths, values, walked):
+            if not np.array_equal(value, expected):
+                raise ValueError(f"{segment.tag}: the input {path} read by its path differs from that of the walk")
+    return walked
+
+
+def read_inputs_by_path(segment, compiled):
+    """The inputs at compiled.paths read from a segment by their paths; None when a path does not resolve to a finite
+    float or float array of the shape the residual was compiled for."""
+    if compiled.input_steps is None:
+        compiled.input_steps = [path_steps(path) for path in compiled.paths]
+    roots  = {'segment': segment, 'analyses': segment.analyses, 'state': segment.state, 'initials': segment.state.initials}
+    values = []
+    for steps, shape in zip(compiled.input_steps, compiled.input_shapes):
+        if steps is None or steps[0] not in roots:
+            return None
+        node = roots[steps[0]]
+        try:
+            for separator, key in steps[1:]:
+                if separator == '[' or (separator == '.' and isinstance(node, dict)):
+                    # an entry of a list or of a Data; the path holds an integer key of a Data as text
+                    node = node[key] if separator == '[' or key in node else node[int(key)]
+                else:
+                    node = getattr(node, key)
+        except (KeyError, IndexError, AttributeError, TypeError, ValueError):
+            return None
+        if not is_float_input(node) or np.shape(node) != shape:
+            return None
+        values.append(np.asarray(node, dtype=float))
+    return values
+
+
+def path_steps(path):
+    """A path of collect_inputs as its root followed by one (separator, key) per step: '.' an item of a Data or an
+    attribute of an interpolator, ':' an attribute, '[' an index. None when the path does not parse."""
+    root  = re.match(r'[A-Za-z_]+', path)
+    if root is None:
+        return None
+    steps    = [root.group(0)]
+    position = root.end()
+    while position < len(path):
+        step = re.compile(r'([.:])([^.:\[\]]+)|\[(\d+)\]').match(path, position)
+        if step is None:
+            return None
+        steps.append(('[', int(step.group(3))) if step.group(3) is not None else (step.group(1), step.group(2)))
+        position = step.end()
+    return steps
 
 
 def read_input(reference):
