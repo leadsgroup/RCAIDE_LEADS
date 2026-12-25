@@ -287,7 +287,8 @@ def check_wing_planform(name, vehicle, settings, wing):
             wing_planform(wing)
 
     report  = check_derivatives(planform_and_coefficients, original, steps=(1e-5, 1e-6, 1e-7), n_directions=2)
-    reached = {key: float(np.max(np.abs(sensitivity))) for key, sensitivity in zip(names, report.input_sensitivity)}
+    # a wing of two segments has no span fraction between its root and its tip
+    reached = {key: float(np.max(np.abs(sensitivity))) for key, sensitivity in zip(names, report.input_sensitivity) if np.size(sensitivity) > 0}
     print(f"  {name} {wing.tag} planform, {sum(value.size for value in original)} numbers that define it ({', '.join(names)}): "
           f"values {report.value_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
     assert report.passed, f"{name} {wing.tag}: wing planform JAX check failed, {report}"
@@ -426,7 +427,8 @@ def check_compiled_lattice(name, vehicle, settings):
     as_built = difference()
     try:
         for wing, (numbers, write) in zip(vehicle.wings, stored):
-            write(*[number * 1.03 + 0.002 for number in numbers])
+            # the last of the numbers are the span fractions, moved inboard so the segments stay in order below 1
+            write(*[number * 1.03 + 0.002 for number in numbers[:6]], *[number * 0.97 + 0.002 for number in numbers[6:]])
             wing_planform(wing)
         for surface in surfaces:
             surface.deflection = 7.0 * Units.deg
@@ -549,44 +551,8 @@ def check_weighted_tables(name):
 # ----------------------------------------------------------------------------------------------------------------------
 def defining_numbers(wing):
     """The names of the numbers that define a wing, and functions that read them from the wing and write them to it."""
-    segments = list(wing.segments.values())
-
-    # a wing given without segments: wing_planform sets its span, root chord and two segments from these
-    if wing.segments_from_planform:
-        names = ('area', 'aspect ratio', 'taper', 'quarter-chord sweep', 'twists', 'dihedral')
-        def read():
-            return (np.array([wing.areas.reference], dtype=float), np.array([wing.aspect_ratio], dtype=float),
-                    np.array([wing.taper], dtype=float), np.array([wing.sweeps.quarter_chord], dtype=float),
-                    np.array([wing.twists.root, wing.twists.tip], dtype=float), np.array([wing.dihedral], dtype=float))
-        def write(area, aspect_ratio, taper, sweep, twists, dihedral):
-            wing.areas.reference      = area[0]
-            wing.aspect_ratio         = aspect_ratio[0]
-            wing.taper                = taper[0]
-            wing.sweeps.quarter_chord = sweep[0]
-            wing.twists.root          = twists[0]
-            wing.twists.tip           = twists[1]
-            wing.dihedral             = dihedral[0]
-
-        return names, read, write
-
-    # a wing given by segments; the last one is the tip, with no panel outboard of it, so no dihedral or sweep of its own
-    names = ('span', 'root chord', 'chord fractions', 'twists', 'dihedrals', 'quarter-chord sweeps')
-    def read():
-        return (np.array([wing.spans.projected], dtype=float), np.array([wing.chords.root], dtype=float),
-                np.array([segment.root_chord_percent for segment in segments], dtype=float),
-                np.array([segment.twist for segment in segments], dtype=float),
-                np.array([segment.dihedral_outboard for segment in segments[:-1]], dtype=float),
-                np.array([segment.sweeps.quarter_chord for segment in segments[:-1]], dtype=float))
-    def write(span, root_chord, chord_fractions, twists, dihedrals, sweeps):
-        wing.spans.projected = span[0]
-        wing.chords.root     = root_chord[0]
-        for i, segment in enumerate(segments):
-            segment.root_chord_percent = chord_fractions[i]
-            segment.twist              = twists[i]
-        for i, segment in enumerate(segments[:-1]):
-            segment.dihedral_outboard    = dihedrals[i]
-            segment.sweeps.quarter_chord = sweeps[i]
-    return names, read, write
+    from RCAIDE.Library.Methods.Geometry.Planform import wing_defining_numbers
+    return wing_defining_numbers(wing)
 
 
 def free_entries(lattice):

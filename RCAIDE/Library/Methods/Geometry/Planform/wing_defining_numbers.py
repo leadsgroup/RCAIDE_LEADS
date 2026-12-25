@@ -29,8 +29,10 @@ def wing_defining_numbers(wing):
     Notes
     -----
     A wing given without segments is defined by its area, aspect ratio, taper, quarter-chord sweep, root and tip
-    twists and its dihedral; wing_planform carries the twists onto its two segments. A wing given by segments is defined by its span and root chord and, per segment,
-    its chord fraction and twist and, for every segment but the tip, its dihedral and quarter-chord sweep.
+    twists and its dihedral; wing_planform carries the twists onto its two segments. A wing given by segments is
+    defined by its span and root chord and, per segment, its chord fraction and twist; for every segment but the tip,
+    its dihedral and quarter-chord sweep; and for every segment between the root and the tip, its span fraction (the
+    root is at 0 and the tip at 1).
     """
     segments = list(wing.segments.values())
 
@@ -50,14 +52,15 @@ def wing_defining_numbers(wing):
             wing.dihedral             = dihedral[0]
         return names, read, write
 
-    names = ('span', 'root chord', 'chord fractions', 'twists', 'dihedrals', 'quarter-chord sweeps')
+    names = ('span', 'root chord', 'chord fractions', 'twists', 'dihedrals', 'quarter-chord sweeps', 'span fractions')
     def read():
         return (np.array([wing.spans.projected], dtype=float), np.array([wing.chords.root], dtype=float),
                 np.array([segment.root_chord_percent for segment in segments], dtype=float),
                 np.array([segment.twist for segment in segments], dtype=float),
                 np.array([segment.dihedral_outboard for segment in segments[:-1]], dtype=float),
-                np.array([segment.sweeps.quarter_chord for segment in segments[:-1]], dtype=float))
-    def write(span, root_chord, chord_fractions, twists, dihedrals, sweeps):
+                np.array([segment.sweeps.quarter_chord for segment in segments[:-1]], dtype=float),
+                np.array([segment.percent_span_location for segment in segments[1:-1]], dtype=float))
+    def write(span, root_chord, chord_fractions, twists, dihedrals, sweeps, span_fractions):
         wing.spans.projected = span[0]
         wing.chords.root     = root_chord[0]
         for i, segment in enumerate(segments):
@@ -66,4 +69,6 @@ def wing_defining_numbers(wing):
         for i, segment in enumerate(segments[:-1]):
             segment.dihedral_outboard    = dihedrals[i]
             segment.sweeps.quarter_chord = sweeps[i]
+        for i, segment in enumerate(segments[1:-1]):
+            segment.percent_span_location = span_fractions[i]
     return names, read, write
