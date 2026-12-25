@@ -109,16 +109,19 @@ def mass_properties(mission):
         W_{max\\_zero\\_fuel}^{(0)} = 0.6269 \\cdot W_{MTOW} + 20505
     """
  
+    # the components are placed once for each run of segments that fly the same configuration
+    placed_configuration = None
     for i ,  segment in enumerate(mission.segments):
         if segment.analyses.weights == None:
             raise AssertionError('Define weights analysis method')
         else: 
             apply_configuration(segment.analyses.vehicle, segment.configuration)
-            mass_properties_preprocess_routine(segment, i)
+            mass_properties_preprocess_routine(segment, i, place_components = segment.configuration.tag != placed_configuration)
+            placed_configuration = segment.configuration.tag
                 
     return
 
-def mass_properties_preprocess_routine(segment, i = 0):
+def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
     analyses         = segment.analyses
     weights_analysis = analyses.weights 
     
@@ -239,7 +242,8 @@ def mass_properties_preprocess_routine(segment, i = 0):
         _ ,_, _, centre_of_gravity_df = compute_vehicle_center_of_gravity(analyses.vehicle,centre_of_gravity_df,
                                                 overwrite_center_of_gravity =  weights_analysis.settings.run_center_of_gravity_analysis ,
                                                 segment=segment,
-                                                verbose=verbose_flag)  
+                                                verbose=verbose_flag,
+                                                place_components=place_components)  
         if i == 0:
             check_center_of_gravity(analyses.vehicle)
 
