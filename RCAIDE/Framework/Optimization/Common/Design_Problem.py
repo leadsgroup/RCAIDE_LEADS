@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import copy
+import time
 import numpy as np
 from RCAIDE.Framework.Core import Data, DataOrdered
 from .minimize              import minimize
@@ -66,6 +67,10 @@ class Design_Problem(Data):
         designs the inputs of the moved segments are read by their paths and the segments are not walked, which is
         about half the time of a design with its gradient at 46 variables; True walks them on every design, to
         confirm a result.
+    compilations : Data
+        The programs JAX has traced and compiled since the first evaluation of the problem, and the seconds it spent
+        compiling them (traced, compiled, seconds), kept by count_compilations. A design after the first that compiles
+        has changed the structure of the problem. None with 'finite_difference'.
     moved_models : Data
         Two copies of the vehicle, missions and performance evaluations for the setup at the moved designs, made by check_design_problem.
     compiled_lattice_cases : dict
@@ -96,6 +101,7 @@ class Design_Problem(Data):
         self.derivative_method = 'mission_derivative'
         self.compile_cache_folder = None
         self.check_structure_every_design = False
+        self.compilations      = None
         self.moved_models      = None
         self.compiled_lattice_cases = None
 
@@ -316,6 +322,8 @@ def evaluate_design(problem, design, derivatives=True):
     first_evaluation = problem.moved_models is None
     if first_evaluation:
         check_design_problem(problem)
+        if problem.derivative_method != 'finite_difference':
+            problem.compilations = count_compilations()
 
     # Step 2: write the design onto the vehicle and the missions
     model = Data(vehicle=problem.vehicle, missions=problem.missions, performance=problem.performance)
@@ -388,6 +396,31 @@ def set_compile_cache(folder):
         compilation_cache.reset_cache()
         compilation_cache.set_cache_dir(folder)
     return
+
+
+def count_compilations():
+    """
+    Counts the programs JAX traces and compiles from here on.
+
+    Returns
+    -------
+    compilations : Data
+        traced     programs traced, each a new jax.jit program or a known one called with a new structure
+        compiled   programs compiled; one read from the compile cache on disk is traced and not compiled
+        seconds    time spent compiling
+        The listener adds to this Data for as long as the session lasts.
+    """
+    import jax.monitoring
+
+    compilations = Data(traced=0, compiled=0, seconds=0.)
+    def listener(event, duration, **arguments):
+        if event == '/jax/core/compile/jaxpr_trace_duration':
+            compilations.traced += 1
+        if event == '/jax/core/compile/backend_compile_duration':
+            compilations.compiled += 1
+            compilations.seconds  += duration
+    jax.monitoring.register_event_duration_secs_listener(listener)
+    return compilations
 
 
 def set_mission_jacobian(problem):
@@ -550,7 +583,8 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
     solution : Data
         solution.design      {variable path: value} at the optimum
         solution.outputs     {output name: value} at the optimum
-        solution.history     one Data(design, outputs) per design evaluated, in order
+        solution.history     one Data(design, outputs, time, traced, compiled, compile_time) per design evaluated, in
+                             order: its time [s], and the programs JAX traced and compiled for it (count_compilations)
         solution.optimizer   the optimizer's result (see minimize)
     """
     # Step 1: the variables as the optimizer sees them, each divided by its scale
@@ -576,10 +610,19 @@ def solve_design_problem(problem, optimizer='SLSQP', iterations=100, tolerance=1
             design = {}
             for path, value in zip(paths, x * scales):
                 design[path] = float(value)
+            # the time of the design and what JAX traced and compiled for it: none after the first design, unless
+            # the structure of the problem changed
+            start       = time.perf_counter()
+            before      = Data(traced=0, compiled=0, seconds=0.) if problem.compilations is None else copy.copy(problem.compilations)
             last.result = evaluate_design(problem, design)
             last.x      = np.array(x)
-            history.append(Data(design=design, outputs=last.result.outputs))
-            print(f"  design {len(history)}: " + ", ".join(f"{path} = {value:.6g}" for path, value in design.items()))
+            after       = before if problem.compilations is None else problem.compilations
+            history.append(Data(design=design, outputs=last.result.outputs, time=time.perf_counter() - start,
+                                traced=after.traced - before.traced, compiled=after.compiled - before.compiled,
+                                compile_time=after.seconds - before.seconds))
+            print(f"  design {len(history)}: {history[-1].time:.1f} s, {history[-1].traced} programs traced, "
+                  f"{history[-1].compiled} compiled in {history[-1].compile_time:.1f} s")
+            print("     " + ", ".join(f"{path} = {value:.6g}" for path, value in design.items()))
             print("     " + ", ".join(f"{name} = {value:.6g}" for name, value in last.result.outputs.items()))
         return last.result
 
