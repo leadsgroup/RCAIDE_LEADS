@@ -98,6 +98,7 @@ modules = [
     'Verification/analysis_weights/test_flops_weights_vs_aviary.py',
     'Verification/analysis_weights/test_weight_bookkeeping.py',
     'Verification/analysis_weights/test_wing_weight_method.py',
+    'Verification/analysis_weights/test_compute_wing_center_of_gravity.py',
     'Verification/geometry/test_control_surface_area.py',
     'Verification/geometry/airfoil_import_test.py',
     'Verification/geometry/test_wing_planform_one_sided.py',
