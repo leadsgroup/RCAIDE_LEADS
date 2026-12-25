@@ -427,8 +427,9 @@ def check_compiled_lattice(name, vehicle, settings):
     as_built = difference()
     try:
         for wing, (numbers, write) in zip(vehicle.wings, stored):
-            # the last of the numbers are the span fractions, moved inboard so the segments stay in order below 1
-            write(*[number * 1.03 + 0.002 for number in numbers[:6]], *[number * 0.97 + 0.002 for number in numbers[6:]])
+            # the span fractions are moved inboard, so the segments stay in order below 1
+            names = defining_numbers(wing)[0]
+            write(*[number * 0.97 + 0.002 if name == 'span fractions' else number * 1.03 + 0.002 for name, number in zip(names, numbers)])
             wing_planform(wing)
         for surface in surfaces:
             surface.deflection = 7.0 * Units.deg
@@ -496,6 +497,9 @@ def check_surrogate_tables(name, vehicle, settings):
           f"compiled against NumPy {error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}; "
           f"first build {seconds:.0f} s with the compilation, derivative check {time.time() - start:.0f} s; compiled {compiled.compilations}")
     assert report.passed, f"{name}: surrogate table JAX check failed, {report}"
+    # the lattice lies on the camber surface, so the thickness of the airfoils does not reach the tables
+    thickness = reached.pop('thickness multipliers')
+    assert thickness == 0, f"{name}: the thickness multipliers reach the surrogate tables: {thickness}"
     assert min(reached.values()) > 0, f"{name}: numbers that do not reach the surrogate tables: {reached}"
     assert compiled.compilations['clean'] <= 3 and compiled.compilations['deflected'] <= 3, f"{name}: a set of cases was traced more than once per mode: {compiled.compilations}"
     return
@@ -524,8 +528,9 @@ def check_weighted_tables(name):
 
     given, padded = table_number_cotangents(aerodynamics, compiled, [weights, {**weights, **zeros}])
     none,         = table_number_cotangents(aerodynamics, compiled, [zeros])
-    scale         = max(float(np.max(np.abs(value))) for value in given)
-    error         = max(float(np.max(np.abs(a - b))) for a, b in zip(given, padded)) / scale
+    # a wing without airfoils has no thickness multipliers: an empty array
+    scale         = max(float(np.max(np.abs(value))) for value in given if value.size > 0)
+    error         = max(float(np.max(np.abs(a - b))) for a, b in zip(given, padded) if a.size > 0) / scale
     assert error < 1e-12, f"{name}: zero weights on the other tables change the reverse pass by {error}"
     assert all(np.all(value == 0) for value in none), f"{name}: tables without weight give a derivative"
 

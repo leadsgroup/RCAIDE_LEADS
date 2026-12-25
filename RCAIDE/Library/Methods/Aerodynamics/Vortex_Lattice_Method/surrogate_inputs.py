@@ -22,7 +22,8 @@ def surrogate_inputs(aerodynamics, vehicle, structure_trained=False):
     aerodynamics : RCAIDE.Framework.Analyses.Aerodynamics.Vortex_Lattice_Method
         Its settings and training conditions are inputs.
     vehicle : RCAIDE.Vehicle
-        Its wings and fuselages (without their mass properties), reference area, chord and span, center of gravity
+        Its wings and fuselages (without their mass properties and volumes, which the weight and center of gravity
+        buildups write), reference area, chord and span, center of gravity
         (the moments are taken about it) and the nacelle and coupling flags are inputs.
     structure_trained : bool
         True when the structure is solved at every training case (an aerostructures analysis is given to the
@@ -41,7 +42,7 @@ def surrogate_inputs(aerodynamics, vehicle, structure_trained=False):
     aerodynamics.training are results, not inputs.
     """
     inputs = {}
-    not_read = ['mass_properties', 'deflection', 'secondary_deflection']
+    not_read = ['mass_properties', 'volume_properties', 'deflection', 'secondary_deflection']
     if not structure_trained:
         not_read.append('structural')
     collect_values(vehicle.wings,     'wings',     inputs, skip=not_read)
