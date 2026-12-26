@@ -98,6 +98,7 @@ class Weights(Analysis):
         self.settings.wing_weight_method                            = 'statistical'
         self.settings.wing_to_wing_box_mass_ratio                   = 1.74
         self.settings.wing_box_elements                             = 40
+        self.wing_box_layouts                                       = Data()  # beam layout of each wing whose mass comes from its wing box
     
         self.settings.weight_correction_factors                     = Data()
         self.settings.weight_correction_factors.empty               = Data()

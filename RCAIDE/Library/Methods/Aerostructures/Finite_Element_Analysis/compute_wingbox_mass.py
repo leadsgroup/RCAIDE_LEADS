@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------
 #  Imports
 # ----------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data
+from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_rib_layout import compute_rib_mass_distribution
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_properties import compute_wingbox_properties
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import discretize_wing
@@ -52,10 +52,11 @@ def compute_wingbox_mass(wing, node_data, beam):
     rib_masses    = compute_rib_mass_distribution(wing, node_data, beam.enclosed_area)
 
     mass           = Data()
-    mass.skins     = sides * density * float(np.sum(skin_area * length))
-    mass.stringers = sides * density * float(np.sum(stringer_area * length))
-    mass.spars     = sides * density * float(np.sum(spar_area * length))
-    mass.ribs      = sides * float(np.sum(rib_masses))
+    xp             = array_namespace(skin_area, stringer_area, spar_area, length, rib_masses)
+    mass.skins     = sides * density * xp.sum(skin_area * length)
+    mass.stringers = sides * density * xp.sum(stringer_area * length)
+    mass.spars     = sides * density * xp.sum(spar_area * length)
+    mass.ribs      = sides * xp.sum(rib_masses)
     mass.total     = mass.skins + mass.stringers + mass.spars + mass.ribs
     return mass
 
@@ -63,7 +64,7 @@ def compute_wingbox_mass(wing, node_data, beam):
 # ----------------------------------------------------------------------
 #  compute_wing_mass_from_wing_box
 # ----------------------------------------------------------------------
-def compute_wing_mass_from_wing_box(wing, number_of_elements, wing_to_wing_box_mass_ratio):
+def compute_wing_mass_from_wing_box(wing, number_of_elements, wing_to_wing_box_mass_ratio, layout=None):
     """
     Mass of a wing from the thicknesses of its wing box: the mass of the box (compute_wingbox_mass) times the ratio of
     wing mass to wing box mass, which adds what lies outside the box (leading and trailing edges, control surfaces,
@@ -80,11 +81,13 @@ def compute_wing_mass_from_wing_box(wing, number_of_elements, wing_to_wing_box_m
         wing                        : wing with its geometry set up (geometry_preprocess_routine) and structural thicknesses
         number_of_elements          : beam elements along the semispan over which the box is summed
         wing_to_wing_box_mass_ratio : mass of the wing over that of its wing box
+        layout                      : number of elements of each wing segment (wing_beam_layout), needed when the
+                                      wing holds JAX values
 
     Returns:
         mass of the wing [kg]
     """
-    node_data = discretize_wing(wing, number_of_elements)
+    node_data = discretize_wing(wing, number_of_elements, layout)
     section   = compute_wingbox_properties(wing, node_data, False)
     box       = compute_wingbox_mass(wing, node_data, Data(section=section, A=section.A, enclosed_area=section.enclosed_area))
     return wing_to_wing_box_mass_ratio * box.total

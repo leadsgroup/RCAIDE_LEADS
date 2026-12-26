@@ -8,6 +8,9 @@
 #  Imports
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Framework.Core import array_namespace
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
+import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Weight Correction Factors and Additions
@@ -53,7 +56,7 @@ def apply_correction_factors(analyses):
 
     # a main wing with a given mass (calculated_flag False) is not scaled
     given_wing_mass   = sum(wing.mass_properties.mass for wing in vehicle.wings
-                            if isinstance(wing, Wings.Main_Wing) and wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag)
+                            if isinstance(wing, Wings.Main_Wing) and mass_is_given(wing))
     user_engine_mass  = sum(propulsor.mass_properties.mass for propulsor in engines if not propulsor.mass_properties.calculated_flag)
 
     # ------------------------------------------------------------------------------------------------------------------
@@ -78,7 +81,7 @@ def apply_correction_factors(analyses):
             if group == 'structural':
                 if item == 'wings':
                     for wing in vehicle.wings:
-                        if isinstance(wing, Wings.Main_Wing) and not (wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag):
+                        if isinstance(wing, Wings.Main_Wing) and not mass_is_given(wing):
                             wing.mass_properties.mass *= factor
                 elif item == 'empennage':
                     for wing in vehicle.wings:
@@ -125,7 +128,9 @@ def apply_correction_factors(analyses):
                     Systems.Instruments: 'instruments', Systems.Furnishings: 'furnishings'}
     all_systems  = [system for network in vehicle.networks for system in network.systems]
     for system_type, name in system_types.items():
-        components = [system for system in all_systems if type(system) == system_type and system.mass_properties.mass != 0]
+        # a JAX mass is one a buildup computed: it cannot be compared with zero while it is traced
+        components = [system for system in all_systems if type(system) == system_type
+                      and (array_namespace(system.mass_properties.mass) is not np or system.mass_properties.mass != 0)]
         if len(components) == 0:
             continue
         for system in components:

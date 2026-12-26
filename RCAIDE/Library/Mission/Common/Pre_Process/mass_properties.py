@@ -8,6 +8,7 @@
 #  RCAIDE
 # ---------------------------------------------------------------------------------------------------------------------- 
 import RCAIDE 
+from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_vehicle_moment_of_inertia
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_vehicle_center_of_gravity 
@@ -164,9 +165,14 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
         if i == 0 and weights_analysis.settings.wing_weight_method == 'wing_box':
             # imported here: the aerostructures methods import the mission pre-process
             from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass import compute_wing_mass_from_wing_box
+            from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import wing_beam_layout
             for wing in analyses.vehicle.wings:
                 if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) and not isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                    wing.mass_properties.mass            = compute_wing_mass_from_wing_box(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_to_wing_box_mass_ratio)
+                    # the number of elements of each wing segment is structure: found from NumPy values and held by the
+                    # analysis, which a pass with JAX values reads
+                    if array_namespace(wing.spans.projected, wing.percent_span_unexposed, *[wing_segment.percent_span_location for wing_segment in wing.segments]) is np:
+                        weights_analysis.wing_box_layouts[wing.tag] = Data(segment_elements = wing_beam_layout(wing, weights_analysis.settings.wing_box_elements))
+                    wing.mass_properties.mass            = compute_wing_mass_from_wing_box(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_to_wing_box_mass_ratio, weights_analysis.wing_box_layouts[wing.tag])
                     wing.mass_properties.calculated_flag = False
 
         # Read before the weight buildups, which may overwrite it with full tanks
@@ -221,7 +227,9 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
         # ---------------------------------------------------------------------------------------------------------------------------
         # STEP 4: Print weight statements and apply weight factors
         # ---------------------------------------------------------------------------------------------------------------------------
-        if i == 0:
+        # the limits are checked and the statements printed by a pass with NumPy values; one with JAX values only computes
+        vehicle_mass = analyses.vehicle.mass_properties
+        if i == 0 and array_namespace(vehicle_mass.operating_empty, vehicle_mass.payload, vehicle_mass.fuel, vehicle_mass.takeoff) is np:
             mass_limit_warnings = check_mass_limits(analyses.vehicle, prescribed_takeoff)
             for message in mass_limit_warnings:
                 print('Warning: ' + message)
