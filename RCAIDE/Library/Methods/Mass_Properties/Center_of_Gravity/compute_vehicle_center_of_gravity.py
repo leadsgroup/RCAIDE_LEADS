@@ -7,6 +7,7 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
 
 # RCAIDE imports      
+from RCAIDE.Framework.Core import array_namespace
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity.compute_component_center_of_gravity import compute_component_center_of_gravity 
 
 # package imports 
@@ -70,23 +71,31 @@ def compute_vehicle_center_of_gravity(vehicle,centre_of_gravity_df, overwrite_ce
     
     # print center of gravity 
     CG = mission_moment /mission_mass 
-    if verbose:
-        print('\n*************** Center of Gravity *************** ')
-        print('OEW Center of Gravity            : ', OEW_CG) 
-        print('% Mass used in OEW CG calculation: ', round(OEW_mass_percentage,2), '%')  
-        print('Mission Center of Gravity        : ', CG)   
-    # the report: the components that carry mass, then the operating empty aircraft
-    rows  = centre_of_gravity_df.values.tolist() + [row for row in OEW_rows if row[1] != 0]
-    rows.append(['Operating_Empty', round(OEW_mass[0], 2), OEW_CG[0][0], OEW_CG[0][1], OEW_CG[0][2]])
-    centre_of_gravity_df = pd.DataFrame(rows, columns=centre_of_gravity_df.columns)
+    # the report is printed and tabulated from NumPy values
+    plain = array_namespace(OEW_mass, OEW_moment, mission_mass, mission_moment) is np
+    if plain:
+        if verbose:
+            print('\n*************** Center of Gravity *************** ')
+            print('OEW Center of Gravity            : ', OEW_CG) 
+            print('% Mass used in OEW CG calculation: ', round(OEW_mass_percentage,2), '%')  
+            print('Mission Center of Gravity        : ', CG)   
+        # the report: the components that carry mass, then the operating empty aircraft
+        rows  = centre_of_gravity_df.values.tolist() + [row for row in OEW_rows if row[1] != 0]
+        rows.append(['Operating_Empty', round(OEW_mass[0], 2), OEW_CG[0][0], OEW_CG[0][1], OEW_CG[0][2]])
+        centre_of_gravity_df = pd.DataFrame(rows, columns=centre_of_gravity_df.columns)
                   
     if segment != None:         
         ones_row  = segment.state.ones_row  
         segment.state.conditions.weights.vehicle.global_center_of_gravity = CG * ones_row(1)
             
-    if overwrite_center_of_gravity and (mission_mass != 0.0):
+    if overwrite_center_of_gravity and plain and (mission_mass != 0.0):
         vehicle.mass_properties.center_of_gravity = CG.tolist()
         vehicle.mass_properties.operating_empty_center_of_gravity = OEW_CG.tolist()
         vehicle.mass_properties.OEW_CG_mass_percentage = round(OEW_mass_percentage, 2)
+    elif overwrite_center_of_gravity and not plain:
+        # JAX values stay arrays: a traced mass cannot be compared with zero, nor listed or rounded
+        vehicle.mass_properties.center_of_gravity = CG
+        vehicle.mass_properties.operating_empty_center_of_gravity = OEW_CG
+        vehicle.mass_properties.OEW_CG_mass_percentage = OEW_mass_percentage
 
     return vehicle.mass_properties.center_of_gravity, mission_mass, mission_moment, centre_of_gravity_df

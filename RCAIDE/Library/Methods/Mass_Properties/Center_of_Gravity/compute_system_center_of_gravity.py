@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Framework.Core import array_namespace
 
 # python imports
 import numpy as np
@@ -112,7 +113,8 @@ def compute_system_center_of_gravity(system, vehicle):
         surfaces = main_wings + tails
         x_surfaces = [wing.LEMAC + (wing.structural.rear_spar.percent_chord_location + 1) / 2 * wing.chords.mean_aerodynamic for wing in surfaces]
         S_surfaces = [wing.areas.reference for wing in surfaces]
-        x = np.sum(np.array(x_surfaces) * np.array(S_surfaces)) / np.sum(S_surfaces)
+        xp = array_namespace(*x_surfaces, *S_surfaces)
+        x = xp.sum(xp.asarray(x_surfaces) * xp.asarray(S_surfaces)) / xp.sum(xp.asarray(S_surfaces))
     elif type(system) == Systems.Auxiliary_Power_Unit:
         x = x_tail
     else:

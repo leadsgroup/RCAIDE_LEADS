@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE
 import  RCAIDE
-from RCAIDE.Framework.Core    import Units, Data
+from RCAIDE.Framework.Core    import Units, Data, array_namespace
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components import Component
 # python imports
@@ -179,7 +179,8 @@ def compute_systems_weight(vehicle):
     WFURN   = 127 * NFLCR + 112 * NPF + 78 * NPB + 44 * NPE \
                 + 2.6 * XLP * (WF + DF) * NFUSE  # furnishing weight
     WAC     = (3.2 * (FPAREA * DF) ** 0.6 + 9 * NPASS ** 0.83) * VMAX + 0.075 * WAVONC  # ac weight
-    WAI     = ref_wing.spans.projected / Units.ft * 1. / np.cos(ref_wing.sweeps.quarter_chord) + 3.8 * FNAC * NENG + 1.5 * WF  # anti-ice weight
+    xp      = array_namespace(ref_wing.sweeps.quarter_chord)
+    WAI     = ref_wing.spans.projected / Units.ft * 1. / xp.cos(ref_wing.sweeps.quarter_chord) + 3.8 * FNAC * NENG + 1.5 * WF  # anti-ice weight
     
     Systems = RCAIDE.Library.Components.Powertrain.Systems
  

@@ -252,7 +252,9 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
                                                 segment=segment,
                                                 verbose=verbose_flag,
                                                 place_components=place_components)  
-        if i == 0:
+        # checked and reported from NumPy values
+        plain_center = array_namespace(*analyses.vehicle.mass_properties.center_of_gravity[0]) is np
+        if i == 0 and plain_center:
             check_center_of_gravity(analyses.vehicle)
 
         if i==0 and weights_analysis.settings.write_mass_properties:
@@ -261,7 +263,8 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
                 centre_of_gravity_df.to_excel(writer,sheet_name="Centre of Gravity",index=False)
             print(f"CG breakdown written to Excel:\n  {excel_filename}")
 
-        analyses.vehicle.mass_properties.center_of_gravity_breakdown = centre_of_gravity_df  
+        if plain_center:
+            analyses.vehicle.mass_properties.center_of_gravity_breakdown = centre_of_gravity_df  
     else:
         # use the vehicle's prescribed center of gravity
         CG = np.atleast_2d(np.array(analyses.vehicle.mass_properties.center_of_gravity, dtype=float))
