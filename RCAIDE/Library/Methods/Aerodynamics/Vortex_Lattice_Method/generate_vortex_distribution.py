@@ -49,6 +49,29 @@ def vehicle_lattice_layouts(geometry,settings):
                                           settings.spanwise_cosine_spacing) for wing in geometry.wings}
 
 
+def lattice_layouts_or_held(geometry,settings,held):
+    """ The lattice layout of each wing of a vehicle: found from the vehicle when its wings hold NumPy values, and the
+    held layouts when they hold JAX values, which cannot fix the structure of a lattice.
+
+    Inputs:
+    geometry     vehicle
+    settings     vortex lattice settings (number of vortices, spacing)
+    held         lattice layouts found earlier from NumPy values (vehicle_lattice_layouts)
+
+    Outputs:
+    layouts      lattice layout of each wing by its tag
+    """
+    values = []
+    for wing in geometry.wings:
+        values += [wing.spans.projected, wing.chords.root, wing.areas.reference, wing.sweeps.quarter_chord, wing.dihedral]
+        for segment in wing.segments:
+            values += [segment.percent_span_location, segment.root_chord_percent, segment.twist, segment.dihedral_outboard,
+                       segment.sweeps.quarter_chord]
+    if array_namespace(*values) is np:
+        return vehicle_lattice_layouts(geometry, settings)
+    return held
+
+
 def assemble_vortex_distribution(VD_i,n_cases):
     """ Gives every field of the aircraft's vortex distribution a leading dimension for the flow cases.
 

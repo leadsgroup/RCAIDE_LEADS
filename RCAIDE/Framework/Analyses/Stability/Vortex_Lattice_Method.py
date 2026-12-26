@@ -77,6 +77,7 @@ class Vortex_Lattice_Method(Stability):
         self.training.subsonic                                      = None
         self.training.supersonic                                    = None
         self.training.transonic                                     = None  
+        self.clean_lattice_layouts                                  = None  # lattice layout of each wing without its control surfaces
                          
         # blending function                  
         self.hsub_min                                               = 0.85

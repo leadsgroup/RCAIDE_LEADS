@@ -6,7 +6,9 @@
 
 # RCAIDE imports
 import RCAIDE
+from RCAIDE.Framework.Core import array_namespace
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.VLM   import VLM
+from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution import lattice_layouts_or_held
 from copy import deepcopy
 
 # package imports
@@ -87,10 +89,13 @@ def compute_neutral_point(stability, vehicle):
         wing.control_surfaces = []
 
     # wing-and-tail neutral point: root of dCM/dalpha, which is linear in the moment reference location
+    # the structure of the lattice is found from NumPy values and held for a pass with JAX values
+    stability.clean_lattice_layouts = lattice_layouts_or_held(clean_wing_vehicle_np, settings, stability.clean_lattice_layouts)
+
     x_cg = vehicle.mass_properties.center_of_gravity[0][0]
     x_1, x_2 = x_cg - 1.0, x_cg + 1.0
-    slope_1, CL_alpha = pitching_moment_slope(x_1, conditions, settings, clean_wing_vehicle_np, AoA)
-    slope_2, _        = pitching_moment_slope(x_2, conditions, settings, clean_wing_vehicle_np, AoA)
+    slope_1, CL_alpha = pitching_moment_slope(x_1, conditions, settings, clean_wing_vehicle_np, AoA, stability.clean_lattice_layouts)
+    slope_2, _        = pitching_moment_slope(x_2, conditions, settings, clean_wing_vehicle_np, AoA, stability.clean_lattice_layouts)
     neutral_point     = x_1 - slope_1 * (x_2 - x_1) / (slope_2 - slope_1)
 
     # fuselage destabilizing moments [1], unless the fuselage panels are kept in the VLM
@@ -104,17 +109,19 @@ def compute_neutral_point(stability, vehicle):
         L_f      = fuselage.lengths.total
         w_f      = fuselage.width
         position = 100. * (x_wing_c4 - fuselage.origin[0][0]) / L_f
-        K_f      = np.interp(position, FUSELAGE_MOMENT_FACTOR_POSITION, FUSELAGE_MOMENT_FACTOR)
+        K_f      = array_namespace(position).interp(position, FUSELAGE_MOMENT_FACTOR_POSITION, FUSELAGE_MOMENT_FACTOR)
         neutral_point -= K_f * w_f**2 * L_f / (vehicle.reference_area * CL_alpha)
 
     vehicle.neutral_point = neutral_point
     return
 
 
-def pitching_moment_slope(x_reference, conditions, settings, vehicle, AoA):
+def pitching_moment_slope(x_reference, conditions, settings, vehicle, AoA, layouts=None):
     """dCM/dalpha about x_reference, and dCL/dalpha, from two VLM angles of attack."""
-    vehicle.mass_properties.center_of_gravity[0][0] = x_reference
-    VLM_results = VLM(conditions,settings,vehicle)
-    CM          = np.ravel(VLM_results.CM)
-    CL          = np.ravel(VLM_results.CLift)
+    center      = vehicle.mass_properties.center_of_gravity
+    vehicle.mass_properties.center_of_gravity = [[x_reference, center[0][1], center[0][2]]]
+    VLM_results = VLM(conditions,settings,vehicle,layouts=layouts)
+    xp          = array_namespace(VLM_results.CM, VLM_results.CLift)
+    CM          = xp.ravel(VLM_results.CM)
+    CL          = xp.ravel(VLM_results.CLift)
     return (CM[1] - CM[0]) / (AoA[1] - AoA[0]), (CL[1] - CL[0]) / (AoA[1] - AoA[0])

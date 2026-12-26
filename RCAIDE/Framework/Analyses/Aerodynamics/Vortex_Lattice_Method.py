@@ -90,6 +90,7 @@ class Vortex_Lattice_Method(Aerodynamics):
         self.surrogate_inputs                                       = None  # values the surrogates were built from
         self.structure_trained                                      = False
         self.lattice_layouts                                        = None  # lattice layout of each wing, of the direct path
+        self.clean_lattice_layouts                                  = None  # lattice layout of each wing without its control surfaces
         self.surrogate_owner                                        = None  # analysis owning shared surrogates, set by the aerodynamics pre-process
         self.training.angle_of_attack                               = np.array([ -2. , 1E-20 , 2.0, 5.0, 8.0, 12., 45.]) * Units.deg   
         self.training.Mach                                          = np.array([0.1  , 0.3,  0.5,  0.65 , 0.85 , 0.9, 1.3, 1.5 , 2.0  , 2.5  , 3.5])             
@@ -180,10 +181,11 @@ class Vortex_Lattice_Method(Aerodynamics):
         clean_wing_vehicle = deepcopy(vehicle)
         for wing in clean_wing_vehicle.wings:
             wing.control_surfaces = []
-        self.vortex_distribution = generate_vortex_distribution(Results(), self.settings, clean_wing_vehicle)
-
-        # what fixes the structure of the lattice, so that a compiled segment generates it from the vehicle
-        self.lattice_layouts     = vehicle_lattice_layouts(vehicle, self.settings)
+        # what fixes the structure of the lattice is found from NumPy values and held, so that a pass with JAX values
+        # and a compiled segment generate the lattice from the vehicle
+        self.clean_lattice_layouts = lattice_layouts_or_held(clean_wing_vehicle, self.settings, self.clean_lattice_layouts)
+        self.lattice_layouts       = lattice_layouts_or_held(vehicle, self.settings, self.lattice_layouts)
+        self.vortex_distribution = generate_vortex_distribution(Results(), self.settings, clean_wing_vehicle, self.clean_lattice_layouts)
 
         use_surrogate        = self.settings.use_surrogate 
         reuse_training_data  = self.settings.reuse_training_data   
