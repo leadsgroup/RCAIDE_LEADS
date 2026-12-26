@@ -219,6 +219,13 @@ def output_seeds(problem, names):
                 container[key] = array
 
     try:
+        # the outputs read few of the state arrays, and the backward pass makes a zero array for every array it is
+        # given and does not reach (12 s of a 50-variable design): one trace names the arrays that are read, and only
+        # those are differentiated
+        traced  = jax.make_jaxpr(values_of)([jnp.asarray(array, dtype=float) for array in originals]).jaxpr
+        read    = {id(variable) for equation in traced.eqns for variable in equation.invars} | {id(variable) for variable in traced.outvars}
+        located = [entry for entry, variable in zip(located, traced.invars) if id(variable) in read]
+        originals = [container[key] for (_, _, container, key, _) in located]
         _, pullback = jax.vjp(values_of, [jnp.asarray(array, dtype=float) for array in originals])
     except (jax.errors.ConcretizationTypeError, jax.errors.TracerArrayConversionError) as error:
         raise ValueError("reverse derivatives trace problem.outputs with JAX: write it with array operations, "
