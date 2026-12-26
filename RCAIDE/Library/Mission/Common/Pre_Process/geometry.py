@@ -7,7 +7,7 @@
 #  IMPORT
 # ---------------------------------------------------------------------------------------------------------------------- 
 import RCAIDE
-from RCAIDE.Framework.Core import Units
+from RCAIDE.Framework.Core import Units, array_namespace
 from RCAIDE.Library.Methods.Geometry.LOPA      import  compute_layout_of_passenger_accommodations
 from RCAIDE.Library.Methods.Geometry.Planform  import  fuselage_planform, wing_planform , compute_fuel_volume 
 from .configurations                           import  apply_configuration
@@ -157,14 +157,16 @@ def geometry_preprocess_routine(analyses):
                 vehicle.reference_area = wing.areas.reference
                 vehicle.LEMAC          = wing.LEMAC 
              
+        xp = array_namespace(wing.chords.mean_aerodynamic, wing.spans.projected, wing.chords.root, vehicle.reference_chord, vehicle.reference_span, vehicle.length)
+
         # reference chord fallback when no main wing is defined
-        vehicle.reference_chord  = np.maximum(vehicle.reference_chord , wing.chords.mean_aerodynamic)
+        vehicle.reference_chord  = xp.maximum(vehicle.reference_chord , wing.chords.mean_aerodynamic)
         
         # reference span 
-        vehicle.reference_span   = np.maximum(vehicle.reference_span  , wing.spans.projected)
+        vehicle.reference_span   = xp.maximum(vehicle.reference_span  , wing.spans.projected)
         
         # total length 
-        vehicle.length = np.maximum(vehicle.length, wing.chords.root)                         
+        vehicle.length = xp.maximum(vehicle.length, wing.chords.root)                         
         
         # max cross sectional area 
         sectional_area +=  wing.areas.front_projected
