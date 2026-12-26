@@ -49,7 +49,7 @@ def reverse_derivatives(problem, design, outputs, check_structure=True):
     reaches the tables through anything else raises a ValueError.
     """
     from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, inputs_after_setup
-    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, copy_state, signature_difference
+    from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, signature_difference
 
     names        = list(outputs.keys())
     plus, minus  = problem.moved_models.plus, problem.moved_models.minus
@@ -111,13 +111,19 @@ def reverse_derivatives(problem, design, outputs, check_structure=True):
             evaluation.evaluate_moved(plus.performance[evaluation_tag], minus.performance[evaluation_tag], step, False)
 
         # outputs that read the moved vehicle and the moved evaluations directly, at the solved state of the design
+        # the moved segments are lent the solved states for the reading and given their own back
         direct = []
         for moved in (plus, minus):
+            own = []
             for tag in tags:
                 for segment, moved_segment in zip(problem.missions[tag].segments.values(), moved.missions[tag].segments.values()):
-                    moved_segment.state      = copy_state(segment.state, np.array)
-                    moved_segment.conditions = moved_segment.state.conditions
+                    own.append((moved_segment, moved_segment.state, moved_segment.conditions))
+                    moved_segment.state      = segment.state
+                    moved_segment.conditions = segment.state.conditions
             direct.append(output_entries(problem.outputs(moved.vehicle, moved.missions, moved.performance)))
+            for moved_segment, state, conditions in own:
+                moved_segment.state      = state
+                moved_segment.conditions = conditions
         input_changes.append(changes)
         number_changes.append(numbers)
         direct_changes.append({name: (float(direct[0][name]) - float(direct[1][name])) / (2 * step) for name in names})
