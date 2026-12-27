@@ -141,6 +141,7 @@ modules = [
     'Verification/derivatives/test_mission_framework_jax.py',
     'Verification/derivatives/test_mission_derivative_jax.py',
     'Verification/derivatives/test_design_problem_jax.py',
+    'Verification/derivatives/test_design_problem_compile_once_jax.py',
     'Verification/derivatives/test_mission_solver_jacobian_jax.py',
     'Verification/derivatives/test_vortex_lattice_jax.py',
     'Verification/derivatives/test_solids_jax.py',
