@@ -1,0 +1,51 @@
+cff-version: 1.2.0
+message: "If you use RCAIDE in your research, please cite the article below."
+title: "RCAIDE: Research Community Aerospace Interdisciplinary Design Environment"
+type: software
+authors:
+  - family-names: Clarke
+    given-names: Matthew A.
+    orcid: "https://orcid.org/0000-0001-9250-9493"
+  - family-names: Guidotti
+    given-names: Matteo
+    orcid: "https://orcid.org/0009-0003-9231-644X"
+  - family-names: Sankalp Shekar
+    given-names: Sai
+    orcid: "https://orcid.org/0009-0001-7363-6363"
+  - family-names: Molloy
+    given-names: Aidan
+    orcid: "https://orcid.org/0009-0006-9951-3691"
+  - family-names: Boggan
+    given-names: Cade
+    orcid: "https://orcid.org/0000-0002-0302-7159"
+  - family-names: Guerrero
+    given-names: Yair N.
+    orcid: "https://orcid.org/0000-0002-9421-9913"
+repository-code: "https://github.com/leadsgroup/RCAIDE_LEADS"
+url: "https://www.leadsresearchgroup.com/"
+license: AGPL-3.0-only
+keywords:
+  - aircraft design
+  - multidisciplinary analysis
+  - flight simulation
+preferred-citation:
+  type: article
+  title: "RCAIDE: A multidisciplinary analysis toolbox for aircraft design and flight simulation"
+  authors:
+    - family-names: Clarke
+      given-names: Matthew A.
+    - family-names: Guidotti
+      given-names: Matteo
+    - family-names: Sankalp Shekar
+      given-names: Sai
+    - family-names: Molloy
+      given-names: Aidan
+    - family-names: Boggan
+      given-names: Cade
+    - family-names: Guerrero
+      given-names: Yair N.
+  journal: "Aerospace Science and Technology"
+  volume: 177
+  start: 112328
+  year: 2026
+  doi: "10.1016/j.ast.2026.112328"
