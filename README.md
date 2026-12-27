@@ -267,8 +267,10 @@ If you use RCAIDE in your research, please cite:
   title   = {RCAIDE: A Multidisciplinary Analysis Toolbox for Aircraft Design and Flight Simulation},
   author  = {Clarke, Matthew A. and others},
   journal = {Aerospace Science and Technology},
+  volume  = {177},
   pages   = {112328},
-  year    = {2026}
+  year    = {2026},
+  doi     = {10.1016/j.ast.2026.112328}
 }
 ```
 
