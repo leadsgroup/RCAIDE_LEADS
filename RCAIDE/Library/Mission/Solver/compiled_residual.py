@@ -469,8 +469,9 @@ def collect_inputs(item, path, references, static, seen, skip=()):
     static.append((path, structure_type(item)))
 
     # the unknowns are arguments of the residual; what the solve writes about itself (convergence, counters) and the
-    # flight modes the stability analysis adds to a converged segment are results
-    if path in ('state.unknowns', 'state.numerics.mission_solver', 'state.conditions.dynamic_stability') or path in NOT_END_STATE:
+    # flight modes the stability analysis adds to a converged segment, this one or the one before, are results
+    if path in ('state.unknowns', 'state.numerics.mission_solver', 'state.conditions.dynamic_stability',
+                'initials.conditions.dynamic_stability') or path in NOT_END_STATE:
         return
 
     if isinstance(item, Linear_Interpolator):
