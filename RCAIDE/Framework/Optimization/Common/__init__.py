@@ -9,4 +9,6 @@
 # ---------------------------------------------------------------------------------------------------------------------- 
  
 from .minimize                   import minimize
-from .Design_Problem             import Design_Problem, check_design_problem, evaluate_design, solve_design_problem, sweep_relative_steps
+from .Design_Problem             import Design_Problem, evaluate_design, solve_design_problem
+from .check_design_problem       import check_design_problem
+from .sweep_relative_steps       import sweep_relative_steps
