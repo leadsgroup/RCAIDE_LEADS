@@ -97,6 +97,10 @@ class Compiled_Segment:
     def __init__(self, segment, references, setup=False):
         import jax
         import jax.numpy as jnp
+        # imported before any segment is traced: loading jax.extend adds two entries to the trace context that
+        # every compiled program is stored under, so a program traced before the import is traced and compiled
+        # again on its next call (same_program below needs these classes)
+        import jax.extend.core
 
         # the segment a trace runs on: any segment with this signature, set by compile_segment before each use
         self.segment = segment
