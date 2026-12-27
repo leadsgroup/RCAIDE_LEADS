@@ -46,6 +46,13 @@ def add_at(A, index, value):
     import jax.numpy as jnp
     return jnp.asarray(A).at[index].add(value)
 
+def value_is_set(value):
+    """True for a value that is not zero, where zero means that the user or an earlier method has not set it. A JAX
+    value is one a method computed, so it is set: it cannot be compared with zero while it is traced."""
+    if array_namespace(value) is not np:
+        return True
+    return bool(np.any(np.asarray(value) != 0))
+
 def divide_where_positive(numerator, denominator, otherwise):
     """numerator / denominator where the denominator is positive, and otherwise elsewhere, on NumPy or JAX. A float
     stays a float on NumPy. On JAX neither branch divides by a denominator that is not positive, so the derivative
