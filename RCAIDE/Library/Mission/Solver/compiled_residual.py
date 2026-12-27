@@ -97,10 +97,6 @@ class Compiled_Segment:
     def __init__(self, segment, references, setup=False):
         import jax
         import jax.numpy as jnp
-        # imported before any segment is traced: loading jax.extend adds two entries to the trace context that
-        # every compiled program is stored under, so a program traced before the import is traced and compiled
-        # again on its next call (same_program below needs these classes)
-        import jax.extend.core
 
         # the segment a trace runs on: any segment with this signature, set by compile_segment before each use
         self.segment = segment
@@ -253,12 +249,12 @@ def same_parts(parts, other):
 def nested_parts(jaxpr, constants, functions):
     """Appends the constants of every program nested in jaxpr (control flow, custom rules) to constants, and every
     Python function an operation keeps as a parameter (host callbacks) to functions."""
-    from jax.extend.core import ClosedJaxpr, Jaxpr
     def visit(value):
-        if isinstance(value, ClosedJaxpr):
+        if is_traced_program(value) and hasattr(value, 'consts'):
+            # a program with its constants
             constants.extend(np.asarray(constant) for constant in value.consts)
             nested_parts(value.jaxpr, constants, functions)
-        elif isinstance(value, Jaxpr):
+        elif is_traced_program(value):
             nested_parts(value, constants, functions)
         elif isinstance(value, (tuple, list)):
             for item in value:
@@ -271,6 +267,17 @@ def nested_parts(jaxpr, constants, functions):
     return
 
 
+def is_traced_program(value):
+    """True for a program JAX traced (a Jaxpr, with or without its constants), told by what it holds: its equations
+    or the program it wraps. The class is not imported: JAX offers it only from jax.extend, and loading jax.extend
+    adds two entries to the trace context that every compiled program is stored under, so every program traced
+    before the import would be traced and compiled again on its next call."""
+    if type(value).__module__.split('.')[0] != 'jax':
+        return False
+    program = getattr(value, 'jaxpr', value)
+    return hasattr(program, 'eqns') and hasattr(program, 'outvars')
+
+
 def same_value(a, b, depth=0):
     """
     True when a and b behave alike as captured by a traced program: numbers, strings and arrays equal in value,
@@ -280,7 +287,6 @@ def same_value(a, b, depth=0):
     """
     import types, functools, dataclasses
     import jax
-    from jax.extend.core import ClosedJaxpr, Jaxpr
     if a is b:
         return True
     if type(a) is not type(b) or depth > 50:
@@ -309,7 +315,7 @@ def same_value(a, b, depth=0):
         return all(same_value(getattr(a, field.name), getattr(b, field.name), depth + 1) for field in dataclasses.fields(a))
     if isinstance(a, (set, frozenset)):
         return a == b
-    if isinstance(a, (ClosedJaxpr, Jaxpr)):
+    if is_traced_program(a):
         # a program kept by an operation: its text, its constants with the nested ones, and the functions it calls
         # back to (JAX 0.12 made the closed and the open program one class, so both are read the same way)
         constants       = [np.asarray(constant) for constant in getattr(a, 'consts', ())]
