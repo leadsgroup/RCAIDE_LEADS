@@ -10,6 +10,7 @@ import  RCAIDE
 from RCAIDE.Framework.Core    import Units, Data, array_namespace
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components import Component
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 # python imports
 import  numpy as  np
 # ----------------------------------------------------------------------------------------------------------------------
@@ -153,7 +154,7 @@ def compute_systems_weight(vehicle):
     # APUs left to be computed share the APU group estimate; user-set APU masses are kept as given
     APUs          = [system for network in vehicle.networks for system in network.systems
                      if isinstance(system, RCAIDE.Library.Components.Powertrain.Systems.Auxiliary_Power_Unit)]
-    computed_APUs = [apu for apu in APUs if apu.mass_properties.mass == 0 or apu.mass_properties.calculated_flag]
+    computed_APUs = [apu for apu in APUs if not mass_is_given(apu)]
     WAPU_each     = WAPU / len(computed_APUs) if computed_APUs else 0.0
     if NPASS > 150:   # FLOPS: three flight crew and galley crew above 150 passengers (Aviary preprocessors.py)
         NFLCR = 3  # number of flight crew
@@ -188,7 +189,8 @@ def compute_systems_weight(vehicle):
 
     for network in  vehicle.networks: 
         for system in network.systems: 
-            if system.mass_properties.mass == 0 or system.mass_properties.calculated_flag:
+            # a mass given to a system is kept; one a buildup estimated before is estimated again
+            if not mass_is_given(system):
                 if isinstance(system, Systems.Avionics):
                     system.mass_properties.mass = WAVONC * Units.lbs
                 elif isinstance(system, Systems.Flight_Controls):
