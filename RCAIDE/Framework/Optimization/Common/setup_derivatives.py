@@ -16,7 +16,7 @@ from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_d
 # ----------------------------------------------------------------------------------------------------------------------
 #  setup_derivatives
 # ----------------------------------------------------------------------------------------------------------------------
-def setup_derivatives(problem, design, links, names, read, tolerance=1e-9, first_move=0.01):
+def setup_derivatives(problem, design, links, names, read, tolerance=1e-9, first_move=0.01, round_off=1e-12):
     """
     The derivative of what the setup leaves with respect to the variables, from one pass of the setup on JAX values
     (forward mode, every variable at once). The pass is one compiled program, made on the first design.
@@ -41,6 +41,11 @@ def setup_derivatives(problem, design, links, names, read, tolerance=1e-9, first
         the Cessna 172 wing unchanged that a move of 5% changed. Three setups are run, each with the variables moved
         by different amounts and signs, since one move of every variable by the same fraction leaves their ratios
         (the taper of a wing segment) unchanged.
+    round_off : float
+        Relative difference below which a float has not changed. ASSUMED 1e-12: a float that does not depend on
+        the design, computed from floats that do, changes in its last digits (1e-16) with them (the taper of a wing
+        segment computed from its chords). A constant of the compiled program is therefore within round_off of the
+        value of the design, four orders of magnitude below the differences the derivative checks resolve.
 
     Returns
     -------
@@ -67,8 +72,8 @@ def setup_derivatives(problem, design, links, names, read, tolerance=1e-9, first
     are added (written_by_every_design). The floats of a lattice or beam layout that an analysis holds are structure
     found on NumPy values: one that jumps when the geometry crosses a threshold (the span fraction of a lattice
     station at a wing break) is caught by the comparison below and the program is made again.
-    Every later design is compared with the constants of the program: a float that changed and is not an argument
-    becomes one, and the program is made again. Everything that is not a float (types, tags, flags, integers, array
+    Every later design is compared with the constants of the program: a float that changed by more than round-off
+    and is not an argument becomes one, and the program is made again. Everything that is not a float (types, tags, flags, integers, array
     shapes) is structure, and the program is also made again when the structure changes.
     """
     # imported here: the mission solver imports the optimization package
@@ -127,7 +132,7 @@ def setup_derivatives(problem, design, links, names, read, tolerance=1e-9, first
             container, key, kind, float_path = reference
             moved = False
             for floats_of_trial in moved_floats:
-                if not np.array_equal(value, floats_of_trial[index]):
+                if float_changed(value, floats_of_trial[index], round_off):
                     moved = True
             if written_by_every_design(float_path) or moved:
                 changing.add(index)
@@ -136,7 +141,7 @@ def setup_derivatives(problem, design, links, names, read, tolerance=1e-9, first
         changing = set(problem.compiled_setup.changing)
         if problem.compiled_setup.structure == structure:
             for index, (value, constant) in enumerate(zip(floats, problem.compiled_setup.constants)):
-                if index not in changing and not np.array_equal(value, constant):
+                if index not in changing and float_changed(value, constant, round_off):
                     changing.add(index)
 
     # ------------------------------------------------------------------------------------------------------------
@@ -445,3 +450,12 @@ def written_by_every_design(path):
         if regime in path:
             return True
     return False
+
+
+def float_changed(value, other, round_off):
+    """True when two floats or float arrays differ by more than round_off, relative to the larger of the two, or
+    have different shapes."""
+    if np.shape(value) != np.shape(other):
+        return True
+    size = np.maximum(np.abs(value), np.abs(other))
+    return bool(np.any(np.abs(value - other) > round_off * size))
