@@ -6,7 +6,7 @@
 #  Imports
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Data ,  Units 
+from RCAIDE.Framework.Core import Data ,  Units, array_namespace
 from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common import compute_payload_weight 
 import RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transport.FLOPS as FLOPS
@@ -221,7 +221,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
                     W_wing = RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transport.Common.compute_supersonic_wing_weight(vehicle, wing, num_main_wings)
                 else:
                     W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
-                if np.isnan(W_wing):
+                if array_namespace(W_wing) is np and np.isnan(W_wing):
                     raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
                 wing.mass_properties.calculated_flag = True
             wing.mass_properties.mass = W_wing
