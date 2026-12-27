@@ -134,7 +134,7 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
     # Later segments inherit segment 0's mass properties, so a fuel load computed there stays computed
     fuel_specified = analyses.vehicle.mass_properties.get('computed_fuel') is None
     if i == 0 and weights_analysis.settings.run_weights_analysis:
-        fuel_specified = clear_computed_fuel_and_takeoff(analyses.vehicle)
+        fuel_specified = clear_computed_fuel_and_takeoff(analyses.vehicle, weights_analysis.computed_masses)
     compute_fuel_mass(analyses.vehicle, update_fuel_mass, update_max_fuel_mass)
     
     # ---------------------------------------------------------------------------------------------------------------------------
@@ -304,22 +304,34 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
     return
 
 
-def clear_computed_fuel_and_takeoff(vehicle):
+def clear_computed_fuel_and_takeoff(vehicle, computed_masses):
     """Resets a takeoff mass and fuel load left over from a previous evaluation, so a re-evaluated mission recomputes
     them; values the user changed since then differ from the computed ones and are kept. Returns True if the fuel
-    load is specified by the user."""
+    load is specified by the user.
+
+    Which masses were computed is decided by comparing numbers, so it is decided on NumPy values and kept in
+    computed_masses (of the weights analysis); a pass on JAX values reads what the pass on NumPy values decided."""
     mp        = vehicle.mass_properties
     tanks     = [source for network in vehicle.networks for source in network.sources
                  if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank)]
     tank_fuel = sum(tank.fuel.mass_properties.mass for tank in tanks)
-    if mp.get('computed_takeoff') is not None and mp.takeoff == mp.computed_takeoff:
+
+    if array_namespace(mp.takeoff, mp.get('computed_takeoff'), mp.fuel, mp.get('computed_fuel'), tank_fuel) is np:
+        computed_masses.takeoff    = mp.get('computed_takeoff') is not None and mp.takeoff == mp.computed_takeoff
+        computed_masses.tank_fuel  = mp.get('computed_fuel') is not None and abs(tank_fuel - mp.computed_fuel) <= 1e-6 * max(mp.computed_fuel, 1.0)
+        computed_masses.total_fuel = computed_masses.tank_fuel and mp.fuel == mp.computed_fuel
+
+    if computed_masses.takeoff:
         mp.takeoff = None
-    if mp.get('computed_fuel') is not None and abs(tank_fuel - mp.computed_fuel) <= 1e-6 * max(mp.computed_fuel, 1.0):
+    if computed_masses.tank_fuel:
         for tank in tanks:
             tank.fuel.mass_properties.mass = 0
-        if mp.fuel == mp.computed_fuel:
+        if computed_masses.total_fuel:
             mp.fuel = 0
-    return bool(mp.fuel) or any(tank.fuel.mass_properties.mass > 0 for tank in tanks)
+
+    if array_namespace(mp.fuel, *[tank.fuel.mass_properties.mass for tank in tanks]) is np:
+        computed_masses.fuel_specified = bool(mp.fuel) or any(tank.fuel.mass_properties.mass > 0 for tank in tanks)
+    return computed_masses.fuel_specified
 
 def compute_mission_fuel_load(vehicle, prescribed_takeoff = None):
     """Sets a fuel load the user did not define: takeoff mass (MTOW unless prescribed, and never above MTOW) minus
