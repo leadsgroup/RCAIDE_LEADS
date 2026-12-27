@@ -8,6 +8,7 @@
 import copy
 import numpy as np
 
+from RCAIDE.Framework.Core import Data
 from RCAIDE.Framework.Optimization.Common.Design_Problem import set_design, output_entries
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (
     training_analysis, hold_training, is_table_path, table_cotangents, training_numbers, table_number_cotangents,
@@ -48,7 +49,7 @@ def reverse_derivatives(problem, design, outputs, check_structure=True):
     respect to the numbers they are trained from. The weights times the changes are the derivative. A variable that
     reaches the tables through anything else raises a ValueError.
     """
-    from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, inputs_after_setup
+    from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, inputs_after_setup, setup_links
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, signature_difference
 
     names        = list(outputs.keys())
@@ -128,28 +129,31 @@ def reverse_derivatives(problem, design, outputs, check_structure=True):
         number_changes.append(numbers)
         direct_changes.append({name: (float(direct[0][name]) - float(direct[1][name])) / (2 * step) for name in names})
 
-    # the inputs of each segment the backward sweep is asked for: those a variable moves and the surrogate tables
+    # the inputs of each segment the backward sweep is asked for: the surrogate tables
     input_paths = {}
     for tag in tags:
         input_paths[tag] = {}
         for k, segment in enumerate(problem.missions[tag].segments.values()):
-            compiled = compiled_segments[tag][k]
-            asked    = {input_path for input_path in compiled.paths if is_table_path(input_path)}
-            for changes in input_changes:
-                asked.update(changes[tag][k].keys())
-            input_paths[tag][segment.tag] = asked
+            input_paths[tag][segment.tag] = {input_path for input_path in compiled_segments[tag][k].paths if is_table_path(input_path)}
 
-    # one backward sweep per output and mission; the setup copy is the plus copy at the design itself, which builds
-    # its surrogates from the tables of the design without training
+    # the setup of each segment; the setup copy is the plus copy at the design itself, which builds its surrogates
+    # from the tables of the design without training
     seeds = output_seeds(problem, names)
     set_design(problem, plus, design)
+    links = {}
     for tag in tags:
         hold_training(problem.missions[tag], plus.missions[tag])
+        links[tag] = setup_links(problem.missions[tag], plus.missions[tag], first=True)
+
+    # the change of what the mission setup leaves each segment with the variables, from one traced pass
+    setup = setup_derivatives(problem, design, links)
+
     # all outputs of a mission share one backward sweep
     adjoints = {name: {} for name in names}
     for tag in tags:
         reached = [name for name in names if len(seeds[name][tag]) > 0]
-        swept   = mission_adjoint(problem.missions[tag], [seeds[name][tag] for name in reached], plus.missions[tag], input_paths[tag]) if len(reached) > 0 else []
+        swept   = mission_adjoint(problem.missions[tag], [seeds[name][tag] for name in reached], plus.missions[tag], input_paths[tag],
+                                  links[tag], setup.moved_paths[tag]) if len(reached) > 0 else []
         for name in names:
             adjoints[name][tag] = swept[reached.index(name)] if name in reached else None
 
@@ -179,16 +183,17 @@ def reverse_derivatives(problem, design, outputs, check_structure=True):
 
     # each derivative: the weights of the sweep and of the training times the changes of the variable
     derivatives = {name: np.zeros(len(problem.variables)) for name in names}
+    for tag in tags:
+        for name in names:
+            adjoint = adjoints[name][tag]
+            if adjoint is None:
+                continue
+            for derivative in adjoint:
+                for path, weight in zip(derivative.setup_paths, derivative.setup_inputs):
+                    change = setup.changes[tag][derivative.tag][path]
+                    derivatives[name] += np.tensordot(np.broadcast_to(weight, change.shape[:-1]), change, axes=change.ndim - 1)
     for index in range(len(problem.variables)):
         for tag in tags:
-            for name in names:
-                adjoint = adjoints[name][tag]
-                if adjoint is None:
-                    continue
-                for k, derivative in enumerate(adjoint):
-                    weights = dict(zip(derivative.paths, derivative.inputs))
-                    for input_path, change in input_changes[index][tag][k].items():
-                        derivatives[name][index] += float(np.sum(np.asarray(weights[input_path]) * change))
             if tag in table_numbers:
                 for name, cotangents in table_numbers[tag].items():
                     for weight, change in zip(cotangents, number_changes[index][tag]):
@@ -196,6 +201,80 @@ def reverse_derivatives(problem, design, outputs, check_structure=True):
         for name in names:
             derivatives[name][index] += direct_changes[index][name]
     return derivatives
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  Derivatives of the setup
+# ----------------------------------------------------------------------------------------------------------------------
+def setup_derivatives(problem, design, links):
+    """
+    The derivative of what the mission setup leaves each segment with respect to the variables, from one pass of the
+    setup on JAX values (forward mode, every variable at once).
+
+    Parameters
+    ----------
+    problem : Design_Problem
+    design : dict
+        {variable path: value}
+    links : dict
+        {mission tag: setup_links of the mission}
+
+    Returns
+    -------
+    setup : Data
+        moved_paths   {mission tag: {segment tag: paths of the inputs of the segment's setup that the design moves}}
+        changes       {mission tag: {segment tag: {path: derivative, an array of the shape of the input with one
+                      more axis, the variables}}}
+
+    Notes
+    -----
+    The design is written to the minus copy and its missions are initialized on plain values, which leaves the
+    analyses holding the structure (lattice and beam layouts). The pass on JAX values then runs on a copy of it that
+    is dropped afterwards: a setup keeps some of what it computes for the next one (the takeoff mass it computed), and
+    a traced value may not outlive the pass. An input is moved when the traced pass leaves a traced value at its path.
+    """
+    import jax
+    import jax.numpy as jnp
+    from RCAIDE.Library.Mission.Solver.compiled_residual import values_by_path
+    from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
+
+    paths = [variable[0] for variable in problem.variables]
+    tags  = list(problem.missions.keys())
+
+    def initialize(model, values):
+        set_design(problem, model, values)
+        for tag in tags:
+            hold_training(problem.missions[tag], model.missions[tag])
+            model.missions[tag].process.initialize(model.missions[tag])
+
+    initialize(problem.moved_models.minus, design)
+    model = copy.deepcopy(problem.moved_models.minus)
+
+    located = []
+    def values_of(x):
+        initialize(model, {**design, **dict(zip(paths, x))})
+        located.clear()
+        values = []
+        for tag in tags:
+            for segment, link in zip(model.missions[tag].segments.values(), links[tag]):
+                apply_configuration(segment.analyses.vehicle, segment.configuration)
+                segment.process.initialize.expand_state(segment)
+                read = values_by_path(segment, link.compiled)
+                for path, value, shape in zip(link.compiled.paths, read, link.compiled.input_shapes):
+                    if path.startswith('initials.') or not isinstance(value, jax.core.Tracer):
+                        continue
+                    if np.shape(value) != shape:
+                        raise ValueError(f"{segment.tag}: the setup on JAX values leaves {path} with shape {np.shape(value)}, not {shape}")
+                    located.append((tag, segment.tag, path))
+                    values.append(jnp.asarray(value, dtype=float))
+        return values
+
+    jacobians = jax.jacfwd(values_of)(jnp.asarray([design[path] for path in paths], dtype=float))
+
+    setup = Data(moved_paths={tag: {} for tag in tags}, changes={tag: {} for tag in tags})
+    for (tag, segment_tag, path), jacobian in zip(located, jacobians):
+        setup.moved_paths[tag].setdefault(segment_tag, []).append(path)
+        setup.changes[tag].setdefault(segment_tag, {})[path] = np.asarray(jacobian)
+    return setup
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Seeds of the outputs

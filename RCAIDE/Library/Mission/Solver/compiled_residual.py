@@ -593,26 +593,33 @@ def moved_segment_inputs(segment, compiled, check_structure=True):
 def read_inputs_by_path(segment, compiled):
     """The inputs at compiled.paths read from a segment by their paths; None when a path does not resolve to a finite
     float or float array of the shape the residual was compiled for."""
+    values = []
+    for node, shape in zip(values_by_path(segment, compiled), compiled.input_shapes):
+        if not is_float_input(node) or np.shape(node) != shape:
+            return None
+        values.append(np.asarray(node, dtype=float))
+    return values
+
+
+def values_by_path(segment, compiled):
+    """The values at compiled.paths read from a segment by their paths, as they are (floats, NumPy or JAX arrays);
+    None for a path that does not resolve."""
     if compiled.input_steps is None:
         compiled.input_steps = [path_steps(path) for path in compiled.paths]
     roots  = {'segment': segment, 'analyses': segment.analyses, 'state': segment.state, 'initials': segment.state.initials}
     values = []
-    for steps, shape in zip(compiled.input_steps, compiled.input_shapes):
-        if steps is None or steps[0] not in roots:
-            return None
-        node = roots[steps[0]]
+    for steps in compiled.input_steps:
+        node = roots[steps[0]] if steps is not None and steps[0] in roots else None
         try:
-            for separator, key in steps[1:]:
+            for separator, key in (steps[1:] if node is not None else ()):
                 if separator == '[' or (separator == '.' and isinstance(node, dict)):
                     # an entry of a list or of a Data; the path holds an integer key of a Data as text
                     node = node[key] if separator == '[' or key in node else node[int(key)]
                 else:
                     node = getattr(node, key)
         except (KeyError, IndexError, AttributeError, TypeError, ValueError):
-            return None
-        if not is_float_input(node) or np.shape(node) != shape:
-            return None
-        values.append(np.asarray(node, dtype=float))
+            node = None
+        values.append(node)
     return values
 
 
