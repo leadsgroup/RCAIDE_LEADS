@@ -8,7 +8,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core                                         import Units, Data
 from RCAIDE.Library.Methods.Stability.Vortex_Lattice_Method        import compute_neutral_point
-from RCAIDE.Library.Methods.Stability.Vortex_Lattice_Method.compute_neutral_point import FUSELAGE_MOMENT_FACTOR_POSITION, FUSELAGE_MOMENT_FACTOR
+from RCAIDE.Library.Methods.Stability.Vortex_Lattice_Method.compute_neutral_point import fuselage_moment_factor_table
 from RCAIDE.Library.Mission.Common.Pre_Process.geometry            import geometry_preprocess_routine
 from copy import deepcopy
 import numpy as np
@@ -42,8 +42,9 @@ def neutral_point(vehicle, fuselage_correction=True):
 # ----------------------------------------------------------------------------------------------------------------------
 def check_fuselage_moment_factor_is_naca_report_711_figure_8():
     # Gilruth and White, NACA Report 711, Figure 8: K_f = 1.0 at 40% body length, increasing with wing position
-    assert np.isclose(np.interp(40., FUSELAGE_MOMENT_FACTOR_POSITION, FUSELAGE_MOMENT_FACTOR), 0.989)
-    assert np.all(np.diff(FUSELAGE_MOMENT_FACTOR) > 0)
+    positions, factors = fuselage_moment_factor_table()
+    assert np.isclose(np.interp(40., positions, factors), 0.989)
+    assert np.all(np.diff(factors) > 0)
 
 
 def check_neutral_point_is_smooth_in_tail_position():
