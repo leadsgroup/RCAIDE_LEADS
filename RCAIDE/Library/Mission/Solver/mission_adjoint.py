@@ -174,8 +174,9 @@ def setup_link(previous, setup_segment, compiled, x):
        x               converged unknowns of this segment
 
     Outputs:
-       link   Data: compiled (setup form), inputs, x, initial_paths (its inputs that are the end state) and
-              residual_paths (paths of the inputs of the compiled residual)
+       link   Data: compiled (setup form), inputs, x, initial_paths (its inputs that are the end state),
+              residual_paths (paths of the inputs of the compiled residual) and written (those of them that are state
+              arrays depending on the end state)
     """
     # the setup form takes a state sized by the segment's expand_state, with the end state as its initials
     setup_segment.process.initialize.expand_state(setup_segment)
@@ -183,7 +184,9 @@ def setup_link(previous, setup_segment, compiled, x):
         setup_segment.state.initials = copy_state(previous.state, np.array)
     setup, inputs  = compile_segment(setup_segment, setup=True)
     initial_paths  = tuple(path for path in setup.paths if path.startswith('initials.'))
-    return Data(compiled=setup, inputs=inputs, x=x, initial_paths=initial_paths, residual_paths=tuple(compiled.paths))
+    reached        = set(setup.state_paths_reached(x, inputs, initial_paths))
+    written        = tuple(path for path in compiled.paths if path in reached)
+    return Data(compiled=setup, inputs=inputs, x=x, initial_paths=initial_paths, residual_paths=tuple(compiled.paths), written=written)
 
 
 def setup_transpose(compiled, x, input_bars, link, written, moved=()):

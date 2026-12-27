@@ -607,20 +607,25 @@ def values_by_path(segment, compiled):
     if compiled.input_steps is None:
         compiled.input_steps = [path_steps(path) for path in compiled.paths]
     roots  = {'segment': segment, 'analyses': segment.analyses, 'state': segment.state, 'initials': segment.state.initials}
-    values = []
-    for steps in compiled.input_steps:
-        node = roots[steps[0]] if steps is not None and steps[0] in roots else None
-        try:
-            for separator, key in (steps[1:] if node is not None else ()):
-                if separator == '[' or (separator == '.' and isinstance(node, dict)):
-                    # an entry of a list or of a Data; the path holds an integer key of a Data as text
-                    node = node[key] if separator == '[' or key in node else node[int(key)]
-                else:
-                    node = getattr(node, key)
-        except (KeyError, IndexError, AttributeError, TypeError, ValueError):
-            node = None
-        values.append(node)
-    return values
+    return [value_at_steps(roots, steps) for steps in compiled.input_steps]
+
+
+def value_at_steps(roots, steps):
+    """The value at the steps of a path (path_steps) from roots, {root name: object}, as it is; None when the path
+    does not resolve."""
+    if steps is None or steps[0] not in roots:
+        return None
+    node = roots[steps[0]]
+    try:
+        for separator, key in steps[1:]:
+            if separator == '[' or (separator == '.' and isinstance(node, dict)):
+                # an entry of a list or of a Data; the path holds an integer key of a Data as text
+                node = node[key] if separator == '[' or key in node else node[int(key)]
+            else:
+                node = getattr(node, key)
+    except (KeyError, IndexError, AttributeError, TypeError, ValueError):
+        return None
+    return node
 
 
 def path_steps(path):

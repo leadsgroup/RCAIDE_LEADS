@@ -5,7 +5,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core import Data, DataOrdered
+from RCAIDE.Framework.Core import Data, DataOrdered, array_namespace
 
 # package imports
 import numpy as np
@@ -65,7 +65,7 @@ def surrogate_inputs(aerodynamics, vehicle, structure_trained=False):
 
 
 def collect_values(item, path, inputs, skip=()):
-    """Adds every number, flag, string and array below item to inputs, keyed by its path."""
+    """Adds every number, flag, string and array (NumPy or JAX) below item to inputs, keyed by its path."""
     for key in item.keys():
         if str(key).startswith('_') or key in skip:
             continue
@@ -75,7 +75,7 @@ def collect_values(item, path, inputs, skip=()):
             collect_values(value, key_path, inputs, skip)
         elif isinstance(value, type):
             inputs[key_path] = value.__name__
-        elif value is None or isinstance(value, (bool, int, float, str, np.ndarray, np.generic, list, tuple)):
+        elif value is None or isinstance(value, (bool, int, float, str, np.ndarray, np.generic, list, tuple)) or array_namespace(value) is not np:
             inputs[key_path] = value
     return
 

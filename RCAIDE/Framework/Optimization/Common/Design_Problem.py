@@ -55,24 +55,30 @@ class Design_Problem(Data):
     derivative_method : str
         'mission_derivative' differences the setup and solves the linear system of every segment;
         'finite_difference' solves the missions again at the two moved designs (the baseline without gradients);
-        'reverse' takes one backward sweep of the missions and one reverse pass of the surrogate training per output,
-        for every variable at once (see reverse_derivatives); outputs must then be written with array operations.
+        'reverse' takes one pass of the setup on JAX values, one backward sweep of the missions and one reverse pass
+        of the surrogate training per output, for every variable at once (see reverse_derivatives); the setup, the
+        performance methods and outputs must then run on JAX values (array operations, no float()).
     compile_cache_folder : str, optional
         Folder where JAX keeps the compiled programs of the problem, so a later session reads them instead of
         compiling. None compiles in every session. Share the folder only with users you trust: JAX runs what it
         reads from it.
     check_structure_every_design : bool
-        The derivatives are exact only while a moved design has the structure of the design (the same components,
-        array sizes, flags and methods). On the first design every moved segment is walked to check it. On later
-        designs the inputs of the moved segments are read by their paths and the segments are not walked, which is
-        about half the time of a design with its gradient at 46 variables; True walks them on every design, to
-        confirm a result.
+        For 'mission_derivative'. The derivatives are exact only while a moved design has the structure of the design
+        (the same components, array sizes, flags and methods). On the first design every moved segment is walked to
+        check it. On later designs the inputs of the moved segments are read by their paths and the segments are not
+        walked; True walks them on every design, to confirm a result.
+    setup_on_jax : bool
+        For 'reverse'. None until the first derivative finds whether the setup, the performance methods and outputs
+        run on JAX values: True takes the change of what the setup leaves from one pass on JAX values, False from
+        two plain setups per variable (the check of the first, and the way for an aircraft whose setup reaches a
+        method not yet written for JAX values).
     compilations : Data
         The programs JAX has traced and compiled since the first evaluation of the problem, and the seconds it spent
         compiling them (traced, compiled, seconds), kept by count_compilations. A design after the first that compiles
         has changed the structure of the problem. None with 'finite_difference'.
     moved_models : Data
-        Two copies of the vehicle, missions and performance evaluations for the setup at the moved designs, made by check_design_problem.
+        Two copies of the vehicle, missions and performance evaluations, made by check_design_problem: for the setup
+        at the moved designs and, with 'reverse', for the setup of the segments and the pass on JAX values.
     compiled_lattice_cases : dict
         {mission tag: Compiled_Lattice_Cases} of the surrogate training, made by the first reverse derivative.
 
@@ -101,6 +107,7 @@ class Design_Problem(Data):
         self.derivative_method = 'mission_derivative'
         self.compile_cache_folder = None
         self.check_structure_every_design = False
+        self.setup_on_jax      = None
         self.compilations      = None
         self.moved_models      = None
         self.compiled_lattice_cases = None
@@ -352,7 +359,7 @@ def evaluate_design(problem, design, derivatives=True):
 
     check_structure = first_evaluation or problem.check_structure_every_design
     if problem.derivative_method == 'reverse':
-        result.derivatives = reverse_derivatives(problem, design, outputs, check_structure)
+        result.derivatives = reverse_derivatives(problem, design, outputs)
     else:
         result.derivatives = forward_derivatives(problem, design, outputs, first_evaluation, check_structure)
     return result

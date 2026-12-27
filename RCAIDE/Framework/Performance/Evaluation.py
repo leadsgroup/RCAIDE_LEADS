@@ -70,3 +70,22 @@ class Evaluation(Data):
         plus.evaluate()
         minus.evaluate()
         return
+
+    def evaluate_traced(self, traced):
+        """
+        The results as a function of a copy of the aircraft that holds JAX values, for the derivatives of a design
+        problem.
+
+        Parameters
+        ----------
+        traced : Evaluation
+            The copy of this evaluation on a copy of the aircraft whose values depend on the design variables.
+
+        Returns
+        -------
+        None
+            traced.results is set. Here the copy is evaluated, so the method must run on JAX values; an evaluation
+            with its own derivatives moves its results along them instead.
+        """
+        traced.evaluate()
+        return

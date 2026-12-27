@@ -5,10 +5,10 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core                                                                      import Data
+from RCAIDE.Framework.Core                                                                      import Data, array_namespace
 from RCAIDE.Framework.Mission.Common                                                            import Conditions
 from RCAIDE.Library.Mission.Common.Pre_Process                                                  import geometry_preprocess_routine, apply_configuration
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, limit_load_case_arrays
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import limit_load_inputs, limit_load_inputs_at, wing_fuel_tanks, limit_load_case_arrays
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_limit_load_response  import compute_limit_load_response, compute_limit_load_gradients
 
 import copy
@@ -17,7 +17,7 @@ import numpy as np
 # ----------------------------------------------------------------------------------------------------------------------
 #  limit_load_numbers
 # ----------------------------------------------------------------------------------------------------------------------
-def limit_load_numbers(limit_loads, vehicle):
+def limit_load_numbers(limit_loads, vehicle, design_numbers=None):
     """
     The numbers the compiled cases take, of a vehicle whose geometry is set up here.
 
@@ -25,12 +25,16 @@ def limit_load_numbers(limit_loads, vehicle):
     ----------
     limit_loads : Limit_Loads
     vehicle : Vehicle
-        The problem's vehicle or one of its moved copies.
+        The problem's vehicle or one of its copies.
+    design_numbers : Data, optional
+        The numbers of the problem's vehicle, for a copy of it that holds JAX values: the structure (the entries of
+        the vehicle and the tanks of each fuel) is taken from them and the values are read from the copy.
 
     Returns
     -------
     numbers : Data
-        numbers.values, numbers.structure   of limit_load_inputs
+        numbers.values, numbers.structure, numbers.paths   of limit_load_inputs
+        numbers.tanks_of_fuel   of wing_fuel_tanks
         numbers.case_values, numbers.fuel_tags, numbers.fuel_values   of limit_load_case_arrays
     """
     # the same analyses on this vehicle, in the configuration of the cases
@@ -39,12 +43,19 @@ def limit_load_numbers(limit_loads, vehicle):
     apply_configuration(vehicle, limit_loads.configuration)
     geometry_preprocess_routine(analyses)
 
-    values, structure                   = limit_load_inputs(vehicle)
-    case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, limit_loads.load_cases(vehicle))
+    if design_numbers is None:
+        values, structure, paths = limit_load_inputs(vehicle)
+        tanks_of_fuel            = wing_fuel_tanks(analyses)
+    else:
+        structure, paths, tanks_of_fuel = design_numbers.structure, design_numbers.paths, design_numbers.tanks_of_fuel
+        values                          = limit_load_inputs_at(vehicle, paths)
+    case_values, fuel_tags, fuel_values = limit_load_case_arrays(analyses, limit_loads.load_cases(vehicle), tanks_of_fuel)
 
     numbers             = Data()
     numbers.values      = values
     numbers.structure   = structure
+    numbers.paths       = paths
+    numbers.tanks_of_fuel = tanks_of_fuel
     numbers.case_values = case_values
     numbers.fuel_tags   = fuel_tags
     numbers.fuel_values = fuel_values
@@ -195,11 +206,7 @@ def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, s
         minus_results.aerostructures[wing_tag].tip_deflection = np.reshape(np.asarray(tip_deflection_minus), (n_cases, 1))
         return plus_results, minus_results
 
-    if design.gradients is None:
-        # other evaluations may have left the vehicle in another configuration: it is set up for the cases again
-        # before they are traced
-        limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
-        design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
+    limit_load_gradients(limit_loads)
     utilization_gradients, tip_deflection_gradients = design.gradients
 
     # change of the numbers of the cases with the variable, by central difference of the two setups
@@ -221,18 +228,65 @@ def evaluate_moved_limit_loads(limit_loads, plus_vehicle, minus_vehicle, step, s
 
 
 def chain_rule(gradients, value_changes, case_change, fuel_change):
-    """The derivative of one output at each case: its gradients with the numbers of the cases (of
-    compute_limit_load_gradients) times the change of those numbers with the variable."""
+    """The change of one output at each case: its gradients with the numbers of the cases (of
+    compute_limit_load_gradients) times the change of those numbers, on NumPy or JAX."""
     vehicle_gradients, case_gradient, fuel_gradient = gradients
+    xp         = array_namespace(case_change, fuel_change, *value_changes)
     n_cases    = len(case_change)
-    derivative = np.zeros(n_cases)
-    for c in range(n_cases):
-        derivative[c] = np.sum(np.asarray(case_gradient[c]) * case_change[c]) + np.sum(np.asarray(fuel_gradient[c]) * fuel_change[c])
+    derivative = xp.sum(np.asarray(case_gradient) * case_change, axis=1) + xp.sum(np.asarray(fuel_gradient) * fuel_change, axis=1)
     for i in range(len(value_changes)):
-        gradient = np.asarray(vehicle_gradients[i])   # one row for each case
-        for c in range(n_cases):
-            derivative[c] += np.sum(gradient[c] * value_changes[i])
+        gradient   = np.asarray(vehicle_gradients[i])   # one row for each case
+        derivative = derivative + xp.sum(xp.reshape(gradient * value_changes[i], (n_cases, -1)), axis=1)
     return derivative
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  evaluate_traced_limit_loads
+# ----------------------------------------------------------------------------------------------------------------------
+def evaluate_traced_limit_loads(limit_loads, vehicle):
+    """
+    The results of evaluate_limit_loads as a function of a copy of the vehicle that holds JAX values.
+
+    Parameters
+    ----------
+    limit_loads : Limit_Loads
+        Evaluated by evaluate_limit_loads at the design.
+    vehicle : Vehicle
+        A copy of the vehicle at the design, holding JAX values that depend on the design variables.
+
+    Returns
+    -------
+    results : Conditions
+        The results of the design, with the utilization and the tip deflection of the wing moved along the adjoint
+        gradients of the cases by the difference of the copy's numbers from the design's. Their values are those of
+        the design and their derivatives those of the cases.
+    """
+    design  = limit_loads.design
+    numbers = limit_load_numbers(limit_loads, vehicle, design.numbers)
+    limit_load_gradients(limit_loads)
+    utilization_gradients, tip_deflection_gradients = design.gradients
+
+    value_changes = [value - original for value, original in zip(numbers.values, design.numbers.values)]
+    case_change   = numbers.case_values - design.numbers.case_values
+    fuel_change   = numbers.fuel_values - design.numbers.fuel_values
+
+    wing_tag = limit_loads.wing_tag
+    wing     = design.results.aerostructures[wing_tag]
+    results  = copy.deepcopy(design.results)
+    results.aerostructures[wing_tag].utilization    = wing.utilization    + chain_rule(utilization_gradients, value_changes, case_change, fuel_change)[:, None]
+    results.aerostructures[wing_tag].tip_deflection = wing.tip_deflection + chain_rule(tip_deflection_gradients, value_changes, case_change, fuel_change)[:, None]
+    return results
+
+
+def limit_load_gradients(limit_loads):
+    """Takes the gradients of the cases at the design last evaluated, once."""
+    design = limit_loads.design
+    if design.gradients is None:
+        # other evaluations may have left the vehicle in another configuration: it is set up for the cases again
+        # before they are traced
+        limit_load_numbers(limit_loads, limit_loads.analyses.vehicle)
+        design.gradients = limit_loads.compiled.gradients(design.numbers.values, design.numbers.case_values, design.numbers.fuel_values)
+    return
 
 
 def check_same_structure(limit_loads, numbers):
