@@ -57,7 +57,8 @@ class Design_Problem(Data):
         'finite_difference' solves the missions again at the two moved designs (the baseline without gradients);
         'reverse' takes one pass of the setup on JAX values, one backward sweep of the missions and one reverse pass
         of the surrogate training per output, for every variable at once (see reverse_derivatives); the setup, the
-        performance methods and outputs must then run on JAX values (array operations, no float()).
+        performance methods and outputs must then run on JAX values (array operations, no float()); a method that
+        does not is named in a ValueError, and 'mission_derivative' serves until it is converted.
     compile_cache_folder : str, optional
         Folder where JAX keeps the compiled programs of the problem, so a later session reads them instead of
         compiling. None compiles in every session. Share the folder only with users you trust: JAX runs what it
@@ -67,11 +68,6 @@ class Design_Problem(Data):
         (the same components, array sizes, flags and methods). On the first design every moved segment is walked to
         check it. On later designs the inputs of the moved segments are read by their paths and the segments are not
         walked; True walks them on every design, to confirm a result.
-    setup_on_jax : bool
-        For 'reverse'. None until the first derivative finds whether the setup, the performance methods and outputs
-        run on JAX values: True takes the change of what the setup leaves from one pass on JAX values, False from
-        two plain setups per variable (the check of the first, and the way for an aircraft whose setup reaches a
-        method not yet written for JAX values).
     compilations : Data
         The programs JAX has traced and compiled since the first evaluation of the problem, and the seconds it spent
         compiling them (traced, compiled, seconds), kept by count_compilations. A design after the first that compiles
@@ -107,7 +103,6 @@ class Design_Problem(Data):
         self.derivative_method = 'mission_derivative'
         self.compile_cache_folder = None
         self.check_structure_every_design = False
-        self.setup_on_jax      = None
         self.compilations      = None
         self.moved_models      = None
         self.compiled_lattice_cases = None

@@ -14,7 +14,7 @@ from RCAIDE.Framework.Core import Data
 from RCAIDE.Framework.Optimization.Common.Design_Problem import set_design, output_entries
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (
     training_analysis, hold_training, is_table_path, table_cotangents, training_numbers, table_number_cotangents,
-    table_number_differences, check_table_numbers)
+    table_number_differences)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -43,16 +43,15 @@ def reverse_derivatives(problem, design, outputs):
     One pass of the setup on JAX values (traced_setup_derivatives) gives, with every variable, the change of what the
     mission setup leaves each segment, of the numbers the tables are trained from (the defining numbers of every wing,
     the reference values and the center of gravity) and of the outputs read from the vehicle and the performance
-    evaluations. Where a method the setup reaches does not run on JAX values, the same changes are central
-    differences of two plain setups per variable (differenced_setup_derivatives): problem.setup_on_jax records
-    which, and a notice names the method on the first design. Per output, one backward sweep over each mission (mission_adjoint) gives its derivative with respect
+    evaluations. Per output, one backward sweep over each mission (mission_adjoint) gives its derivative with respect
     to the inputs of each segment's setup that the design moves and to the surrogate tables, and one reverse pass of
     the surrogate training gives the part through the tables with respect to the numbers they are trained from. The
     weights times the changes are the derivative. A variable that reaches the tables through anything else raises a
-    ValueError.
+    ValueError, and so does a method of the setup that does not run on JAX values, which is named.
 
     Assumptions
     -----------
+    The setup, update_vehicle, update_missions, the performance methods and problem.outputs run on JAX values.
     The initialize steps of a segment write to its state only.
     """
     import jax
@@ -79,22 +78,14 @@ def reverse_derivatives(problem, design, outputs):
         hold_training(problem.missions[tag], plus.missions[tag])
         links[tag] = setup_links(problem.missions[tag], plus.missions[tag], first=True)
 
-    # the change of what the setup leaves with the variables: from one pass on JAX values, or by differences where
-    # the setup does not run on them
-    setup = None
-    if problem.setup_on_jax is not False:
-        try:
-            setup = traced_setup_derivatives(problem, design, links, names)
-            problem.setup_on_jax = True
-        except (jax.errors.ConcretizationTypeError, jax.errors.TracerArrayConversionError, jax.errors.TracerBoolConversionError) as error:
-            if problem.setup_on_jax:
-                raise
-            problem.setup_on_jax = False
-            stopped = [frame for frame in traceback.extract_tb(error.__traceback__) if 'RCAIDE' in frame.filename][-1]
-            print(f"Design problem: {stopped.name} ({os.path.basename(stopped.filename)}, line {stopped.lineno}) does not run on JAX values, "
-                  f"so the reverse derivatives difference the setup (two setups per variable).")
-    if setup is None:
-        setup = differenced_setup_derivatives(problem, design, links, names)
+    # the change of what the setup leaves with the variables, from one pass on JAX values
+    try:
+        setup = traced_setup_derivatives(problem, design, links, names)
+    except (jax.errors.ConcretizationTypeError, jax.errors.TracerArrayConversionError, jax.errors.TracerBoolConversionError) as error:
+        stopped = [frame for frame in traceback.extract_tb(error.__traceback__) if 'RCAIDE' in frame.filename][-1]
+        raise ValueError(f"reverse derivatives run the setup on JAX values, and {stopped.name} ({os.path.basename(stopped.filename)}, "
+                         f"line {stopped.lineno}) converts a value to a float or a NumPy array, or branches on it. "
+                         f"Use derivative_method 'mission_derivative' until it is written with array operations.") from error
 
     # all outputs of a mission share one backward sweep
     adjoints = {name: {} for name in names}
@@ -269,94 +260,6 @@ def traced_setup_derivatives(problem, design, links, names, tolerance=1e-9):
             setup.outputs[entry[1]] = jacobian
     return setup
 
-
-def differenced_setup_derivatives(problem, design, links, names):
-    """
-    The derivative of what the setup leaves with respect to the variables, by central differences: per variable the
-    two moved copies are set up, not solved, at the design moved up and down by one step. For a setup that does not
-    run on JAX values, and the independent check of traced_setup_derivatives.
-
-    Parameters and Returns
-    ----------------------
-    Those of traced_setup_derivatives. An input is moved when a step of a variable changes it.
-    """
-    from RCAIDE.Library.Mission.Solver.compiled_residual import values_by_path
-    from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
-
-    plus, minus = problem.moved_models.plus, problem.moved_models.minus
-    tags        = list(problem.missions.keys())
-    n_variables = len(problem.variables)
-    setup = Data(moved_paths={tag: {} for tag in tags}, changes={tag: {} for tag in tags}, numbers={tag: [] for tag in tags},
-                 outputs={name: np.zeros(n_variables) for name in names}, table_errors={})
-
-    for index, variable in enumerate(problem.variables):
-        path, initial, lower, upper, scale = variable
-        step = problem.relative_steps.get(path, problem.relative_step) * scale
-        for moved, move in ((plus, +step), (minus, -step)):
-            moved_design       = dict(design)
-            moved_design[path] = design[path] + move
-            set_design(problem, moved, moved_design)
-            for tag in tags:
-                hold_training(problem.missions[tag], moved.missions[tag])
-                moved.missions[tag].process.initialize(moved.missions[tag])
-
-        for tag in tags:
-            # what the mission setup leaves each segment
-            for k, link in enumerate(links[tag]):
-                sides = []
-                for moved in (plus, minus):
-                    segment = list(moved.missions[tag].segments.values())[k]
-                    apply_configuration(segment.analyses.vehicle, segment.configuration)
-                    segment.process.initialize.expand_state(segment)
-                    sides.append(values_by_path(segment, link.compiled))
-                for input_path, upper, lower, shape in zip(link.compiled.paths, sides[0], sides[1], link.compiled.input_shapes):
-                    if input_path.startswith('initials.'):
-                        continue
-                    if upper is None or lower is None or np.shape(upper) != shape or np.shape(lower) != shape:
-                        raise ValueError(f"{path}: the moved setup of segment {segment.tag} has another structure at {input_path}")
-                    upper, lower = np.asarray(upper, dtype=float), np.asarray(lower, dtype=float)
-                    if np.any(upper != lower):
-                        changes = setup.changes[tag].setdefault(segment.tag, {})
-                        if input_path not in changes:
-                            changes[input_path] = np.zeros(shape + (n_variables,))
-                            setup.moved_paths[tag].setdefault(segment.tag, []).append(input_path)
-                        changes[input_path][..., index] = (upper - lower) / (2 * step)
-
-            # the numbers the tables are trained from, checked to explain the change of the surrogate inputs
-            owner = training_analysis(problem.missions[tag])
-            if owner is not None:
-                both = [training_numbers(training_analysis(moved.missions[tag])) for moved in (plus, minus)]
-                try:
-                    for moved in (plus, minus):
-                        check_table_numbers(owner, training_analysis(moved.missions[tag]))
-                except ValueError as error:
-                    setup.table_errors.setdefault(tag, str(error))
-                if len(setup.numbers[tag]) == 0:
-                    setup.numbers[tag] = [np.zeros(np.shape(number) + (n_variables,)) for number in both[0]]
-                for number, upper, lower in zip(setup.numbers[tag], both[0], both[1]):
-                    number[..., index] = (upper - lower) / (2 * step)
-
-        # the performance evaluations at the two moved designs, from their setup alone
-        for evaluation_tag, evaluation in problem.performance.items():
-            evaluation.evaluate_moved(plus.performance[evaluation_tag], minus.performance[evaluation_tag], step, False)
-
-        # the outputs read from the moved vehicle and the moved evaluations, at the solved states of the design: the
-        # moved segments are lent the solved states for the reading and given their own back
-        direct = []
-        for moved in (plus, minus):
-            own = []
-            for tag in tags:
-                for segment, moved_segment in zip(problem.missions[tag].segments.values(), moved.missions[tag].segments.values()):
-                    own.append((moved_segment, moved_segment.state, moved_segment.conditions))
-                    moved_segment.state      = segment.state
-                    moved_segment.conditions = segment.state.conditions
-            direct.append(output_entries(problem.outputs(moved.vehicle, moved.missions, moved.performance)))
-            for moved_segment, state, conditions in own:
-                moved_segment.state      = state
-                moved_segment.conditions = conditions
-        for name in names:
-            setup.outputs[name][index] = (float(direct[0][name]) - float(direct[1][name])) / (2 * step)
-    return setup
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Seeds of the outputs
