@@ -58,84 +58,154 @@ def reverse_derivatives(problem, design, outputs):
     from RCAIDE.Library.Mission.Solver.mission_adjoint import mission_adjoint, setup_links
     from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment
 
-    names        = list(outputs.keys())
-    plus         = problem.moved_models.plus
-    tags         = list(problem.missions.keys())
+    names = list(outputs.keys())
+    tags  = list(problem.missions.keys())
+    plus  = problem.moved_models.plus
 
-    # the inputs of each segment the backward sweep is asked for: the surrogate tables
-    input_paths = {}
-    for tag in tags:
-        input_paths[tag] = {}
-        for segment in problem.missions[tag].segments.values():
-            input_paths[tag][segment.tag] = {input_path for input_path in compile_segment(segment)[0].paths if is_table_path(input_path)}
-
-    # the setup of each segment; the setup copy is the plus copy at the design itself, which builds its surrogates
-    # from the tables of the design without training
+    # ------------------------------------------------------------------------------------------------------------
+    # Step 1: the derivative of each output with respect to the mission states it reads
+    # ------------------------------------------------------------------------------------------------------------
     seeds = output_seeds(problem, names)
+
+    # ------------------------------------------------------------------------------------------------------------
+    # Step 2: the setup of each segment, as a compiled function of what the mission setup leaves it
+    # ------------------------------------------------------------------------------------------------------------
+    # The setups run on the plus copy at the design itself, which builds its surrogates from the tables of the design
+    # without training
     set_design(problem, plus, design)
     links = {}
     for tag in tags:
         hold_training(problem.missions[tag], plus.missions[tag])
         links[tag] = setup_links(problem.missions[tag], plus.missions[tag], first=True)
 
-    # the change of what the setup leaves with the variables, from one pass on JAX values
+    # ------------------------------------------------------------------------------------------------------------
+    # Step 3: the change of what the setup leaves with every variable, from one pass on JAX values
+    # ------------------------------------------------------------------------------------------------------------
     try:
         setup = traced_setup_derivatives(problem, design, links, names)
     except (jax.errors.ConcretizationTypeError, jax.errors.TracerArrayConversionError, jax.errors.TracerBoolConversionError) as error:
-        stopped = [frame for frame in traceback.extract_tb(error.__traceback__) if 'RCAIDE' in frame.filename][-1]
+        # the last RCAIDE function the pass was in is the method to convert
+        frames  = traceback.extract_tb(error.__traceback__)
+        stopped = None
+        for frame in frames:
+            if 'RCAIDE' in frame.filename:
+                stopped = frame
         raise ValueError(f"reverse derivatives run the setup on JAX values, and {stopped.name} ({os.path.basename(stopped.filename)}, "
                          f"line {stopped.lineno}) converts a value to a float or a NumPy array, or branches on it. "
                          f"Use derivative_method 'mission_derivative' until it is written with array operations.") from error
 
-    # all outputs of a mission share one backward sweep
-    adjoints = {name: {} for name in names}
-    for tag in tags:
-        reached = [name for name in names if len(seeds[name][tag]) > 0]
-        swept   = mission_adjoint(problem.missions[tag], [seeds[name][tag] for name in reached], plus.missions[tag], input_paths[tag],
-                                  links[tag], setup.moved_paths[tag]) if len(reached) > 0 else []
-        for name in names:
-            adjoints[name][tag] = swept[reached.index(name)] if name in reached else None
+    # ------------------------------------------------------------------------------------------------------------
+    # Step 4: one backward sweep per mission, shared by all the outputs that read it
+    # ------------------------------------------------------------------------------------------------------------
+    # The sweep gives, for each output and segment, the weights on the inputs of the segment's setup that the design
+    # moves (Step 3 found which) and on the surrogate tables
+    adjoints = {}
+    for name in names:
+        adjoints[name] = {}
 
-    # the part through the surrogate tables: dJ/d(tables), then one reverse pass to the numbers they are trained from
-    table_weights = {name: {tag: table_cotangents(problem.missions[tag], adjoints[name][tag]) for tag in tags} for name in names}
+    for tag in tags:
+        mission = problem.missions[tag]
+
+        table_paths = {}
+        for segment in mission.segments.values():
+            compiled = compile_segment(segment)[0]
+            table_paths[segment.tag] = set()
+            for input_path in compiled.paths:
+                if is_table_path(input_path):
+                    table_paths[segment.tag].add(input_path)
+
+        # the outputs that read this mission
+        reached       = []
+        reached_seeds = []
+        for name in names:
+            if len(seeds[name][tag]) > 0:
+                reached.append(name)
+                reached_seeds.append(seeds[name][tag])
+
+        swept = []
+        if len(reached) > 0:
+            swept = mission_adjoint(mission, reached_seeds, plus.missions[tag], table_paths, links[tag], setup.moved_paths[tag])
+
+        for name in names:
+            adjoints[name][tag] = None
+            if name in reached:
+                adjoints[name][tag] = swept[reached.index(name)]
+
+    # ------------------------------------------------------------------------------------------------------------
+    # Step 5: the part through the surrogate tables
+    # ------------------------------------------------------------------------------------------------------------
+    # The sweep gave dJ/d(tables). One reverse pass of the surrogate training turns it into dJ/d(the numbers the
+    # tables are trained from), for all outputs together
     table_numbers = {}
     for tag in tags:
         owner = training_analysis(problem.missions[tag])
-        if owner is None or all(len(table_weights[name][tag]) == 0 for name in names):
+        if owner is None:
             continue
+
+        table_weights = {}
+        for name in names:
+            weights = table_cotangents(problem.missions[tag], adjoints[name][tag])
+            if len(weights) > 0:
+                table_weights[name] = weights
+        if len(table_weights) == 0:
+            continue
+
+        # a variable that reaches the tables through anything but the training numbers is refused
         if tag in setup.table_errors:
             raise ValueError(setup.table_errors[tag])
-        if problem.compiled_lattice_cases is None:
-            problem.compiled_lattice_cases = {}
-        if tag not in problem.compiled_lattice_cases:
-            from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compiled_lattice_cases import Compiled_Lattice_Cases
-            from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import train_model
-            problem.compiled_lattice_cases[tag] = Compiled_Lattice_Cases(owner, owner.training_vehicle)
-            # compiled once on plain values: a first trace inside the reverse pass would capture the vehicle's traced
-            # values as constants. On a copy: the training resets control surface deflections, and the design's
-            # vehicle must keep the types of its values (an integer is structure for the compiled residual)
-            train_model(owner, owner.training.Mach[owner.training.Mach < 1], copy.deepcopy(owner.training_vehicle), compiled=problem.compiled_lattice_cases[tag])
-        # all outputs share one linearization of the training
-        reached            = [name for name in names if len(table_weights[name][tag]) > 0]
-        cotangents         = table_number_cotangents(owner, problem.compiled_lattice_cases[tag], [table_weights[name][tag] for name in reached])
-        table_numbers[tag] = dict(zip(reached, cotangents))
 
-    # each derivative: the weights of the sweep and of the training times the changes, and the outputs read directly
-    derivatives = {name: np.array(setup.outputs[name], dtype=float) for name in names}
-    for tag in tags:
-        for name in names:
+        compiled_cases     = compiled_training_cases(problem, tag, owner)
+        cotangents         = table_number_cotangents(owner, compiled_cases, list(table_weights.values()))
+        table_numbers[tag] = dict(zip(table_weights.keys(), cotangents))
+
+    # ------------------------------------------------------------------------------------------------------------
+    # Step 6: each derivative is the sum of three parts
+    # ------------------------------------------------------------------------------------------------------------
+    derivatives = {}
+    for name in names:
+        # the output as read from the vehicle and the performance evaluations
+        derivatives[name] = np.array(setup.outputs[name], dtype=float)
+
+        for tag in tags:
+            # the weights of the sweep times the change of the inputs of each segment's setup
             adjoint = adjoints[name][tag]
-            if adjoint is None:
-                continue
-            for derivative in adjoint:
-                for path, weight in zip(derivative.setup_paths, derivative.setup_inputs):
-                    change = setup.changes[tag][derivative.tag][path]
-                    derivatives[name] += np.tensordot(np.broadcast_to(weight, change.shape[:-1]), change, axes=change.ndim - 1)
-        if tag in table_numbers:
-            for name, cotangents in table_numbers[tag].items():
-                for weight, change in zip(cotangents, setup.numbers[tag]):
-                    derivatives[name] += np.tensordot(np.asarray(weight), change, axes=change.ndim - 1)
+            if adjoint is not None:
+                for segment_derivative in adjoint:
+                    for path, weight in zip(segment_derivative.setup_paths, segment_derivative.setup_inputs):
+                        change = setup.changes[tag][segment_derivative.tag][path]
+                        derivatives[name] += weights_times_change(weight, change)
+
+            # the weights of the training times the change of the numbers the tables are trained from
+            if tag in table_numbers and name in table_numbers[tag]:
+                for weight, change in zip(table_numbers[tag][name], setup.numbers[tag]):
+                    derivatives[name] += weights_times_change(weight, change)
     return derivatives
+
+
+def weights_times_change(weight, change):
+    """The sum over the entries of a value of its weight times its derivative: change has the shape of the value
+    with one more axis, the variables, and the result has one entry per variable."""
+    value_shape = change.shape[:-1]
+    weight      = np.broadcast_to(np.asarray(weight, dtype=float), value_shape)
+    return np.tensordot(weight, change, axes=len(value_shape))
+
+
+def compiled_training_cases(problem, tag, owner):
+    """The compiled flow cases of the surrogate training of one mission, made on the first reverse derivative and kept
+    on the problem."""
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.compiled_lattice_cases import Compiled_Lattice_Cases
+    from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.train_VLM_surrogates import train_model
+
+    if problem.compiled_lattice_cases is None:
+        problem.compiled_lattice_cases = {}
+    if tag not in problem.compiled_lattice_cases:
+        problem.compiled_lattice_cases[tag] = Compiled_Lattice_Cases(owner, owner.training_vehicle)
+        # compiled once on plain values: a first trace inside the reverse pass would capture the vehicle's traced
+        # values as constants. On a copy: the training resets control surface deflections, and the design's
+        # vehicle must keep the types of its values (an integer is structure for the compiled residual)
+        subsonic = owner.training.Mach[owner.training.Mach < 1]
+        train_model(owner, subsonic, copy.deepcopy(owner.training_vehicle), compiled=problem.compiled_lattice_cases[tag])
+    return problem.compiled_lattice_cases[tag]
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Derivatives of the setup
