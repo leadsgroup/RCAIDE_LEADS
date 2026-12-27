@@ -82,9 +82,21 @@ def check_reverse_method(problem, first):
     design                    = {variable[0]: variable[1] for variable in problem.variables}
     problem.derivative_method = 'reverse'
     result                    = evaluate_design(problem, design)
-    problem.derivative_method = 'mission_derivative'
     for name, derivative in first.derivatives.items():
         assert np.allclose(result.derivatives[name], derivative, rtol=1e-10, atol=1e-14), (name, result.derivatives[name], derivative)
+
+    # the setup of this wing runs on JAX values, so the derivatives above took one pass of it; two plain setups per
+    # variable must give the same
+    assert problem.setup_on_jax is True
+    problem.setup_on_jax      = False
+    differenced               = evaluate_design(problem, design)
+    problem.setup_on_jax      = True
+    problem.derivative_method = 'mission_derivative'
+    largest = 0.0
+    for name, derivative in result.derivatives.items():
+        assert np.allclose(differenced.derivatives[name], derivative, rtol=1e-8, atol=1e-12), (name, differenced.derivatives[name], derivative)
+        largest = max(largest, np.max(np.abs(differenced.derivatives[name] - derivative)) / max(np.max(np.abs(derivative)), 1e-300))
+    print(f'  reverse: setup on JAX values against two plain setups per variable {largest:.1e}')
     return
 
 def check_design_evaluated_first(first):
