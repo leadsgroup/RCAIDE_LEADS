@@ -8,7 +8,7 @@
 #  Imports
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import array_namespace
+from RCAIDE.Framework.Core import array_namespace, divide_where_positive
 from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 import numpy as np
 
@@ -115,9 +115,8 @@ def apply_correction_factors(analyses):
                             source.mass_properties.mass *= factor
 
     estimated_engine_mass = sum(propulsor.mass_properties.mass for propulsor in estimated_engines)
-    if estimated_engine_mass > 0:
-        for propulsor in estimated_engines:
-            propulsor.mass_properties.mass *= 1 + engine_group_change / estimated_engine_mass
+    for propulsor in estimated_engines:
+        propulsor.mass_properties.mass *= 1 + divide_where_positive(engine_group_change, estimated_engine_mass, 0.)
 
     # ------------------------------------------------------------------------------------------------------------------
     #  systems: an estimated system is scaled, and each breakdown entry is the sum of its components
@@ -165,10 +164,9 @@ def apply_correction_factors(analyses):
         breakdown.operational_items[item]   = breakdown.operational_items.get(item, 0.0) + addition
         breakdown.operational_items.total  += addition
         breakdown.empty.total              += addition
-    if operational_items_before > 0:
-        hosts = list(vehicle.fuselages) + [wing for wing in vehicle.wings if isinstance(wing, Wings.Blended_Wing_Body)]
-        for host in hosts:
-            host.operational_items.mass_properties.mass *= breakdown.operational_items.total / operational_items_before
+    hosts = list(vehicle.fuselages) + [wing for wing in vehicle.wings if isinstance(wing, Wings.Blended_Wing_Body)]
+    for host in hosts:
+        host.operational_items.mass_properties.mass *= divide_where_positive(breakdown.operational_items.total, operational_items_before, 1.)
 
     # the operating empty weight follows the breakdown unless the user prescribes it
     if settings.overwrite_operating_empty_weight:

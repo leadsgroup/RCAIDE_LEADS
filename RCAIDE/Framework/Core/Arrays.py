@@ -46,6 +46,18 @@ def add_at(A, index, value):
     import jax.numpy as jnp
     return jnp.asarray(A).at[index].add(value)
 
+def divide_where_positive(numerator, denominator, otherwise):
+    """numerator / denominator where the denominator is positive, and otherwise elsewhere, on NumPy or JAX. A float
+    stays a float on NumPy. On JAX neither branch divides by a denominator that is not positive, so the derivative
+    stays finite."""
+    xp = array_namespace(numerator, denominator, otherwise)
+    if xp is np and np.ndim(denominator) == 0:
+        if denominator > 0:
+            return numerator / denominator
+        return otherwise
+    positive = denominator > 0
+    return xp.where(positive, numerator / xp.where(positive, denominator, 1.), otherwise)
+
 def fori_loop(steps, body, carry, xp):
     """carry after body(step, carry) for step = 0 .. steps-1: a Python loop on NumPy, jax.lax.fori_loop on JAX."""
     if xp is np:
