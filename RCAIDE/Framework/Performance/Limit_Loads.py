@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 from RCAIDE.Framework.Mission.Common import Conditions
 from .Evaluation import Evaluation
-from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_limit_loads import evaluate_limit_loads, evaluate_moved_limit_loads, evaluate_traced_limit_loads
+from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.evaluate_limit_loads import evaluate_limit_loads, evaluate_moved_limit_loads, evaluate_traced_limit_loads, limit_load_design_numbers
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Limit_Loads
@@ -72,8 +72,12 @@ class Limit_Loads(Evaluation):
         plus.results, minus.results = evaluate_moved_limit_loads(self, plus.analyses.vehicle, minus.analyses.vehicle, step, solve)
         return
 
-    def evaluate_traced(self, traced):
+    def design_numbers(self):
+        """The numbers of the cases, the results and the adjoint gradients of the cases at the design last evaluated."""
+        return limit_load_design_numbers(self)
+
+    def evaluate_traced(self, traced, design_numbers):
         """The results as a function of the copy's vehicle, which holds JAX values: those of the design moved along
         the adjoint gradients of the cases."""
-        traced.results = evaluate_traced_limit_loads(self, traced.analyses.vehicle)
+        traced.results = evaluate_traced_limit_loads(self, traced.analyses.vehicle, design_numbers)
         return

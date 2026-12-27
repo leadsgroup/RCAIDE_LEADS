@@ -160,20 +160,23 @@ def table_number_cotangents(owner, compiled, weights, rank_tolerance=1e-12):
     return cotangents
 
 
-def table_number_differences(owner, traced_owner):
+def table_number_differences(design_training_vehicle, traced_owner):
     """
     For a training analysis whose training vehicle holds JAX values: {path: its surrogate input less that of the
     design's training vehicle with the traced training numbers written to it, over the larger of one and its size},
     for the inputs either vehicle holds as JAX values. A variable reaches the tables through the training numbers
     alone when these differences and their derivatives are zero.
+
+    design_training_vehicle is a copy of the training vehicle as the setup of the design left it; the traced
+    numbers are written to it here.
     """
     import jax
     import jax.numpy as jnp
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method import surrogate_inputs
-    rebuilt = copy.deepcopy(owner.training_vehicle)
+    rebuilt = design_training_vehicle
     write_training_numbers(rebuilt, training_numbers(traced_owner))
-    expected = surrogate_inputs(traced_owner, rebuilt, owner.structure_trained)
-    actual   = surrogate_inputs(traced_owner, traced_owner.training_vehicle, owner.structure_trained)
+    expected = surrogate_inputs(traced_owner, rebuilt, traced_owner.structure_trained)
+    actual   = surrogate_inputs(traced_owner, traced_owner.training_vehicle, traced_owner.structure_trained)
     differences = {}
     for path in sorted(set(expected) | set(actual)):
         a, b = expected.get(path), actual.get(path)

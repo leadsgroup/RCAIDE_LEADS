@@ -71,7 +71,14 @@ class Evaluation(Data):
         minus.evaluate()
         return
 
-    def evaluate_traced(self, traced):
+    def design_numbers(self):
+        """
+        What the last evaluate() found that a pass on JAX values takes as given, as a tuple of arrays: nothing here.
+        An evaluation with its own derivatives returns its results and their gradients at the design.
+        """
+        return ()
+
+    def evaluate_traced(self, traced, design_numbers):
         """
         The results as a function of a copy of the aircraft that holds JAX values, for the derivatives of a design
         problem.
@@ -80,6 +87,8 @@ class Evaluation(Data):
         ----------
         traced : Evaluation
             The copy of this evaluation on a copy of the aircraft whose values depend on the design variables.
+        design_numbers : tuple
+            Of design_numbers(), as arrays or as the traced arguments of a compiled program.
 
         Returns
         -------

@@ -111,6 +111,9 @@ class Design_Problem(Data):
         at the moved designs and, with 'reverse', for the setup of the segments and the pass on JAX values.
     compiled_lattice_cases : dict
         {mission tag: Compiled_Lattice_Cases} of the surrogate training, made by the first reverse derivative.
+    compiled_setup : Data
+        The compiled pass of the setup on JAX values, with the structure it was made for (setup_derivatives), made
+        by the first reverse derivative.
 
     Notes
     -----
@@ -138,6 +141,7 @@ class Design_Problem(Data):
         self.compilations      = None
         self.moved_models      = None
         self.compiled_lattice_cases = None
+        self.compiled_setup    = None
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  evaluate_design

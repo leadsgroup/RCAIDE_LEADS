@@ -10,11 +10,10 @@ import os
 import traceback
 import numpy as np
 
-from RCAIDE.Framework.Core import Data
 from RCAIDE.Framework.Optimization.Common.design_values import set_design, output_entries
+from RCAIDE.Framework.Optimization.Common.setup_derivatives import setup_derivatives
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.surrogate_table_derivatives import (
-    training_analysis, hold_training, is_table_path, table_cotangents, training_numbers, table_number_cotangents,
-    table_number_differences)
+    training_analysis, hold_training, is_table_path, table_cotangents, table_number_cotangents)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -40,7 +39,7 @@ def reverse_derivatives(problem, design, outputs):
 
     Notes
     -----
-    One pass of the setup on JAX values (traced_setup_derivatives) gives, with every variable, the change of what the
+    One pass of the setup on JAX values (setup_derivatives) gives, with every variable, the change of what the
     mission setup leaves each segment, of the numbers the tables are trained from (the defining numbers of every wing,
     the reference values and the center of gravity) and of the outputs read from the vehicle and the performance
     evaluations. Per output, one backward sweep over each mission (mission_adjoint) gives its derivative with respect
@@ -65,7 +64,8 @@ def reverse_derivatives(problem, design, outputs):
     # ------------------------------------------------------------------------------------------------------------
     # Step 1: the derivative of each output with respect to the mission states it reads
     # ------------------------------------------------------------------------------------------------------------
-    seeds = output_seeds(problem, names)
+    read  = states_read_by_outputs(problem, names)
+    seeds = output_seeds(problem, names, read)
 
     # ------------------------------------------------------------------------------------------------------------
     # Step 2: the setup of each segment, as a compiled function of what the mission setup leaves it
@@ -82,7 +82,7 @@ def reverse_derivatives(problem, design, outputs):
     # Step 3: the change of what the setup leaves with every variable, from one pass on JAX values
     # ------------------------------------------------------------------------------------------------------------
     try:
-        setup = traced_setup_derivatives(problem, design, links, names)
+        setup = setup_derivatives(problem, design, links, names, read)
     except (jax.errors.ConcretizationTypeError, jax.errors.TracerArrayConversionError, jax.errors.TracerBoolConversionError) as error:
         # the last RCAIDE function the pass was in is the method to convert
         frames  = traceback.extract_tb(error.__traceback__)
@@ -208,175 +208,112 @@ def compiled_training_cases(problem, tag, owner):
     return problem.compiled_lattice_cases[tag]
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  Derivatives of the setup
+#  Seeds of the outputs
 # ----------------------------------------------------------------------------------------------------------------------
-def traced_setup_derivatives(problem, design, links, names, tolerance=1e-9):
+def states_read_by_outputs(problem, names):
     """
-    The derivative of what the setup leaves with respect to the variables, from one pass of the setup on JAX values
-    (forward mode, every variable at once).
-
-    Parameters
-    ----------
-    problem : Design_Problem
-        Its missions solved and its performance evaluated at the design.
-    design : dict
-        {variable path: value}
-    links : dict
-        {mission tag: setup_links of the mission}
-    names : list
-        Names of the outputs.
-    tolerance : float
-        Largest relative difference at which the training numbers explain the surrogate inputs.
+    The state arrays of the solved missions that problem.outputs reads, found by tracing it once.
 
     Returns
     -------
-    setup : Data
-        moved_paths    {mission tag: {segment tag: paths of the inputs of the segment's setup that the design moves}}
-        changes        {mission tag: {segment tag: {path: derivative of that input}}}
-        numbers        {mission tag: derivative of each of the numbers the tables are trained from}
-        outputs        {output name: derivative of the output as read from the vehicle and the performance
-                       evaluations, at the solved states of the design}
-        table_errors   {mission tag: message} where a variable reaches the surrogate inputs through anything but
-                       the training numbers
-        A derivative is an array of the shape of its value with one more axis, the variables.
-
-    Notes
-    -----
-    The design is written to the minus copy and its missions are initialized on plain values, which leaves the
-    analyses holding the structure (lattice and beam layouts). The pass on JAX values then runs on a copy of it that
-    is dropped afterwards: a setup keeps some of what it computes for the next one (the takeoff mass it computed), and
-    a traced value may not outlive the pass. An input is moved when the traced pass leaves a traced value at its path.
+    read : list
+        One (mission tag, segment tag, container, key, path) per array: container[key] is the array in the segment's
+        state and path its path from the segment, such as 'state.conditions.weights.vehicle.mass'.
     """
-    import jax
-    import jax.numpy as jnp
-    from RCAIDE.Library.Mission.Solver.compiled_residual import values_by_path
-    from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
-
-    paths  = [variable[0] for variable in problem.variables]
-    scales = np.array([variable[4] for variable in problem.variables], dtype=float)
-    tags   = list(problem.missions.keys())
-
-    def initialize(model, values):
-        set_design(problem, model, values)
-        for tag in tags:
-            hold_training(problem.missions[tag], model.missions[tag])
-            model.missions[tag].process.initialize(model.missions[tag])
-
-    initialize(problem.moved_models.minus, design)
-    model = copy.deepcopy(problem.moved_models.minus)
-
-    located = []
-    def values_of(x):
-        initialize(model, {**design, **dict(zip(paths, x))})
-        located.clear()
-        values = []
-
-        # what the mission setup leaves each segment
-        for tag in tags:
-            for segment, link in zip(model.missions[tag].segments.values(), links[tag]):
-                apply_configuration(segment.analyses.vehicle, segment.configuration)
-                segment.process.initialize.expand_state(segment)
-                read = values_by_path(segment, link.compiled)
-                for path, value, shape in zip(link.compiled.paths, read, link.compiled.input_shapes):
-                    if path.startswith('initials.') or not isinstance(value, jax.core.Tracer):
-                        continue
-                    if np.shape(value) != shape:
-                        raise ValueError(f"{segment.tag}: the setup on JAX values leaves {path} with shape {np.shape(value)}, not {shape}")
-                    located.append(('input', tag, segment.tag, path))
-                    values.append(jnp.asarray(value, dtype=float))
-
-        # the numbers the tables are trained from, and what they leave unexplained of the surrogate inputs
-        for tag in tags:
-            owner, traced_owner = training_analysis(problem.missions[tag]), training_analysis(model.missions[tag])
-            if owner is None:
-                continue
-            for number in training_numbers(traced_owner):
-                located.append(('number', tag))
-                values.append(jnp.asarray(number, dtype=float))
-            for path, difference in table_number_differences(owner, traced_owner).items():
-                located.append(('table check', tag, path))
-                values.append(difference)
-
-        # the performance evaluations, then the outputs at the solved states of the design
-        for evaluation_tag, evaluation in problem.performance.items():
-            evaluation.evaluate_traced(model.performance[evaluation_tag])
-        for tag in tags:
-            for segment, traced_segment in zip(problem.missions[tag].segments.values(), model.missions[tag].segments.values()):
-                traced_segment.state      = segment.state
-                traced_segment.conditions = segment.state.conditions
-        read = output_entries(problem.outputs(model.vehicle, model.missions, model.performance))
-        for name in names:
-            located.append(('output', name))
-            values.append(jnp.asarray(read[name], dtype=float))
-        return values, values
-
-    jacobians, values = jax.jacfwd(values_of, has_aux=True)(jnp.asarray([design[path] for path in paths], dtype=float))
-
-    setup = Data(moved_paths={tag: {} for tag in tags}, changes={tag: {} for tag in tags}, numbers={tag: [] for tag in tags},
-                 outputs={}, table_errors={})
-    for entry, jacobian, value in zip(located, jacobians, values):
-        jacobian = np.asarray(jacobian)
-        if entry[0] == 'input':
-            kind, tag, segment_tag, path = entry
-            setup.moved_paths[tag].setdefault(segment_tag, []).append(path)
-            setup.changes[tag].setdefault(segment_tag, {})[path] = jacobian
-        elif entry[0] == 'number':
-            setup.numbers[entry[1]].append(jacobian)
-        elif entry[0] == 'table check':
-            kind, tag, path = entry
-            if np.any(np.abs(np.asarray(value)) > tolerance) or np.any(np.abs(jacobian * scales) > tolerance):
-                setup.table_errors[tag] = setup.table_errors.get(tag, "a variable reaches the surrogate tables through values the reverse pass does not cover:") + ' ' + path
-        else:
-            setup.outputs[entry[1]] = jacobian
-    return setup
-
-
-# ----------------------------------------------------------------------------------------------------------------------
-#  Seeds of the outputs
-# ----------------------------------------------------------------------------------------------------------------------
-def output_seeds(problem, names):
-    """{output name: {mission tag: {segment tag: {state path: array}}}}: the derivative of each output with respect to
-    the state arrays it reads, by JAX through problem.outputs."""
     import jax
     import jax.numpy as jnp
     from RCAIDE.Library.Mission.Solver.compiled_residual import state_arrays
 
+    # every float array of every segment's state
     located = []
     for tag, mission in problem.missions.items():
         for segment in mission.segments.values():
             for container, key, path in state_arrays(segment.state):
                 located.append((tag, segment.tag, container, key, path))
-    originals = [container[key] for (_, _, container, key, _) in located]
+
+    arrays = []
+    for tag, segment_tag, container, key, path in located:
+        arrays.append(jnp.asarray(container[key], dtype=float))
 
     def values_of(arrays):
-        try:
-            for (_, _, container, key, _), array in zip(located, arrays):
-                container[key] = array
-            values = output_entries(problem.outputs(problem.vehicle, problem.missions, problem.performance))
-            return tuple(jnp.asarray(values[name], dtype=float) for name in names)
-        finally:
-            for (_, _, container, key, _), array in zip(located, originals):
-                container[key] = array
+        return outputs_at_states(problem, names, located, arrays)
 
+    # an array is read when an operation of the trace takes it or an output is it
     try:
-        # the outputs read few of the state arrays, and the backward pass makes a zero array for every array it is
-        # given and does not reach (12 s of a 50-variable design): one trace names the arrays that are read, and only
-        # those are differentiated
-        traced  = jax.make_jaxpr(values_of)([jnp.asarray(array, dtype=float) for array in originals]).jaxpr
-        read    = {id(variable) for equation in traced.eqns for variable in equation.invars} | {id(variable) for variable in traced.outvars}
-        located = [entry for entry, variable in zip(located, traced.invars) if id(variable) in read]
-        originals = [container[key] for (_, _, container, key, _) in located]
-        _, pullback = jax.vjp(values_of, [jnp.asarray(array, dtype=float) for array in originals])
+        traced = jax.make_jaxpr(values_of)(arrays).jaxpr
     except (jax.errors.ConcretizationTypeError, jax.errors.TracerArrayConversionError) as error:
         raise ValueError("reverse derivatives trace problem.outputs with JAX: write it with array operations, "
                          "without float() or numpy conversions of the mission values") from error
+    used = set()
+    for equation in traced.eqns:
+        for variable in equation.invars:
+            used.add(id(variable))
+    for variable in traced.outvars:
+        used.add(id(variable))
 
-    seeds = {name: {tag: {} for tag in problem.missions.keys()} for name in names}
+    read = []
+    for entry, variable in zip(located, traced.invars):
+        if id(variable) in used:
+            read.append(entry)
+    return read
+
+
+def outputs_at_states(problem, names, located, arrays):
+    """The outputs of the problem, in the order of names, with the state arrays at located replaced by arrays while
+    they are read."""
+    import jax.numpy as jnp
+
+    originals = []
+    for tag, segment_tag, container, key, path in located:
+        originals.append(container[key])
+    try:
+        for (tag, segment_tag, container, key, path), array in zip(located, arrays):
+            container[key] = array
+        values = output_entries(problem.outputs(problem.vehicle, problem.missions, problem.performance))
+        return tuple(jnp.asarray(values[name], dtype=float) for name in names)
+    finally:
+        for (tag, segment_tag, container, key, path), array in zip(located, originals):
+            container[key] = array
+
+
+def output_seeds(problem, names, read):
+    """
+    The derivative of each output with respect to the state arrays it reads, by JAX through problem.outputs.
+
+    Parameters
+    ----------
+    read : list
+        Of states_read_by_outputs. The outputs read few of the state arrays, and a backward pass makes a zero array
+        for every array it is given and does not reach, so only these are differentiated.
+
+    Returns
+    -------
+    seeds : dict
+        {output name: {mission tag: {segment tag: {state path: array}}}}
+    """
+    import jax
+    import jax.numpy as jnp
+
+    arrays = []
+    for tag, segment_tag, container, key, path in read:
+        arrays.append(jnp.asarray(container[key], dtype=float))
+
+    def values_of(arrays):
+        return outputs_at_states(problem, names, read, arrays)
+    values, pullback = jax.vjp(values_of, arrays)
+
+    seeds = {}
+    for name in names:
+        seeds[name] = {}
+        for tag in problem.missions.keys():
+            seeds[name][tag] = {}
+
+    # one backward pass per output, with a weight of one on that output
     for n, name in enumerate(names):
-        weights = [jnp.zeros(()) for _ in names]
+        weights    = [jnp.zeros(()) for _ in names]
         weights[n] = jnp.ones(())
         cotangents, = pullback(tuple(weights))
-        for (tag, segment_tag, _, _, path), cotangent in zip(located, cotangents):
+        for (tag, segment_tag, container, key, path), cotangent in zip(read, cotangents):
             cotangent = np.asarray(cotangent)
             if np.any(cotangent != 0):
                 seeds[name][tag].setdefault(segment_tag, {})[path] = cotangent
