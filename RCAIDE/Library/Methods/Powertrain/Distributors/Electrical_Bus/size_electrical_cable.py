@@ -1,6 +1,7 @@
 # RCAIDE/Methods/Powertrain/Distributors/Electrical_Bus/size_electrical_cable.py
 #
 # Created:  Apr 2026, S. Sharma
+# Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -77,7 +78,8 @@ def size_electrical_cable(bus):
     Notes
     -----
     The conductor radius is sized iteratively by solving for thermal equilibrium where 
-    joule heating equals heat dissipation. The insulation is sized to prevent dielectric 
+    joule heating equals heat dissipation, and thickened if needed so the cable drops no more
+    than bus.maximum_voltage_drop of the voltage at design power. The insulation is sized to prevent dielectric
     breakdown based on the maximum electric field threshold.
     """
     P_max_watts         = bus.design_power
@@ -126,6 +128,17 @@ def size_electrical_cable(bus):
         # bracketed on positive radii (1 um to 0.5 m), so the root cannot be a negative radius
         return brentq(thermal_residual, 1e-6, 0.5)
 
+    def voltage_drop_radius(I_wire):
+        # conductor radius whose resistance drops maximum_voltage_drop of V_sys at the wire's design current
+        if I_wire <= 0:
+            return 0.
+        R_allowed = bus.maximum_voltage_drop * V_sys / I_wire
+        return np.sqrt(rho_elec * L / (np.pi * R_allowed))
+
+    def conductor_radius(I_wire):
+        # the thicker of the thermal limit and the voltage-drop limit
+        return max(solve_conductor_radius(I_wire), voltage_drop_radius(I_wire))
+
     N = bus.number_of_parallel_wires
     if N is None:
         # Auto-select the number of parallel conductors: real aircraft (and
@@ -138,13 +151,13 @@ def size_electrical_cable(bus):
         MAX_PRACTICAL_CONDUCTOR_RADIUS = 9e-3  # m, ~500 kcmil
         N = 1
         while N < 1000:
-            r_cond_m = solve_conductor_radius(I_max / N)
+            r_cond_m = conductor_radius(I_max / N)
             if r_cond_m <= MAX_PRACTICAL_CONDUCTOR_RADIUS:
                 break
             N += 1
         bus.number_of_parallel_wires = N
     else:
-        r_cond_m = solve_conductor_radius(I_max / N)
+        r_cond_m = conductor_radius(I_max / N)
 
     # 3. Calculate insulation radius based on dielectric breakdown (Eq 18)
     r_insul_m = insulation_radius(r_cond_m)

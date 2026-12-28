@@ -39,7 +39,7 @@ import time
 def main():  
     ti = time.time()
  
-    mdot_H2_true         = [0.01612193816570318, 0.015329689602110256]
+    mdot_H2_true         = [0.016124366492726996, 0.015332034091273523]
     fuel_cell_models     = ['PEM', 'Larminie']
     
     for i in range(2): 

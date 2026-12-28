@@ -4,6 +4,7 @@
 # Modified: Jan 2025, M. Clarke 
 #           Sep 2025, M. Guidotti
 #           Apr 2026, S. Sharma
+#           Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -67,6 +68,10 @@ class Electrical_Bus(Distributor):
     design_ambient_temperature : float
         Ambient temperature used for cable sizing [K] (default: 273)
 
+    maximum_voltage_drop : float
+        Largest fraction of design_voltage the cable may drop at design_power (default: 0.02);
+        `size_electrical_cable` thickens a conductor beyond its thermal limit to meet it
+
     conductor : Component
         Conductor properties (`radius`, `material` -- default `Copper()`,
         `resistance`), sized by `size_electrical_cable`
@@ -121,6 +126,7 @@ class Electrical_Bus(Distributor):
         self.maximum_operating_temperature             = 0 
         self.maximum_current                           = 0  
         self.maximum_temperature                       = 423
+        self.maximum_voltage_drop                      = 0.02  # fraction of design_voltage lost along the cable at design_power
         self.environmental_external_thermal_resistance = None  # None -> IEC 60287-2-1 generic duct formula (see size_electrical_cable); set explicitly to override for a specific installation
         self.conductor                                 = Component()
         self.conductor.radius                          = None
@@ -158,8 +164,34 @@ class Electrical_Bus(Distributor):
     
     
     def compute_distribution_losses(self, component_conditions, state, network):
-        compute_electrical_bus_distribution_losses(self, component_conditions, state, network) 
+        # the cable loss is computed once for the whole bus in compute_performance, not per component
         return
+
+    def compute_performance(self, state, network):
+        """
+        Computes the cable loss of the bus for its total load, records it as waste heat
+        and returns it as electrical power drawn, so the network power balance includes it.
+
+        Parameters
+        ----------
+        state : RCAIDE.Framework.Mission.Common.State
+            Mission segment state
+        network : RCAIDE.Framework.Networks.Network
+            The network this bus belongs to
+
+        Returns
+        -------
+        inputs : Data
+            Power drawn by the bus, by domain; electrical is the cable loss [W]
+        outputs : Data
+            Power delivered by the bus, by domain; thermal is the cable loss [W]
+        """
+        inputs, outputs = Distributor.compute_performance(self, state, network)
+        P_loss          = compute_electrical_bus_distribution_losses(self, state)
+        state.conditions.energy.distributors[self.tag].outputs.power.thermal = P_loss
+        inputs.power.electrical  = P_loss
+        outputs.power.thermal    = P_loss
+        return inputs, outputs
 
     def compute_moments_of_inertia(self,vehicle,center_of_gravity=[[0, 0, 0]]):
         """

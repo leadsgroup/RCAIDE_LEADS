@@ -3,6 +3,12 @@
 # 
 # Created:  Feb 2024, M. Clarke
 # Modified: Sep 2024, S. Shekar
+#           Dec 2026, S. Sharma
+
+# ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses import compute_electrical_bus_distribution_losses
 
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_nmc_cell_performance
@@ -52,7 +58,9 @@ def compute_battery_performance(battery,state,network):
                 battery_conditions[module.tag].inputs.power.electrical  = battery_conditions.outputs.power.electrical/ battery.number_of_active_modules
                 battery_conditions[module.tag].current_draw             = battery_conditions[module.tag].inputs.power.electrical  / module_voltage
             else:
-                total_electrical_demand = state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical
+                # the bus load plus its cable loss
+                total_electrical_demand = (state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical +
+                                           compute_electrical_bus_distribution_losses(network.distributors[electrical_distributor_tag], state))
                 battery_conditions.outputs.power.electrical              = total_electrical_demand * battery_conditions.power_split_ratio * psi
                 battery_conditions[module.tag].outputs.power.electrical  = battery_conditions.outputs.power.electrical / battery.number_of_active_modules
                 battery_conditions[module.tag].current_draw              = battery_conditions[module.tag].outputs.power.electrical / module_voltage

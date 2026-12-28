@@ -2,6 +2,7 @@
 #
 # Created:  Mar 2025, M.Clarke
 # Modified: Sep 2026, M.Clarke
+#           Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Imports
@@ -262,9 +263,22 @@ class Network(Component):
         # ----------------------------------------------------------                
         stored_results_flag   = False
         stored_converter_tag  = None
-        # heaters last, so their tank solve sees the fuel drawn by every other converter
-        is_heater = [isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater) for converter in converters]
-        ordered   = [c for c, h in zip(converters, is_heater) if not h] + [c for c, h in zip(converters, is_heater) if h]
+        # a converter that sizes its supply to its bus (fuel cell, turboelectric generator) runs after the converters
+        # that load that bus, heaters run last, so their tank solve sees the fuel drawn by every other converter
+        Converters  = RCAIDE.Library.Components.Powertrain.Converters
+        bus_sized   = (Converters.Generic_Fuel_Cell_Stack, Converters.Reformer_Fuel_Cell, Converters.Turboelectric_Generator)
+        def buses(converter):
+            assigned = converter.assigned_distributors[0] if converter.assigned_distributors else []
+            return {tag for tag in assigned if network.distributors[tag].domain == 'electrical'}
+        others   = [c for c in converters if not isinstance(c, Converters.Heater)]
+        position = {}
+        for i, converter in enumerate(others):
+            position[converter.tag] = i
+            if isinstance(converter, bus_sized):
+                loads = [j for j, c in enumerate(others) if not isinstance(c, bus_sized) and buses(c) & buses(converter)]
+                position[converter.tag] = max([i] + [j + 0.5 for j in loads])
+        ordered = (sorted(others, key=lambda c: position[c.tag]) +
+                   [c for c in converters if isinstance(c, Converters.Heater)])
         for converter in ordered:
             if converter.active:
                 # reuse only a converter of the same type

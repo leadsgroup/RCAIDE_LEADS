@@ -59,7 +59,7 @@ def main():
         f"CL absolute error too large: {abs_error:.6e} (CL={CL:.6e}, CL_truth={CL_truth:.6e})"
     )
 
-    verify_powertrain(results)
+    verify_powertrain(results, vehicle)
     verify_ground_ops(results, vehicle)
 
     plot_aircraft_cg_weight_bubbles(results,vehicle,show_figure=False)
@@ -82,7 +82,7 @@ def main():
     print('Elapsed time (min): ', elapsed_time_min)
     return
 
-def verify_powertrain(results):
+def verify_powertrain(results, vehicle):
     """Checks conservation across the two electrical buses and the shared fuel line.
 
     This vehicle splits electrical power across two independent buses --
@@ -103,12 +103,15 @@ def verify_powertrain(results):
 
     for bus_tag in ('electrical_line', 'systems_bus'):
         bus = energy.distributors[bus_tag]
-        supplied = bus.inputs.power.electrical
-        demanded = bus.outputs.power.electrical
-        cable_loss = supplied - demanded
-        # the IDG supply is a solver unknown, so a lossless bus can run short only by the converged residual
-        assert np.all(cable_loss >= -np.abs(net_electrical_power) - 1e-6), (
-            f"{bus_tag}: cable loss went negative (supply < demand), min = {np.min(cable_loss):.6e} W"
+        supplied   = bus.inputs.power.electrical
+        demanded   = bus.outputs.power.electrical
+        cable_loss = bus.outputs.power.thermal
+        assert np.all(cable_loss >= 0), f"{bus_tag}: cable loss went negative, min = {np.min(cable_loss):.6e} W"
+        # the suppliers pay the load and the cable loss; since the IDG supply is a solver unknown, so its bus can be off
+        # only by the converged residual
+        assert np.all(np.abs(supplied - demanded - cable_loss) <= np.abs(net_electrical_power) + 1e-6 * demanded), (
+            f"{bus_tag}: supply {supplied[-1, 0]:.6e} W does not cover load {demanded[-1, 0]:.6e} W "
+            f"plus cable loss {cable_loss[-1, 0]:.6e} W"
         )
         loss_fraction = cable_loss / np.maximum(demanded, 1.0)
         assert np.max(loss_fraction) <= 0.02, (
@@ -145,6 +148,57 @@ def verify_powertrain(results):
         converter = energy.converters[tag]
         assert np.all(np.isfinite(converter.outputs.power.electrical)), f"NaN/inf in {tag}.outputs.power.electrical"
         assert np.all(np.isfinite(converter.inputs.power.electrical)), f"NaN/inf in {tag}.inputs.power.electrical"
+
+    network   = list(vehicle.networks.values())[0]
+    fuel_line = network.distributors['fuel_line']
+
+    # Fuel cells: each one burns hydrogen and delivers power at an efficiency between 0 and 1 (lower heating value),
+    # and together they supply the systems bus load plus its cable loss
+    fuel_cells     = ['fuel_cell_apu_0', 'fuel_cell_apu_1', 'fuel_cell_apu_2']
+    fuel_cell_power = 0
+    for tag in fuel_cells:
+        fuel_cell  = energy.converters[tag]
+        power      = fuel_cell.outputs.power.electrical
+        mdot       = fuel_cell.fuel_mass_flow_rate
+        assert np.all(power > 0) and np.all(mdot > 0), (
+            f"{tag} supplies {np.min(power):.6e} W while burning {np.min(mdot):.6e} kg/s of hydrogen; both should be positive"
+        )
+        efficiency = power / (mdot * fuel_line.working_fluid.lower_heating_value)
+        assert np.all((efficiency > 0) & (efficiency < 1)), (
+            f"{tag} efficiency (lower heating value) outside (0, 1): {np.min(efficiency):.4f} to {np.max(efficiency):.4f}"
+        )
+        fuel_cell_power = fuel_cell_power + power
+    systems_bus  = energy.distributors['systems_bus']
+    systems_need = systems_bus.outputs.power.electrical + systems_bus.outputs.power.thermal
+    assert np.allclose(fuel_cell_power, systems_need, rtol=1e-6), (
+        f"fuel cells supply {fuel_cell_power[-1, 0]:.6e} W but the systems_bus load plus cable loss is "
+        f"{systems_need[-1, 0]:.6e} W"
+    )
+
+    # Pumps: hydraulic power is the pipe friction plus the volume flow times the pressure rise, and the electrical
+    # power it costs is drawn from electrical_line
+    fuel_line_conditions = energy.distributors['fuel_line']
+    volume_flow          = fuel_line_conditions.mass_flow_rate / fuel_line.working_fluid.density
+    pump_power           = 0
+    for tag in ['starboard_engine_pump', 'port_engine_pump', 'reserve_pump']:
+        pump       = network.converters[tag]
+        conditions = energy.converters[tag]
+        hydraulic  = pump.distributor_split * (fuel_line_conditions.inputs.power.hydraulic +
+                                               volume_flow * (pump.design_outlet_pressure - pump.design_inlet_pressure))
+        assert np.allclose(conditions.outputs.power.hydraulic, hydraulic, rtol=1e-6, atol=1e-6), (
+            f"{tag} hydraulic power {conditions.outputs.power.hydraulic[-1, 0]:.6e} W, expected {hydraulic[-1, 0]:.6e} W "
+            "from pipe friction plus volume flow times pressure rise"
+        )
+        electrical = hydraulic / (pump.efficiency * pump.turbine_efficiency)
+        assert np.allclose(conditions.inputs.power.electrical, electrical, rtol=1e-6, atol=1e-6), (
+            f"{tag} electrical power {conditions.inputs.power.electrical[-1, 0]:.6e} W, expected {electrical[-1, 0]:.6e} W"
+        )
+        pump_power = pump_power + conditions.inputs.power.electrical
+    assert np.all(pump_power > 0), "the pumps draw no power while the fuel line carries fuel"
+    electrical_demand = energy.distributors['electrical_line'].outputs.power.electrical
+    assert np.all(electrical_demand >= pump_power * (1 - 1e-6)), (
+        f"electrical_line demand {electrical_demand[-1, 0]:.6e} W does not cover the pumps' {pump_power[-1, 0]:.6e} W"
+    )
 
     return
 
