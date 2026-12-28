@@ -64,6 +64,23 @@ def print_inputs(wing):
             geometry = airfoil_geometry(segment.airfoil)
             line    += f", airfoil points: sum x {float(np.sum(geometry.x_coordinates))!r}, sum y {float(np.sum(geometry.y_coordinates))!r}"
         print(line)
+
+    # the pieces the method builds from them: where each segment sits, the area of each section, and the Gauss points
+    # of the spanwise integration; and the state of the process, which an earlier test of a full run can have changed
+    module = sys.modules[compute_wing_center_of_gravity.__module__]
+    for segment in wing.segments:
+        geometry = airfoil_geometry(segment.airfoil) if segment.airfoil is not None else compute_naca_4series('0012')
+        chord    = wing.chords.root * segment.root_chord_percent
+        x        = np.asarray(geometry.x_coordinates) * chord
+        y        = np.asarray(geometry.y_coordinates) * chord
+        area     = module.polygon_moments(np, x, y)[0]
+        print(f"    segment {segment.tag}: origin {segment.origin!r}, points {np.asarray(geometry.x_coordinates).dtype} "
+              f"{np.shape(geometry.x_coordinates)}, first x {float(x[0])!r}, last y {float(y[-1])!r}, section area {float(area)!r}")
+    points, weights = np.polynomial.legendre.leggauss(3)
+    print(f"    Gauss points {points.tolist()!r}, weights {weights.tolist()!r}")
+    print(f"    method from {module.__file__}, airfoil reader from {sys.modules[airfoil_geometry.__module__].__file__}")
+    print(f"    numpy {np.__version__}, error state {np.geterr()!r}, JAX loaded {'jax' in sys.modules}"
+          + (f", x64 {sys.modules['jax'].config.jax_enable_x64}" if 'jax' in sys.modules else ''))
     return
 
 def check_straight_wing(vehicle):
