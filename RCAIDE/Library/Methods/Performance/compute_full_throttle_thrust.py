@@ -66,7 +66,9 @@ def compute_full_throttle_thrust(analyses=None, altitude=0., delta_ISA=0., veloc
     # a segment of one control point that holds the conditions; it is not flown
     energy_analyses         = RCAIDE.Framework.Analyses.Vehicle()
     energy_analyses.vehicle = vehicle
-    energy_analyses.append(RCAIDE.Framework.Analyses.Energy.Energy())
+    energy_analysis         = RCAIDE.Framework.Analyses.Energy.Energy()
+    energy_analysis.verbose = False   # the energy network is reported by the missions, not at every thrust evaluation
+    energy_analyses.append(energy_analysis)
 
     mission = RCAIDE.Framework.Mission.Sequential_Segments()
     segment = RCAIDE.Framework.Mission.Segments.Segment()

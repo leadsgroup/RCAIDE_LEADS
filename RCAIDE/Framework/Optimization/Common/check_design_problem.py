@@ -101,10 +101,16 @@ def check_design_problem(problem):
     # copied before any setup, together so that the copied missions fly the copied vehicle
     problem.moved_models = Data(plus=copy.deepcopy(model), minus=copy.deepcopy(model))
 
-    # the undeclared values of the vehicle script are listed once, by the problem's own missions
+    # the copies are set up many times for the derivatives: what the vehicle script leaves undeclared is listed, and
+    # the weight and energy network reports are printed, by the problem's own missions only
     for moved in problem.moved_models.values():
         for mission in moved.missions.values():
             mission.undeclared_vehicle_values = []
+            for segment in mission.segments.values():
+                if segment.analyses.weights is not None:
+                    segment.analyses.weights.print_weight_analysis_report = False
+                if segment.analyses.energy is not None:
+                    segment.analyses.energy.verbose = False
     return
 
 # ----------------------------------------------------------------------------------------------------------------------

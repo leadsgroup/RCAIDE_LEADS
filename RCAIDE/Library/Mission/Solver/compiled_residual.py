@@ -463,8 +463,10 @@ def signature_difference(segment, other, limit=5):
 NUMPY_ONLY = ('idle_fallback',)
 
 # a record of what an analysis was built from, which decides whether it is rebuilt, the last NumPy solve a cryogenic
-# tank keeps and the weights pass's center of gravity table for plots: never read by the residual
-NOT_INPUTS = ('surrogate_inputs', 'reuse_training_data', 'boil_off_solve_cache', 'center_of_gravity_breakdown')
+# tank keeps, the weights pass's center of gravity table for plots, and the switches of what an analysis prints:
+# never read by the residual
+NOT_INPUTS = ('surrogate_inputs', 'reuse_training_data', 'boil_off_solve_cache', 'center_of_gravity_breakdown',
+              'print_weight_analysis_report', 'verbose')
 
 # the energy topology of the segment before is not its end state: it holds the network's components, which the segment
 # reads through its own topology. Walked, the trace would credit the components to the segment before.
