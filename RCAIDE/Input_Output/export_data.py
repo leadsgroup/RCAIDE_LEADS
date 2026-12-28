@@ -151,8 +151,10 @@ def export_dict_r_segment(v):
     return ret
 
 
-# the layouts are found from the vehicle when an analysis is initialized, so they are not settings to export
-_ANALYSIS_DIFF_SKIP = frozenset(_SKIP_KEYS | {'process', 'tag', 'lattice_layouts', 'structure_layouts'})
+# what an analysis holds from its last setup (the layouts of the lattice and of the beams, found from the vehicle
+# when it is initialized, and which masses the setup computed) is not a setting to export
+_ANALYSIS_DIFF_SKIP = frozenset(_SKIP_KEYS | {'process', 'tag', 'lattice_layouts', 'structure_layouts',
+                                              'clean_lattice_layouts', 'wing_box_layouts', 'computed_masses'})
 
 
 def analysis_settings_diff(actual, default):
