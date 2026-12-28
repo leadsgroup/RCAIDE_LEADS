@@ -9,7 +9,7 @@ The script below documents how to set up and plot the results of an isolated/sta
  
 from RCAIDE.Framework.Core                              import Units
 from RCAIDE.Library.Plots                               import *     
-from RCAIDE.Library.Methods.Performance                 import rotor_aerodynamic_analysis
+from RCAIDE.Library.Methods.Performance                 import compute_rotor_performance
 
 import os
 import numpy as np 
@@ -64,7 +64,7 @@ def propeller_test():
     angle_of_attack =  0 * Units.degrees
     
     # run analysis
-    results        = rotor_aerodynamic_analysis(propeller, velocity_range, angular_velocity = angular_velocity, angle_of_attack=angle_of_attack) 
+    results        = compute_rotor_performance(propeller, velocity_range, angular_velocity = angular_velocity, angle_of_attack=angle_of_attack) 
      
     plot_rotor_disc_performance(propeller,results,i=0,title=None,save_figure=False) 
     plot_rotor_performance(propeller,results,title=None,save_figure=False, show_figure=False)
@@ -98,7 +98,7 @@ def rotor_test(new_regression):
     angle_of_attack = -90 * Units.degrees
     
     # run analysis
-    results        = rotor_aerodynamic_analysis(rotor, velocity_range, angular_velocity = angular_velocity, angle_of_attack=angle_of_attack)
+    results        = compute_rotor_performance(rotor, velocity_range, angular_velocity = angular_velocity, angle_of_attack=angle_of_attack)
     
     thrust      = np.linalg.norm(results.thrust,axis=1)[0]
     thrust_true = 16686.234080457703

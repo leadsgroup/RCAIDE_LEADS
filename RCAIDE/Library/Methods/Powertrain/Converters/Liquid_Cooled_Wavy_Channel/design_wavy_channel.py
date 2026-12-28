@@ -148,7 +148,7 @@ def wavy_channel_design_problem(HAS, battery):
     return problem
 
 
-def wavy_channel_design_outputs(battery, missions):
+def wavy_channel_design_outputs(battery, missions, performance):
     """The objective and constraints of the wavy channel design: spacing, power and mass; heat removed; wall thickness."""
     HAS     = battery.heat_acquisition_system
     results = size_wavy_channel(HAS, battery)

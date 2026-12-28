@@ -16,7 +16,7 @@ Date   : Feb 18th, 2026
 import RCAIDE
 from RCAIDE.Framework.Core   import Data,Units 
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan                  import design_turbofan  
-from RCAIDE.Library.Methods.Performance.estimate_take_off_weight_given_TOFL import estimate_take_off_weight_given_TOFL
+from RCAIDE.Library.Methods.Performance.compute_take_off_weight_from_field_length import compute_take_off_weight_from_field_length
 
 # package imports
 import numpy as np
@@ -44,8 +44,8 @@ def main():
     target_tofl= 1500
  
     # Compute take off weight given tofl
-    MTOW = estimate_take_off_weight_given_TOFL(analyses = analyses.takeoff, 
-                                               target_tofl= target_tofl )
+    results = compute_take_off_weight_from_field_length(analyses = analyses.takeoff, target_tofl = target_tofl)
+    MTOW    = results.takeoff_weight[:, 0]
     
     print('MTOW for Target TOFL of ', target_tofl, 'is ', MTOW, 'kg')
     return  
@@ -704,7 +704,6 @@ def configs_setup(vehicle):
     config.tag = 'takeoff'
     config.wings['main_wing'].control_surfaces.flap.deflection   = 20. * Units.deg
     config.wings['main_wing'].control_surfaces.slat.deflection   = 25. * Units.deg  
-    config.flight_envelope.V2_VS_ratio                                           = 1.21
     for landing_gear in  config.landing_gears:
         landing_gear.gear_extended = True 
     configs.append(config)

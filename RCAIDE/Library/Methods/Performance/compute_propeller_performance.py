@@ -11,10 +11,10 @@ import numpy as np
 # ------------------------------------------------------------------------------
 #   Propeller Analysis
 # ------------------------------------------------------------------------------ 
-def propeller_aerodynamic_analysis(propeller,
-                           velocity_range,
-                           angular_velocity = 2500*Units.rpm,
-                           angle_of_attack = 0): 
+def compute_propeller_performance(propeller,
+                                  velocity_range,
+                                  angular_velocity = 2500*Units.rpm,
+                                  angle_of_attack = 0): 
     # design aircract 
     electric_rotor                 = RCAIDE.Library.Components.Powertrain.Propulsors.Electric_Rotor()  
     electric_rotor.rotor           = propeller 

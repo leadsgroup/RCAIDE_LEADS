@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
 from RCAIDE.Framework.Core              import Data
-from RCAIDE.Library.Methods.Performance import generate_V_n_diagram
+from RCAIDE.Library.Methods.Performance import compute_V_n_diagram
 
 import numpy as np
 import sys
@@ -95,12 +95,12 @@ def check_part_23_normal():
     configs  = GA_configs_setup(vehicle)
     analyses = GA_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 37.98585717834934
+    truth.Vs1_pos             = 53.888580140318616
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 74.04806758573127
+    truth.Va_pos              = 105.0481816322884
     truth.Va_neg              = 66.23060508967755
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 176.86318499594594
@@ -138,12 +138,12 @@ def check_part_23_utility():
     configs  = GA_configs_setup(vehicle)
     analyses = GA_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 37.98585717834934
+    truth.Vs1_pos             = 53.888580140318616
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 79.67980622796094
+    truth.Va_pos              = 113.03763933298494
     truth.Va_neg              = 71.26778526389269
     truth.Vc                  = 126.33084642567567
     truth.Vd                  = 189.49626963851352
@@ -181,14 +181,14 @@ def check_part_23_acrobatic():
     configs  = GA_configs_setup(vehicle)
     analyses = GA_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 37.98585717834934
+    truth.Vs1_pos             = 53.888580140318616
     truth.Vs1_neg             = 53.720114399989036
-    truth.Va_pos              = 93.04596752919348
+    truth.Va_pos              = 131.99952430685968
     truth.Va_neg              = 93.04596752919348
-    truth.Vc                  = 137.81546882800984
+    truth.Vc                  = 151.79945295288863
     truth.Vd                  = 213.61397668341527
     truth.limit_load_pos      = 6.0
     truth.limit_load_neg      = -3.0
@@ -221,12 +221,12 @@ def check_part_25():
     configs  = Transport_configs_setup(vehicle)
     analyses = Transport_analyses_setup(configs)
 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
 
     truth = Data()
-    truth.Vs1_pos             = 113.20236642595314
+    truth.Vs1_pos             = 166.08479316965523
     truth.Vs1_neg             = 160.09232189231165
-    truth.Va_pos              = 178.9886572134933
+    truth.Va_pos              = 262.6031155670433
     truth.Va_neg              = 196.0722501867801
     truth.Vc                  = 515.9537531823821
     truth.Vd                  = 644.9421914779776

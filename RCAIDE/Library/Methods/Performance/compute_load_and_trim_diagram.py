@@ -10,7 +10,7 @@
 # RCAIDE imports 
 import RCAIDE
 from RCAIDE.Framework.Core import  Data,  Units 
-from RCAIDE.Library.Methods.Mass_Properties.estimate_maximum_landing_weight import estimate_maximum_landing_weight
+from RCAIDE.Library.Methods.Mass_Properties.compute_maximum_landing_weight import compute_maximum_landing_weight
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_vehicle_center_of_gravity 
 from RCAIDE.Library.Mission.Common.Pre_Process import  geometry, mass_properties
 import pandas as pd
@@ -95,7 +95,7 @@ def compute_load_and_trim_diagram(mission = None, cruise_segment_tag = "cruise",
     elif mission.segments[cruise_segment_tag].analyses.weights.propulsion_architecture == 'Cryogenic':
         MLW = (vehicle_0.mass_properties.max_takeoff - 0.65 * vehicle_0.mass_properties.max_fuel)
     else:
-        MLW =  estimate_maximum_landing_weight(MTOW)
+        MLW =  compute_maximum_landing_weight(MTOW)
     W_CARGO = 0
     m_c  = []
     for cargo_bay in vehicle_0.cargo_bays:  

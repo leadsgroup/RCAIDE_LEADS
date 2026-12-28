@@ -1,4 +1,4 @@
-# estimate_rate_of_climb.py
+# compute_rate_of_climb.py
 #
 # Created: Aug 2026, M. Clarke
 # ----------------------------------------------------------------------
@@ -9,10 +9,12 @@
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 
+import numpy as np
+
 # ----------------------------------------------------------------------
 #  Compute rate of climb capability at a flight condition
 # ----------------------------------------------------------------------
-def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=None, delta_isa=0., rating='maximum_climb'):
+def compute_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=None, delta_ISA=0., rating='maximum_climb'):
     """
     Computes the instantaneous rate-of-climb (ROC) capability of a vehicle at a specified
     altitude, Mach number, and weight.
@@ -29,7 +31,7 @@ def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=No
     weight : float, optional
         Vehicle weight at which to evaluate the climb capability [kg]. If None, the vehicle's
         current ``mass_properties.takeoff`` value is used.
-    delta_isa : float, optional
+    delta_ISA : float, optional
         Temperature offset from ISA conditions [K], default 0
     rating : str, optional
         Engine rating for the available power: 'maximum_climb' (default), for climb performance
@@ -37,10 +39,12 @@ def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=No
 
     Returns
     -------
-    rate_of_climb : float
-        Instantaneous rate of climb capability [m/s]
-    excess_power : float
-        Specific excess power available at the evaluated condition [W]
+    results : Results
+        The conditions of the aircraft at the altitude, Mach number and weight, one row, with
+        rate_of_climb : ndarray
+            Instantaneous rate of climb capability [m/s]
+        excess_power : ndarray
+            Specific excess power available at the evaluated condition [W]
 
     Notes
     -----
@@ -73,7 +77,7 @@ def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=No
 
     See Also
     --------
-    RCAIDE.Library.Methods.Performance.estimate_take_off_field_length
+    RCAIDE.Library.Methods.Performance.compute_take_off_field_length
     """
     if analyses is None:
         raise AttributeError('RCAIDE analyses must be defined')
@@ -116,7 +120,7 @@ def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=No
     segment.analyses.extend(analyses)
     segment.altitude              = altitude
     segment.mach_number           = mach_number
-    segment.temperature_deviation = delta_isa
+    segment.temperature_deviation = delta_ISA
     segment.distance              = 0.1 * Units.nmi
 
     # define flight dynamics to model
@@ -156,4 +160,6 @@ def estimate_rate_of_climb(analyses=None, altitude=0., mach_number=0., weight=No
 
     rate_of_climb = excess_power / (vehicle_mass * gravity)
 
-    return rate_of_climb, excess_power
+    conditions.rate_of_climb = np.array([[rate_of_climb]]) * 1.0
+    conditions.excess_power  = np.array([[excess_power]]) * 1.0
+    return conditions

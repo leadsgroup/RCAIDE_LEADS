@@ -8,6 +8,8 @@
 import os
 import sys
 
+import numpy as np
+
 import RCAIDE
 from RCAIDE.Framework.Core import Units, Data, base_vehicle
 
@@ -18,8 +20,9 @@ def main():
     # A Design_Problem holds the Cessna 172, its mission (climb, cruise, descent), the variables as paths, and the
     # outputs, objective and constraints. Paths that are not declared floats are refused, the derivatives equal
     # central differences of missions built from scratch and solved again, the outputs and derivatives at the first
-    # design are held to stored values, the same design evaluated after another gives the same outputs, and a few
-    # optimizer iterations lower the fuel burned without losing range.
+    # design are held to stored values, the same design evaluated after another gives the same outputs, an output
+    # that is an array gives one output for each entry, and a few optimizer iterations lower the fuel burned without
+    # losing range.
     vnv_folder   = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     start_folder = os.getcwd()
     sys.path.insert(0, os.path.join(vnv_folder, "Vehicles"))
@@ -33,6 +36,7 @@ def main():
     check_stored_values(problem, tolerance=1e-6)
     check_against_rebuilt_missions(problem, tolerance=1e-6)
     check_repeated_design(problem, tolerance=1e-9)
+    check_array_output(problem, tolerance=1e-12)
     check_optimization(define_problem())
 
     os.chdir(start_folder)
@@ -151,7 +155,7 @@ def check_against_rebuilt_missions(problem, tolerance):
             write_value(model, path, design[path] + move)
             problem.update_missions(missions)
             missions.design.evaluate()
-            moved.append(mission_outputs(vehicle, missions))
+            moved.append(mission_outputs(vehicle, missions, Data()))
         for output in result.outputs:
             computed = result.derivatives[output][index]
             expected = (moved[0][output] - moved[1][output]) / (2 * step)
@@ -174,6 +178,25 @@ def check_repeated_design(problem, tolerance):
         error = abs(again[name] - first[name]) / abs(first[name])
         print(f"  {name}: {first[name]:.12g}, after another design {again[name]:.12g}, relative difference {error:.1e}")
         assert error <= tolerance, f"{name} changed after another design: {first[name]} against {again[name]}"
+    return
+
+
+def check_array_output(problem, tolerance):
+    # the range at the end of each of the three segments as one array output: its entries are outputs of their own,
+    # and the last is the range of the mission, with the same derivatives
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+
+    design          = {variable[0]: variable[1] for variable in problem.variables}
+    problem.outputs = mission_outputs_with_segment_ranges
+    result          = evaluate_design(problem, design)
+    problem.outputs = mission_outputs
+
+    assert 'segment_ranges' not in result.outputs
+    ranges = [result.outputs[f'segment_ranges[{k}]'] for k in range(3)]
+    print(f"  range at the end of each segment: {ranges}")
+    assert ranges[0] < ranges[1] < ranges[2]
+    assert abs(ranges[2] - result.outputs['range']) <= tolerance * result.outputs['range']
+    assert np.max(np.abs(result.derivatives['segment_ranges[2]'] - result.derivatives['range'])) <= tolerance * np.max(np.abs(result.derivatives['range']))
     return
 
 
@@ -283,14 +306,23 @@ def climb_to_cruise_altitude(missions):
 def range_of_first_design():
     vehicle, missions = build_model()
     missions.design.evaluate()
-    return mission_outputs(vehicle, missions)['range']
+    return mission_outputs(vehicle, missions, Data())['range']
 
 
-def mission_outputs(vehicle, missions):
+def mission_outputs(vehicle, missions, performance):
     first = missions.design.segments.climb.conditions
     last  = missions.design.segments.descent.conditions
     return {'fuel_burn': first.weights.vehicle.mass[0, 0] - last.weights.vehicle.mass[-1, 0],
             'range':     last.frames.inertial.aircraft_range[-1, 0]}
+
+
+def mission_outputs_with_segment_ranges(vehicle, missions, performance):
+    outputs  = mission_outputs(vehicle, missions, performance)
+    segments = missions.design.segments
+    outputs['segment_ranges'] = np.array([segments.climb.conditions.frames.inertial.aircraft_range[-1, 0],
+                                          segments.cruise.conditions.frames.inertial.aircraft_range[-1, 0],
+                                          segments.descent.conditions.frames.inertial.aircraft_range[-1, 0]])
+    return outputs
 
 
 if __name__ == '__main__':

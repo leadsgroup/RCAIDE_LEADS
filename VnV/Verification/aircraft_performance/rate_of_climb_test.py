@@ -9,7 +9,7 @@
 # RCAIDE Imports
 import RCAIDE
 from RCAIDE.Framework.Core import Units
-from RCAIDE.Library.Methods.Performance.estimate_rate_of_climb import estimate_rate_of_climb
+from RCAIDE.Library.Methods.Performance.compute_rate_of_climb import compute_rate_of_climb
 
 # package imports
 import numpy as np
@@ -48,12 +48,14 @@ def main():
     mach_number = vehicle.flight_envelope.design_mach_number
     weight      = vehicle.mass_properties.takeoff
 
-    rate_of_climb, excess_power = estimate_rate_of_climb(
+    climb         = compute_rate_of_climb(
         analyses    = analyses.cruise,
         altitude    = altitude,
         mach_number = mach_number,
         weight      = weight,
     )
+    rate_of_climb = climb.rate_of_climb[0, 0]
+    excess_power  = climb.excess_power[0, 0]
 
     print('Weight (kg): ', weight)
     print('Altitude (ft): ', altitude / Units.ft)

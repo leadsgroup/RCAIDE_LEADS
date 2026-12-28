@@ -43,7 +43,7 @@ def main():
     takeoff_mission   = takeoff_mission_setup(analyses)  
      
     results = compute_noise_certification_metrics(approach_mission = approach_mission,
-                                               takeoff_mission=takeoff_mission)
+                                                  takeoff_mission=takeoff_mission)
     plot_noise_certification_contour(results) 
  
     return 

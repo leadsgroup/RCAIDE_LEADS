@@ -1,4 +1,4 @@
-# RCAIDE/Optimization/__init__.py
+# RCAIDE/Framework/Optimization/__init__.py
 # 
 
 """ RCAIDE Package Setup

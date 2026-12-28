@@ -14,7 +14,7 @@ Date   : Feb 18th, 2026
 import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Internal_Combustion_Engine import design_internal_combustion_engine
-from RCAIDE.Library.Methods.Performance  import generate_V_n_diagram 
+from RCAIDE.Library.Methods.Performance  import compute_V_n_diagram 
 from RCAIDE.Library.Plots import  * 
 
 # package imports
@@ -37,7 +37,7 @@ def main():
     analyses = analyses_setup(configs)
     
     # Vn Diagram 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
     
     plot_V_n_diagram(V_n_data, vehicle)
     
@@ -80,7 +80,6 @@ def vehicle_setup():
     vehicle.flight_envelope.design_mach_number       = 0.18745866156304694
     vehicle.flight_envelope.category                  = 'normal'
     vehicle.flight_envelope.FAR_part_number           = '23' 
-    vehicle.flight_envelope.maximum_lift_coefficient  = 3
     vehicle.flight_envelope.minimum_lift_coefficient  = -1.5 
                                                 
     # basic parameters                          
@@ -397,6 +396,7 @@ def vehicle_setup():
     # Propulsor
     #------------------------------------------------------------------------------------------------------------------------------------   
     ice_prop    = RCAIDE.Library.Components.Powertrain.Propulsors.Internal_Combustion_Engine()      
+    ice_prop.wing_mounted = False
                                                      
     # Engine                     
     engine                                     = RCAIDE.Library.Components.Powertrain.Converters.Engine()

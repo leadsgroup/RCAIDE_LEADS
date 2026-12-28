@@ -14,7 +14,7 @@ Date   : Feb 18th, 2026
 # RCAIDE Imports
 import RCAIDE
 from RCAIDE.Framework.Core   import Data,Units 
-from RCAIDE.Library.Methods.Performance       import generate_V_n_diagram 
+from RCAIDE.Library.Methods.Performance       import compute_V_n_diagram 
 from RCAIDE.Library.Methods.Powertrain.Propulsors.Turbofan                  import design_turbofan 
 from RCAIDE.Library.Plots import  * 
 
@@ -42,7 +42,7 @@ def main():
     analyses = analyses_setup(configs)
     
     # Vn Diagram 
-    V_n_data = generate_V_n_diagram(analyses=analyses.cruise)
+    V_n_data = compute_V_n_diagram(analyses=analyses.cruise)
     
     plot_V_n_diagram(V_n_data, vehicle)
     
@@ -92,7 +92,6 @@ def vehicle_setup():
     vehicle.flight_envelope.design_range              = 2000 * Units.nmi
     vehicle.flight_envelope.category                  = 'normal'
     vehicle.flight_envelope.FAR_part_number           = '25' 
-    vehicle.flight_envelope.maximum_lift_coefficient  = 3
     vehicle.flight_envelope.minimum_lift_coefficient  = -1.5 
     
     # basic parameters

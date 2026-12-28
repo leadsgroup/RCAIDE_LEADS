@@ -22,7 +22,7 @@ def compute_fuselage_weight(vehicle):
 
         Assumptions:
             NFUSE = 1, only one fuselage (it's possible to modify this in future work)
-            delta_isa = 0, for pressure calculations
+            delta_ISA = 0, for pressure calculations
             Fuselage is tagged as 'fuselage'
 
         Source:

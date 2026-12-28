@@ -81,13 +81,13 @@ def compute_power_from_throttle(engine,conditions):
 
     # Unpack
     altitude          = conditions.freestream.altitude
-    delta_isa         = conditions.freestream.delta_ISA 
+    delta_ISA         = conditions.freestream.delta_ISA 
     engine_conditions = conditions.energy.converters[engine.tag] 
     omega             = engine_conditions.omega
     PSFC              = engine.power_specific_fuel_consumption  
 
     # Compute available power 
-    Pavailable        = compute_power_available(engine, altitude, delta_isa)
+    Pavailable        = compute_power_available(engine, altitude, delta_ISA)
 
     # Regulate using throttle 
     P       = Pavailable * engine_conditions.throttle  
