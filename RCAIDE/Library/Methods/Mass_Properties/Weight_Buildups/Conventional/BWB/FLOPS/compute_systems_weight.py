@@ -10,6 +10,7 @@ import  RCAIDE
 from RCAIDE.Framework.Core    import Units, Data
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components   import Component   
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.reference_wing import reference_wing
 # python imports
 import  numpy as  np
 # ----------------------------------------------------------------------------------------------------------------------
@@ -126,18 +127,12 @@ def compute_systems_weight(vehicle):
             
     VMAX     = vehicle.flight_envelope.maximum_mach_operational if vehicle.flight_envelope.maximum_mach_operational > 0 else vehicle.flight_envelope.design_mach_number   # FLOPS VMAX: maximum Mach number
     SFLAP    = 0
-    ref_wing = None
     for wing in  vehicle.wings:
         if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) or isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
             SFLAP  += compute_control_surface_area(vehicle, wing) / Units.ft ** 2   # area of all movable surfaces on the wing
-            ref_wing  =  wing
-    
-    S = 0
-    if ref_wing == None:
-        for wing in  vehicle.wings:
-            if S < wing.areas.reference:
-                ref_wing = wing
-                
+    # the main wing or the blended wing body, or without one the largest wing
+    ref_wing = reference_wing(vehicle, blended_wing_body=True)
+
     DG    = vehicle.mass_properties.max_takeoff / Units.lbs
     WSC   = 1.1 * VMAX ** 0.52 * SFLAP ** 0.6 * DG ** 0.32  # surface controls weight
     

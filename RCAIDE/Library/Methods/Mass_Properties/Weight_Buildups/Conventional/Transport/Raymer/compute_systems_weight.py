@@ -12,6 +12,7 @@
 import RCAIDE 
 from RCAIDE.Framework.Core    import Units, Data 
 from RCAIDE.Library.Components import Component
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.reference_wing import reference_wing
 
 # python imports 
 import  numpy as  np
@@ -66,17 +67,8 @@ def compute_systems_weight(vehicle):
         Properties Used:
             N/A
     """
-    # reference wing: the main wing, else the largest wing
-    ref_wing = None
-    for wing in vehicle.wings:
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            ref_wing = wing
-    if ref_wing == None:
-        S = 0
-        for wing in vehicle.wings:
-            if S < wing.areas.reference:
-                ref_wing = wing
-                S        = wing.areas.reference
+    # the main wing, or without one the largest wing
+    ref_wing = reference_wing(vehicle)
     L_fus = 0
     for fuselage in vehicle.fuselages:
         if L_fus < fuselage.lengths.total:
