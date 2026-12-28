@@ -10,7 +10,6 @@
 import numpy as np
 from scipy.optimize import minimize_scalar
 from RCAIDE.Framework.Core import Data
-from RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses import compute_electrical_bus_distribution_losses
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  Compute Fuel Cell Performance
@@ -108,8 +107,7 @@ def compute_fuel_cell_performance(fuel_cell_stack, state, network):
             electrical_distributor_tag = d_tag
     psi = state.conditions.energy.battery_fuel_cell_power_split_ratio[electrical_distributor_tag]
     # the bus load plus its cable loss
-    total_electrical_demand = (state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical +
-                               compute_electrical_bus_distribution_losses(network.distributors[electrical_distributor_tag], state))
+    total_electrical_demand = network.distributors[electrical_distributor_tag].compute_power_demand(state)
     P_stack  = total_electrical_demand * fuel_cell_stack.power_split_ratio * (1. - psi)
     P_cell   = P_stack[:, 0] / n_total  # power demand per individual cell [W] 
 

@@ -10,7 +10,6 @@
 # RCAIDE imports
 import RCAIDE
 from RCAIDE.Framework.Core import Data      
-from RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses import compute_electrical_bus_distribution_losses
  
 # python imports 
 import numpy as np
@@ -85,8 +84,7 @@ def compute_turboelectric_generator_performance(turboelectric_generator,state,ne
 
     psi = state.conditions.energy.battery_fuel_cell_power_split_ratio[distributor.tag]
     # the bus load plus its cable loss
-    total_electrical_demand = (state.conditions.energy.distributors[distributor.tag].outputs.power.electrical +
-                               compute_electrical_bus_distribution_losses(distributor, state))
+    total_electrical_demand = distributor.compute_power_demand(state)
     turboelectric_generator_conditions.outputs.power.electrical = total_electrical_demand * turboelectric_generator.power_split_ratio * (1. - psi)
 
     # link turboelectric generator outputs to generator outputs

@@ -4,11 +4,6 @@
 # Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
-#  IMPORT
-# ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses import compute_electrical_bus_distribution_losses
-
-# ----------------------------------------------------------------------------------------------------------------------
 #  compute_reformer_fuel_cell_performance
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_reformer_fuel_cell_performance(reformer_fuel_cell,state,network):
@@ -66,8 +61,7 @@ def compute_reformer_fuel_cell_performance(reformer_fuel_cell,state,network):
 
     psi              = state.conditions.energy.battery_fuel_cell_power_split_ratio[electrical_distributor_tag]
     # the bus load plus its cable loss
-    demand           = (state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical +
-                        compute_electrical_bus_distribution_losses(network.distributors[electrical_distributor_tag], state))
+    demand           = network.distributors[electrical_distributor_tag].compute_power_demand(state)
     electrical_power = demand * reformer_fuel_cell.power_split_ratio * (1. - psi)
     fuel_power       = electrical_power / reformer_fuel_cell.system_efficiency
 

@@ -11,7 +11,6 @@ from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.comp
 from RCAIDE.Library.Methods.Powertrain.Converters.Fuel_Cells.Larminie_Model.compute_current_density import compute_current_density
 
 import numpy as np
-from RCAIDE.Library.Methods.Powertrain.Distributors.Electrical_Bus.compute_electrical_bus_distribution_losses import compute_electrical_bus_distribution_losses
 
 # ----------------------------------------------------------------------
 #  Larminie Model to Compute Fuel Cell Performance
@@ -114,8 +113,7 @@ def compute_fuel_cell_performance(fuel_cell_stack, state, network):
             electrical_distributor_tag = d_tag
     psi = state.conditions.energy.battery_fuel_cell_power_split_ratio[electrical_distributor_tag]
     # the bus load plus its cable loss
-    total_electrical_demand = (state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical +
-                               compute_electrical_bus_distribution_losses(network.distributors[electrical_distributor_tag], state))
+    total_electrical_demand = network.distributors[electrical_distributor_tag].compute_power_demand(state)
     P_stack                     = total_electrical_demand * fuel_cell_stack.power_split_ratio * (1. - psi)
     # current density of each cell on the low-current branch of its power curve (see compute_current_density)
     P_cell                      = P_stack[:, 0] / n_total

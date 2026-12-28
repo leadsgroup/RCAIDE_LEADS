@@ -69,8 +69,9 @@ class Electrical_Bus(Distributor):
         Ambient temperature used for cable sizing [K] (default: 273)
 
     maximum_voltage_drop : float
-        Largest fraction of design_voltage the cable may drop at design_power (default: 0.02);
-        `size_electrical_cable` thickens a conductor beyond its thermal limit to meet it
+        Largest fraction of design_voltage the cable may drop at design_power (default: 0.02,
+        an assumption with no cited source); `size_electrical_cable` thickens a conductor beyond
+        its thermal limit to meet it
 
     conductor : Component
         Conductor properties (`radius`, `material` -- default `Copper()`,
@@ -126,7 +127,7 @@ class Electrical_Bus(Distributor):
         self.maximum_operating_temperature             = 0 
         self.maximum_current                           = 0  
         self.maximum_temperature                       = 423
-        self.maximum_voltage_drop                      = 0.02  # fraction of design_voltage lost along the cable at design_power
+        self.maximum_voltage_drop                      = 0.02
         self.environmental_external_thermal_resistance = None  # None -> IEC 60287-2-1 generic duct formula (see size_electrical_cable); set explicitly to override for a specific installation
         self.conductor                                 = Component()
         self.conductor.radius                          = None
@@ -166,6 +167,26 @@ class Electrical_Bus(Distributor):
     def compute_distribution_losses(self, component_conditions, state, network):
         # the cable loss is computed once for the whole bus in compute_performance, not per component
         return
+
+    def compute_power_demand(self, state):
+        """
+        Computes the power the bus asks of its suppliers (batteries, fuel cells, generators):
+        the load on the bus plus its cable loss.
+
+        Parameters
+        ----------
+        state : RCAIDE.Framework.Mission.Common.State
+            Mission segment state
+
+        Returns
+        -------
+        P_demand : numpy.ndarray
+            Load on the bus plus its cable loss [W]
+        """
+        bus_conditions = state.conditions.energy.distributors[self.tag]
+        P_load         = bus_conditions.outputs.power.electrical
+        P_loss         = compute_electrical_bus_distribution_losses(self, state)
+        return P_load + P_loss
 
     def compute_performance(self, state, network):
         """
