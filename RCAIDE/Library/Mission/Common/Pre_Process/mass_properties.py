@@ -304,13 +304,16 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
     return
 
 
-def clear_computed_fuel_and_takeoff(vehicle, computed_masses):
+def clear_computed_fuel_and_takeoff(vehicle, computed_masses=None):
     """Resets a takeoff mass and fuel load left over from a previous evaluation, so a re-evaluated mission recomputes
     them; values the user changed since then differ from the computed ones and are kept. Returns True if the fuel
     load is specified by the user.
 
     Which masses were computed is decided by comparing numbers, so it is decided on NumPy values and kept in
-    computed_masses (of the weights analysis); a pass on JAX values reads what the pass on NumPy values decided."""
+    computed_masses (of the weights analysis); a pass on JAX values reads what the pass on NumPy values decided.
+    Without computed_masses the decisions are made here and not kept, which serves a vehicle with NumPy values."""
+    if computed_masses is None:
+        computed_masses = Data()
     mp        = vehicle.mass_properties
     tanks     = [source for network in vehicle.networks for source in network.sources
                  if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank)]
