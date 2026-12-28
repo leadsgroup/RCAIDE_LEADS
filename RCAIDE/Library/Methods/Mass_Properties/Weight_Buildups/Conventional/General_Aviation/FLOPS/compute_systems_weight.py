@@ -14,6 +14,7 @@ from RCAIDE.Library.Components import Component
 
 # python imports 
 import  numpy as  np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
  
 # ----------------------------------------------------------------------------------------------------------------------
 # Systems Weight 
@@ -215,7 +216,7 @@ def compute_systems_weight(vehicle):
 
     for network in  vehicle.networks: 
         for system in network.systems: 
-            if system.mass_properties.mass == 0 or system.mass_properties.calculated_flag:  
+            if not mass_is_given(system):  
                 if isinstance(system, Systems.Avionics):
                     system.mass_properties.mass = WAVONC * Units.lbs
                 elif isinstance(system, Systems.Flight_Controls):

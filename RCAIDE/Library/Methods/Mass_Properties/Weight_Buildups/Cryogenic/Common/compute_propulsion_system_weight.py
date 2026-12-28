@@ -15,6 +15,7 @@ from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity.compute_distributo
 
 # python imports
 import  numpy as  np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 # ----------------------------------------------------------------------------------------------------------------------
 #  Propulsion Systems Weight
 # ----------------------------------------------------------------------------------------------------------------------
@@ -108,7 +109,7 @@ def compute_propulsion_system_weight(vehicle, settings):
 
         # an engine mass given on the propulsor (engine, thrust reverser, starter and engine controls of one engine, as
         # RCAIDE reports it) replaces those FLOPS estimates for that engine; the nacelle and fuel system stay as computed
-        user_engines = [propulsor for propulsor in engines if propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag]
+        user_engines = [propulsor for propulsor in engines if mass_is_given(propulsor)]
         N_estimated  = N - len(user_engines)
         for propulsor in engines:
             if propulsor in user_engines:

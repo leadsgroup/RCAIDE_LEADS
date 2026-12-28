@@ -11,6 +11,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import  Units, Data
 import numpy as np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_propulsion_system_weight
@@ -22,7 +23,7 @@ def compute_propulsion_system_weight(network, settings):
     for propulsor in network.propulsors: # Check this 
             # an engine mass given on the propulsor (the installed engine, with the propeller for a propeller engine)
             # replaces the Raymer installed engine estimate and is kept
-            user_mass = propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag
+            user_mass = mass_is_given(propulsor)
             if isinstance(propulsor, RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan):
                 number_of_jet_engines += 1
                 if user_mass:

@@ -12,6 +12,7 @@ import  RCAIDE
 from RCAIDE.Framework.Core    import Units, Data
 # python imports 
 import  numpy as  np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
  
 # ----------------------------------------------------------------------------------------------------------------------
 # Propulsion System Weight 
@@ -138,7 +139,7 @@ def compute_propulsion_system_weight(vehicle, settings):
             if W_dry is not None:
                 NENG  += 1
                 WENG  += W_dry
-                user_mass = propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag
+                user_mass = mass_is_given(propulsor)
                 if user_mass:  # a user-given mass
                     NENG_user += 1
                     WENG_user += propulsor.mass_properties.mass
