@@ -263,23 +263,29 @@ class Network(Component):
         # ----------------------------------------------------------                
         stored_results_flag   = False
         stored_converter_tag  = None
-        # a converter that sizes its supply to its bus (fuel cell, turboelectric generator) runs after the converters
-        # that load that bus, heaters run last, so their tank solve sees the fuel drawn by every other converter
-        Converters  = RCAIDE.Library.Components.Powertrain.Converters
-        bus_sized   = (Converters.Generic_Fuel_Cell_Stack, Converters.Reformer_Fuel_Cell, Converters.Turboelectric_Generator)
-        def buses(converter):
-            assigned = converter.assigned_distributors[0] if converter.assigned_distributors else []
-            return {tag for tag in assigned if network.distributors[tag].domain == 'electrical'}
-        others   = [c for c in converters if not isinstance(c, Converters.Heater)]
-        position = {}
-        for i, converter in enumerate(others):
-            position[converter.tag] = i
-            if isinstance(converter, bus_sized):
-                loads = [j for j, c in enumerate(others) if not isinstance(c, bus_sized) and buses(c) & buses(converter)]
-                position[converter.tag] = max([i] + [j + 0.5 for j in loads])
-        ordered = (sorted(others, key=lambda c: position[c.tag]) +
-                   [c for c in converters if isinstance(c, Converters.Heater)])
-        for converter in ordered:
+        # converters run in four groups, each needing the results of the groups before it:
+        #   1. converters that load a distributor (motors, generators, ...)
+        #   2. converters that supply an electrical bus (fuel cells, turboelectric generators); they size their
+        #      output to the bus load, so every load must already be on the bus
+        #   3. pumps, which move all the fuel drawn from their fuel line, including that of group 2
+        #   4. heaters, so their tank solve sees the fuel drawn by every other converter
+        loading_converters   = []
+        supplying_converters = []
+        pumps                = []
+        heaters              = []
+        for converter in converters:
+            if isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Heater):
+                heaters.append(converter)
+            elif isinstance(converter, RCAIDE.Library.Components.Powertrain.Converters.Pump):
+                pumps.append(converter)
+            elif isinstance(converter, (RCAIDE.Library.Components.Powertrain.Converters.Generic_Fuel_Cell_Stack,
+                                        RCAIDE.Library.Components.Powertrain.Converters.Reformer_Fuel_Cell,
+                                        RCAIDE.Library.Components.Powertrain.Converters.Turboelectric_Generator)):
+                supplying_converters.append(converter)
+            else:
+                loading_converters.append(converter)
+
+        for converter in loading_converters + supplying_converters + pumps + heaters:
             if converter.active:
                 # reuse only a converter of the same type
                 same_group = (stored_results_flag == True and
