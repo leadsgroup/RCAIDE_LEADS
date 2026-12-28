@@ -6,7 +6,8 @@
 
 # RCAIDE Imports
 from   RCAIDE                    import * 
-from   RCAIDE.Library.Components import Wings 
+from   RCAIDE.Library.Components import Wings
+from   RCAIDE.Framework.Core     import value_is_set
 
 # ----------------------------------------------------------------------
 #  Compute asymmetry drag due to engine failure 
@@ -121,7 +122,7 @@ def asymmetry_drag(state, geometry, engine_out_location = 0,  single_engine_thru
     dyn_press  = state.conditions.freestream.dynamic_pressure
 
     # Defining reference area
-    if vehicle.reference_area:
+    if value_is_set(vehicle.reference_area):
         reference_area = vehicle.reference_area
     else:
         n_wing = 0
@@ -157,7 +158,7 @@ def asymmetry_drag(state, geometry, engine_out_location = 0,  single_engine_thru
     vertical_dist   = wings[vertical_idx].aerodynamic_center[0] + wings[vertical_idx].origin[0][0] - xcg[0]
 
     # colculating windmilling drag
-    if windmilling_drag_coefficient == 0:
+    if not value_is_set(windmilling_drag_coefficient):
         try:
             windmilling_drag_coefficient = state.conditions.aerodynamics.coefficients.drag.windmilling.total  
         except: pass

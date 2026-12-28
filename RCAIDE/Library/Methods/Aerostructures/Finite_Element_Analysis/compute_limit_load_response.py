@@ -5,8 +5,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
-from RCAIDE.Framework.Core                                                                    import Data
-from RCAIDE.Library.Mission.Solver.compiled_residual                                          import collect_inputs, read_input, write_input
+from RCAIDE.Framework.Core                                                                    import Data, array_namespace
+from RCAIDE.Library.Mission.Solver.compiled_residual                                          import collect_inputs, read_input, write_input, path_steps, value_at_steps
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.generate_vortex_distribution   import generate_vortex_distribution, vehicle_lattice_layouts
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses    import assign_component_masses
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.converge_aeroelastic       import converge_aeroelastic_jax
@@ -34,11 +34,25 @@ def limit_load_inputs(vehicle):
     values       the float entries of the vehicle now, as float arrays
     structure    everything of the vehicle that is not a float; two vehicles with the same structure have the same
                  entries in the same order
+    paths        path of each entry from the vehicle (limit_load_inputs_at)
     """
     references, static = [], []
     collect_inputs(vehicle, 'vehicle', references, static, set())
     values = [np.asarray(read_input(reference), dtype=float) for reference in references]
-    return values, tuple(static)
+    paths  = [path for container, key, kind, path in references]
+    return values, tuple(static), paths
+
+
+def limit_load_inputs_at(vehicle, paths):
+    """The entries of limit_load_inputs read by their paths from a vehicle with the structure of the one the paths
+    are of, as float arrays of the values it holds: NumPy or JAX."""
+    values = []
+    for path in paths:
+        value = value_at_steps({'vehicle': vehicle}, path_steps(path))
+        if value is None:
+            raise ValueError(f'limit loads: {path} is not on the vehicle')
+        values.append(array_namespace(value).asarray(value, dtype=float))
+    return values
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -142,28 +156,10 @@ def compute_limit_load_gradients(values, case_values, fuel_values, analyses, fue
 # ----------------------------------------------------------------------------------------------------------------------
 #  limit_load_case_arrays
 # ----------------------------------------------------------------------------------------------------------------------
-def limit_load_case_arrays(analyses, load_cases):
-    """The load cases as arrays with one row for each case, as compute_limit_load_response takes them.
-
-    Assumptions:
-    N/A
-
-    Source:
-    N/A
-
-    Inputs:
-    analyses      analyses of the vehicle, with aerostructures
-    load_cases    list of load cases (compute_maneuver_load_cases)
-
-    Outputs:
-    case_values   Mach number, dynamic pressure [Pa], density [kg/m^3], gravity [m/s^2], load factor, mass [kg]   (n_cases, 6)
-    fuel_tags     tags of the fuels held by the tanks of the wings
-    fuel_values   mass of each fuel in each of its tanks [kg]                                                     (n_cases, n_fuels)
-    """
+def wing_fuel_tanks(analyses):
+    """{fuel tag: tags of the tanks of the wings that hold it}, found on the vehicle of analyses as it is."""
     vehicle  = analyses.vehicle
     settings = analyses.aerostructures.settings
-
-    # the tanks of each fuel, found on the vehicle as it is
     tanks_of_fuel = {}
     for wing in vehicle.wings.values():
         if wing.vertical:
@@ -177,18 +173,46 @@ def limit_load_case_arrays(analyses, load_cases):
             if fuel_tag not in tanks_of_fuel:
                 tanks_of_fuel[fuel_tag] = []
             tanks_of_fuel[fuel_tag].append(tank_tag)
+    return tanks_of_fuel
+
+
+def limit_load_case_arrays(analyses, load_cases, tanks_of_fuel=None):
+    """The load cases as arrays with one row for each case, as compute_limit_load_response takes them.
+
+    Assumptions:
+    N/A
+
+    Source:
+    N/A
+
+    Inputs:
+    analyses        analyses of the vehicle, with aerostructures
+    load_cases      list of load cases (compute_maneuver_load_cases); their numbers can be JAX values
+    tanks_of_fuel   wing_fuel_tanks of the vehicle; None finds them here
+
+    Outputs:
+    case_values   Mach number, dynamic pressure [Pa], density [kg/m^3], gravity [m/s^2], load factor, mass [kg]   (n_cases, 6)
+    fuel_tags     tags of the fuels held by the tanks of the wings
+    fuel_values   mass of each fuel in each of its tanks [kg]                                                     (n_cases, n_fuels)
+    """
+    if tanks_of_fuel is None:
+        tanks_of_fuel = wing_fuel_tanks(analyses)
     fuel_tags = list(tanks_of_fuel.keys())
 
-    case_values = np.zeros((len(load_cases), 6))
-    fuel_values = np.zeros((len(load_cases), len(fuel_tags)))
-    for c, case in enumerate(load_cases):
-        case_values[c] = [case.mach_number, case.dynamic_pressure, case.density, case.gravity, case.load_factor, case.mass]
-        for f, fuel_tag in enumerate(fuel_tags):
+    case_rows, fuel_rows = [], []
+    for case in load_cases:
+        case_rows.append([case.mach_number, case.dynamic_pressure, case.density, case.gravity, case.load_factor, case.mass])
+        fuel_row = []
+        for fuel_tag in fuel_tags:
             tank_masses = [case.fuel_masses.get(tank_tag, 0.0) for tank_tag in tanks_of_fuel[fuel_tag]]
-            if max(tank_masses) - min(tank_masses) > 1e-9 * max(max(tank_masses), 1.0):
+            if array_namespace(*tank_masses) is np and max(tank_masses) - min(tank_masses) > 1e-9 * max(max(tank_masses), 1.0):
                 raise ValueError(f"load case '{case.tag}': the tanks that hold '{fuel_tag}' are given different fuel masses, which the "
                                  'coupled iteration cannot hold. Give them the same mass.')
-            fuel_values[c, f] = tank_masses[0]
+            fuel_row.append(tank_masses[0])
+        fuel_rows.append(fuel_row)
+    xp          = array_namespace(*[value for row in case_rows + fuel_rows for value in row])
+    case_values = xp.reshape(xp.asarray(case_rows, dtype=float), (len(load_cases), 6))
+    fuel_values = xp.reshape(xp.asarray(fuel_rows, dtype=float), (len(load_cases), len(fuel_tags)))
     return case_values, fuel_tags, fuel_values
 
 

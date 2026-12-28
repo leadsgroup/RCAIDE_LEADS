@@ -61,9 +61,9 @@ def main():
     angle_of_attack_range                 = np.array([[2 * Units.degree]])
     Mach_number_range                     = np.ones_like(angle_of_attack_range) * 0.15 
     results                               = compute_aircraft_aerodynamic_polars(analyses          = analyses.base,
-                                                                          angle_of_attacks  = angle_of_attack_range,
-                                                                          mach_numbers      = Mach_number_range, 
-                                                                          altitude          =  1000. * Units.feet ) 
+                                                                                angle_of_attacks  = angle_of_attack_range,
+                                                                                mach_numbers      = Mach_number_range, 
+                                                                                altitude          =  1000. * Units.feet ) 
  
     SSD = results.static_stability.derivatives
   

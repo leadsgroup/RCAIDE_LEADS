@@ -68,9 +68,9 @@ def tube_and_wing_load_trim_test():
  
     load_data =  compute_load_and_trim_diagram( mission, cruise_segment_tag = 'cruise', discretization=  3)
     
-    CG_Percent_of_LEMAC_truth = np.array([[-0.5441791887200869, 0.3242968780162255, 1.192772944752538],
-                                          [-0.5441791887200869, 0.3242968780162255, 1.192772944752538],
-                                          [-0.5441791887200869, 0.3242968780162255, 1.192772944752538]])
+    CG_Percent_of_LEMAC_truth = np.array([[-0.5489795128576154, 0.31829647284431506, 1.1855724585462455],
+                                          [-0.5489795128576154, 0.31829647284431506, 1.1855724585462455],
+                                          [-0.5489795128576154, 0.31829647284431506, 1.1855724585462455]])
     plot_load_diagram(load_data,save_filename  = "TW_Aircraft_Loading_Trim_Dragram")
 
     LEMAC_error = np.max(np.abs((load_data.trim_results.CG_percent_of_LEMAC_location - CG_Percent_of_LEMAC_truth)/np.abs(CG_Percent_of_LEMAC_truth)))
@@ -98,9 +98,9 @@ def blended_wing_body_load_trim_test():
  
     load_data =  compute_load_and_trim_diagram( mission, cruise_segment_tag= 'cruise', discretization=  3) 
   
-    CG_Percent_of_LEMAC_truth = np.array([[-0.6807191665650028, 0.04097255451210804, 0.7626642755892188],
-                                          [-0.6807191665650028, 0.04097255451210804, 0.7626642755892188],
-                                          [-0.6807191665650028, 0.04097255451210804, 0.7626642755892188]])
+    CG_Percent_of_LEMAC_truth = np.array([[-0.681044326882467, 0.040566104115277946, 0.7621765351130229],
+                                          [-0.681044326882467, 0.040566104115277946, 0.7621765351130229],
+                                          [-0.681044326882467, 0.040566104115277946, 0.7621765351130229]])
 
     plot_load_diagram(load_data,save_filename  = "BWB_Aircraft_Loading_Trim_Dragram")
 

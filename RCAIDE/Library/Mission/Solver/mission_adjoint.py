@@ -8,12 +8,12 @@
 import numpy as np
 
 from RCAIDE.Framework.Core import Data
-from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, set_up_segment, copy_state
+from RCAIDE.Library.Mission.Solver.compiled_residual import compile_segment, unknowns_vector, set_up_segment, copy_state, moved_segment_inputs
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  mission_adjoint
 # ----------------------------------------------------------------------------------------------------------------------
-def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
+def mission_adjoint(mission, seeds, setup_mission, input_paths=None, links=None, moved_paths=None):
     """
     Derivative of one or more outputs of a solved mission with respect to the inputs of every segment, in one backward
     sweep over the segments (reverse mode), without solving the mission again.
@@ -38,6 +38,9 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
                        passes of the residual and of the state are compiled for these paths, so asking only for the
                        inputs a design moves keeps the reverse pass to the others (the atmosphere, the fluid
                        properties) out of the programs
+       links           the setup of each segment (setup_links); None to make them here
+       moved_paths     {segment tag: paths of the inputs of the segment's setup that a design moves}, among
+                       links[k].compiled.paths. Given, the derivative with respect to those inputs is an output
 
     Outputs:
        derivatives   one Data per segment, in order (a list of these, one per output, when seeds is a list):
@@ -45,6 +48,9 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
                         paths      paths of the segment's inputs: those asked for, the initials, those an output
                                    reads directly and those the segment setup writes from the segment before
                         inputs     derivative of the output with respect to each of these inputs, one array per path
+                        setup_paths, setup_inputs   with moved_paths: the same with respect to the inputs of the
+                                   segment's setup, as the mission's initialize leaves them, at moved_paths. The
+                                   segment's initialize steps are assumed to write to its state only
 
     Assumptions:
        setup_mission has the same structure as mission.
@@ -53,13 +59,19 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
     outputs  = [seeds] if single else list(seeds)
     segments = list(mission.segments.values())
     setups   = list(setup_mission.segments.values())
-    setup_mission.process.initialize(setup_mission)
+    if links is None:
+        links = setup_links(mission, setup_mission, first=moved_paths is not None)
 
-    # the setup of each segment from the end state of the segment before it, and the inputs it writes from it
-    links = [None] * len(segments)
-    for k in range(1, len(segments)):
-        compiled, inputs = compile_segment(segments[k])
-        links[k]         = setup_link(segments[k-1], setups[k], compiled, unknowns_vector(segments[k].state.unknowns))
+    # per segment, the inputs of its setup that the design moves and the inputs of its residual that the setup writes
+    # from them or from the end state of the segment before
+    moved, written = [()] * len(segments), [()] * len(segments)
+    for k, link in enumerate(links):
+        if link is None:
+            continue
+        chosen     = set(moved_paths.get(segments[k].tag, ())) if moved_paths is not None else set()
+        moved[k]   = tuple(path for path in link.compiled.paths if path in chosen and not path.startswith('initials.'))
+        reached    = set(link.compiled.state_paths_reached(link.x, link.inputs, link.initial_paths + moved[k]))
+        written[k] = tuple(path for path in link.residual_paths if path in reached)
 
     carried     = [{} for _ in outputs]
     derivatives = [[None] * len(segments) for _ in outputs]
@@ -93,8 +105,7 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
             asked  = set(input_paths.get(segment.tag, ()))
             asked |= {path for weights_by_path in output_weights for path in weights_by_path if path not in computed}
             asked |= {path for path in compiled.paths if path.startswith('initials.')}
-            if k > 0:
-                asked |= set(links[k].written)
+            asked |= set(written[k]) | set(moved[k])
             wanted = tuple(path for path in compiled.paths if path in asked)
         value_of = dict(zip(compiled.paths, inputs))
 
@@ -126,48 +137,75 @@ def mission_adjoint(mission, seeds, setup_mission, input_paths=None):
             input_bars[n]     = {path: input_bars[n][path] - np.asarray(bar) for path, bar in zip(wanted, residual_bar)}
             derivatives[n][k] = Data(tag=segment.tag, paths=list(wanted), inputs=[input_bars[n][path] for path in wanted])
 
-        # the weights passed to the segment before, through the residual and the setup of this one
+        # the weights passed to the segment before and to the inputs of the setup that the design moves, through the
+        # residual and the setup of this one
         carried = [{} for _ in outputs]
-        if k > 0:
-            carried = setup_transpose(compiled, x, input_bars, links[k])
+        if links[k] is not None:
+            carried, setup_bars = setup_transpose(compiled, x, input_bars, links[k], written[k], moved[k])
+            for n in range(len(outputs)):
+                derivatives[n][k].setup_paths  = list(moved[k])
+                derivatives[n][k].setup_inputs = [setup_bars[n][path] for path in moved[k]]
     return derivatives[0] if single else derivatives
+
+
+def setup_links(mission, setup_mission, first=False):
+    """The setup_link of each segment of a solved mission, in order, on setup_mission (the same mission built again,
+    not solved), which is initialized here. The first segment has no segment before it: its link is None unless
+    first is True."""
+    segments = list(mission.segments.values())
+    setups   = list(setup_mission.segments.values())
+    setup_mission.process.initialize(setup_mission)
+    links    = [None] * len(segments)
+    for k in range(0 if first else 1, len(segments)):
+        compiled, inputs = compile_segment(segments[k])
+        links[k]         = setup_link(segments[k-1] if k > 0 else None, setups[k], compiled, unknowns_vector(segments[k].state.unknowns))
+    return links
 
 
 def setup_link(previous, setup_segment, compiled, x):
     """
     The setup of a segment from the end state of the segment before it: the setup form of the compiled segment
-    (initialize steps, then iterate steps), its inputs with the initials at that end state, and the inputs of the
-    compiled residual it writes from the initials.
+    (initialize steps, then iterate steps) and its inputs with the initials at that end state.
 
     Inputs:
-       previous        solved segment before this one
+       previous        solved segment before this one; None for the first segment, which keeps its own initials
        setup_segment   this segment as the mission's initialize left it (not solved)
        compiled        compiled residual of this segment
        x               converged unknowns of this segment
 
     Outputs:
-       link   Data: compiled (setup form), inputs, x, initial_paths (its inputs that are the end state) and written
-              (paths of the inputs of the compiled residual that are state arrays depending on the end state)
+       link   Data: compiled (setup form), inputs, x, initial_paths (its inputs that are the end state),
+              residual_paths (paths of the inputs of the compiled residual) and written (those of them that are state
+              arrays depending on the end state)
     """
     # the setup form takes a state sized by the segment's expand_state, with the end state as its initials
     setup_segment.process.initialize.expand_state(setup_segment)
-    setup_segment.state.initials = copy_state(previous.state, np.array)
+    if previous is not None:
+        setup_segment.state.initials = copy_state(previous.state, np.array)
     setup, inputs  = compile_segment(setup_segment, setup=True)
     initial_paths  = tuple(path for path in setup.paths if path.startswith('initials.'))
     reached        = set(setup.state_paths_reached(x, inputs, initial_paths))
     written        = tuple(path for path in compiled.paths if path in reached)
-    return Data(compiled=setup, inputs=inputs, x=x, initial_paths=initial_paths, written=written)
+    return Data(compiled=setup, inputs=inputs, x=x, initial_paths=initial_paths, residual_paths=tuple(compiled.paths), written=written)
 
 
-def setup_transpose(compiled, x, input_bars, link):
+def setup_transpose(compiled, x, input_bars, link, written, moved=()):
     """
-    The weights on the end state of the previous segment, (d inputs / d end state)^T inputs_bar, for each output.
-    input_bars holds one {input path: weight} per output; link is the setup_link of this segment.
+    The weights on the end state of the previous segment, (d inputs / d end state)^T inputs_bar, and on the inputs of
+    the segment's setup that a design moves, for each output.
+
+    Inputs:
+       input_bars   one {input path of the residual: weight} per output
+       link         setup_link of this segment
+       written      paths of the residual's inputs that the setup writes from the end state or from moved
+       moved        paths of the inputs of the setup that a design moves
 
     Outputs:
-       carried   one {state path of the previous segment: array} per output
+       carried      one {state path of the previous segment: array} per output
+       setup_bars   one {path of moved: array} per output
     """
-    carried = [{} for _ in input_bars]
+    carried    = [{} for _ in input_bars]
+    setup_bars = [{path: 0. for path in moved} for _ in input_bars]
 
     # the initials are inputs of the residual themselves
     for path in compiled.paths:
@@ -176,27 +214,34 @@ def setup_transpose(compiled, x, input_bars, link):
             for n, inputs_bar in enumerate(input_bars):
                 carried[n][state_path] = carried[n].get(state_path, 0.) + np.asarray(inputs_bar[path], dtype=float)
 
-    # the inputs the setup writes from the end state, of those that carry a weight
-    written = tuple(path for path in link.written if path in input_bars[0])
+    # an input of the setup outside the state is the input of the residual at the same path
+    for path in moved:
+        if not path.startswith('state.'):
+            for n, inputs_bar in enumerate(input_bars):
+                if path in inputs_bar:
+                    setup_bars[n][path] = np.asarray(inputs_bar[path], dtype=float)
+
+    # the inputs the setup writes, of those that carry a weight
+    written = tuple(path for path in written if path in input_bars[0])
     if len(written) > 0:
         for n, inputs_bar in enumerate(input_bars):
             weights = [np.asarray(inputs_bar[path], dtype=float) for path in written]
-            bars    = link.compiled.state_transpose(link.x, link.inputs, weights, paths=written, input_paths=link.initial_paths)[1]
+            bars    = link.compiled.state_transpose(link.x, link.inputs, weights, paths=written, input_paths=link.initial_paths + moved)[1]
             for path, bar in zip(link.initial_paths, bars):
                 state_path = 'state' + path[len('initials'):]
                 carried[n][state_path] = carried[n].get(state_path, 0.) + np.asarray(bar, dtype=float)
-    return carried
+            for path, bar in zip(moved, bars[len(link.initial_paths):]):
+                setup_bars[n][path] = setup_bars[n][path] + np.asarray(bar, dtype=float)
+    return carried, setup_bars
 
 
-def inputs_after_setup(segment, initials, x, compiled):
+def inputs_after_setup(segment, initials, x, compiled, check_structure=True):
     """The inputs of a segment set up from the given end state of the segment before it, at the unknowns x; None
-    when the setup gives a segment of another structure."""
+    when the setup gives a segment of another structure. Without check_structure the inputs are read by their paths
+    and the segment is not walked (moved_segment_inputs)."""
     segment.state.initials = initials
     set_up_segment(segment, x)
-    other, values = compile_segment(segment)
-    if other is not compiled:
-        return None
-    return [np.asarray(value, dtype=float) for value in values]
+    return moved_segment_inputs(segment, compiled, check_structure)
 
 
 def output_fuel_burned(mission):

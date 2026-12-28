@@ -9,12 +9,12 @@ from RCAIDE.Library.Methods.Powertrain                  import setup_operating_c
 #   Rotor Analysis
 # ------------------------------------------------------------------------------ 
 def compute_rotor_performance(rotor,
-                           velocity_range,
-                           angular_velocity = 2500*Units.rpm,
-                           blade_pitch_command = 0, 
-                           angle_of_attack = 0, 
-                           altitude = 0,
-                           design_flag=False):
+                              velocity_range,
+                              angular_velocity = 2500*Units.rpm,
+                              blade_pitch_command = 0, 
+                              angle_of_attack = 0, 
+                              altitude = 0,
+                              design_flag=False):
        
     distributor      = RCAIDE.Library.Components.Powertrain.Distributors.Electrical_Bus()
     rotor.assigned_distributors = [[distributor.tag]]

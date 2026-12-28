@@ -76,11 +76,11 @@ def inclined_angle_test():
     
     # run pr
     results        = compute_rotor_performance(propeller,
-                                                velocity_range,
-                                                angular_velocity = angular_velocity,
-                                                blade_pitch_command = 0, 
-                                                angle_of_attack = 0, 
-                                                altitude = 0) 
+                                               velocity_range,
+                                               angular_velocity = angular_velocity,
+                                               blade_pitch_command = 0, 
+                                               angle_of_attack = 0, 
+                                               altitude = 0) 
                                    
     
     # spin propeller in nonuniform flow
@@ -147,10 +147,10 @@ def arbitrary_nonuniform_freestream_test():
 
     # run pr
     results        = compute_rotor_performance(propeller,
-                                                velocity_range,
-                                                angular_velocity = angular_velocity,
-                                                angle_of_attack = 0, 
-                                                altitude = 0,)
+                                               velocity_range,
+                                               angular_velocity = angular_velocity,
+                                               angle_of_attack = 0, 
+                                               altitude = 0,)
     
     # spin propeller in nonuniform flow
     thrust  = np.linalg.norm( results.thrust )

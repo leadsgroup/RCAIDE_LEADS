@@ -82,9 +82,9 @@ def check_reverse_method(problem, first):
     design                    = {variable[0]: variable[1] for variable in problem.variables}
     problem.derivative_method = 'reverse'
     result                    = evaluate_design(problem, design)
-    problem.derivative_method = 'mission_derivative'
     for name, derivative in first.derivatives.items():
         assert np.allclose(result.derivatives[name], derivative, rtol=1e-10, atol=1e-14), (name, result.derivatives[name], derivative)
+    problem.derivative_method = 'mission_derivative'
     return
 
 def check_design_evaluated_first(first):
@@ -162,7 +162,7 @@ def define_problem(with_flap=False):
     limit_loads            = Limit_Loads()
     limit_loads.analyses   = analyses
     limit_loads.load_cases = maneuver_cases
-    problem.performance    = Data(limit_loads=limit_loads)
+    problem.performance.append(limit_loads)
     return problem
 
 

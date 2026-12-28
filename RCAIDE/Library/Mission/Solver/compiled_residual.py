@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import copy
+import re
 import types
 import numpy as np
 
@@ -57,6 +58,8 @@ def compile_segment(segment, setup=False):
     compiled.segment = segment
     by_path  = {path: (container, key, kind, path) for container, key, kind, path in references}
     inputs   = tuple(np.asarray(read_input(by_path[path]), dtype=float) for path in compiled.paths)
+    if compiled.input_shapes is None:
+        compiled.input_shapes = tuple(np.shape(value) for value in inputs)
     return compiled, inputs
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -99,6 +102,9 @@ class Compiled_Segment:
         self.segment = segment
         self.setup   = setup
         self.traces  = 0
+        # the shape of each input and the steps of its path, set when the inputs are first read
+        self.input_shapes = None
+        self.input_steps  = None
         # set by the root finder once the compiled residual has reproduced the NumPy residual of a segment
         self.checked_for_root_finder = False
 
@@ -243,12 +249,12 @@ def same_parts(parts, other):
 def nested_parts(jaxpr, constants, functions):
     """Appends the constants of every program nested in jaxpr (control flow, custom rules) to constants, and every
     Python function an operation keeps as a parameter (host callbacks) to functions."""
-    from jax.extend.core import ClosedJaxpr, Jaxpr
     def visit(value):
-        if isinstance(value, ClosedJaxpr):
+        if is_traced_program(value) and hasattr(value, 'consts'):
+            # a program with its constants
             constants.extend(np.asarray(constant) for constant in value.consts)
             nested_parts(value.jaxpr, constants, functions)
-        elif isinstance(value, Jaxpr):
+        elif is_traced_program(value):
             nested_parts(value, constants, functions)
         elif isinstance(value, (tuple, list)):
             for item in value:
@@ -261,6 +267,17 @@ def nested_parts(jaxpr, constants, functions):
     return
 
 
+def is_traced_program(value):
+    """True for a program JAX traced (a Jaxpr, with or without its constants), told by what it holds: its equations
+    or the program it wraps. The class is not imported: JAX offers it only from jax.extend, and loading jax.extend
+    adds two entries to the trace context that every compiled program is stored under, so every program traced
+    before the import would be traced and compiled again on its next call."""
+    if type(value).__module__.split('.')[0] != 'jax':
+        return False
+    program = getattr(value, 'jaxpr', value)
+    return hasattr(program, 'eqns') and hasattr(program, 'outvars')
+
+
 def same_value(a, b, depth=0):
     """
     True when a and b behave alike as captured by a traced program: numbers, strings and arrays equal in value,
@@ -270,7 +287,6 @@ def same_value(a, b, depth=0):
     """
     import types, functools, dataclasses
     import jax
-    from jax.extend.core import ClosedJaxpr, Jaxpr
     if a is b:
         return True
     if type(a) is not type(b) or depth > 50:
@@ -299,7 +315,7 @@ def same_value(a, b, depth=0):
         return all(same_value(getattr(a, field.name), getattr(b, field.name), depth + 1) for field in dataclasses.fields(a))
     if isinstance(a, (set, frozenset)):
         return a == b
-    if isinstance(a, (ClosedJaxpr, Jaxpr)):
+    if is_traced_program(a):
         # a program kept by an operation: its text, its constants with the nested ones, and the functions it calls
         # back to (JAX 0.12 made the closed and the open program one class, so both are read the same way)
         constants       = [np.asarray(constant) for constant in getattr(a, 'consts', ())]
@@ -447,8 +463,10 @@ def signature_difference(segment, other, limit=5):
 NUMPY_ONLY = ('idle_fallback',)
 
 # a record of what an analysis was built from, which decides whether it is rebuilt, the last NumPy solve a cryogenic
-# tank keeps and the weights pass's center of gravity table for plots: never read by the residual
-NOT_INPUTS = ('surrogate_inputs', 'reuse_training_data', 'boil_off_solve_cache', 'center_of_gravity_breakdown')
+# tank keeps, the weights pass's center of gravity table for plots, and the switches of what an analysis prints:
+# never read by the residual
+NOT_INPUTS = ('surrogate_inputs', 'reuse_training_data', 'boil_off_solve_cache', 'center_of_gravity_breakdown',
+              'print_weight_analysis_report', 'verbose')
 
 # the energy topology of the segment before is not its end state: it holds the network's components, which the segment
 # reads through its own topology. Walked, the trace would credit the components to the segment before.
@@ -462,8 +480,10 @@ def collect_inputs(item, path, references, static, seen, skip=()):
     seen.add(id(item))
     static.append((path, structure_type(item)))
 
-    # the unknowns are arguments of the residual; what the solve writes about itself (convergence, counters) is a result
-    if path in ('state.unknowns', 'state.numerics.mission_solver') or path in NOT_END_STATE:
+    # the unknowns are arguments of the residual; what the solve writes about itself (convergence, counters) and the
+    # flight modes the stability analysis adds to a converged segment, this one or the one before, are results
+    if path in ('state.unknowns', 'state.numerics.mission_solver', 'state.conditions.dynamic_stability',
+                'initials.conditions.dynamic_stability') or path in NOT_END_STATE:
         return
 
     if isinstance(item, Linear_Interpolator):
@@ -548,6 +568,94 @@ def describe(value, seen=None):
         return (type(value).__qualname__, describe(vars(value), seen))
     # anything else is identified by itself, so a segment holding one never shares a compiled residual wrongly
     return (type(value).__qualname__, id(value))
+
+
+def moved_segment_inputs(segment, compiled, check_structure=True):
+    """
+    The inputs of a segment set up at a moved design, for the compiled residual of the design's segment.
+
+    With check_structure the segment is walked (compile_segment), which compares its whole structure with that of the
+    design's segment, and the inputs read by their paths are compared with those of the walk. Without it the inputs
+    are read by their paths alone: the values the residual reads and not every value of the segment. An input that
+    no longer resolves to a finite float of the shape the residual was compiled for sends the segment to the walk.
+
+    Inputs:
+       segment           a segment set up at a moved design (set_up_segment)
+       compiled          Compiled_Segment of the design's segment
+       check_structure   True to walk the segment
+
+    Outputs:
+       inputs    list of arrays, one per compiled.paths; None when the segment has another structure
+    """
+    apply_configuration(segment.analyses.vehicle, segment.configuration)
+    values = read_inputs_by_path(segment, compiled)
+    if values is not None and not check_structure:
+        return values
+
+    other, walked = compile_segment(segment)
+    if other is not compiled:
+        return None
+    walked = [np.asarray(value, dtype=float) for value in walked]
+    if values is not None:
+        for path, value, expected in zip(compiled.paths, values, walked):
+            if not np.array_equal(value, expected):
+                raise ValueError(f"{segment.tag}: the input {path} read by its path differs from that of the walk")
+    return walked
+
+
+def read_inputs_by_path(segment, compiled):
+    """The inputs at compiled.paths read from a segment by their paths; None when a path does not resolve to a finite
+    float or float array of the shape the residual was compiled for."""
+    values = []
+    for node, shape in zip(values_by_path(segment, compiled), compiled.input_shapes):
+        if not is_float_input(node) or np.shape(node) != shape:
+            return None
+        values.append(np.asarray(node, dtype=float))
+    return values
+
+
+def values_by_path(segment, compiled):
+    """The values at compiled.paths read from a segment by their paths, as they are (floats, NumPy or JAX arrays);
+    None for a path that does not resolve."""
+    if compiled.input_steps is None:
+        compiled.input_steps = [path_steps(path) for path in compiled.paths]
+    roots  = {'segment': segment, 'analyses': segment.analyses, 'state': segment.state, 'initials': segment.state.initials}
+    return [value_at_steps(roots, steps) for steps in compiled.input_steps]
+
+
+def value_at_steps(roots, steps):
+    """The value at the steps of a path (path_steps) from roots, {root name: object}, as it is; None when the path
+    does not resolve."""
+    if steps is None or steps[0] not in roots:
+        return None
+    node = roots[steps[0]]
+    try:
+        for separator, key in steps[1:]:
+            if separator == '[' or (separator == '.' and isinstance(node, dict)):
+                # an entry of a list or of a Data; the path holds an integer key of a Data as text
+                node = node[key] if separator == '[' or key in node else node[int(key)]
+            else:
+                node = getattr(node, key)
+    except (KeyError, IndexError, AttributeError, TypeError, ValueError):
+        return None
+    return node
+
+
+def path_steps(path):
+    """A path of collect_inputs as its root followed by one (separator, key) per step: '.' an item of a Data or an
+    attribute of an interpolator, ':' an attribute, '[' an index. None when the path does not parse."""
+    root  = re.match(r'[A-Za-z_]+', path)
+    if root is None:
+        return None
+    steps    = [root.group(0)]
+    position = root.end()
+    while position < len(path):
+        step = re.compile(r'([.:])([^.:\[\]]+)|\[(\d+)\]').match(path, position)
+        if step is None:
+            return None
+        steps.append(('[', int(step.group(3))) if step.group(3) is not None else (step.group(1), step.group(2)))
+        position = step.end()
+    return steps
 
 
 def read_input(reference):

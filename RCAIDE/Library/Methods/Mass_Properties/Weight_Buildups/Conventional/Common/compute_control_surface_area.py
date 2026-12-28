@@ -4,6 +4,13 @@
 # Created:  Dec 2026, M. Clarke
 
 # ----------------------------------------------------------------------------------------------------------------------
+#  IMPORT
+# ----------------------------------------------------------------------------------------------------------------------
+import numpy as np
+
+from RCAIDE.Framework.Core import array_namespace
+
+# ----------------------------------------------------------------------------------------------------------------------
 #  Control Surface Area
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_control_surface_area(vehicle, wing, default_area_ratio=0.333, supersonic_transport_area_ratio=0.22):
@@ -38,7 +45,9 @@ def compute_control_surface_area(vehicle, wing, default_area_ratio=0.333, supers
         return default_area_ratio * wing.areas.reference
 
     # an area of zero on a surface with a chord and a span has not been through the geometry pre-processing
+    # (checked on NumPy values; a pass on JAX values follows one on NumPy values at the same design)
     for cs in control_surfaces:
-        if cs.area == 0 and cs.chord_fraction > 0 and cs.span_fraction_end > cs.span_fraction_start:
+        plain = array_namespace(cs.area, cs.chord_fraction, cs.span_fraction_start, cs.span_fraction_end) is np
+        if plain and cs.area == 0 and cs.chord_fraction > 0 and cs.span_fraction_end > cs.span_fraction_start:
             raise ValueError(f"control surface {cs.tag} of {wing.tag} has no area: run the geometry pre-processing (wing_planform) before the weights")
     return sum(cs.area for cs in control_surfaces)

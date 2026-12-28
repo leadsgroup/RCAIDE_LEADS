@@ -9,6 +9,7 @@ import RCAIDE
 from RCAIDE.Framework.Core import Units
 from RCAIDE.Library.Methods.Performance.compute_airport_conditions import compute_airport_conditions
 from RCAIDE.Library.Methods.Aerodynamics.Common.Lift.compute_max_lift_coeff import compute_max_lift_coeff
+from RCAIDE.Library.Mission.Common.Pre_Process import geometry_preprocess_routine
 
 import numpy as np
 
@@ -42,6 +43,9 @@ def compute_maximum_lift_coefficient(analyses=None, altitude=0., delta_ISA=0.):
         * The Reynolds number of the estimate is taken at 90 KTAS at the airport (ASSUMED, as the field length
           methods have used it)
     """
+    # the wing's mean chord, areas and flapped area come from the geometry pre-process
+    geometry_preprocess_routine(analyses)
+
     results                     = compute_airport_conditions(analyses, altitude, delta_ISA)
     results.freestream.velocity = np.array([[90. * Units.knots]])
 

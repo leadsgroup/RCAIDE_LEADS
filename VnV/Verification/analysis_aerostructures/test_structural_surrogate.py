@@ -78,9 +78,9 @@ def trained_analyses(mach):
 def direct_solve(mach, alpha, altitude):
     alphas = np.array([[alpha]])
     return compute_aircraft_aerostructural_polars(analyses         = build_analyses(mach),
-                                            angle_of_attacks = alphas,
-                                            mach_numbers     = np.ones_like(alphas) * mach,
-                                            altitude         = np.ones_like(alphas) * altitude)
+                                                  angle_of_attacks = alphas,
+                                                  mach_numbers     = np.ones_like(alphas) * mach,
+                                                  altitude         = np.ones_like(alphas) * altitude)
 
 
 def build_fuel_vehicle(fuel_masses, empty_tank_masses):

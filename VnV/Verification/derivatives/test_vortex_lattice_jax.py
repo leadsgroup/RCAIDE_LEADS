@@ -287,7 +287,8 @@ def check_wing_planform(name, vehicle, settings, wing):
             wing_planform(wing)
 
     report  = check_derivatives(planform_and_coefficients, original, steps=(1e-5, 1e-6, 1e-7), n_directions=2)
-    reached = {key: float(np.max(np.abs(sensitivity))) for key, sensitivity in zip(names, report.input_sensitivity)}
+    # a wing of two segments has no span fraction between its root and its tip
+    reached = {key: float(np.max(np.abs(sensitivity))) for key, sensitivity in zip(names, report.input_sensitivity) if np.size(sensitivity) > 0}
     print(f"  {name} {wing.tag} planform, {sum(value.size for value in original)} numbers that define it ({', '.join(names)}): "
           f"values {report.value_error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}")
     assert report.passed, f"{name} {wing.tag}: wing planform JAX check failed, {report}"
@@ -426,7 +427,9 @@ def check_compiled_lattice(name, vehicle, settings):
     as_built = difference()
     try:
         for wing, (numbers, write) in zip(vehicle.wings, stored):
-            write(*[number * 1.03 + 0.002 for number in numbers])
+            # the span fractions are moved inboard, so the segments stay in order below 1
+            names = defining_numbers(wing)[0]
+            write(*[number * 0.97 + 0.002 if name == 'span fractions' else number * 1.03 + 0.002 for name, number in zip(names, numbers)])
             wing_planform(wing)
         for surface in surfaces:
             surface.deflection = 7.0 * Units.deg
@@ -494,6 +497,9 @@ def check_surrogate_tables(name, vehicle, settings):
           f"compiled against NumPy {error:.1e}, derivatives {report.jvp_error:.1e}, reverse {report.vjp_consistency_error:.1e}; "
           f"first build {seconds:.0f} s with the compilation, derivative check {time.time() - start:.0f} s; compiled {compiled.compilations}")
     assert report.passed, f"{name}: surrogate table JAX check failed, {report}"
+    # the lattice lies on the camber surface, so the thickness of the airfoils does not reach the tables
+    thickness = reached.pop('thickness multipliers')
+    assert thickness == 0, f"{name}: the thickness multipliers reach the surrogate tables: {thickness}"
     assert min(reached.values()) > 0, f"{name}: numbers that do not reach the surrogate tables: {reached}"
     assert compiled.compilations['clean'] <= 3 and compiled.compilations['deflected'] <= 3, f"{name}: a set of cases was traced more than once per mode: {compiled.compilations}"
     return
@@ -522,8 +528,9 @@ def check_weighted_tables(name):
 
     given, padded = table_number_cotangents(aerodynamics, compiled, [weights, {**weights, **zeros}])
     none,         = table_number_cotangents(aerodynamics, compiled, [zeros])
-    scale         = max(float(np.max(np.abs(value))) for value in given)
-    error         = max(float(np.max(np.abs(a - b))) for a, b in zip(given, padded)) / scale
+    # a wing without airfoils has no thickness multipliers: an empty array
+    scale         = max(float(np.max(np.abs(value))) for value in given if value.size > 0)
+    error         = max(float(np.max(np.abs(a - b))) for a, b in zip(given, padded) if a.size > 0) / scale
     assert error < 1e-12, f"{name}: zero weights on the other tables change the reverse pass by {error}"
     assert all(np.all(value == 0) for value in none), f"{name}: tables without weight give a derivative"
 
@@ -549,44 +556,8 @@ def check_weighted_tables(name):
 # ----------------------------------------------------------------------------------------------------------------------
 def defining_numbers(wing):
     """The names of the numbers that define a wing, and functions that read them from the wing and write them to it."""
-    segments = list(wing.segments.values())
-
-    # a wing given without segments: wing_planform sets its span, root chord and two segments from these
-    if wing.segments_from_planform:
-        names = ('area', 'aspect ratio', 'taper', 'quarter-chord sweep', 'twists', 'dihedral')
-        def read():
-            return (np.array([wing.areas.reference], dtype=float), np.array([wing.aspect_ratio], dtype=float),
-                    np.array([wing.taper], dtype=float), np.array([wing.sweeps.quarter_chord], dtype=float),
-                    np.array([wing.twists.root, wing.twists.tip], dtype=float), np.array([wing.dihedral], dtype=float))
-        def write(area, aspect_ratio, taper, sweep, twists, dihedral):
-            wing.areas.reference      = area[0]
-            wing.aspect_ratio         = aspect_ratio[0]
-            wing.taper                = taper[0]
-            wing.sweeps.quarter_chord = sweep[0]
-            wing.twists.root          = twists[0]
-            wing.twists.tip           = twists[1]
-            wing.dihedral             = dihedral[0]
-
-        return names, read, write
-
-    # a wing given by segments; the last one is the tip, with no panel outboard of it, so no dihedral or sweep of its own
-    names = ('span', 'root chord', 'chord fractions', 'twists', 'dihedrals', 'quarter-chord sweeps')
-    def read():
-        return (np.array([wing.spans.projected], dtype=float), np.array([wing.chords.root], dtype=float),
-                np.array([segment.root_chord_percent for segment in segments], dtype=float),
-                np.array([segment.twist for segment in segments], dtype=float),
-                np.array([segment.dihedral_outboard for segment in segments[:-1]], dtype=float),
-                np.array([segment.sweeps.quarter_chord for segment in segments[:-1]], dtype=float))
-    def write(span, root_chord, chord_fractions, twists, dihedrals, sweeps):
-        wing.spans.projected = span[0]
-        wing.chords.root     = root_chord[0]
-        for i, segment in enumerate(segments):
-            segment.root_chord_percent = chord_fractions[i]
-            segment.twist              = twists[i]
-        for i, segment in enumerate(segments[:-1]):
-            segment.dihedral_outboard    = dihedrals[i]
-            segment.sweeps.quarter_chord = sweeps[i]
-    return names, read, write
+    from RCAIDE.Library.Methods.Geometry.Planform import wing_defining_numbers
+    return wing_defining_numbers(wing)
 
 
 def free_entries(lattice):

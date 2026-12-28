@@ -5,9 +5,8 @@
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
+from RCAIDE.Framework.Core           import array_namespace
 from RCAIDE.Framework.Mission.Common import Conditions
-
-import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_airport_conditions
@@ -31,6 +30,7 @@ def compute_airport_conditions(analyses=None, altitude=0., delta_ISA=0.):
         One row, with freestream.altitude, delta_ISA, pressure, temperature, density, speed_of_sound,
         dynamic_viscosity and gravity, and an empty weights.vehicle. The branches are named as in a mission's conditions.
     """
+    xp          = array_namespace(altitude, delta_ISA)
     atmosphere  = analyses.atmosphere
     atmo_values = atmosphere.compute_values(altitude, delta_ISA)
 
@@ -38,12 +38,12 @@ def compute_airport_conditions(analyses=None, altitude=0., delta_ISA=0.):
     results.freestream                   = Conditions()
     results.weights                      = Conditions()
     results.weights.vehicle              = Conditions()
-    results.freestream.altitude          = np.array([[altitude]]) * 1.0
-    results.freestream.delta_ISA         = np.array([[delta_ISA]]) * 1.0
+    results.freestream.altitude          = xp.reshape(xp.asarray(altitude, dtype=float), (1, 1))
+    results.freestream.delta_ISA         = xp.reshape(xp.asarray(delta_ISA, dtype=float), (1, 1))
     results.freestream.pressure          = atmo_values.pressure
     results.freestream.temperature       = atmo_values.temperature
     results.freestream.density           = atmo_values.density
     results.freestream.speed_of_sound    = atmo_values.speed_of_sound
     results.freestream.dynamic_viscosity = atmo_values.dynamic_viscosity
-    results.freestream.gravity           = np.array([[atmosphere.planet.sea_level_gravity]])
+    results.freestream.gravity           = xp.reshape(xp.asarray(atmosphere.planet.sea_level_gravity, dtype=float), (1, 1))
     return results

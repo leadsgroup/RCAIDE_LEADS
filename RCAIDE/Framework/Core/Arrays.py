@@ -7,14 +7,6 @@
 # ----------------------------------------------------------------------
 import numpy as np
 
-def array_namespace(*arrays):
-    """NumPy, or jax.numpy when any argument is a JAX array, including a traced value inside jax.jit."""
-    for A in arrays:
-        if type(A).__module__.startswith(('jax', 'jaxlib')):
-            import jax.numpy as jnp
-            return jnp
-    return np
-
 # ----------------------------------------------------------------------
 #   Array
 # ----------------------------------------------------------------------       
@@ -45,6 +37,25 @@ def add_at(A, index, value):
         return A
     import jax.numpy as jnp
     return jnp.asarray(A).at[index].add(value)
+
+def value_is_set(value):
+    """True for a value that is not zero, where zero means that the user or an earlier method has not set it. A JAX
+    value is one a method computed, so it is set: it cannot be compared with zero while it is traced."""
+    if array_namespace(value) is not np:
+        return True
+    return bool(np.any(np.asarray(value) != 0))
+
+def divide_where_positive(numerator, denominator, otherwise):
+    """numerator / denominator where the denominator is positive, and otherwise elsewhere, on NumPy or JAX. A float
+    stays a float on NumPy. On JAX neither branch divides by a denominator that is not positive, so the derivative
+    stays finite."""
+    xp = array_namespace(numerator, denominator, otherwise)
+    if xp is np and np.ndim(denominator) == 0:
+        if denominator > 0:
+            return numerator / denominator
+        return otherwise
+    positive = denominator > 0
+    return xp.where(positive, numerator / xp.where(positive, denominator, 1.), otherwise)
 
 def fori_loop(steps, body, carry, xp):
     """carry after body(step, carry) for step = 0 .. steps-1: a Python loop on NumPy, jax.lax.fori_loop on JAX."""

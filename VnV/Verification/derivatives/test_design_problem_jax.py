@@ -41,6 +41,7 @@ def main():
     check_finite_difference_method(problem, tolerance=1e-5)
     check_reverse_method(problem, tolerance=1e-5)
     check_repeated_design(problem, tolerance=1e-9)
+    check_moved_inputs_by_path()
     check_mission_jacobian(tolerance=1e-7)
     check_optimization(define_problem())
     check_compile_cache(tolerance=1e-12)
@@ -54,7 +55,7 @@ def main():
 # ----------------------------------------------------------------------------------------------------------------------
 def check_refused_paths():
     # paths that are not declared floats of a component or a segment are refused before anything is solved
-    from RCAIDE.Framework.Optimization.Common.Design_Problem import check_variable_path
+    from RCAIDE.Framework.Optimization.Common.check_design_problem import check_variable_path
 
     vehicle, missions = build_model()
     model   = Data(vehicle=vehicle, missions=missions)
@@ -100,7 +101,7 @@ def check_computed_value_refused():
 
 def check_refused_mission_updates():
     # update_missions may change declared floats of the segments, but not a variable and not a new key
-    from RCAIDE.Framework.Optimization.Common.Design_Problem import check_design_problem
+    from RCAIDE.Framework.Optimization.Common.check_design_problem import check_design_problem
 
     def write_variable(missions):
         missions.design.segments.cruise.distance = 2. * missions.design.segments.cruise.distance
@@ -122,7 +123,8 @@ def check_refused_mission_updates():
 
 
 def check_output_derivatives(problem, tolerance):
-    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design, write_value
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+    from RCAIDE.Framework.Optimization.Common.design_values import write_value
 
     design = {variable[0]: variable[1] for variable in problem.variables}
     result = evaluate_design(problem, design)
@@ -339,6 +341,31 @@ def check_repeated_design(problem, tolerance):
     return
 
 
+def check_moved_inputs_by_path():
+    # after the first design the inputs of the moved segments are read by their paths and the segments are not walked;
+    # the derivatives of a later design must be those with every moved segment walked, to the last digit. Two
+    # problems are taken through the same two designs, since a mission solved again from its own solution differs in
+    # its last digits.
+    import numpy as np
+    from RCAIDE.Framework.Optimization.Common.Design_Problem import evaluate_design
+
+    for method in ('mission_derivative', 'reverse'):
+        derivatives = []
+        for every_design in (False, True):
+            problem = define_problem()
+            problem.derivative_method            = method
+            problem.check_structure_every_design = every_design
+            first  = {variable[0]: variable[1] for variable in problem.variables}
+            second = {variable[0]: variable[1] + 0.05 * variable[4] for variable in problem.variables}
+            evaluate_design(problem, first)
+            derivatives.append(evaluate_design(problem, second).derivatives)
+        by_path, walked = derivatives
+        difference = max(float(np.max(np.abs(by_path[name] - walked[name]))) for name in walked)
+        print(f"  {method}: derivatives with the moved inputs read by path against the moved segments walked, largest difference {difference:.1e}")
+        assert difference == 0, f"{method}: reading the moved inputs by path changes a derivative by {difference}"
+    return
+
+
 def check_optimization(problem):
     from RCAIDE.Framework.Optimization.Common.Design_Problem import solve_design_problem
 
@@ -368,7 +395,8 @@ def build_model():
 def check_decomposed_segment(first_range):
     # a cruise that hp_decomposition would split is refused when the missions are solved with finite differences, and
     # accepted with the mission derivative, whose compiled segments are solved whole
-    from RCAIDE.Framework.Optimization.Common.Design_Problem import check_design_problem, set_mission_jacobian
+    from RCAIDE.Framework.Optimization.Common.check_design_problem import check_design_problem
+    from RCAIDE.Framework.Optimization.Common.compiled_programs import set_mission_jacobian
 
     for method, refused in (('finite_difference', True), ('mission_derivative', False)):
         problem                   = define_problem(first_range)

@@ -123,20 +123,28 @@ def airfoil_geometry(airfoil, n_points):
     the airfoil's closed outline (x_coordinates, y_coordinates) split at its leading edge. The outline has its leading
     edge at (0, 0); the separate upper and lower surface arrays of an imported airfoil keep the file's own datum.
     """
-    if airfoil is None:
-        geometry = compute_naca_4series('0012', n_points)
-    elif type(airfoil) == RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil:
-        geometry = compute_naca_4series(airfoil.NACA_4_Series_code, n_points, thickness_multiplier=airfoil.thickness_multiplier)
-    else:
-        geometry = import_airfoil_geometry(airfoil.coordinate_file, n_points, thickness_multiplier=airfoil.thickness_multiplier)
-    x       = np.asarray(geometry.x_coordinates)
-    y       = np.asarray(geometry.y_coordinates)
-    leading = int(np.argmin(x))
+    multiplier = 1.0 if airfoil is None else airfoil.thickness_multiplier
+    geometry   = airfoil_outline(airfoil, n_points, multiplier)
+    x          = np.asarray(geometry.x_coordinates)
+    y          = geometry.y_coordinates
+    leading    = int(np.argmin(x))
     # the outline runs from the trailing edge along one surface to the leading edge and back along the other
-    first   = Data(x=x[:leading + 1], y=y[:leading + 1])
-    second  = Data(x=x[leading:], y=y[leading:])
-    if np.mean(first.y) > np.mean(second.y):
+    first      = Data(x=x[:leading + 1], y=y[:leading + 1])
+    second     = Data(x=x[leading:], y=y[leading:])
+    # which half is the upper surface is structure: with a JAX thickness multiplier it is read from the airfoil at a
+    # multiplier of 1, which has the same halves
+    heights    = y if array_namespace(y) is np else np.asarray(airfoil_outline(airfoil, n_points, 1.0).y_coordinates)
+    if np.mean(heights[:leading + 1]) > np.mean(heights[leading:]):
         upper, lower = first, second
     else:
         upper, lower = second, first
     return Data(x_upper_surface=upper.x, y_upper_surface=upper.y, x_lower_surface=lower.x, y_lower_surface=lower.y)
+
+
+def airfoil_outline(airfoil, n_points, thickness_multiplier):
+    """The geometry of a segment's airfoil at a thickness multiplier, a NACA 0012 when the segment has none."""
+    if airfoil is None:
+        return compute_naca_4series('0012', n_points)
+    if type(airfoil) == RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil:
+        return compute_naca_4series(airfoil.NACA_4_Series_code, n_points, thickness_multiplier=thickness_multiplier)
+    return import_airfoil_geometry(airfoil.coordinate_file, n_points, thickness_multiplier=thickness_multiplier)

@@ -8,7 +8,7 @@
 
 # RCAIDE
 import  RCAIDE 
-from RCAIDE.Framework.Core    import Units
+from RCAIDE.Framework.Core    import Units, array_namespace
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 
 # python imports 
@@ -193,10 +193,8 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
     if composite_utilization_factor is None: # full or no composite construction from the advanced_composites flag
         composite_utilization_factor = 1.0 if settings.advanced_composites else 0.0
     
-    if AR <= 5:
-        CAYA = 0
-    else:
-        CAYA = AR - 5
+    xp          = array_namespace(SW, SPAN, TR, wing.sweeps.quarter_chord, wing.thickness_to_chord, WPOD)
+    CAYA        = xp.maximum(AR - 5, 0.)
     # Aeroelastic tailoring factor [0 no aeroelastic tailoring, 1 maximum aeroelastic tailoring]
     FAERT           = aeroelastic_tailoring_factor  
     # Wing strut bracing factor [0 for no struts, 1 for struts]
@@ -219,9 +217,9 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
         raise ValueError(f"FLOPS wing weight fidelity is 'Simple' or 'Complex', not '{fidelity}'")
     if fidelity   == 'Simple':
         EMS  = 1 - 0.25 * FSTRT  # Wing strut bracing factor
-        TLAM = np.tan(wing.sweeps.quarter_chord) \
+        TLAM = xp.tan(wing.sweeps.quarter_chord) \
                - 2 * (1 - TR) / (AR * (1 + TR))  # Tangent of the 3/4 chord sweep angle
-        SLAM = TLAM / np.sqrt(1 + TLAM ** 2)  # sine of 3/4 chord wing sweep angle
+        SLAM = TLAM / xp.sqrt(1 + TLAM ** 2)  # sine of 3/4 chord wing sweep angle
         C6   = 0.5 * FAERT - 0.16 * FSTRT
         C4   = 1 - 0.5 * FAERT
         CAYL = (1.0 - SLAM ** 2) * \
@@ -297,7 +295,7 @@ def compute_wing_weight(vehicle, wing, WPOD, fidelity  , settings, num_main_wing
         CAYF    = 0.5 
     VFACT   = 1  # Variable sweep factor, TODO: add equation to allow variable sweep penalty
     PCTL    = 1/num_main_wings  # Fraction of load carried by this wing
-    W1NIR   = A[0] * BT * (1 + np.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
+    W1NIR   = A[0] * BT * (1 + xp.sqrt(A[1] / SPAN)) * ULF * SPAN * (1 - 0.4 * FCOMP) * (
                 1 - 0.1 * FAERT) * CAYF * VFACT * PCTL / 10.0 ** 6  # Wing bending material weight lb
     # FLOPS FLAPR: area of all movable control surfaces on the wing over its reference area
     SFLAP   = compute_control_surface_area(vehicle, wing) / wing.areas.reference * SX

@@ -7,7 +7,9 @@
 # Imports
 # ---------------------------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Framework.Core import array_namespace
 import warnings
+import numpy as np
 
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_fuel_volume
@@ -93,7 +95,8 @@ def compute_fuel_volume(vehicle, compute_fuel_volume = True, update_max_fuel = F
  
          for tanks in distributor_tanks.values():
              total_volume = sum(t.volume_properties.net_volume for t in tanks)
-             if total_volume > 0:
+             # a traced volume cannot be compared: tanks without volume then give a split that is not a number
+             if array_namespace(total_volume) is not np or total_volume > 0:
                  for t in tanks:
                      t.power_split_ratio = t.volume_properties.net_volume / total_volume
 

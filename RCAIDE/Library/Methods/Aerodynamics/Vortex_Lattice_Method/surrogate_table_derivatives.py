@@ -66,15 +66,16 @@ def table_cotangents(mission, adjoint):
 
 def training_numbers(owner):
     """The numbers the tables are trained from, on the analysis' training vehicle: the defining numbers of every wing,
-    the reference area, chord and span, and the center of gravity; a list of float arrays."""
-    from RCAIDE.Library.Methods.Geometry.Planform import wing_defining_numbers
+    the reference area, chord and span, and the center of gravity; a list of float arrays, NumPy or JAX as the
+    vehicle holds them."""
+    from RCAIDE.Library.Methods.Geometry.Planform.wing_defining_numbers import wing_defining_numbers, float_array
     vehicle = owner.training_vehicle
     numbers = []
     for wing in vehicle.wings:
         numbers += list(wing_defining_numbers(wing)[1]())
     center   = vehicle.mass_properties.center_of_gravity
-    numbers += [np.array([vehicle.reference_area, vehicle.reference_chord, vehicle.reference_span], dtype=float),
-                np.array([center[0][0], center[0][1], center[0][2]], dtype=float)]
+    numbers += [float_array([vehicle.reference_area, vehicle.reference_chord, vehicle.reference_span]),
+                float_array([center[0][0], center[0][1], center[0][2]])]
     return numbers
 
 
@@ -159,26 +160,34 @@ def table_number_cotangents(owner, compiled, weights, rank_tolerance=1e-12):
     return cotangents
 
 
-def check_table_numbers(owner, moved_owner, tolerance=1e-9):
-    """Raises a ValueError when the surrogate inputs of a moved training vehicle are not those of the design's vehicle
-    with the moved training numbers written to it: the variable then reaches the tables through something else."""
+def table_number_differences(design_training_vehicle, traced_owner):
+    """
+    For a training analysis whose training vehicle holds JAX values: {path: its surrogate input less that of the
+    design's training vehicle with the traced training numbers written to it, over the larger of one and its size},
+    for the inputs either vehicle holds as JAX values. A variable reaches the tables through the training numbers
+    alone when these differences and their derivatives are zero.
+
+    design_training_vehicle is a copy of the training vehicle as the setup of the design left it; the traced
+    numbers are written to it here.
+    """
+    import jax
+    import jax.numpy as jnp
     from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method import surrogate_inputs
-    rebuilt = copy.deepcopy(owner.training_vehicle)
-    write_training_numbers(rebuilt, training_numbers(moved_owner))
-    # the wing boxes count when the structure was solved in the training of the design
-    expected = surrogate_inputs(moved_owner, rebuilt, owner.structure_trained)
-    actual   = surrogate_inputs(moved_owner, moved_owner.training_vehicle, owner.structure_trained)
-    differ   = []
-    for path in set(expected) | set(actual):
+    rebuilt = design_training_vehicle
+    write_training_numbers(rebuilt, training_numbers(traced_owner))
+    expected = surrogate_inputs(traced_owner, rebuilt, traced_owner.structure_trained)
+    actual   = surrogate_inputs(traced_owner, traced_owner.training_vehicle, traced_owner.structure_trained)
+    differences = {}
+    for path in sorted(set(expected) | set(actual)):
         a, b = expected.get(path), actual.get(path)
-        try:
-            a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
-            if a.shape != b.shape or np.any(np.abs(a - b) > tolerance * np.maximum(1., np.abs(b))):
-                differ.append(path)
-        except (TypeError, ValueError):
-            if not (a == b if not isinstance(a, np.ndarray) else np.array_equal(a, b)):
-                differ.append(path)
-    if len(differ) > 0:
-        raise ValueError("a variable reaches the surrogate tables through values the reverse pass does not cover: "
-                         + ', '.join(sorted(differ)[:10]))
-    return
+        if holds_jax_values(a) or holds_jax_values(b):
+            a, b = jnp.asarray(a, dtype=float), jnp.asarray(b, dtype=float)
+            differences[path] = (b - a) / jnp.maximum(1., jnp.abs(jax.lax.stop_gradient(b)))
+    return differences
+
+
+def holds_jax_values(value):
+    """True for a JAX array or a list that holds one."""
+    if isinstance(value, (list, tuple)):
+        return any(holds_jax_values(entry) for entry in value)
+    return type(value).__module__.startswith(('jax', 'jaxlib'))

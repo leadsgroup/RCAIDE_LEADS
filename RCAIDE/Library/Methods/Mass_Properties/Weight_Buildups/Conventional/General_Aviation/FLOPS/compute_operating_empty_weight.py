@@ -6,7 +6,8 @@
 #  Imports
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
-from RCAIDE.Framework.Core import Data ,  Units 
+from RCAIDE.Framework.Core import Data ,  Units, array_namespace
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common import compute_payload_weight
 from RCAIDE.Library.Attributes.Materials.Aluminum import Aluminum
 import RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.General_Aviation.FLOPS as FLOPS
@@ -141,13 +142,13 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing, Wings.Main_Wing) or isinstance(wing, Wings.Blended_Wing_Body): # Main wing
             fidelity = settings.FLOPS.fidelity
-            W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
-            if np.isnan(W_wing):
-                raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
-            # Pack and sum
-            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+            # a mass given to the wing is kept and no weight is computed
+            if mass_is_given(wing):
                 W_wing = wing.mass_properties.mass
             else:
+                W_wing = FLOPS.compute_wing_weight(vehicle, wing, WPOD, fidelity, settings, num_main_wings)
+                if array_namespace(W_wing) is np and np.isnan(W_wing):
+                    raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
                 wing.mass_properties.calculated_flag = True
             wing.mass_properties.mass = W_wing
             W_main_wing += W_wing

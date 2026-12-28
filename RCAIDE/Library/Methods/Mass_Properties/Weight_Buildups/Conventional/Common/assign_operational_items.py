@@ -6,6 +6,7 @@
 #  IMPORT
 # ----------------------------------------------------------------------------------------------------------------------
 import RCAIDE
+from RCAIDE.Framework.Core import divide_where_positive
 
 # python imports
 import numpy as np
@@ -58,7 +59,9 @@ def assign_operational_items(vehicle, operational_items):
         if len(host_seats) > 0:
             x_cabin = np.mean(host_seats[:, 2])
             x_crew  = np.min(host_seats[:, 2])
-            x       = (W_crew * x_crew + (W_total - W_crew) * x_cabin) / W_total if W_total > 0 else x_cabin
+            # the crew sits at the front seats and the rest of the items are spread over the cabin; without any
+            # mass the items are placed at the middle of the cabin
+            x       = divide_where_positive(W_crew * x_crew + (W_total - W_crew) * x_cabin, W_total, x_cabin)
             z       = np.mean(host_seats[:, 4])
         elif isinstance(host, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
             x = host.origin[0][0] + host.chords.root / 2

@@ -424,7 +424,9 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
 
     y_coordinates = spanwise_stations(span,n_sw,spc,np)
 
-    eta = y_coordinates/span
+    # the span fractions of the stations are those of a unit span: dividing the stations by the span instead would
+    # change their last digit with the span, though they do not depend on it
+    eta = spanwise_stations(1.,n_sw,spc,np)
 
     wing_seg_tags = list(wing.segments.keys())
     airfoils      = {}

@@ -22,7 +22,7 @@ import pandas as pd
 #  Calculate vehicle Payload Range Diagram
 # ----------------------------------------------------------------------  
 def compute_cruise_drag_buildup_table(mission = None, cruise_segment_tag = "cruise", save_filepath = None,
-                             width = 11, height = 7):
+                                      width = 11, height = 7):
 
     if mission == None:
         raise AssertionError('Mission not specifed!')

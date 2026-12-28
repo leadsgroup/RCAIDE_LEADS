@@ -36,7 +36,7 @@ def main():
     sys.path.insert(0, os.path.join(vnv_folder, "Verification", "analysis_aerostructures"))
 
     analyses, cases   = build_case(span=20.0, skin_change=0.0)
-    values, structure = limit_load_inputs(analyses.vehicle)
+    values, structure, paths = limit_load_inputs(analyses.vehicle)
 
     # the geometry is set up once more, as a design problem does between reading the values and tracing the cases
     geometry_preprocess_routine(analyses)
@@ -173,7 +173,7 @@ def compile_cases(analyses, case_values, fuel_tags, fuel_values):
 def moved_vehicle_values(span, skin_change):
     """The floats of the wing set up at another span or skin thickness."""
     analyses, cases   = build_case(span, skin_change)
-    values, structure = limit_load_inputs(analyses.vehicle)
+    values, structure, paths = limit_load_inputs(analyses.vehicle)
     return values
 
 

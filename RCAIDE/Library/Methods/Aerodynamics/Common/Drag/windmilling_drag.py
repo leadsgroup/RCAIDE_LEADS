@@ -8,7 +8,7 @@
 from  RCAIDE import * 
 from  RCAIDE                    import * 
 from  RCAIDE.Library.Components import Wings
-from  RCAIDE.Framework.Core     import Data
+from  RCAIDE.Framework.Core     import Data, value_is_set
 
 # ----------------------------------------------------------------------
 #  Compute drag of turbofan in windmilling condition
@@ -83,7 +83,7 @@ def windmilling_drag(geometry,state):
     vehicle = geometry
 
     # Defining reference area
-    if vehicle.reference_area:
+    if value_is_set(vehicle.reference_area):
         reference_area = vehicle.reference_area
     else:
         n_wing = 0

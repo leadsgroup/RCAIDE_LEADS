@@ -7,9 +7,10 @@
 # ----------------------------------------------------------------------------------------------------------------------
 # RCAIDE
 import  RCAIDE
-from RCAIDE.Framework.Core    import Units, Data
+from RCAIDE.Framework.Core    import Units, Data, array_namespace
 from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.compute_control_surface_area import compute_control_surface_area
 from RCAIDE.Library.Components import Component
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 # python imports
 import  numpy as  np
 # ----------------------------------------------------------------------------------------------------------------------
@@ -153,7 +154,7 @@ def compute_systems_weight(vehicle):
     # APUs left to be computed share the APU group estimate; user-set APU masses are kept as given
     APUs          = [system for network in vehicle.networks for system in network.systems
                      if isinstance(system, RCAIDE.Library.Components.Powertrain.Systems.Auxiliary_Power_Unit)]
-    computed_APUs = [apu for apu in APUs if apu.mass_properties.mass == 0 or apu.mass_properties.calculated_flag]
+    computed_APUs = [apu for apu in APUs if not mass_is_given(apu)]
     WAPU_each     = WAPU / len(computed_APUs) if computed_APUs else 0.0
     if NPASS > 150:   # FLOPS: three flight crew and galley crew above 150 passengers (Aviary preprocessors.py)
         NFLCR = 3  # number of flight crew
@@ -179,7 +180,8 @@ def compute_systems_weight(vehicle):
     WFURN   = 127 * NFLCR + 112 * NPF + 78 * NPB + 44 * NPE \
                 + 2.6 * XLP * (WF + DF) * NFUSE  # furnishing weight
     WAC     = (3.2 * (FPAREA * DF) ** 0.6 + 9 * NPASS ** 0.83) * VMAX + 0.075 * WAVONC  # ac weight
-    WAI     = ref_wing.spans.projected / Units.ft * 1. / np.cos(ref_wing.sweeps.quarter_chord) + 3.8 * FNAC * NENG + 1.5 * WF  # anti-ice weight
+    xp      = array_namespace(ref_wing.sweeps.quarter_chord)
+    WAI     = ref_wing.spans.projected / Units.ft * 1. / xp.cos(ref_wing.sweeps.quarter_chord) + 3.8 * FNAC * NENG + 1.5 * WF  # anti-ice weight
     
     Systems = RCAIDE.Library.Components.Powertrain.Systems
  
@@ -187,7 +189,8 @@ def compute_systems_weight(vehicle):
 
     for network in  vehicle.networks: 
         for system in network.systems: 
-            if system.mass_properties.mass == 0 or system.mass_properties.calculated_flag:
+            # a mass given to a system is kept; one a buildup estimated before is estimated again
+            if not mass_is_given(system):
                 if isinstance(system, Systems.Avionics):
                     system.mass_properties.mass = WAVONC * Units.lbs
                 elif isinstance(system, Systems.Flight_Controls):

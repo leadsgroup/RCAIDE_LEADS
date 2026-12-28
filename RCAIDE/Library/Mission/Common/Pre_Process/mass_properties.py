@@ -8,6 +8,7 @@
 #  RCAIDE
 # ---------------------------------------------------------------------------------------------------------------------- 
 import RCAIDE 
+from RCAIDE.Framework.Core import Data, array_namespace
 from RCAIDE.Library.Mission.Common.Pre_Process.configurations import apply_configuration
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_vehicle_moment_of_inertia
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_vehicle_center_of_gravity 
@@ -109,16 +110,19 @@ def mass_properties(mission):
         W_{max\\_zero\\_fuel}^{(0)} = 0.6269 \\cdot W_{MTOW} + 20505
     """
  
+    # the components are placed once for each run of segments that fly the same configuration
+    placed_configuration = None
     for i ,  segment in enumerate(mission.segments):
         if segment.analyses.weights == None:
             raise AssertionError('Define weights analysis method')
         else: 
             apply_configuration(segment.analyses.vehicle, segment.configuration)
-            mass_properties_preprocess_routine(segment, i)
+            mass_properties_preprocess_routine(segment, i, place_components = segment.configuration.tag != placed_configuration)
+            placed_configuration = segment.configuration.tag
                 
     return
 
-def mass_properties_preprocess_routine(segment, i = 0):
+def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
     analyses         = segment.analyses
     weights_analysis = analyses.weights 
     
@@ -130,7 +134,7 @@ def mass_properties_preprocess_routine(segment, i = 0):
     # Later segments inherit segment 0's mass properties, so a fuel load computed there stays computed
     fuel_specified = analyses.vehicle.mass_properties.get('computed_fuel') is None
     if i == 0 and weights_analysis.settings.run_weights_analysis:
-        fuel_specified = clear_computed_fuel_and_takeoff(analyses.vehicle)
+        fuel_specified = clear_computed_fuel_and_takeoff(analyses.vehicle, weights_analysis.computed_masses)
     compute_fuel_mass(analyses.vehicle, update_fuel_mass, update_max_fuel_mass)
     
     # ---------------------------------------------------------------------------------------------------------------------------
@@ -161,9 +165,14 @@ def mass_properties_preprocess_routine(segment, i = 0):
         if i == 0 and weights_analysis.settings.wing_weight_method == 'wing_box':
             # imported here: the aerostructures methods import the mission pre-process
             from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.compute_wingbox_mass import compute_wing_mass_from_wing_box
+            from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.discretize_wing import wing_beam_layout
             for wing in analyses.vehicle.wings:
                 if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing) and not isinstance(wing, RCAIDE.Library.Components.Wings.Blended_Wing_Body):
-                    wing.mass_properties.mass            = compute_wing_mass_from_wing_box(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_to_wing_box_mass_ratio)
+                    # the number of elements of each wing segment is structure: found from NumPy values and held by the
+                    # analysis, which a pass with JAX values reads
+                    if array_namespace(wing.spans.projected, wing.percent_span_unexposed, *[wing_segment.percent_span_location for wing_segment in wing.segments]) is np:
+                        weights_analysis.wing_box_layouts[wing.tag] = Data(segment_elements = wing_beam_layout(wing, weights_analysis.settings.wing_box_elements))
+                    wing.mass_properties.mass            = compute_wing_mass_from_wing_box(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_to_wing_box_mass_ratio, weights_analysis.wing_box_layouts[wing.tag])
                     wing.mass_properties.calculated_flag = False
 
         # Read before the weight buildups, which may overwrite it with full tanks
@@ -218,7 +227,9 @@ def mass_properties_preprocess_routine(segment, i = 0):
         # ---------------------------------------------------------------------------------------------------------------------------
         # STEP 4: Print weight statements and apply weight factors
         # ---------------------------------------------------------------------------------------------------------------------------
-        if i == 0:
+        # the limits are checked and the statements printed by a pass with NumPy values; one with JAX values only computes
+        vehicle_mass = analyses.vehicle.mass_properties
+        if i == 0 and array_namespace(vehicle_mass.operating_empty, vehicle_mass.payload, vehicle_mass.fuel, vehicle_mass.takeoff) is np:
             mass_limit_warnings = check_mass_limits(analyses.vehicle, prescribed_takeoff)
             for message in mass_limit_warnings:
                 print('Warning: ' + message)
@@ -239,8 +250,11 @@ def mass_properties_preprocess_routine(segment, i = 0):
         _ ,_, _, centre_of_gravity_df = compute_vehicle_center_of_gravity(analyses.vehicle,centre_of_gravity_df,
                                                 overwrite_center_of_gravity =  weights_analysis.settings.run_center_of_gravity_analysis ,
                                                 segment=segment,
-                                                verbose=verbose_flag)  
-        if i == 0:
+                                                verbose=verbose_flag,
+                                                place_components=place_components)  
+        # checked and reported from NumPy values
+        plain_center = array_namespace(*analyses.vehicle.mass_properties.center_of_gravity[0]) is np
+        if i == 0 and plain_center:
             check_center_of_gravity(analyses.vehicle)
 
         if i==0 and weights_analysis.settings.write_mass_properties:
@@ -249,7 +263,8 @@ def mass_properties_preprocess_routine(segment, i = 0):
                 centre_of_gravity_df.to_excel(writer,sheet_name="Centre of Gravity",index=False)
             print(f"CG breakdown written to Excel:\n  {excel_filename}")
 
-        analyses.vehicle.mass_properties.center_of_gravity_breakdown = centre_of_gravity_df  
+        if plain_center:
+            analyses.vehicle.mass_properties.center_of_gravity_breakdown = centre_of_gravity_df  
     else:
         # use the vehicle's prescribed center of gravity
         CG = np.atleast_2d(np.array(analyses.vehicle.mass_properties.center_of_gravity, dtype=float))
@@ -289,22 +304,37 @@ def mass_properties_preprocess_routine(segment, i = 0):
     return
 
 
-def clear_computed_fuel_and_takeoff(vehicle):
+def clear_computed_fuel_and_takeoff(vehicle, computed_masses=None):
     """Resets a takeoff mass and fuel load left over from a previous evaluation, so a re-evaluated mission recomputes
     them; values the user changed since then differ from the computed ones and are kept. Returns True if the fuel
-    load is specified by the user."""
+    load is specified by the user.
+
+    Which masses were computed is decided by comparing numbers, so it is decided on NumPy values and kept in
+    computed_masses (of the weights analysis); a pass on JAX values reads what the pass on NumPy values decided.
+    Without computed_masses the decisions are made here and not kept, which serves a vehicle with NumPy values."""
+    if computed_masses is None:
+        computed_masses = Data()
     mp        = vehicle.mass_properties
     tanks     = [source for network in vehicle.networks for source in network.sources
                  if isinstance(source, RCAIDE.Library.Components.Powertrain.Sources.Fuel_Tanks.Fuel_Tank)]
     tank_fuel = sum(tank.fuel.mass_properties.mass for tank in tanks)
-    if mp.get('computed_takeoff') is not None and mp.takeoff == mp.computed_takeoff:
+
+    if array_namespace(mp.takeoff, mp.get('computed_takeoff'), mp.fuel, mp.get('computed_fuel'), tank_fuel) is np:
+        computed_masses.takeoff    = mp.get('computed_takeoff') is not None and mp.takeoff == mp.computed_takeoff
+        computed_masses.tank_fuel  = mp.get('computed_fuel') is not None and abs(tank_fuel - mp.computed_fuel) <= 1e-6 * max(mp.computed_fuel, 1.0)
+        computed_masses.total_fuel = computed_masses.tank_fuel and mp.fuel == mp.computed_fuel
+
+    if computed_masses.takeoff:
         mp.takeoff = None
-    if mp.get('computed_fuel') is not None and abs(tank_fuel - mp.computed_fuel) <= 1e-6 * max(mp.computed_fuel, 1.0):
+    if computed_masses.tank_fuel:
         for tank in tanks:
             tank.fuel.mass_properties.mass = 0
-        if mp.fuel == mp.computed_fuel:
+        if computed_masses.total_fuel:
             mp.fuel = 0
-    return bool(mp.fuel) or any(tank.fuel.mass_properties.mass > 0 for tank in tanks)
+
+    if array_namespace(mp.fuel, *[tank.fuel.mass_properties.mass for tank in tanks]) is np:
+        computed_masses.fuel_specified = bool(mp.fuel) or any(tank.fuel.mass_properties.mass > 0 for tank in tanks)
+    return computed_masses.fuel_specified
 
 def compute_mission_fuel_load(vehicle, prescribed_takeoff = None):
     """Sets a fuel load the user did not define: takeoff mass (MTOW unless prescribed, and never above MTOW) minus

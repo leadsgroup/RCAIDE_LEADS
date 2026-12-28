@@ -198,8 +198,10 @@ def import_cached_airfoil_geometry(airfoil_geometry_file, npoints = 201, surface
     x_data[0]  = 1.0
     x_data[-1] = 1.0
 
-    # make sure a small gap at trailing edge
-    if (y_data[0] == y_data[-1]):
+    # make sure a small gap at trailing edge. A trailing edge is closed when its two points are at the same height to
+    # round-off: after the resampling above they agree to the last digit, which differs from one machine to another
+    # (ASSUMED 1e-12 of the chord, between round-off, 1e-16, and the thinnest open trailing edge, 1e-4)
+    if abs(y_data[0] - y_data[-1]) < 1E-12:
         y_data[0]          = y_data[0]  - 1E-4
         y_data[-1]         = y_data[-1] + 1E-4
 
