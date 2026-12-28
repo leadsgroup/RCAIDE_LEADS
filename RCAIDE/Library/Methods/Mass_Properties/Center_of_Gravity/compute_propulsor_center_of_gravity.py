@@ -7,7 +7,7 @@
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_propulsor_center_of_gravity(propulsor):
     """
-    Places an undefined engine and nacelle CG at 52.5 percent of the engine length.
+    Places the engine and nacelle CG at 52.5 percent of the engine length.
 
     Parameters
     ----------
@@ -18,7 +18,7 @@ def compute_propulsor_center_of_gravity(propulsor):
     -----
     52.5 percent is the midpoint of the 45-60 percent engine-length range given for the engine/nacelle group. The
     engine length is the propulsor length, or the nacelle length when the propulsor length is not set. Each CG is
-    stored relative to its own component origin. A CG already set by the user is left unchanged.
+    stored relative to its own component origin. Both are placed at every setup, so they follow the lengths.
 
     References
     ----------
@@ -36,8 +36,7 @@ def compute_propulsor_center_of_gravity(propulsor):
     else:
         return
 
-    if propulsor.mass_properties.center_of_gravity[0][0] == 0:
-        propulsor.mass_properties.center_of_gravity = [[x_group - propulsor.origin[0][0], 0.0, 0.0]]
-    if nacelle is not None and nacelle.mass_properties.center_of_gravity[0][0] == 0:
+    propulsor.mass_properties.center_of_gravity = [[x_group - propulsor.origin[0][0], 0.0, 0.0]]
+    if nacelle is not None:
         nacelle.mass_properties.center_of_gravity = [[x_group - nacelle.origin[0][0], 0.0, 0.0]]
     return

@@ -12,7 +12,6 @@ from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.comp
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.compute_rounded_end_cylindrical_tank_volume      import compute_rounded_end_cylindrical_tank_volume
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.compute_prismatic_tank_volume                    import compute_prismatic_tank_volume
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Pressurized_Tank.compute_pressurized_cylindrical_tank_volume       import compute_pressurized_cylindrical_tank_volume
-from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_cylinder_center_of_gravity
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_rounded_end_cylinder_moment_of_inertia, compute_cuboid_moment_of_inertia
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -125,7 +124,8 @@ class Pressurized_Tank(Non_Integral_Tank):
         return
 
     def compute_center_of_gravity(self, vehicle):
-        if self.geometry_type == 'cylindrical':
-            length = self.lengths.external + self.diameters.external
-            _ = compute_cylinder_center_of_gravity(self, length)
+        """
+        The center of gravity of the tank is placed by its volume method (compute_volume), which knows whether the
+        tank lies along or across the aircraft, so nothing is placed here.
+        """
         return
