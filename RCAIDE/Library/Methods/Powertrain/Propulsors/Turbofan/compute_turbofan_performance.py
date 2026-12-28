@@ -642,7 +642,6 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     altitude            = xp.ravel(conditions.freestream.altitude)    * xp.ones(n)
     mach_number         = xp.ravel(conditions.freestream.mach_number) * xp.ones(n)
     static_temperature  = xp.ravel(conditions.freestream.temperature) * xp.ones(n)
-    velocity            = xp.ravel(conditions.freestream.velocity)    * xp.ones(n)
     static_pressure     = xp.ravel(conditions.freestream.pressure)    * xp.ones(n)
     velocity            = xp.ravel(conditions.freestream.velocity)    * xp.ones(n)
 
