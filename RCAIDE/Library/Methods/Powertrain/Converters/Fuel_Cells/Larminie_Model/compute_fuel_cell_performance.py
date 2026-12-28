@@ -1,6 +1,7 @@
 # RCAIDE/Library/Methods/Powertrain/Converters/Fuel_Cells/Common/compute_fuel_cell_performance.py 
 # 
-# Created: Jan 2025, M. Clarke 
+# Created:  Jan 2025, M. Clarke 
+# Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -110,7 +111,8 @@ def compute_fuel_cell_performance(fuel_cell_stack, state, network):
         if network.distributors[d_tag].domain == 'electrical':
             electrical_distributor_tag = d_tag
     psi = state.conditions.energy.battery_fuel_cell_power_split_ratio[electrical_distributor_tag]
-    total_electrical_demand = state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical
+    # the bus load plus its cable loss
+    total_electrical_demand = network.distributors[electrical_distributor_tag].compute_power_demand(state)
     P_stack                     = total_electrical_demand * fuel_cell_stack.power_split_ratio * (1. - psi)
     # current density of each cell on the low-current branch of its power curve (see compute_current_density)
     xp                          = array_namespace(P_stack)

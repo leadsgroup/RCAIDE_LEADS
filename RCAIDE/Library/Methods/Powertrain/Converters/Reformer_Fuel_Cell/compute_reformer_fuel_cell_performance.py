@@ -1,6 +1,7 @@
 # RCAIDE/Library/Methods/Powertrain/Converters/Reformer_Fuel_Cell/compute_reformer_fuel_cell_performance.py
 #
 # Created:  Aug 2026, RCAIDE Team
+# Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_reformer_fuel_cell_performance
@@ -59,7 +60,8 @@ def compute_reformer_fuel_cell_performance(reformer_fuel_cell,state,network):
             electrical_distributor_tag = d_tag
 
     psi              = state.conditions.energy.battery_fuel_cell_power_split_ratio[electrical_distributor_tag]
-    demand           = state.conditions.energy.distributors[electrical_distributor_tag].outputs.power.electrical
+    # the bus load plus its cable loss
+    demand           = network.distributors[electrical_distributor_tag].compute_power_demand(state)
     electrical_power = demand * reformer_fuel_cell.power_split_ratio * (1. - psi)
     fuel_power       = electrical_power / reformer_fuel_cell.system_efficiency
 
