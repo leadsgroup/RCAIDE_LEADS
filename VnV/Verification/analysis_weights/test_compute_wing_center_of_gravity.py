@@ -10,6 +10,7 @@ import sys
 import numpy as np
 
 from RCAIDE.Library.Methods.Geometry.Planform import wing_planform
+from RCAIDE.Library.Methods.Geometry.Planform.wing_planform import airfoil_geometry
 from RCAIDE.Library.Methods.Geometry.Airfoil import compute_naca_4series
 from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity import compute_wing_center_of_gravity
 
@@ -43,12 +44,26 @@ def check_stored_values(vehicle):
               'vertical_stabilizer':   [3.2048920072466194, 2.149843846601178, 4.40796564393007, 1728.8492102232851, 3071.6292021741083, 1365.1866886457226]}
     for tag, values in stored.items():
         wing     = vehicle.wings[tag]
+        print_inputs(wing)
         center   = compute_wing_center_of_gravity(wing, vehicle)[0]
         inertia  = np.asarray(wing.mass_properties.moments_of_inertia.tensor)
         computed = [center[0], center[2], wing.volume_properties.gross_volume, inertia[0, 0], inertia[1, 1], inertia[2, 2]]
         print(f"  {tag}: {[float(value) for value in computed]}")
         assert center[1] == 0, f"{tag}: the center of gravity is off the plane of symmetry"
         assert np.max(np.abs(np.array(computed) / np.array(values) - 1)) < 1e-9, f"{tag}: {computed} against {values}"
+    return
+
+def print_inputs(wing):
+    # what the stored values are computed from, printed in full so that a run on another machine can be compared
+    print(f"  {wing.tag}: area {wing.areas.reference!r}, span {wing.spans.projected!r}, root chord {wing.chords.root!r}, "
+          f"mean chord {wing.chords.mean_aerodynamic!r}, thickness to chord {wing.thickness_to_chord!r}")
+    for segment in wing.segments:
+        line = f"    segment {segment.tag}: span fraction {segment.percent_span_location!r}, chord fraction {segment.root_chord_percent!r}, " \
+               f"thickness to chord {segment.thickness_to_chord!r}"
+        if segment.airfoil is not None:
+            geometry = airfoil_geometry(segment.airfoil)
+            line    += f", airfoil points: sum x {float(np.sum(geometry.x_coordinates))!r}, sum y {float(np.sum(geometry.y_coordinates))!r}"
+        print(line)
     return
 
 def check_straight_wing(vehicle):
