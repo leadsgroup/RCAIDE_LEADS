@@ -16,13 +16,13 @@ from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity import compute_pro
 #  main
 # ----------------------------------------------------------------------------------------------------------------------
 def main():
-    # The center of gravity of a fuselage, a boom, an engine with its nacelle and a cuboid or cylinder shaped component
+    # The center of gravity of a fuselage, a boom, an engine, its nacelle and a cuboid or cylinder shaped component
     # is placed from its length at every setup. It was placed only while it was zero, so a component made longer
     # between two designs kept the center of gravity of the first design.
     check_fuselage_follows_its_length()
     check_boom_follows_its_length()
     check_cuboid_and_cylinder_follow_their_length()
-    check_engine_and_nacelle_follow_the_engine_length()
+    check_engine_and_nacelle_follow_their_own_lengths()
     check_lateral_and_vertical_positions_are_kept()
     print('test_component_center_of_gravity_placement passed')
     return
@@ -55,19 +55,25 @@ def check_cuboid_and_cylinder_follow_their_length():
             assert abs(component.mass_properties.center_of_gravity[0][0] - stored) < 1e-12, (place.__name__, length)
     return
 
-def check_engine_and_nacelle_follow_the_engine_length():
-    # the group at 52.5 percent of the engine length behind the engine front, each measured from its own origin; the
-    # nacelle of this engine starts 1 m ahead of it
+def check_engine_and_nacelle_follow_their_own_lengths():
+    # each at 52.5 percent of its own length, measured from its own origin; the nacelle of this engine starts 1 m
+    # ahead of it and is 1.5 m longer
     turbofan         = RCAIDE.Library.Components.Powertrain.Propulsors.Turbofan()
     turbofan.origin  = [[10., 4., -1.]]
     nacelle          = RCAIDE.Library.Components.Nacelles.Nacelle()
     nacelle.origin   = [[9., 4., -1.]]
     turbofan.nacelle = nacelle
-    for length, engine_stored, nacelle_stored in ((3., 1.575, 2.575), (4., 2.1, 3.1)):
+    for length, engine_stored, nacelle_stored in ((3., 1.575, 2.3625), (4., 2.1, 2.8875)):
         turbofan.length = length
+        nacelle.length  = length + 1.5
         compute_propulsor_center_of_gravity(turbofan)
         assert abs(turbofan.mass_properties.center_of_gravity[0][0] - engine_stored) < 1e-12, (length, turbofan.mass_properties.center_of_gravity)
         assert abs(nacelle.mass_properties.center_of_gravity[0][0] - nacelle_stored) < 1e-12, (length, nacelle.mass_properties.center_of_gravity)
+
+    # an engine without a length sits at the center of gravity of its nacelle: 9 + 2.8875 - 10
+    turbofan.length = 0.
+    compute_propulsor_center_of_gravity(turbofan)
+    assert abs(turbofan.mass_properties.center_of_gravity[0][0] - 1.8875) < 1e-12, turbofan.mass_properties.center_of_gravity
     return
 
 def check_lateral_and_vertical_positions_are_kept():
