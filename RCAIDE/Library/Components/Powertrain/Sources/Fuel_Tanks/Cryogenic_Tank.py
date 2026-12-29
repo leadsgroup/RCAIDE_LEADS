@@ -23,7 +23,6 @@ from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.append_
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Cryogenic_Tank.append_cryogenic_tank_conditions                 import append_cryogenic_tank_conditions, append_cryogenic_tank_segment_conditions
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.append_fuel_tank_conditions                                     import append_fuel_tank_conditions, append_fuel_tank_segment_conditions
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.compute_fuel_tank_performance                                   import compute_fuel_tank_performance
-from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_cylinder_center_of_gravity
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_rounded_end_cylinder_moment_of_inertia, compute_cuboid_moment_of_inertia
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -216,9 +215,10 @@ class Cryogenic_Tank(Non_Integral_Tank):
         return
 
     def compute_center_of_gravity(self, vehicle):
-        if self.geometry_type == 'cylindrical':
-            length = self.lengths.external + self.diameters.external
-            _ = compute_cylinder_center_of_gravity(self, length)
+        """
+        The center of gravity of the tank is placed by its volume method (compute_volume), which knows whether the
+        tank lies along or across the aircraft, so nothing is placed here.
+        """
         return
 
     def append_operating_conditions(self, segment):

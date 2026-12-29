@@ -562,7 +562,6 @@ def vehicle_setup():
     # the TCDS weight includes the thrust reverser and aft core cowl, which it calls part of the nacelle system, so they
     # overlap partly with the FLOPS nacelle weight added on top; the split is not in public data
     turbofan.origin                                 = [[13.15,4.38,-2.1]]
-    turbofan.mass_properties.center_of_gravity      = [[turbofan.length /2,0,0]]
 
     # Nacelle
     nacelle                                         = RCAIDE.Library.Components.Nacelles.Body_of_Revolution_Nacelle()
@@ -571,7 +570,6 @@ def vehicle_setup():
     nacelle.tag                                     = 'nacelle_1'
     nacelle.inlet_diameter                          = 1.22
     nacelle.origin                                  = [[12.15,4.38, -2.1]]
-    nacelle.mass_properties.center_of_gravity       = [[nacelle.length /2,0,0 ]]
     nacelle.areas.wetted                            = 1.1*np.pi*nacelle.diameter*nacelle.length
     nacelle_airfoil                                 = RCAIDE.Library.Components.Airfoils.NACA_4_Series_Airfoil()
     nacelle_airfoil.NACA_4_Series_code              = '2410'

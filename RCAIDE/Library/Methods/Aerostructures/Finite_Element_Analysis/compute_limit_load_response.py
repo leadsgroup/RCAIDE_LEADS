@@ -164,7 +164,7 @@ def wing_fuel_tanks(analyses):
     for wing in vehicle.wings.values():
         if wing.vertical:
             continue
-        masses = assign_component_masses(vehicle, wing, discretize_wing(wing, settings.discretization))
+        masses = assign_component_masses(vehicle, wing, discretize_wing(wing, settings.discretization, elements_by_segment=settings.discretization_by_segment))
         for point, fuel_tag, tank_mass, share, tank_tag in masses.fuel_points:
             if fuel_tag not in tanks_of_fuel:
                 tanks_of_fuel[fuel_tag] = []
@@ -235,7 +235,7 @@ def limit_load_case(values, analyses, wing_tag, case, fuel_tags, fuel, tolerance
 
     # the layouts of the lattice and of the beams, from the vehicle's own numbers
     lattice_layouts                  = vehicle_lattice_layouts(vehicle, aerodynamics.settings)
-    aerostructures.structure_layouts = vehicle_structure_layouts(vehicle, settings.discretization)
+    aerostructures.structure_layouts = vehicle_structure_layouts(vehicle, settings.discretization, settings.discretization_by_segment)
 
     # where the vehicle holds its floats now, and what they are
     references, static               = [], []

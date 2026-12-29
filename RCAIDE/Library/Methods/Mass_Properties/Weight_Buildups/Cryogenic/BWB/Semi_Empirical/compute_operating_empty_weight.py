@@ -20,6 +20,7 @@ from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Transpo
 from RCAIDE.Library.Methods.Geometry.Planform                                                                     import segment_properties  
 from copy import deepcopy
 import numpy as np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 
 # ---------------------------------------------------------------------------------------------------------------------- 
 # Operating Empty Weight 
@@ -232,7 +233,7 @@ def compute_operating_empty_weight(vehicle,settings=None):
 
             if np.isnan(W_wing):
                 raise ValueError(f"the weight of {wing.tag} is not a number: check its span, thickness to chord and segments")
-            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+            if mass_is_given(wing):   # a mass given to the wing is kept
                 W_wing = wing.mass_properties.mass
             else:
                 wing.mass_properties.calculated_flag = True

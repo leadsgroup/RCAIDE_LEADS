@@ -10,7 +10,7 @@ from RCAIDE.Framework.Core import Data, array_namespace, add_at, set_at
 from RCAIDE.Library.Methods.Aerodynamics.Vortex_Lattice_Method.postprocess_vortex_distribution import compute_panel_area, compute_unit_normal
 from RCAIDE.Library.Methods.Aerostructures.Finite_Element_Analysis.assign_component_masses import carried_components_of_wing
 
-def discretize_wing(wing, num_elements, layout=None):
+def discretize_wing(wing, num_elements, layout=None, elements_by_segment=None):
     """Nodes and elements of the beam along one semispan of a wing, distributed over its segments.
 
     The elements are shared among the segments in proportion to their span, and the nodes follow the wing's
@@ -26,6 +26,7 @@ def discretize_wing(wing, num_elements, layout=None):
     wing               wing with segments                                       [-]
     num_elements       number of elements along the semispan                    [-]
     layout             structure layout of the wing (wing_structure_layout); found from the wing if not given   [-]
+    elements_by_segment  number of elements of each wing segment, by wing tag (wing_beam_layout), or None    [-]
 
     Outputs:
     geom           Data with, at the nodes, X_nodes, Y_nodes, Z_nodes, chord_nodes, spar_f_nodes, spar_r_nodes,
@@ -42,7 +43,7 @@ def discretize_wing(wing, num_elements, layout=None):
 
     # the number of elements of each segment fixes the structure of the beam
     if layout is None:
-        segment_elements = wing_beam_layout(wing, num_elements)
+        segment_elements = wing_beam_layout(wing, num_elements, elements_by_segment)
     else:
         segment_elements = layout.segment_elements
 
@@ -153,12 +154,13 @@ def mid_spar_point(wing, segment):
     return segment.origin[0][0] + mid_spar * segment.root_chord_percent * wing.chords.root, segment.origin[0][1]
 
 
-def vehicle_structure_layouts(geometry, num_elements):
+def vehicle_structure_layouts(geometry, num_elements, elements_by_segment=None):
     """The structure layout of each wing with a beam model, by its tag (wing_structure_layout).
 
     Inputs:
     geometry           vehicle                                                  [-]
     num_elements       number of elements along the semispan                    [-]
+    elements_by_segment  number of elements of each wing segment, by wing tag (wing_beam_layout), or None    [-]
 
     Outputs:
     layouts            structure layout of each wing that is not vertical, by its tag
@@ -166,28 +168,30 @@ def vehicle_structure_layouts(geometry, num_elements):
     layouts = {}
     for wing in geometry.wings:
         if not wing.vertical:
-            layouts[wing.tag] = wing_structure_layout(geometry, wing, num_elements)
+            layouts[wing.tag] = wing_structure_layout(geometry, wing, num_elements, elements_by_segment)
     return layouts
 
 
-def wing_structure_layout(geometry, wing, num_elements):
+def wing_structure_layout(geometry, wing, num_elements, elements_by_segment=None):
     """What fixes the structure of a wing's beam model, found from the vehicle's present numbers (NumPy only).
 
     Inputs:
     geometry           vehicle                                                  [-]
     wing               wing with segments                                       [-]
     num_elements       number of elements along the semispan                    [-]
+    elements_by_segment  number of elements of each wing segment, by wing tag (wing_beam_layout), or None    [-]
 
     Outputs:
     layout.segment_elements     number of elements of each wing segment (wing_beam_layout)
     layout.carried_components   which point components lie on the modeled half (carried_components_of_wing)
     """
-    return Data(segment_elements   = wing_beam_layout(wing, num_elements),
+    return Data(segment_elements   = wing_beam_layout(wing, num_elements, elements_by_segment),
                 carried_components = carried_components_of_wing(geometry, wing))
 
 
-def wing_beam_layout(wing, num_elements):
-    """Number of beam elements of each wing segment, in proportion to its span (NumPy only).
+def wing_beam_layout(wing, num_elements, elements_by_segment=None):
+    """Number of beam elements of each wing segment (NumPy only): those given for the wing, or without them the
+    elements along the semispan divided in proportion to the span of each segment.
 
     Assumptions:
     None
@@ -198,11 +202,21 @@ def wing_beam_layout(wing, num_elements):
     Inputs:
     wing               wing with segments                                       [-]
     num_elements       number of elements along the semispan                    [-]
+    elements_by_segment  {wing tag: number of elements of each wing segment, root to tip}, or None. A division
+                       in proportion to span changes as a design changes the span of a segment; one given here
+                       stays, so the beam keeps its structure over the designs of an optimization    [-]
 
     Outputs:
     segment_elements   number of elements of each wing segment; they sum to num_elements   [-]
     """
     segments     = list(wing.segments.values())
+    if elements_by_segment is not None and wing.tag in elements_by_segment:
+        seg_elements = np.array(elements_by_segment[wing.tag], dtype=int)
+        if len(seg_elements) != len(segments) - 1 or int(np.sum(seg_elements)) != num_elements or np.any(seg_elements < 1):
+            raise ValueError(f"wing '{wing.tag}': the elements given by segment, {seg_elements.tolist()}, must be one number of at least 1 "
+                             f'for each of its {len(segments) - 1} spans between segments and sum to the {num_elements} elements along the semispan.')
+        return seg_elements
+
     semi_span    = wing.spans.projected / (1 + wing.xz_plane_symmetric)
     seg_elements = np.zeros(len(segments) - 1)
     for seg_i in range(len(segments) - 1):

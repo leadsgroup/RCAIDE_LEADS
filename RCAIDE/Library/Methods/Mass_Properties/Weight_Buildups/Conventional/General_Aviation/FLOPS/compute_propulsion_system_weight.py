@@ -13,6 +13,7 @@ from RCAIDE.Framework.Core    import Units ,  Data
 
 # python imports 
 import  numpy as  np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
  
 # ----------------------------------------------------------------------------------------------------------------------
 #  Propulsion Systems Weight 
@@ -84,7 +85,7 @@ def compute_propulsion_system_weight(vehicle, settings):
     engine_weights  = []    # (propulsor, its engine weight, turbine or not, user-given or not)
     for network in  vehicle.networks:
         for propulsor in network.propulsors:
-            user_mass = propulsor.mass_properties.mass > 0 and not propulsor.mass_properties.calculated_flag
+            user_mass = mass_is_given(propulsor)
             if isinstance(propulsor, Propulsors.Turbofan) or isinstance(propulsor, Propulsors.Turbojet) or isinstance(propulsor, Propulsors.Turboprop): 
                 if user_mass:  # a user-given mass
                     W_engine    = propulsor.mass_properties.mass

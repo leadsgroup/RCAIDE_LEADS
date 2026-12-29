@@ -62,6 +62,12 @@ class Weights(Analysis):
             ``wing_to_wing_box_mass_ratio`` (1.74, Ardema et al., NASA
             TM-110392). The box is summed over ``wing_box_elements`` beam
             elements. See compute_wing_mass_from_wing_box.
+            ``wing_box_elements_by_segment`` (default ``None``) gives
+            {wing tag: number of elements of each wing segment, root to
+            tip}, summing to ``wing_box_elements``. ``None`` divides the
+            elements in proportion to the span of each segment at every
+            setup; give it in an optimization so the beam keeps its
+            structure.
 
         ``run_center_of_gravity_analysis`` (default ``False``)
             Compute and store the vehicle CG after the weight buildup.
@@ -98,6 +104,7 @@ class Weights(Analysis):
         self.settings.wing_weight_method                            = 'statistical'
         self.settings.wing_to_wing_box_mass_ratio                   = 1.74
         self.settings.wing_box_elements                             = 40
+        self.settings.wing_box_elements_by_segment                  = None
         self.wing_box_layouts                                       = Data()  # beam layout of each wing whose mass comes from its wing box
         self.computed_masses                                        = Data(takeoff=False, tank_fuel=False, total_fuel=False, fuel_specified=False)
     

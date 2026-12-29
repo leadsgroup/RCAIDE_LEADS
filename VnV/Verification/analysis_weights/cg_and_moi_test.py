@@ -157,9 +157,11 @@ def Transport_Aircraft_Test():
     print(MOI)
 
     truth_OEW_CG_mass_percentage = 100.0
-    truth_moi  = np.array([[12688877.269153953, -11523.899686286073, -1561930.480485377],
-                           [-11523.899686286073, 33078609.95423686, 90642.54019484068],
-                           [-1561930.480485377, 90642.54019484068, 41364087.646197]])
+    # the horizontal tail weighs 2837.0 kg, from its own geometry (Raymer); it was 2590.1 kg while the method took
+    # the last wing of the vehicle, the vertical tail, in its place (Dec 2026)
+    truth_moi  = np.array([[12736467.103422245, -10867.269007378709, -1692611.899795681],
+                           [-10867.269007378709, 33525217.10066001, 91226.72042028225],
+                           [-1692611.899795681, 91226.72042028225, 41772666.30761662]])
 
     error_moi = abs((MOI - truth_moi) / np.where(truth_moi != 0, truth_moi, 1))
     assert np.all(error_moi < 1e-6),\

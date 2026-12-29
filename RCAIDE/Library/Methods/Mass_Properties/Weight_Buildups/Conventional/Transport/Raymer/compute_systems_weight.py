@@ -12,9 +12,11 @@
 import RCAIDE 
 from RCAIDE.Framework.Core    import Units, Data 
 from RCAIDE.Library.Components import Component
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.reference_wing import reference_wing
 
 # python imports 
 import  numpy as  np
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
  
 # ----------------------------------------------------------------------------------------------------------------------
 # Systems Weight 
@@ -66,17 +68,8 @@ def compute_systems_weight(vehicle):
         Properties Used:
             N/A
     """
-    # reference wing: the main wing, else the largest wing
-    ref_wing = None
-    for wing in vehicle.wings:
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            ref_wing = wing
-    if ref_wing == None:
-        S = 0
-        for wing in vehicle.wings:
-            if S < wing.areas.reference:
-                ref_wing = wing
-                S        = wing.areas.reference
+    # the main wing, or without one the largest wing
+    ref_wing = reference_wing(vehicle)
     L_fus = 0
     for fuselage in vehicle.fuselages:
         if L_fus < fuselage.lengths.total:
@@ -118,7 +111,7 @@ def compute_systems_weight(vehicle):
     # APUs left to be computed share the APU group estimate; user-set APU masses are kept as given
     APUs          = [system for network in vehicle.networks for system in network.systems
                      if isinstance(system, RCAIDE.Library.Components.Powertrain.Systems.Auxiliary_Power_Unit)]
-    computed_APUs = [apu for apu in APUs if apu.mass_properties.mass == 0 or apu.mass_properties.calculated_flag]
+    computed_APUs = [apu for apu in APUs if not mass_is_given(apu)]
     WAPU_each     = WAPU / len(computed_APUs) if computed_APUs else 0.0
     WIN     = 4.509 * Kr * Ktp * flight_crew ** 0.541 * NENG * (L + Bw) ** 0.5
     WHYD    = 0.2673 * Nf * (L + Bw) ** 0.937
@@ -140,7 +133,7 @@ def compute_systems_weight(vehicle):
     Systems = RCAIDE.Library.Components.Powertrain.Systems 
     for network in  vehicle.networks: 
         for system in network.systems: 
-            if system.mass_properties.mass == 0 or system.mass_properties.calculated_flag:
+            if not mass_is_given(system):
                 if isinstance(system, Systems.Avionics):
                     system.mass_properties.mass = WAVONC * Units.lbs
                 elif isinstance(system, Systems.Flight_Controls):

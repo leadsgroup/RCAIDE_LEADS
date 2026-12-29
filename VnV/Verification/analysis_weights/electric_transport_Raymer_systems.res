@@ -15,13 +15,13 @@
         },
         "structural": {
             "wings": 1649.3853260549267,
-            "empennage": 607.1529448923313,
+            "empennage": 471.9852838364426,
             "fuselage": 3012.4378692329888,
             "landing_gear": 1083.5359463183795,
             "nacelle": 0,
             "booms": 0,
             "paint": 0,
-            "total": 6352.512086498627
+            "total": 6217.344425442738
         },
         "systems": {
             "control_systems": 2.0,
@@ -34,7 +34,7 @@
             "instruments": 2.0,
             "total": 2318.000900872137
         },
-        "total": 17019.74589815829
+        "total": 16884.5782371024
     },
     "payload": {
         "total": 7348.1963940000005,
@@ -49,6 +49,6 @@
         "passenger_service": 460.28774840979156,
         "total": 805.0179496097916
     },
-    "zero_fuel_weight": 24367.94229215829,
+    "zero_fuel_weight": 24232.774631102402,
     "max_takeoff": 23000
 }

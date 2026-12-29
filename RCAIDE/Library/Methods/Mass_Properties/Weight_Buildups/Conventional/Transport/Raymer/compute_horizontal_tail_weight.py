@@ -9,6 +9,7 @@
 # RCAIDE
 import RCAIDE 
 from RCAIDE.Framework.Core    import Units
+from RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.Common.reference_wing import reference_wing
 
 # python imports 
 import  numpy as  np
@@ -93,17 +94,9 @@ def compute_horizontal_tail_weight(vehicle, wing, settings,elevator_fraction=0.4
     RCAIDE.Library.Methods.Weights.Correlation_Buildups.Raymer.compute_operating_empty_weight
     """
 
-    ref_wing = None 
-    for wing in  vehicle.wings:
-        if isinstance(wing, RCAIDE.Library.Components.Wings.Main_Wing):
-            ref_wing  =  wing
-    
-    S = 0
-    if ref_wing == None:
-        for wing in  vehicle.wings:
-            if S < wing.areas.reference:
-                ref_wing = wing
-    
+    # the main wing, or without one the largest wing
+    ref_wing = reference_wing(vehicle)
+
     L_fuselage = 0
     for fuselage in vehicle.fuselages:
         if L_fuselage < fuselage.lengths.total:
@@ -111,7 +104,7 @@ def compute_horizontal_tail_weight(vehicle, wing, settings,elevator_fraction=0.4
             L_fuselage = ref_fuselage.lengths.total
     diff =[]
     names = []
-    horiz_tail_location = vehicle.wings.horizontal_stabilizer.origin[0][0]
+    horiz_tail_location = wing.origin[0][0]
     for segment in ref_fuselage.segments:
         segment_loc = segment.percent_x_location * ref_fuselage.lengths.total
         diff.append(np.abs(segment_loc - horiz_tail_location))

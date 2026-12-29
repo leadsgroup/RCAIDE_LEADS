@@ -7,8 +7,9 @@
 #  Compute Boom Center of Gravity
 # ---------------------------------------------------------------------------------------------------------------------- 
 def compute_boom_center_of_gravity(boom):
-    
-    if boom.mass_properties.center_of_gravity[0][0] == 0: 
-        boom.mass_properties.center_of_gravity[0][0] = .5*boom.lengths.total  
-    
+    """Places the boom CG at half of its length (ASSUMED: uniform mass along the boom). It is placed at every setup,
+    so it follows the length."""
+    center = boom.mass_properties.center_of_gravity
+    boom.mass_properties.center_of_gravity = [[0.5*boom.lengths.total, center[0][1], center[0][2]]]
+
     return boom.mass_properties.center_of_gravity

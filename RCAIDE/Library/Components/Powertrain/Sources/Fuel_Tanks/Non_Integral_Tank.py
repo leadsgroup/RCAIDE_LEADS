@@ -17,7 +17,6 @@ from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.comp
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.compute_rounded_end_cylindrical_tank_volume       import compute_rounded_end_cylindrical_tank_volume
 from RCAIDE.Library.Methods.Powertrain.Sources.Fuel_Tanks.Non_Integral_Tank.compute_wing_transverse_non_integral_tank_volume  import compute_wing_transverse_non_integral_tank_volume
 from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia  import compute_rounded_end_cylinder_moment_of_inertia, compute_cuboid_moment_of_inertia
-from RCAIDE.Library.Methods.Mass_Properties.Center_of_Gravity  import compute_cuboid_center_of_gravity,  compute_cylinder_center_of_gravity
 # ----------------------------------------------------------------------------------------------------------------------
 #  Fuel Tank
 # ---------------------------------------------------------------------------------------------------------------------    
@@ -230,23 +229,8 @@ class Non_Integral_Tank(Fuel_Tank):
 
     def compute_center_of_gravity(self,vehicle): 
         """
-        Computes the center of gravity for a fuel tank.
-
-        Parameters
-        ----------
-        center_of_gravity : list, optional
-            Reference point coordinates for moment calculation, defaults to [[0, 0, 0]]
-
-        Returns
-        -------
-        I : ndarray
-            3x3 moment of inertia tensor in kg*m^2 
+        The center of gravity of the tank is placed by its volume method (compute_volume), which knows whether the
+        tank lies along or across the aircraft, so nothing is placed here.
         """
-        if self.geometry_type == 'prismatic': 
-            _  = compute_cuboid_center_of_gravity(self,length=self.lengths.external) 
-        else:
-            length = self.lengths.external +  self.diameters.external
-            _ = compute_cylinder_center_of_gravity(self, length )
-            
         return
         

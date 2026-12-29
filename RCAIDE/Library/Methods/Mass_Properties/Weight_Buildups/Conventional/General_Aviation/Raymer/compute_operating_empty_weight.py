@@ -11,6 +11,7 @@
 import RCAIDE
 from RCAIDE.Framework.Core import  Units , Data 
 import RCAIDE.Library.Methods.Mass_Properties.Weight_Buildups.Conventional.General_Aviation.Raymer as Raymer
+from RCAIDE.Library.Methods.Mass_Properties.mass_is_given import mass_is_given
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Main Wing Weight 
@@ -199,7 +200,7 @@ def compute_operating_empty_weight(vehicle, settings=None):
     for wing in vehicle.wings:
         if isinstance(wing,RCAIDE.Library.Components.Wings.Main_Wing):
             W_wing    = Raymer.compute_main_wing_weight(wing, vehicle, m_fuel)
-            if wing.mass_properties.mass > 0 and not wing.mass_properties.calculated_flag:   # a mass given to the wing is kept
+            if mass_is_given(wing):   # a mass given to the wing is kept
                 W_wing = wing.mass_properties.mass
             else:
                 wing.mass_properties.calculated_flag = True

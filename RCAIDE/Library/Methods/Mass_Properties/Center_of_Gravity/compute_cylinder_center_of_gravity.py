@@ -7,8 +7,9 @@
 #  Compute Cylinder Center of Gravity
 # ---------------------------------------------------------------------------------------------------------------------- 
 def compute_cylinder_center_of_gravity(component, length = 0):
-    
-    if component.mass_properties.center_of_gravity[0][0] == 0: 
-        component.mass_properties.center_of_gravity[0][0] = .5*length
-    
+    """Places the CG of a cylinder at half of its length (ASSUMED: uniform density). It is placed at every setup,
+    so it follows the length."""
+    center = component.mass_properties.center_of_gravity
+    component.mass_properties.center_of_gravity = [[0.5*length, center[0][1], center[0][2]]]
+
     return component.mass_properties.center_of_gravity

@@ -141,7 +141,7 @@ def size_wingbox_to_limit_loads(analyses, load_cases, wing_tag='main_wing', angl
     columns       = np.arange(n_stations)
 
     # the elements that answer to each station: those nearer to it than to any other
-    node_data     = discretize_wing(wing, settings.discretization)
+    node_data     = discretize_wing(wing, settings.discretization, elements_by_segment=settings.discretization_by_segment)
     nearest       = np.argmin(np.abs(np.abs(node_data.Y_elems)[:, None] / semi_span - stations[None, :]), axis=1)
     without       = [segments[k].tag for k in range(n_stations) if not np.any(nearest == k)]
     if len(without) > 0:
@@ -390,7 +390,7 @@ def solve_case_coupled(analyses, case, solution, wing_tag, tolerance, maximum_it
     for lifting_surface in vehicle.wings.values():
         if lifting_surface.vertical:
             continue
-        masses = assign_component_masses(vehicle, lifting_surface, discretize_wing(lifting_surface, settings.discretization))
+        masses = assign_component_masses(vehicle, lifting_surface, discretize_wing(lifting_surface, settings.discretization, elements_by_segment=settings.discretization_by_segment))
         for fuel_tag, tank_tag in [(entry[1], entry[4]) for entry in masses.fuel_points] + [(entry[0], entry[4]) for entry in masses.fuel_spread]:
             mass = case.fuel_masses.get(tank_tag, 0.0)
             if abs(fuel_of_each.setdefault(fuel_tag, mass) - mass) > 1e-9 * max(abs(mass), 1.0):
