@@ -40,13 +40,20 @@ def vehicle_lattice_layouts(geometry,settings):
 
     Inputs:
     geometry     vehicle
-    settings     vortex lattice settings (number of vortices, spacing)
+    settings     vortex lattice settings (number of vortices, spacing, number_of_spanwise_vortices_by_segment)
 
     Outputs:
     layouts      lattice layout of each wing by its tag
     """
-    return {wing.tag: wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
-                                          settings.spanwise_cosine_spacing) for wing in geometry.wings}
+    by_segment = settings.number_of_spanwise_vortices_by_segment
+    layouts    = {}
+    for wing in geometry.wings:
+        panels_by_segment = None
+        if by_segment is not None and wing.tag in by_segment:
+            panels_by_segment = by_segment[wing.tag]
+        layouts[wing.tag] = wing_lattice_layout(wing, settings.number_of_chordwise_vortices, settings.number_of_spanwise_vortices,
+                                                settings.spanwise_cosine_spacing, panels_by_segment)
+    return layouts
 
 
 def lattice_layouts_or_held(geometry,settings,held):
@@ -174,6 +181,10 @@ def generate_aircraft_vortex_distribution(geometry,settings,layouts=None):
     # unpack discretization settings------------------------------------------
     n_sw           = settings.number_of_spanwise_vortices
     n_cw           = settings.number_of_chordwise_vortices 
+
+    # the lattice layout of each wing, from the vehicle's numbers and the settings when it is not given
+    if layouts is None:
+        layouts = lattice_layouts_or_held(geometry, settings, None)
     n_sw_f         = settings.number_of_fuselage_spanwise_vortices
     n_cw_f         = settings.number_of_fuselage_chordwise_vortices 
     # ---------------------------------------------------------------------------------------

@@ -58,6 +58,7 @@ class Vortex_Lattice_Method(Stability):
         # correction factors  
         self.settings.use_surrogate                                 = True  
         self.settings.number_of_spanwise_vortices                   = 30
+        self.settings.number_of_spanwise_vortices_by_segment        = None
         self.settings.number_of_chordwise_vortices                  = 15
         self.settings.number_of_fuselage_spanwise_vortices          = 4
         self.settings.number_of_fuselage_chordwise_vortices         = 10 

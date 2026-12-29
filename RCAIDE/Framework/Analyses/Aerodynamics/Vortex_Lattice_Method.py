@@ -34,6 +34,13 @@ class Vortex_Lattice_Method(Aerodynamics):
 
      Assumptions:
      Stall effects are negligible 
+
+     Settings:
+     number_of_spanwise_vortices_by_segment   {wing tag: number of spanwise panels of each wing segment, root to tip},
+                                              summing to number_of_spanwise_vortices. None spreads the stations over
+                                              the semispan. Given, the stations of a segment are evenly spaced between
+                                              its breaks and move with them: a panel edge lies on every break and the
+                                              lattice keeps its structure over the designs of an optimization
  
      Source:
      N/A
@@ -73,6 +80,7 @@ class Vortex_Lattice_Method(Aerodynamics):
                     
         # settings              
         self.settings.number_of_spanwise_vortices                   = 30
+        self.settings.number_of_spanwise_vortices_by_segment        = None
         self.settings.number_of_chordwise_vortices                  = 15  
         self.settings.number_of_fuselage_spanwise_vortices          = 4
         self.settings.number_of_fuselage_chordwise_vortices         = 10 

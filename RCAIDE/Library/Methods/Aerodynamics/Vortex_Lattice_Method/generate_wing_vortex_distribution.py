@@ -56,15 +56,22 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
 
     VD.counter  +=1
 
-    y_coordinates = spanwise_stations(span,n_sw,spc,xp)
-    del_y         = y_coordinates[1:] - y_coordinates[:-1]
-
     # The layout holds what fixes the structure of the lattice: the wing segment of each station, its airfoil and
     # control surfaces. It is found from the wing's numbers on NumPy; a JAX trace of the same wing is given it.
     if layout is None:
         if xp is not np:
             raise ValueError("on JAX the lattice layout of the wing is needed: wing_lattice_layout(wing,n_cw,n_sw,spc) on NumPy")
         layout = wing_lattice_layout(wing,n_cw,n_sw,spc)
+
+    # span fraction of each station: those the layout holds, or with panels given for each wing segment those
+    # between the breaks of the segments, which move with the wing
+    if layout.panels_by_segment is None:
+        y_coordinates  = spanwise_stations(span,n_sw,spc,xp)
+        span_fractions = [station.span_fraction for station in layout.stations]
+    else:
+        span_fractions = segment_station_fractions(wing,layout.panels_by_segment,xp)
+        y_coordinates  = span_fractions*span
+    del_y         = y_coordinates[1:] - y_coordinates[:-1]
 
     # ---------------------------------------------------------------------------------------
     # STEP 1: Define empty vectors for coordinates of panes, control points and bound vortices
@@ -124,9 +131,9 @@ def generate_wing_vortex_distribution(VD,wing,n_cw,n_sw,spc,layout=None):
             # the strips that the station bounds: the one inboard of it, then the one outboard of it
             strips = []
             if y_i > 0:
-                strips.append((layout.stations[y_i-1].span_fraction, station.span_fraction))
+                strips.append((span_fractions[y_i-1], span_fractions[y_i]))
             if station.starts_strip:
-                strips.append((station.span_fraction, layout.stations[y_i+1].span_fraction))
+                strips.append((span_fractions[y_i], span_fractions[y_i+1]))
 
             for strip_start, strip_end in strips:
                 # each control surface deflects a strip by the part of the strip's span that it covers
@@ -381,7 +388,7 @@ def write_wing_lattice_inputs(wing, values):
 
 def span_coverage(surface_start, surface_end, strip_start, strip_end):
     """The fraction of a strip's span, between two span fractions, that a control surface covers."""
-    xp      = array_namespace(surface_start, surface_end)
+    xp      = array_namespace(surface_start, surface_end, strip_start, strip_end)
     covered = xp.minimum(surface_end, strip_end) - xp.maximum(surface_start, strip_start)
     return xp.clip(covered/(strip_end - strip_start), 0., 1.)
 
@@ -398,7 +405,30 @@ def spanwise_stations(span,n_sw,spc,xp):
     return span*np.linspace(0,1,n_sw+1)
 
 
-def wing_lattice_layout(wing,n_cw,n_sw,spc):
+def segment_station_fractions(wing,panels_by_segment,xp):
+    """ Span fractions of a wing's lattice stations from root to tip with a number of panels given for each wing
+    segment: the stations of a segment are evenly spaced between its two breaks, so a panel edge lies on every break
+    and the stations move with the breaks.
+
+    Inputs:
+    wing                wing with segments
+    panels_by_segment   number of spanwise panels of each span between two segments, root to tip
+
+    Outputs:
+    fractions           span fraction of each station, one more than the panels
+    """
+    segments  = list(wing.segments.values())
+    fractions = []
+    for k, panels in enumerate(panels_by_segment):
+        start = segments[k].percent_span_location
+        end   = segments[k+1].percent_span_location
+        for j in range(panels):
+            fractions.append(start + (end - start)*j/panels)
+    fractions.append(segments[-1].percent_span_location)
+    return xp.stack([xp.asarray(fraction, dtype=float) for fraction in fractions])
+
+
+def wing_lattice_layout(wing,n_cw,n_sw,spc,panels_by_segment=None):
     """ What fixes the structure of a wing's lattice, found from the wing's present numbers (NumPy only).
 
     Inputs:
@@ -406,12 +436,17 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
     n_cw      number of chordwise panels
     n_sw      number of spanwise panels
     spc       True for cosine spanwise spacing
+    panels_by_segment   number of spanwise panels of each span between two segments, root to tip, summing to n_sw;
+                        None spreads the stations over the semispan (cosine or even), whichever segment they fall in.
+                        Given, the stations of a segment are evenly spaced between its breaks and spc does not apply
 
     Outputs:
+    layout.panels_by_segment   as given
     layout.stations   one entry per spanwise station:
        segment                        index of the wing segment inboard of the station
        airfoil_x, airfoil_z           camber line of the airfoil at the station, per unit chord
-       span_fraction                  span fraction of the station; a strip spans from one station to the next
+       span_fraction                  span fraction of the station; a strip spans from one station to the next.
+                                      None with panels_by_segment, where it follows the wing (segment_station_fractions)
        control_surfaces               one entry per control surface of the wing that moves panels:
           tag                            tag of the control surface, read from the wing the lattice is generated for
           leading_edge                   True for a slat, which hinges at its chord fraction from the leading edge
@@ -422,24 +457,45 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
     if wing.xz_plane_symmetric is True:
         span = span/2
 
-    y_coordinates = spanwise_stations(span,n_sw,spc,np)
-
-    # the span fractions of the stations are those of a unit span: dividing the stations by the span instead would
-    # change their last digit with the span, though they do not depend on it
-    eta = spanwise_stations(1.,n_sw,spc,np)
-
     wing_seg_tags = list(wing.segments.keys())
+    if panels_by_segment is None:
+        y_coordinates = spanwise_stations(span,n_sw,spc,np)
+
+        # the span fractions of the stations are those of a unit span: dividing the stations by the span instead would
+        # change their last digit with the span, though they do not depend on it
+        eta = spanwise_stations(1.,n_sw,spc,np)
+    else:
+        panels_by_segment = [int(panels) for panels in panels_by_segment]
+        if len(panels_by_segment) != len(wing_seg_tags) - 1 or sum(panels_by_segment) != n_sw or min(panels_by_segment) < 1:
+            raise ValueError(f"wing '{wing.tag}': the spanwise panels given by segment, {panels_by_segment}, must be one number of at least 1 "
+                             f'for each of its {len(wing_seg_tags) - 1} spans between segments and sum to the {n_sw} spanwise panels.')
+        eta           = segment_station_fractions(wing,panels_by_segment,np)
+        y_coordinates = eta*span
+
+        # the segment of each station and its place in it, as whole numbers: the root station, then the stations of
+        # each segment up to and with its outboard break
+        station_segment = [0]
+        station_step    = [0]
+        for k, panels in enumerate(panels_by_segment):
+            for j in range(1, panels + 1):
+                station_segment.append(k)
+                station_step.append(j)
+
     airfoils      = {}
     layout        = Data()
+    layout.panels_by_segment = panels_by_segment
     layout.stations = []
     seg_idx       = 0
     for y_i in range(len(y_coordinates)):
         delta_y = y_coordinates[y_i]
 
-        # the segment of the station: a station on a segment break stays with the inboard segment, and the
-        # search never passes the last segment, so segments narrower than a panel are simply stepped over
-        while seg_idx + 2 < len(wing_seg_tags) and delta_y > wing.segments[wing_seg_tags[seg_idx+1]].percent_span_location * span:
-            seg_idx += 1
+        if panels_by_segment is None:
+            # the segment of the station: a station on a segment break stays with the inboard segment, and the
+            # search never passes the last segment, so segments narrower than a panel are simply stepped over
+            while seg_idx + 2 < len(wing_seg_tags) and delta_y > wing.segments[wing_seg_tags[seg_idx+1]].percent_span_location * span:
+                seg_idx += 1
+        else:
+            seg_idx = station_segment[y_i]
         inboard_segment  = wing.segments[wing_seg_tags[seg_idx]]
         outboard_segment = wing.segments[wing_seg_tags[seg_idx+1]]
 
@@ -461,13 +517,19 @@ def wing_lattice_layout(wing,n_cw,n_sw,spc):
         # camber lines between the two airfoils of the segment, computed once for the segment
         if seg_idx not in airfoils:
             airfoils[seg_idx] = interpolated_airfoil_points(inboard_segment, outboard_segment, n_cw+1)
-        airfoil_x, airfoil_z = airfoil_points_at(airfoils[seg_idx], local_percent_y_val, n_cw+1)
+        if panels_by_segment is None:
+            airfoil_x, airfoil_z = airfoil_points_at(airfoils[seg_idx], local_percent_y_val, n_cw+1)
+        else:
+            # the place of the station in its segment is a ratio of whole numbers, so its airfoil does not change
+            # with the wing
+            airfoil_index        = min((station_step[y_i]*(n_cw+1))//panels_by_segment[seg_idx], n_cw)
+            airfoil_x, airfoil_z = airfoils[seg_idx][0][airfoil_index], airfoils[seg_idx][1][airfoil_index]
 
         station                     = Data()
         station.segment             = seg_idx
         station.airfoil_x           = airfoil_x
         station.airfoil_z           = airfoil_z
-        station.span_fraction    = eta[y_i]
+        station.span_fraction    = eta[y_i] if panels_by_segment is None else None
         station.control_surfaces = []
 
         # every control surface of the wing is kept at every station, with the airfoil points it does not move
