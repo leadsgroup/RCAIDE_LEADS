@@ -106,13 +106,31 @@ def check_bus_loss_uses_the_fraction():
     # cable carrying 30 kW at 460 V through 0.01 ohm: current from R I^2 - V I + P = 0, loss I^2 R
     voltage    = 460.
     resistance = 0.01
-    current    = (voltage - np.sqrt(voltage**2 - 4 * resistance * 30e3)) / (2 * resistance)
-    loss       = current**2 * resistance
+    def cable_loss(power, wires=1):
+        current = (voltage - np.sqrt(voltage**2 - 4 * resistance * power / wires)) / (2 * resistance)
+        return wires * current**2 * resistance, current
 
+    bus   = network.distributors.bus_a
     bus_a = state.conditions.energy.distributors.bus_a
+    loss, current = cable_loss(30e3)
     assert np.isclose(current, 65.3105, rtol=1e-5)
-    assert np.allclose(bus_a.inputs.power.electrical, loss, rtol=1e-12)
+    assert np.allclose(bus_a.outputs.power.electrical, 30e3, rtol=1e-14)
+    assert np.all(bus_a.inputs.power.electrical == 0.0)                   # no loss is booked per component
+    bus_inputs, bus_outputs = bus.compute_performance(state, network)
+    assert np.allclose(bus_inputs.power.electrical, loss, rtol=1e-12)      # the bus draws its loss once
+    assert np.allclose(bus_outputs.power.thermal, loss, rtol=1e-12)
     assert np.allclose(bus_a.outputs.power.thermal, loss, rtol=1e-12)
+
+    # a second load on the same bus: the loss is that of the total current, not the sum of each load's loss
+    append_component_power_to_distributors(propulsor, conditions, inputs, outputs, state, network)
+    bus_inputs, _ = bus.compute_performance(state, network)
+    assert np.allclose(bus_inputs.power.electrical, cable_loss(60e3)[0], rtol=1e-12)
+    assert not np.isclose(cable_loss(60e3)[0], 2 * loss, rtol=1e-3)
+
+    # two parallel wires each carry half of the load, and both lose power
+    bus.number_of_parallel_wires = 2
+    bus_inputs, _ = bus.compute_performance(state, network)
+    assert np.allclose(bus_inputs.power.electrical, cable_loss(60e3, wires=2)[0], rtol=1e-12)
     return
 
 
@@ -170,10 +188,13 @@ def check_even_split_is_one_propulsor_on_each_bus(separate, half):
 
 
 def check_uneven_split_loads_the_packs_by_the_fractions(uneven):
-    # the buses carry 0.7 and 0.3 of the propulsors' power; the first bus also carries the 30 W of the avionics
+    # the buses carry 0.7 and 0.3 of the propulsors' power; the first bus also carries the 30 W of the avionics, and
+    # each pack also pays the cable loss of its bus
     propulsor_power = np.sum(uneven['propulsor power'], axis=1)
-    assert np.allclose(uneven['pack power'][:, 0] - 30., 0.7 * propulsor_power, rtol=1e-12)
-    assert np.allclose(uneven['pack power'][:, 1],       0.3 * propulsor_power, rtol=1e-12)
+    bus_loss        = uneven['bus loss']
+    assert np.all(bus_loss > 0)
+    assert np.allclose(uneven['pack power'][:, 0] - 30. - bus_loss[:, 0], 0.7 * propulsor_power, rtol=1e-12)
+    assert np.allclose(uneven['pack power'][:, 1]       - bus_loss[:, 1], 0.3 * propulsor_power, rtol=1e-12)
 
     # each propulsor draws what its inverter draws, and its inverter rejects as heat the 5% it does not deliver
     assert np.allclose(uneven['inverter power'], uneven['propulsor power'], rtol=1e-12)
@@ -191,11 +212,11 @@ def check_stored_values(half, uneven):
               'final pack energy, even [J]':    half['pack energy'][-1, 0],
               'final pack energy, 0.7 [J]':     uneven['pack energy'][-1, 0],
               'final pack energy, 0.3 [J]':     uneven['pack energy'][-1, 1]}
-    stored = {'propulsor power [W]':            25974.308510461637,
-              'throttle':                       0.11836950656128542,
-              'final pack energy, even [J]':    269266081.3053361,
-              'final pack energy, 0.7 [J]':     263511767.9870826,
-              'final pack energy, 0.3 [J]':     275037010.022594}
+    stored = {'propulsor power [W]':            25974.308510465744,
+              'throttle':                       0.11836950656128477,
+              'final pack energy, even [J]':    269265872.8378817,
+              'final pack energy, 0.7 [J]':     263511359.65546167,
+              'final pack energy, 0.3 [J]':     275036935.1482333}
     for name, value in values.items():
         assert np.isclose(value, stored[name], rtol=1e-6), (name, value, stored[name])
     return
@@ -278,6 +299,7 @@ def fly_x57_cruise(feed):
                   'pack power':      np.hstack([energy.sources[tag].power_draw for tag in packs]),
                   'pack energy':     np.hstack([energy.sources[tag].energy for tag in packs]),
                   'pack voltage':    np.hstack([energy.sources[tag].voltage_under_load for tag in packs]),
+                  'bus loss':        np.hstack([energy.distributors[tag].outputs.power.thermal for tag in [bus.tag, second_bus.tag]]),
                   'inverter power':  np.hstack([energy.modulators[propulsor.inverter.tag].inputs.power.electrical for propulsor in network.propulsors]),
                   'inverter heat':   np.hstack([energy.modulators[propulsor.inverter.tag].outputs.power.thermal for propulsor in network.propulsors])}
     return results
@@ -301,6 +323,7 @@ def two_bus_network(control_points):
         distributors[tag]      = bus_conditions
 
     state = Data(conditions=Data(energy=Data(distributors=distributors)))
+    state.ones_row = lambda columns: np.ones((control_points, columns))
     return network, state
 
 

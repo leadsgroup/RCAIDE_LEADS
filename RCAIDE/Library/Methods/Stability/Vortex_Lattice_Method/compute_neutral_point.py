@@ -12,11 +12,6 @@ from copy import deepcopy
 # package imports
 import numpy  as np
 
-# Fuselage and nacelle moment factor K_f [per radian] against the wing root quarter-chord position in percent of
-# body length, digitized from Gilruth and White, NACA Report 711 (1941), Figure 8
-FUSELAGE_MOMENT_FACTOR_POSITION = np.array([15., 20., 25., 30., 35., 40., 45., 50., 55., 60.])
-FUSELAGE_MOMENT_FACTOR          = np.array([0.176, 0.283, 0.456, 0.592, 0.768, 0.989, 1.260, 1.643, 2.018, 2.585])
-
 # ----------------------------------------------------------------------------------------------------------------------
 #  compute_neutral_point
 # ----------------------------------------------------------------------------------------------------------------------
@@ -104,7 +99,8 @@ def compute_neutral_point(stability, vehicle):
         L_f      = fuselage.lengths.total
         w_f      = fuselage.width
         position = 100. * (x_wing_c4 - fuselage.origin[0][0]) / L_f
-        K_f      = np.interp(position, FUSELAGE_MOMENT_FACTOR_POSITION, FUSELAGE_MOMENT_FACTOR)
+        positions, factors = fuselage_moment_factor_table()
+        K_f      = np.interp(position, positions, factors)
         neutral_point -= K_f * w_f**2 * L_f / (vehicle.reference_area * CL_alpha)
 
     vehicle.neutral_point = neutral_point
@@ -118,3 +114,25 @@ def pitching_moment_slope(x_reference, conditions, settings, vehicle, AoA):
     CM          = np.ravel(VLM_results.CM)
     CL          = np.ravel(VLM_results.CLift)
     return (CM[1] - CM[0]) / (AoA[1] - AoA[0]), (CL[1] - CL[0]) / (AoA[1] - AoA[0])
+
+
+def fuselage_moment_factor_table():
+    """
+    The fuselage and nacelle moment factor K_f against the position of the wing on the body.
+
+    Returns
+    -------
+    positions : ndarray
+        Position of the wing root quarter chord, in percent of the body length.
+    factors : ndarray
+        K_f at each position [per radian].
+
+    References
+    ----------
+    [1] Gilruth, R. R., and White, M. D., "Analysis and Prediction of Longitudinal Stability of Airplanes," NACA
+        Report 711, 1941, Figure 8 (digitized).
+    """
+    positions = np.array([15., 20., 25., 30., 35., 40., 45., 50., 55., 60.])
+    factors   = np.array([0.176, 0.283, 0.456, 0.592, 0.768, 0.989, 1.260, 1.643, 2.018, 2.585])
+    return positions, factors
+

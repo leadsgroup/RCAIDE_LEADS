@@ -71,6 +71,9 @@ def geometry_preprocess_routine(analyses):
     
     # initalize variables 
     sectional_area = 0
+    length         = 0.
+    largest_chord  = 0.
+    largest_span   = 0.
     defined_cabins = False 
     NPF            = 0
     NPB            = 0
@@ -82,7 +85,7 @@ def geometry_preprocess_routine(analyses):
     for fuselage in vehicle.fuselages: 
         compute_layout_of_passenger_accommodations(fuselage) 
         fuselage_planform(fuselage) 
-        vehicle.length = np.maximum(vehicle.length, fuselage.lengths.total)
+        length = np.maximum(length, fuselage.lengths.total)
         sectional_area = fuselage.areas.front_projected
         
         for cabin in fuselage.cabins: 
@@ -157,21 +160,19 @@ def geometry_preprocess_routine(analyses):
                 vehicle.reference_area = wing.areas.reference
                 vehicle.LEMAC          = wing.LEMAC 
              
-        # reference chord fallback when no main wing is defined
-        vehicle.reference_chord  = np.maximum(vehicle.reference_chord , wing.chords.mean_aerodynamic)
-        
-        # reference span 
-        vehicle.reference_span   = np.maximum(vehicle.reference_span  , wing.spans.projected)
-        
-        # total length 
-        vehicle.length = np.maximum(vehicle.length, wing.chords.root)                         
-        
+        # largest mean chord, span and length of this setup's components
+        largest_chord = np.maximum(largest_chord, wing.chords.mean_aerodynamic)
+        largest_span  = np.maximum(largest_span, wing.spans.projected)
+        length        = np.maximum(length, wing.chords.root)
+
         # max cross sectional area 
         sectional_area +=  wing.areas.front_projected
 
-    # reference chord is the main wing MAC, not the largest MAC of any lifting surface
-    if main_wing_chord is not None:
-        vehicle.reference_chord = main_wing_chord
+    # reference chord is the main wing MAC; the largest MAC of any lifting surface when no main wing is defined
+    # ASSUMED: the reference span and the length are those of the components, so typed values are replaced
+    vehicle.reference_chord = main_wing_chord if main_wing_chord is not None else largest_chord
+    vehicle.reference_span  = largest_span
+    vehicle.length          = length
 
     for network in  vehicle.networks: 
         for propulsor in network.propulsors:  
