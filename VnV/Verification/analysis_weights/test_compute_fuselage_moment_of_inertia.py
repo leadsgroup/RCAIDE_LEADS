@@ -16,7 +16,6 @@ from RCAIDE.Library.Methods.Mass_Properties.Moment_of_Inertia import compute_fus
 def regional_fuselage():
     fuselage                                   = RCAIDE.Library.Components.Fuselages.Fuselage()
     fuselage.mass_properties.mass              = 1000.0
-    fuselage.mass_properties.center_of_gravity = [[0.45 * 27.12, 0.0, 0.0]]
     fuselage.lengths.total                     = 27.12
     fuselage.lengths.nose                      = 3.375
     fuselage.lengths.tail                      = 9.2
@@ -32,7 +31,6 @@ def integrate_along_axis(fuselage):
     R       = fuselage.effective_diameter / 2
     r       = 0.85 * R
     L_inner = L_tail * r / R
-    x_CG    = fuselage.mass_properties.center_of_gravity[0][0]
 
     x  = np.linspace(L_nose - R, L, 400001)
     dx = x[1] - x[0]
@@ -54,8 +52,9 @@ def integrate_along_axis(fuselage):
     ring_area    = np.pi * (outer ** 2 - inner ** 2)
     ring_axial   = np.pi / 2 * (outer ** 4 - inner ** 4)      # per unit density and length
     density      = fuselage.mass_properties.mass / np.sum(ring_area * dx)
+    x_centroid   = np.sum(ring_area * x) / np.sum(ring_area)
     I_axial      = density * np.sum(ring_axial * dx)
-    I_transverse = density * np.sum((ring_axial / 2 + ring_area * (x - x_CG) ** 2) * dx)
+    I_transverse = density * np.sum((ring_axial / 2 + ring_area * (x - x_centroid) ** 2) * dx)
     return I_axial, I_transverse
 
 
@@ -74,11 +73,13 @@ def test_fuselage_inertia_matches_integration():
 
 
 def test_fuselage_inertia_is_axisymmetric():
-    I, _ = compute_fuselage_moment_of_inertia(regional_fuselage())
+    fuselage = regional_fuselage()
+    I, _     = compute_fuselage_moment_of_inertia(fuselage)
     assert I[1, 1] == I[2, 2]
+    assert I[0, 0] < fuselage.mass_properties.mass * (fuselage.effective_diameter / 2) ** 2   # all mass lies within R of the axis
     np.testing.assert_allclose(I - np.diag(np.diag(I)), 0.0, atol=1e-9)
 
 
 def test_fuselage_inertia_stored_values():
     I, _ = compute_fuselage_moment_of_inertia(regional_fuselage())
-    np.testing.assert_allclose(np.diag(I), [1673.3529, 37859.2763, 37859.2763], rtol=1e-6)
+    np.testing.assert_allclose(np.diag(I), [1673.3529, 37858.0400, 37858.0400], rtol=1e-6)

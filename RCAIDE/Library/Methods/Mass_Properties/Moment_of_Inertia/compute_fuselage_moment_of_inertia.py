@@ -12,13 +12,15 @@ import numpy as np
 #  Compute Fuselage Moment of Inertia
 # ----------------------------------------------------------------------------------------------------------------------
 def compute_fuselage_moment_of_inertia(fuselage,center_of_gravity=[[0, 0, 0]]):
-    ''' computes the moment of inertia tensor of a generic fuselage about the fuselage center of gravity.
+    ''' computes the moment of inertia tensor of a generic fuselage about the centroid of its shell.
 
     Assumptions:
     - Fuselage can be approximated by a hemisphere (nose), cylinder (center) and cone (tail) on the fuselage axis.
     - The hemisphere's flat face and the cone's base sit at the ends of the cylinder.
     - Fuselage is hollow with the inner radius being 85% of the outer radius; the inner cone is scaled by the same ratio.
     - Fuselage is constant density. Each hollow shape is an outer solid minus an inner solid.
+    - The tensor is about the shell's own centroid, so the component sum can move it to the fuselage center of gravity
+      with the parallel axis theorem.
 
     Source:
     [1] Moulton, B. C., and Hunsaker, D. F., “Simplified Mass and Inertial Estimates for Aircraft with Components
@@ -30,10 +32,10 @@ def compute_fuselage_moment_of_inertia(fuselage,center_of_gravity=[[0, 0, 0]]):
 
     Inputs:
     - Fuselage
-    - Center of gravity (unused; the tensor is taken about fuselage.mass_properties.center_of_gravity)
+    - Center of gravity (unused)
 
     Outputs:
-    - Fuselage moment of inertia tensor about the fuselage center of gravity
+    - Fuselage moment of inertia tensor about the centroid of the fuselage shell
 
     Properties Used:
     N/A
@@ -50,66 +52,50 @@ def compute_fuselage_moment_of_inertia(fuselage,center_of_gravity=[[0, 0, 0]]):
     center_length = fuselage.lengths.total - nose_length - tail_length     # Length of the cylinder (found by subtracting the tail and nose lengths from the total length)
     inner_tail_length = tail_length * inner_radius / outer_radius
 
-    # Fuselage center of gravity in the fuselage frame, the point the tensor is taken about
-    fuselage_CG = np.array(fuselage.mass_properties.center_of_gravity[0])
-
     # Constant density of the fuselage shell
     volume_fraction = Volume_Fraction(outer_radius, inner_radius, center_length, tail_length) # output = [hemisphere, cylinder, cone]
     volume_shell    = (2 / 3 * np.pi * (outer_radius ** 3 - inner_radius ** 3)) / volume_fraction[0]
     density         = mass_fuselage / volume_shell
 
-    I_total = np.zeros((3, 3)) # Initialize matrix to hold the entire fuselage inertia tensor
+    # Each solid: [sign, mass, centroid x, moment of inertia about the axis, moment of inertia normal to the axis],
+    # with both moments about the solid's own centroid. Inner solids are subtracted.
+    solids = []
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Hemisphere: flat face at the start of the cylinder, pointing forward. Centroid 3R/8 ahead of the face [2]
     # ----------------------------------------------------------------------------------------------------------------------
     for radius, sign in [[outer_radius, 1], [inner_radius, -1]]:
-        mass     = density * 2 / 3 * np.pi * radius ** 3
-        centroid = np.array([nose_length - 3 / 8 * radius, 0, 0])
-        I_axial  = 2 / 5 * mass * radius ** 2
-        I_normal = 83 / 320 * mass * radius ** 2
-        I_total += sign * shift_to_fuselage_CG(mass, centroid, I_axial, I_normal, fuselage_CG)
+        mass = density * 2 / 3 * np.pi * radius ** 3
+        solids.append([sign, mass, nose_length - 3 / 8 * radius, 2 / 5 * mass * radius ** 2, 83 / 320 * mass * radius ** 2])
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Cylinder: centroid at the middle of the cylinder [1]
     # ----------------------------------------------------------------------------------------------------------------------
     for radius, sign in [[outer_radius, 1], [inner_radius, -1]]:
-        mass     = density * np.pi * radius ** 2 * center_length
-        centroid = np.array([nose_length + center_length / 2, 0, 0])
-        I_axial  = 1 / 2 * mass * radius ** 2
-        I_normal = 1 / 12 * mass * (3 * radius ** 2 + center_length ** 2)
-        I_total += sign * shift_to_fuselage_CG(mass, centroid, I_axial, I_normal, fuselage_CG)
+        mass = density * np.pi * radius ** 2 * center_length
+        solids.append([sign, mass, nose_length + center_length / 2, 1 / 2 * mass * radius ** 2, 1 / 12 * mass * (3 * radius ** 2 + center_length ** 2)])
 
     # ----------------------------------------------------------------------------------------------------------------------
     # Cone: base at the end of the cylinder, pointing aft. Centroid a quarter of the cone length behind the base [2]
     # ----------------------------------------------------------------------------------------------------------------------
     for radius, length, sign in [[outer_radius, tail_length, 1], [inner_radius, inner_tail_length, -1]]:
-        mass     = density * np.pi * radius ** 2 * length / 3
-        centroid = np.array([nose_length + center_length + length / 4, 0, 0])
-        I_axial  = 3 / 10 * mass * radius ** 2
-        I_normal = mass * (3 / 20 * radius ** 2 + 3 / 80 * length ** 2)
-        I_total += sign * shift_to_fuselage_CG(mass, centroid, I_axial, I_normal, fuselage_CG)
+        mass = density * np.pi * radius ** 2 * length / 3
+        solids.append([sign, mass, nose_length + center_length + length / 4, 3 / 10 * mass * radius ** 2, mass * (3 / 20 * radius ** 2 + 3 / 80 * length ** 2)])
+
+    # ----------------------------------------------------------------------------------------------------------------------
+    # Sum the solids about the centroid of the shell with the parallel axis theorem
+    # ----------------------------------------------------------------------------------------------------------------------
+    shell_centroid = sum(sign * mass * x for sign, mass, x, _, _ in solids) / sum(sign * mass for sign, mass, _, _, _ in solids)
+
+    I_total = np.zeros((3, 3)) # Initialize matrix to hold the entire fuselage inertia tensor
+    for sign, mass, x, I_axial, I_normal in solids:
+        offset   = x - shell_centroid
+        I_total += sign * np.diag([I_axial, I_normal + mass * offset ** 2, I_normal + mass * offset ** 2])
 
     # Store moment of inertia tensor on component
     fuselage.mass_properties.moments_of_inertia.tensor = I_total
 
     return I_total,  mass_fuselage
-
-def shift_to_fuselage_CG(mass, centroid, I_axial, I_normal, fuselage_CG):
-    '''
-    Moves the inertia tensor of a solid of revolution on the fuselage axis from its centroid to the fuselage center
-    of gravity with the parallel axis theorem.
-
-    Inputs:
-    - mass, centroid [m], axial and normal moments of inertia about the centroid [kg m^2], fuselage center of gravity [m]
-
-    Outputs:
-    - Inertia tensor about the fuselage center of gravity [kg m^2]
-    '''
-    s = fuselage_CG - centroid
-    I = np.diag([I_axial, I_normal, I_normal])
-    I = I + mass * (np.dot(s, s) * np.identity(3) - np.outer(s, s))
-    return I
 
 def Volume_Fraction(outer_radius, inner_radius, center_length, tail_length):
     '''
