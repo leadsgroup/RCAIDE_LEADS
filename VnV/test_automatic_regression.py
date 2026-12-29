@@ -79,6 +79,7 @@ modules = [
     'Verification/analysis_aerostructures/test_flexible_wing_cruise.py',
     'Verification/analysis_aerostructures/test_maneuver_load_cases.py',
     'Verification/analysis_aerostructures/test_size_wingbox.py',
+    'Verification/analysis_aerostructures/test_wing_beam_layout.py',
     'Verification/analysis_emissions/emissions_test.py',
     'Verification/analysis_emissions/LTO_Emissions.py',   
     'Verification/analysis_aeroacoustics/digital_elevation_test.py',  

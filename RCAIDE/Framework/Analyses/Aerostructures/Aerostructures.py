@@ -21,6 +21,9 @@ class Aerostructures(Analysis):
 
     Settings:
     discretization                  number of beam elements along the semispan
+    discretization_by_segment       {wing tag: number of beam elements of each wing segment, root to tip}, summing to
+                                    discretization. None divides the elements in proportion to the span of each segment at
+                                    every setup; give it in an optimization so the beam keeps its structure
     load_factor                     load factor of the inertial loads
     verification_pressure           uniform pressure [Pa] replacing the aerodynamic loads, for verifying the beam; None in use
     aeroelastic_coupling            'decoupled': rigid-wing loads; 'coupled': VLM and FEA iterated to convergence
@@ -65,6 +68,7 @@ class Aerostructures(Analysis):
         self.tag                                     = 'aerostructures'
         self.settings                                = Data()
         self.settings.discretization                 = 400
+        self.settings.discretization_by_segment      = None
         self.settings.load_factor                    = 1.0
         self.settings.verification_pressure          = None
         self.settings.aeroelastic_coupling           = 'decoupled'

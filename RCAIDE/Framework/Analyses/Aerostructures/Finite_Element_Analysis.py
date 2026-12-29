@@ -132,7 +132,7 @@ class Finite_Element_Analysis(Aerostructures):
         else:
             self.process.compute.structural = evaluate_no_surrogate
             # what fixes the structure of each beam model, so that a compiled segment builds it from the vehicle
-            self.structure_layouts          = vehicle_structure_layouts(vehicle, self.settings.discretization)
+            self.structure_layouts          = vehicle_structure_layouts(vehicle, self.settings.discretization, self.settings.discretization_by_segment)
         return
 
     def has_structural_training_data(self, aerodynamics):

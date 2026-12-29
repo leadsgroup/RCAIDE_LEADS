@@ -87,7 +87,7 @@ def build_static_aeroelastic_model(vehicle, aerodynamics_settings, structural_se
         # vertical wings have no beam (see FEA)
         if wing.vertical:
             continue
-        node_data = discretize_wing(wing, structural_settings.discretization)
+        node_data = discretize_wing(wing, structural_settings.discretization, elements_by_segment=structural_settings.discretization_by_segment)
         beam      = assemble_beam(wing, node_data, structural_settings)
         masses    = assign_component_masses(vehicle, wing, node_data)
 

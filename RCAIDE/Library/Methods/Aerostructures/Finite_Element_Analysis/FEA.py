@@ -70,7 +70,7 @@ def FEA(conditions,VLM_results,VD,settings,geometry,layouts=None):
     beams              = Data()
     component_masses   = Data()
     if layouts is None:
-        layouts = vehicle_structure_layouts(geometry, num_elements)
+        layouts = vehicle_structure_layouts(geometry, num_elements, settings.discretization_by_segment)
     for wing in geometry.wings.values():
         if wing.vertical:
             continue

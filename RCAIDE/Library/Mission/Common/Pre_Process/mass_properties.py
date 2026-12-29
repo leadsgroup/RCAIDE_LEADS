@@ -171,7 +171,7 @@ def mass_properties_preprocess_routine(segment, i = 0, place_components = True):
                     # the number of elements of each wing segment is structure: found from NumPy values and held by the
                     # analysis, which a pass with JAX values reads
                     if array_namespace(wing.spans.projected, wing.percent_span_unexposed, *[wing_segment.percent_span_location for wing_segment in wing.segments]) is np:
-                        weights_analysis.wing_box_layouts[wing.tag] = Data(segment_elements = wing_beam_layout(wing, weights_analysis.settings.wing_box_elements))
+                        weights_analysis.wing_box_layouts[wing.tag] = Data(segment_elements = wing_beam_layout(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_box_elements_by_segment))
                     wing.mass_properties.mass            = compute_wing_mass_from_wing_box(wing, weights_analysis.settings.wing_box_elements, weights_analysis.settings.wing_to_wing_box_mass_ratio, weights_analysis.wing_box_layouts[wing.tag])
                     wing.mass_properties.calculated_flag = False
 
