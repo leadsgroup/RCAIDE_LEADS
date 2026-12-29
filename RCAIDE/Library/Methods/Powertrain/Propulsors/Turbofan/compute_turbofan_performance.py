@@ -615,8 +615,10 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     points, real everywhere else.
 
     Below the matching floor the fuel flow stays at the floor and the thrust
-    decays from the floor thrust toward zero (extend_thrust_below_floor), so
-    it is never negative and keeps a gradient for the mission solver.
+    decays from the floor thrust toward the floor ram drag -mdot*V0
+    (extend_thrust_below_floor), the net thrust of an engine with no gross
+    thrust, and keeps a gradient for the mission solver. An idle_fallback
+    point has no mass flow, so its thrust decays toward zero.
 
     On JAX every control point is matched at once by `solve_turbofan_offdesign_jax`, differentiable through the
     implicit function theorem. Points no solver matches are NaN there: the idle fallback deck is not available on JAX.
@@ -645,7 +647,7 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
 
     matching_floor   = getattr(turbofan.offdesign_matching, 'matching_floor', None)
 
-    # lowest Tt4 fraction the matching solver represents; below it thrust decays from the floor (extend_thrust_below_floor)
+    # lowest Tt4 fraction the matching solver represents; below it thrust decays from the floor toward the ram drag
     if matching_floor is not None:
         floor_interpolator = Linear_Interpolator([matching_floor.altitude, matching_floor.mach_number],
                                                  matching_floor.combustor_exit_temperature_fraction)
@@ -661,7 +663,7 @@ def compute_turbofan_performance_offdesign(turbofan, state, network=None, center
     external_shaft_power, _, _, in_mission = compute_gas_generator_shaft_power_offtake(turbofan, state, lpc_conditions.omega)
     shaft_power_offtake  = xp.ravel(external_shaft_power) * xp.ones(n) if in_mission else None
 
-    flight = (altitude, mach_number, static_temperature, static_pressure, throttle, floor_fraction, below_floor, shaft_power_offtake)
+    flight = (altitude, mach_number, static_temperature, static_pressure, velocity, throttle, floor_fraction, below_floor, shaft_power_offtake)
     if xp is np:
         result = solve_turbofan_points_numpy(turbofan, *flight, tolerance=matching_tolerance)
     else:
@@ -769,7 +771,7 @@ FLOOR_STEP = 0.02
 # ----------------------------------------------------------------------------------------------------------------------
 #  solve_turbofan_points_numpy
 # ----------------------------------------------------------------------------------------------------------------------
-def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
+def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperature, static_pressure, velocity, throttle,
                                  floor_fraction, below_floor, shaft_power_offtake, tolerance=1e-8):
     """
     Matched off-design point at each control point on NumPy: the numba kernel through solve_turbofan_offdesign_robust,
@@ -778,7 +780,7 @@ def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperat
 
     Inputs:
        turbofan            turbofan with offdesign_matching
-       altitude, mach_number, static_temperature, static_pressure, throttle (Tt4 fraction), floor_fraction,
+       altitude, mach_number, static_temperature, static_pressure, velocity, throttle (Tt4 fraction), floor_fraction,
        below_floor         1-D arrays, one entry per control point
        shaft_power_offtake 1-D array, or None for the design-point offtake
        tolerance           convergence tolerance of each matching solve
@@ -815,7 +817,9 @@ def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperat
                     reference_point.Tt4 * (floor_fraction[i] + FLOOR_STEP), packed_design_constants=packed_design_constants,
                     packed_reference_point=packed_reference_point, shaft_power_offtake=offtake[i], tolerance=tolerance)
                 floor_slope = (above_floor.thrust - point.thrust) / FLOOR_STEP
-                thrust      = extend_thrust_below_floor(point.thrust, floor_slope, throttle[i], floor_fraction[i])
+                # net thrust can go negative down to the ram drag of an engine with no gross thrust
+                thrust      = extend_thrust_below_floor(point.thrust, floor_slope, throttle[i], floor_fraction[i],
+                                                        lower_bound = -point.mass_flow_rate * velocity[i])
         except OffDesignMatchingError:
             if idle_fallback is None:
                 raise
@@ -838,7 +842,7 @@ def solve_turbofan_points_numpy(turbofan, altitude, mach_number, static_temperat
 # ----------------------------------------------------------------------------------------------------------------------
 #  solve_turbofan_points_jax
 # ----------------------------------------------------------------------------------------------------------------------
-def solve_turbofan_points_jax(turbofan, altitude, mach_number, static_temperature, static_pressure, throttle,
+def solve_turbofan_points_jax(turbofan, altitude, mach_number, static_temperature, static_pressure, velocity, throttle,
                                floor_fraction, below_floor, shaft_power_offtake):
     """
     Matched off-design point at every control point at once on JAX (solve_turbofan_offdesign_jax), differentiable,
@@ -859,10 +863,11 @@ def solve_turbofan_points_jax(turbofan, altitude, mach_number, static_temperatur
                                                    reference_point.Tt4 * jnp.maximum(throttle, floor_fraction), shaft_power_offtake)
     result = dict(result)
     if getattr(turbofan.offdesign_matching, 'matching_floor', None) is not None:
-        # station data and fuel flow stay at the floor; thrust decays from it with the floor's slope
+        # station data and fuel flow stay at the floor; thrust decays from it toward the ram drag
         above, _    = solve_turbofan_offdesign_jax(design_constants, reference_point, *freestream,
                                                    reference_point.Tt4 * (floor_fraction + FLOOR_STEP), shaft_power_offtake)
         floor_slope = (above['thrust'] - result['thrust']) / FLOOR_STEP
-        extended    = extend_thrust_below_floor(result['thrust'], floor_slope, throttle, floor_fraction)
+        extended    = extend_thrust_below_floor(result['thrust'], floor_slope, throttle, floor_fraction,
+                                                lower_bound = -result['mass_flow_rate'] * velocity)
         result['thrust'] = jnp.where(below_floor, extended, result['thrust'])
     return result

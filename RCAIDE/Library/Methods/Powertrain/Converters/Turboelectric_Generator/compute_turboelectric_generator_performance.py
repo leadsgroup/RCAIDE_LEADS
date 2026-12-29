@@ -2,6 +2,7 @@
 # 
 # 
 # Created:  Jul 2023, M. Clarke
+# Modified: Dec 2026, S. Sharma
 
 # ----------------------------------------------------------------------------------------------------------------------
 #  IMPORT
@@ -12,6 +13,7 @@ from RCAIDE.Framework.Core import Data
  
 # python imports 
 import numpy as np
+
 # ----------------------------------------------------------------------------------------------------------------------
 # compute_turboelectric_generator_performance
 # ---------------------------------------------------------------------------------------------------------------------- 
@@ -81,7 +83,8 @@ def compute_turboelectric_generator_performance(turboelectric_generator,state,ne
             distributor = network.distributors[d_tag]
 
     psi = state.conditions.energy.battery_fuel_cell_power_split_ratio[distributor.tag]
-    total_electrical_demand = state.conditions.energy.distributors[distributor.tag].outputs.power.electrical
+    # the bus load plus its cable loss
+    total_electrical_demand = distributor.compute_power_demand(state)
     turboelectric_generator_conditions.outputs.power.electrical = total_electrical_demand * turboelectric_generator.power_split_ratio * (1. - psi)
 
     # link turboelectric generator outputs to generator outputs

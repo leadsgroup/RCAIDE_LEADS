@@ -113,19 +113,19 @@ def main():
     climb_throttle_10_truth  = 0.8368565318545599
     cruise_CL_1_truth        = 0.6837155864356567
     cruise_CL_2_truth        = 0.5287324831743109
-    descent_throttle_1_truth = 0.3993313132331191
-    descent_2_CL_truth       = 0.698693246237626
-    curved_cruise_CL_truth   = 1.3127974113599878
+    descent_throttle_1_truth = 0.40056596602435884
+    descent_2_CL_truth       = 0.6988963496086946
+    curved_cruise_CL_truth   = 1.3128683035035327
     descent_throttle_3_truth = 0.1
-    single_pt_CL_1_truth     = 0.24459409864155318
+    single_pt_CL_1_truth     = 0.24460758809842575
     single_pt_CL_2_truth     = 0.0001859291698100271
-    cruise_4_CL_truth        = 0.49819092773279705
-    cruise_5_CL_truth        = 0.49818693108016665
-    cruise_6_CL_truth        = 0.3387983306547424
-    cruise_7_CL_truth        = 0.33255701130787624
-    cruise_8_CL_truth        = 0.327042050962144
-    descent_throttle_4_truth = 0.5433708977835399
-    landing_thrust_truth     = 4270.067878632428
+    cruise_4_CL_truth        = 0.49821839948883617
+    cruise_5_CL_truth        = 0.498214402731749
+    cruise_6_CL_truth        = 0.3388171617528961
+    cruise_7_CL_truth        = 0.3325756890352715
+    cruise_8_CL_truth        = 0.32706059354532097
+    descent_throttle_4_truth = 0.5433784433665702
+    landing_thrust_truth     = 4047.3334398710494
     
     # Store errors 
     error = Data()

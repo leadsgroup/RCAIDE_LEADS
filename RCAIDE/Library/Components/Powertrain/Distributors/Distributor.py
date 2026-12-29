@@ -58,14 +58,13 @@ class Distributor(Component):
     def compute_performance(self,state,network):
         """Default distributor contribution to the network power balance.
 
-        A generic distributor (e.g. an electrical bus) has no power of its
-        own beyond what its assigned components already report through
-        compute_distribution_losses() during the propulsor/system/converter/
-        source loops -- that power is already counted once there. Returning
-        zero here avoids double-counting it a second time when Network.py
-        folds this return into net_*_power. Subclasses with genuine
-        additional physics not captured elsewhere (e.g. Fuel_Line's no-pump
-        fallback) override this with real, non-double-counted values.
+        A generic distributor has no power of its own beyond what its assigned
+        components already report through compute_distribution_losses() during
+        the propulsor/system/converter/source loops -- that power is already
+        counted once there. Returning zero here avoids double-counting it a
+        second time when Network.py folds this return into net_*_power.
+        Subclasses with physics not captured elsewhere (Fuel_Line's no-pump
+        fallback, Electrical_Bus's cable loss) override this.
         """
         ones_row = state.ones_row
 

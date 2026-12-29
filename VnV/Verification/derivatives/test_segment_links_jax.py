@@ -63,7 +63,8 @@ def check_link(mission, setup_mission, starts, tag, value_tolerance, link_tolera
     arrays  = link.compiled.state_function(jnp.asarray(x), [jnp.asarray(value) for value in link.inputs])
     by_path = dict(zip(link.compiled.state_paths, arrays))
     places  = [(compiled.paths.index(path), path) for path in link.written]
-    error   = max(float(np.max(np.abs(np.asarray(by_path[path]) - numpy_inputs[i]) / (1. + np.abs(numpy_inputs[i])))) for i, path in places)
+    # each array against its own largest value: the propulsive power of the landing roll passes through zero
+    error   = max(float(np.max(np.abs(np.asarray(by_path[path]) - numpy_inputs[i])) / (1. + np.max(np.abs(numpy_inputs[i])))) for i, path in places)
     print(f"  {tag}: {len(link.written)} inputs written by the setup, against the NumPy setup {error:.1e}")
     assert error <= value_tolerance, f"{tag}: the setup form differs from the NumPy setup by {error}"
 
